@@ -1,0 +1,46 @@
+# This is our docker-compose file for setting up the entire system stack
+services:
+# Our custom services
+  sda-back-end:
+    build: ./back-end
+    container_name: sda-back-end
+    ports:
+      - "4000:4000"
+
+  sda-data-fetching:
+    build: ./data-fetching
+    container_name: sda-data-fetching
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data-fetching/data:/app
+    # This is just to ensure that when we connect to the container, we are in the /app directory
+    working_dir: /app 
+
+  sda-document-creation:
+    build: ./document-creation
+    container_name: sda-document-creation
+    ports:
+      - "6000:6000"
+
+  sda-front-end:
+    build: ./front-end
+    container_name: sda-front-end
+    ports:
+      - "7000:7000"
+
+  sda-logging:
+    build: ./logging
+    container_name: sda-logging
+    ports:
+      - "8000:8000"
+    
+# Predefined services (Just an example for now)
+  sda-mongodb:
+    image: mongodb:latest
+    container_name: sda-mongodb
+    ports:
+      - "27017:27017"
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-example}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-example}
