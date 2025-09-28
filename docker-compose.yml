@@ -35,6 +35,9 @@ services:
     container_name: sda-document-creation
     ports:
       - "6000:6000"
+    volumes:
+      - ./document-creation/data:/app
+    working_dir: /app 
 
   sda-front-end:
     build: ./front-end
