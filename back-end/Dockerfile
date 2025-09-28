@@ -1,1 +1,2 @@
-# Back-end Dockerfile, Node.js?
+# Back-end Dockerfile, Node.js
+(AD) and LDAP

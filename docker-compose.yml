@@ -34,8 +34,9 @@ services:
     container_name: sda-logging
     ports:
       - "8000:8000"
+    depends_on:
+      - sda-mongodb
     
-# Predefined services (Just an example for now)
   sda-mongodb:
     image: mongodb:latest
     container_name: sda-mongodb
