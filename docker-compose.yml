@@ -6,6 +6,19 @@ services:
     container_name: sda-back-end
     ports:
       - "4000:4000"
+    depends_on:
+      - sda-db-backend
+
+  sda-db-backend:
+    image: postgres:16-bookworm
+    container_name: sda-db-backend
+    restart: always
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-example}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-example}
+      POSTGRES_DB: ${POSTGRES_DB:-exampledb}
 
   sda-data-fetching:
     build: ./data-fetching
@@ -29,9 +42,9 @@ services:
     ports:
       - "7000:7000"
 
-  sda-logging:
-    build: ./logging
-    container_name: sda-logging
+  sda-monitoring:
+    build: ./monitoring
+    container_name: sda-monitoring
     ports:
       - "8000:8000"
     depends_on:
