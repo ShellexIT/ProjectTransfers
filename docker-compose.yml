@@ -44,6 +44,9 @@ services:
     container_name: sda-front-end
     ports:
       - "7000:7000"
+    volumes:
+      - ./front-end:/app
+      - /app/node_modules
 
   sda-monitoring:
     build: ./monitoring
