@@ -7,7 +7,7 @@ server:
   grpc_server_max_concurrent_streams: 1000
 
 common:
-  instance_addr: 127.0.0.1
+  # instance_addr: 127.0.0.1
   path_prefix: /tmp/loki
   storage:
     filesystem:
@@ -62,4 +62,4 @@ frontend:
 #
 # If you would like to disable reporting, uncomment the following lines:
 #analytics:
-reporting_enabled: false
+# reporting_enabled: false this gives error if uncommented
