@@ -14,6 +14,18 @@ addopts = [
     "--color=yes",           # Colored output
 ]
 
+# Markers for test categorization
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests", 
+    "slow: Tests that take a long time to run",
+    "api: API endpoint tests",
+    "database: Tests that require database",
+]
+
+# Async test support
+asyncio_mode = "auto"
+
 # Coverage options (when using --cov)
 # Run with: pytest --cov=app --cov-report=html --cov-report=term
 [tool.coverage.run]
@@ -35,20 +47,5 @@ exclude_lines = [
     "if __name__ == .__main__.:",
 ]
 
-# Markers for test categorization
-markers = [
-    "unit: Unit tests",
-    "integration: Integration tests", 
-    "slow: Tests that take a long time to run",
-    "api: API endpoint tests",
-    "database: Tests that require database",
-]
-
-# Async test support
-asyncio_mode = "auto"
-
-# Test timeout (in seconds)
-timeout = 300
-
-# Minimum test coverage percentage
-minversion = "7.0"
+[tool.coverage.html]
+directory = "htmlcov"

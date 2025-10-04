@@ -41,8 +41,7 @@ python -m pytest tests/integration/test_api.py::TestDataEndpoints::test_get_all_
 python -m pytest --cov=app
 
 # Generate HTML coverage report
-python -m pytest --cov=app --cov-report=html
-
+python -m pytest --cov=app --cov-report=html --cov-report=term
 # Generate terminal coverage report
 python -m pytest --cov=app --cov-report=term
 
