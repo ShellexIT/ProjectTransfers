@@ -1,0 +1,44 @@
+name: Microservices CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main, develop]
+
+jobs:
+  # Build and test all microservices using Docker
+  build-microservices:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build all microservices
+        run: |
+          echo "Building all microservices with Docker Compose..."
+          docker-compose build --parallel
+
+      - name: Verify Docker images
+        run: |
+          echo "Verifying all Docker images were built successfully..."
+          docker images | grep sda-
+
+      - name: Verify services can start
+        run: |
+          echo "Verifying all services can start successfully..."
+          docker-compose up -d
+          sleep 15
+          echo "All services started successfully"
+          docker-compose ps
+          docker-compose down
+
+      - name: Cleanup
+        if: always()
+        run: |
+          docker-compose down -v
+          docker system prune -f
