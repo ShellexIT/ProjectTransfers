@@ -60,7 +60,7 @@ services:
       - sda-mongodb
     
   sda-mongodb:
-    image: mongodb:latest
+    image: mongo:latest
     container_name: sda-mongodb
     ports:
       - "8001:27017"
