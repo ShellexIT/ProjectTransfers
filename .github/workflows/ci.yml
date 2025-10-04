@@ -21,7 +21,7 @@ jobs:
       - name: Build all microservices
         run: |
           echo "Building all microservices with Docker Compose..."
-          docker-compose build --parallel
+          docker compose build --parallel
 
       - name: Verify Docker images
         run: |
@@ -31,18 +31,18 @@ jobs:
       - name: Verify services can start
         run: |
           echo "Verifying all services can start successfully..."
-          docker-compose up -d
+          docker compose up -d
           sleep 15
           echo "All services started successfully"
-          docker-compose ps
-          docker-compose down
+          docker compose ps
+          docker compose down
 
       - name: Cleanup
         if: always()
         run: |
-          docker-compose down -v
+          docker compose down -v
           docker system prune -f
-# Lint backend service
+  # Lint backend service
   lint-backend:
     runs-on: ubuntu-latest
 
