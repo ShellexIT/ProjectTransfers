@@ -1,2 +1,3 @@
 # We ignore the .env file to avoid committing sensitive information
 .env
+*.log
