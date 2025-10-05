@@ -1,22 +1,20 @@
 # Back-end Dockerfile, Node.js 
-FROM node:18-alpine
-
+# Base image
+FROM node:18-alpine AS base
 WORKDIR /app
-
-# Copy package files
 COPY package*.json ./
-
-# Install dependencies
 RUN npm install
-
-# Copy source code
 COPY . .
 
-# Expose port
-EXPOSE 4000
 
-# Default command for development
+# --- Development Stage ---
+FROM base AS dev
+EXPOSE 4000
 CMD ["npm", "run", "dev"]
+
+# --- Test Stage ---
+FROM base AS test
+CMD ["npm", "run", "test:ci"]
 
 # For testing, you can override with:
 # docker run -it <image> npm test
