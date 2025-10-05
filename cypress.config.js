@@ -15,6 +15,22 @@ module.exports = defineConfig({
     retries: {
       runMode: 1, // Retry once in CI
       openMode: 0 
+    },
+    setupNodeEvents(on, config) {
+      // Suppress DBus/system-level warnings in Docker
+      on('before:browser:launch', (browser = {}, launchOptions) => {
+        if (browser.name === 'electron') {
+          launchOptions.args.push('--disable-dev-shm-usage')
+          launchOptions.args.push('--no-sandbox')
+          launchOptions.args.push('--disable-gpu')
+          launchOptions.args.push('--disable-background-timer-throttling')
+          launchOptions.args.push('--disable-backgrounding-occluded-windows')
+          launchOptions.args.push('--disable-renderer-backgrounding')
+          launchOptions.args.push('--disable-features=TranslateUI')
+        }
+        return launchOptions
+      })
+      return config
     }
   }
 })

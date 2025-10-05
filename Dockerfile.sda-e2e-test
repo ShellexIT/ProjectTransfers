@@ -7,4 +7,4 @@ COPY cypress.config.js ./
 COPY cypress ./cypress
 
 # Run Cypress tests
-CMD ["npx", "cypress", "run", "--headless"]
+CMD ["npx", "cypress", "run", "--browser", "chrome", "--headless"]
