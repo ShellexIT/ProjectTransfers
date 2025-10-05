@@ -1,0 +1,2 @@
+level=INFO ts=2024-06-10T16:00:12Z service=data-fething msg="Fetched document from network drive" document_name="annual_report.pdf" url="\\nas1.corp\files\reports\annual_report.pdf"
+
