@@ -84,11 +84,11 @@ class TestUtils {
    */
   static mockDatabase() {
     return {
-      findById: jest.fn(),
-      create: jest.fn(),
-      update: jest.fn(),
-      delete: jest.fn(),
-      findAll: jest.fn()
+      findById: vi.fn(),
+      create: vi.fn(),
+      update: vi.fn(),
+      delete: vi.fn(),
+      findAll: vi.fn()
     };
   }
 
@@ -97,10 +97,10 @@ class TestUtils {
    */
   static mockExternalService() {
     return {
-      get: jest.fn(),
-      post: jest.fn(),
-      put: jest.fn(),
-      delete: jest.fn()
+      get: vi.fn(),
+      post: vi.fn(),
+      put: vi.fn(),
+      delete: vi.fn()
     };
   }
 }

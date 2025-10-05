@@ -68,8 +68,8 @@ describe('TestUtils', () => {
       expect(mockDb).toHaveProperty('delete');
       expect(mockDb).toHaveProperty('findAll');
       
-      expect(jest.isMockFunction(mockDb.findById)).toBe(true);
-      expect(jest.isMockFunction(mockDb.create)).toBe(true);
+      expect(vi.isMockFunction(mockDb.findById)).toBe(true);
+      expect(vi.isMockFunction(mockDb.create)).toBe(true);
     });
   });
 

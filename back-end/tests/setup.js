@@ -4,9 +4,6 @@
 // Set test environment
 process.env.NODE_ENV = 'test';
 
-// Increase timeout for async operations
-jest.setTimeout(10000);
-
 // Global test utilities
 global.testHelpers = {
   delay: (ms) => new Promise(resolve => setTimeout(resolve, ms)),
@@ -32,22 +29,22 @@ global.testHelpers = {
   
   mockResponse: () => {
     const res = {};
-    res.status = jest.fn().mockReturnValue(res);
-    res.json = jest.fn().mockReturnValue(res);
-    res.send = jest.fn().mockReturnValue(res);
-    res.cookie = jest.fn().mockReturnValue(res);
-    res.clearCookie = jest.fn().mockReturnValue(res);
+    res.status = vi.fn().mockReturnValue(res);
+    res.json = vi.fn().mockReturnValue(res);
+    res.send = vi.fn().mockReturnValue(res);
+    res.cookie = vi.fn().mockReturnValue(res);
+    res.clearCookie = vi.fn().mockReturnValue(res);
     return res;
   }
 };
 
 // Console spy for testing logs
 beforeEach(() => {
-  jest.spyOn(console, 'log').mockImplementation(() => {});
-  jest.spyOn(console, 'error').mockImplementation(() => {});
-  jest.spyOn(console, 'warn').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => {});
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'warn').mockImplementation(() => {});
 });
 
 afterEach(() => {
-  jest.restoreAllMocks();
+  vi.restoreAllMocks();
 });
