@@ -1,0 +1,32 @@
+# Docker Compose for testing
+# Commands:
+#   Run all tests: docker compose -f docker-compose.test.yml up --build --abort-on-container-exit
+#   Run specific service: docker compose -f docker-compose.test.yml run --rm sda-data-fetching-test
+#   Run specific service: docker compose -f docker-compose.test.yml run --rm sda-back-end-test
+#   Build only: docker compose -f docker-compose.test.yml build
+
+services:
+  sda-back-end-test:
+    build: 
+      context: ./back-end
+      target: test # Use the test stage
+    container_name: sda-back-end-test
+    ports:
+      - "4000:4000"
+    # depends_on:
+    #   - sda-db-backend Dont need db for tests
+    volumes:
+      - ./back-end:/app
+      - /app/node_modules
+
+  sda-data-fetching-test:
+    build:
+      context: ./data-fetching
+      target: test # Use the test stage
+    container_name: sda-data-fetching-test
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./data-fetching:/app
+      - /app/__pycache__
+      - /app/.pytest_cache

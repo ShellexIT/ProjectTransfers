@@ -1,3 +1,8 @@
 # We ignore the .env file to avoid committing sensitive information
 .env
+venv
+# Ignore node_modules directory , coverage
+node_modules
+coverage
+# Ignore log files
 *.log

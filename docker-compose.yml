@@ -3,7 +3,9 @@
 services:
 # Our custom services
   sda-back-end:
-    build: ./back-end
+    build: 
+      context: ./back-end
+      target: dev # Use the development stage
     container_name: sda-back-end
     ports:
       - "4000:4000"
