@@ -2,3 +2,9 @@
 .env
 cypress/screenshots
 cypress/videos
+venv
+# Ignore node_modules directory , coverage
+node_modules
+coverage
+# Ignore log files
+*.log
