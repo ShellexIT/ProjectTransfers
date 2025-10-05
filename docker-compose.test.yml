@@ -1,0 +1,29 @@
+# Docker Compose for testing
+# Commands:
+#   Run all tests: docker compose -f docker-compose.test.yml up --build --abort-on-container-exit
+#   Run E2E tests: docker compose -f docker-compose.test.yml run --rm sda-e2e-test
+#   Build only: docker compose -f docker-compose.test.yml build
+
+services:
+  sda-e2e-test:
+    build:
+      context: .
+      dockerfile: Dockerfile.sda-e2e-test
+    container_name: sda-e2e-test
+    depends_on:
+      - sda-front-end
+    environment:
+      - CYPRESS_baseUrl=http://sda-front-end:7000
+
+  # Add the frontend service to test compose as sda-e2e-test depends on it
+  sda-front-end:
+    build: ./front-end
+    container_name: sda-front-end
+    ports:
+      - "7000:7000"
+    volumes:
+      - ./front-end:/app
+      - /app/node_modules
+
+
+
