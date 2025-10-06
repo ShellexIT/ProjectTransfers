@@ -10,7 +10,7 @@ services:
     ports:
       - "4000:4000"
     depends_on:
-      - sda-db-backend
+      - sda-db-back-end
     volumes:
       - ./back-end:/app
       - /app/node_modules
