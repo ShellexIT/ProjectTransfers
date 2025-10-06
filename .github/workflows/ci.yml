@@ -117,14 +117,15 @@ jobs:
 
       - name: Install Python linting tools
         run: |
-          pip install pylint
+          pip install -r data-fetching/requirements.txt pylint
 
       - name: Lint data-fetching service
         run: |
           echo "Linting data-fetching service..."
           cd data-fetching
+          export PYTHONPATH=$PWD
           # Use pylint to catch big problems (errors, warnings) but ignore style issues
-          pylint --disable=C,R,W --enable=E,F data/
+          pylint --disable=C,R,W --enable=E,F .
 
   # Lint document-creation service
   lint-document-creation:
@@ -141,11 +142,12 @@ jobs:
 
       - name: Install Python linting tools
         run: |
-          pip install pylint
+          pip install -r document-creation/requirements.txt pylint
 
       - name: Lint document-creation service
         run: |
           echo "Linting document-creation service..."
           cd document-creation
+          export PYTHONPATH=$PWD
           # Use pylint to catch big problems (errors, warnings) but ignore style issues
-          pylint --disable=C,R,W --enable=E,F data/
+          pylint --disable=C,R,W --enable=E,F .
