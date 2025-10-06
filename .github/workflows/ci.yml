@@ -10,6 +10,8 @@ jobs:
   # Build and test all microservices using Docker
   build-microservices:
     runs-on: ubuntu-latest
+    env:
+      COMPOSE_PROFILES: back-end,data-fetching,document-creation,front-end,monitoring
 
     steps:
       - name: Checkout code
@@ -26,13 +28,12 @@ jobs:
       - name: Verify Docker images
         run: |
           echo "Verifying all Docker images were built successfully..."
-          docker images | grep sda-
+          docker compose images
 
       - name: Verify services can start
         run: |
           echo "Verifying all services can start successfully..."
-          docker compose up -d
-          sleep 15
+          docker compose up -d --wait
           echo "All services started successfully"
           docker compose ps
           docker compose down
