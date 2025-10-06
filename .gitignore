@@ -1,5 +1,7 @@
 # We ignore the .env file to avoid committing sensitive information
 .env
+cypress/screenshots
+cypress/videos
 venv
 # Ignore node_modules directory , coverage
 node_modules
