@@ -61,13 +61,13 @@ jobs:
       - name: Install dependencies
         run: |
           cd back-end
-          npm ci
+          npm install
 
       - name: Lint backend service
         run: |
           echo "Linting backend service..."
           cd back-end
-          npm run lint || echo "No lint script found, skipping backend linting"
+          npm run lint
 
   # Lint frontend service
   lint-frontend:
