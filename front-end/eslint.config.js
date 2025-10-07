@@ -10,17 +10,26 @@ export default [
   },
   {
     files: ["**/*.{ts,tsx}"],
-    ...js.configs.recommended,
-    ...tseslint.configs.recommended,
-    ...reactHooks.configs["recommended-latest"],
     plugins: {
+      "@typescript-eslint": tseslint.plugin,
+      "react-hooks": reactHooks,
       "react-refresh": reactRefresh,
     },
     languageOptions: {
       ecmaVersion: 2020,
+      sourceType: "module",
       globals: globals.browser,
+      parser: tseslint.parser,
+      parserOptions: {
+        ecmaFeatures: {
+          jsx: true,
+        },
+      },
     },
     rules: {
+      ...js.configs.recommended.rules,
+      ...tseslint.configs.recommended.rules,
+      ...reactHooks.configs.recommended.rules,
       // Allow UI components to export both components and their variants/constants
       "react-refresh/only-export-components": [
         "warn",
