@@ -1,0 +1,51 @@
+[tool.pytest.ini_options]
+# Test discovery
+testpaths = ["tests"]
+python_files = ["test_*.py", "*_test.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
+
+# Output options
+addopts = [
+    "-v",                    # Verbose output
+    "--tb=short",            # Shorter traceback format
+    "--strict-markers",      # Strict marker checking
+    "--disable-warnings",    # Disable warnings in output
+    "--color=yes",           # Colored output
+]
+
+# Markers for test categorization
+markers = [
+    "unit: Unit tests",
+    "integration: Integration tests", 
+    "slow: Tests that take a long time to run",
+    "api: API endpoint tests",
+    "database: Tests that require database",
+]
+
+# Async test support
+asyncio_mode = "auto"
+
+# Coverage options (when using --cov)
+# Run with: pytest --cov=app --cov-report=html --cov-report=term
+[tool.coverage.run]
+source = ["app"]
+omit = [
+    "tests/*",
+    "venv/*",
+    "*/venv/*",
+    "*/__pycache__/*",
+    "*/migrations/*",
+]
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "def __repr__",
+    "raise AssertionError",
+    "raise NotImplementedError",
+    "if __name__ == .__main__.:",
+]
+
+[tool.coverage.html]
+directory = "htmlcov"
