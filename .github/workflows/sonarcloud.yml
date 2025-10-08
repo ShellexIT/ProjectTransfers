@@ -97,7 +97,7 @@ jobs:
           args: >
             -Dsonar.organization=soen-490
             -Dsonar.projectKey=ADGLx_ShellexDocumentAutomation
-            -Dsonar.sources=back-end/src,front-end/src,data-fetching/src,document-creation/src,monitoring/src,sharedFiles
+            -Dsonar.sources=back-end,front-end/src,data-fetching,document-creation,sharedFiles
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,**/cypress/**,**/tests/**,**/test/**,**/*.config.*,
             -Dsonar.javascript.lcov.reportPaths=back-end/coverage/lcov.info,front-end/coverage/lcov.info,data-fetching/coverage/lcov.info,document-creation/coverage/lcov.info
             -Dsonar.qualitygate.wait=true
