@@ -36,7 +36,7 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]
 
 # --- Test Stage ---
 FROM base AS test
-CMD ["python", "-m", "pytest", "--cov=app", "--cov-report=term", "-v"]
+CMD ["python", "-m", "pytest", "-v"]
 
 # For testing, you can override with:
 # docker run -it <image> python -m pytest
