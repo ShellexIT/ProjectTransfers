@@ -20,7 +20,6 @@ export default defineConfig({
       'localhost',
       '.localhost'
     ]
-    
   },
   preview: {
     port: 7000,
