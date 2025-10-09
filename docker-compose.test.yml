@@ -31,7 +31,19 @@ services:
       - ./data-fetching:/app
       - /app/__pycache__
       - /app/.pytest_cache
-  
+   
+  sda-document-creation-test:
+    build:
+      context: ./document-creation
+      target: test # Use the test stage
+    container_name: sda-document-creation-test
+    ports:
+      - "6000:6000"
+    volumes:
+      - ./document-creation/:/app
+      - ./monitoring/logs/test:/monitoring/logs # For Monitoring (Changing to another folder to not mix with dev logs)
+    working_dir: /app
+
   sda-e2e-test:
     build:
       context: .

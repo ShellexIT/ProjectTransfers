@@ -43,7 +43,9 @@ services:
       - data-fetching
 
   sda-document-creation:
-    build: ./document-creation
+    build: 
+      context: ./document-creation
+      target: dev # Use the development stage
     container_name: sda-document-creation
     ports:
       - "6000:6000"
