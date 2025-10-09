@@ -49,6 +49,7 @@ services:
       - "6000:6000"
     volumes:
       - ./document-creation/data:/app
+      - ./monitoring/logs:/monitoring/logs # For Monitoring
     working_dir: /app
     profiles:
       - document-creation
