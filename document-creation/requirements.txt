@@ -1,3 +1,5 @@
 uvicorn
 fastapi
-Spire.Doc
+# Spire.Doc Removed since it requires a license
+python-docx # This is alternative to Spire.Doc for basic Word document creation
+python-multipart
