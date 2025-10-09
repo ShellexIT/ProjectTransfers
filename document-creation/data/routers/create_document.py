@@ -13,7 +13,7 @@ async def create_document(document_name: str = Form(...), file: UploadFile = Fil
     """
     This endpoint accepts:
     - A document name (string) 
-    - A document template (.doc, .docx)(via multipart/form-data)
+    - A document template (.docx)(via multipart/form-data)
     - A list of placeholders and their values (JSON) (as a string in a form field)
     """
 
