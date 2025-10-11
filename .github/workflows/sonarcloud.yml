@@ -1,0 +1,108 @@
+name: SonarCloud Analysis
+
+on:
+  push:
+    branches: [ main, staging ]
+  pull_request:
+    branches: [ main, staging ]
+    types: [opened, synchronize, reopened]
+
+jobs:
+  sonarcloud:
+    runs-on: ubuntu-latest
+    env:
+      SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+      GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@08eba0b27e820071cde6df949e0beb9ba4906955
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: 20
+          cache: npm
+
+      # ---------- Backend ----------
+      - name: Install & Test (back-end)
+        if: ${{ hashFiles('back-end/package.json') != '' }}
+        working-directory: back-end
+        run: |
+          npm ci
+          if grep -q '"vitest"' package.json; then
+            npx vitest run --coverage
+          else
+            npm test -- --coverage --watchAll=false || true
+          fi
+      - name: Collect coverage (back-end)
+        if: ${{ hashFiles('back-end/package.json') != '' }}
+        run: |
+          test -f back-end/coverage/lcov.info && echo "back-end coverage found" || echo "no back-end coverage"
+
+      # ---------- Frontend ----------
+      - name: Install & Test (front-end)
+        if: ${{ hashFiles('front-end/package.json') != '' }}
+        working-directory: front-end
+        run: |
+          npm ci
+          if grep -q '"vitest"' package.json; then
+            npx vitest run --coverage
+          else
+            npm test -- --coverage --watchAll=false || true
+          fi
+      - name: Collect coverage (front-end)
+        if: ${{ hashFiles('front-end/package.json') != '' }}
+        run: |
+          test -f front-end/coverage/lcov.info && echo "front-end coverage found" || echo "no front-end coverage"
+
+      # ---------- Data Fetching ----------
+      - name: Install & Test (data-fetching)
+        if: ${{ hashFiles('data-fetching/package.json') != '' }}
+        working-directory: data-fetching
+        run: |
+          npm ci
+          if grep -q '"vitest"' package.json; then
+            npx vitest run --coverage
+          else
+            npm test -- --coverage --watchAll=false || true
+          fi
+      - name: Collect coverage (data-fetching)
+        if: ${{ hashFiles('data-fetching/package.json') != '' }}
+        run: |
+          test -f data-fetching/coverage/lcov.info && echo "data-fetching coverage found" || echo "no data-fetching coverage"
+
+      # ---------- Document Creation ----------
+      - name: Install & Test (document-creation)
+        if: ${{ hashFiles('document-creation/package.json') != '' }}
+        working-directory: document-creation
+        run: |
+          npm ci
+          if grep -q '"vitest"' package.json; then
+            npx vitest run --coverage
+          else
+            npm test -- --coverage --watchAll=false || true
+          fi
+      - name: Collect coverage (document-creation)
+        if: ${{ hashFiles('document-creation/package.json') != '' }}
+        run: |
+          test -f document-creation/coverage/lcov.info && echo "document-creation coverage found" || echo "no document-creation coverage"
+
+      # ---------- SonarCloud scan ----------
+      - name: SonarCloud Scan
+        uses: SonarSource/sonarqube-scan-action@689fb39b34b9aa95ebc5f8f119343ddd51542402
+        with:
+          args: >
+            -Dsonar.organization=soen-490
+            -Dsonar.projectKey=ADGLx_ShellexDocumentAutomation
+            -Dsonar.sources=back-end,front-end/src,data-fetching,document-creation,sharedFiles
+            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,**/cypress/**,**/tests/**,**/test/**,**/*.config.*,
+            -Dsonar.javascript.lcov.reportPaths=back-end/coverage/lcov.info,front-end/coverage/lcov.info,data-fetching/coverage/lcov.info,document-creation/coverage/lcov.info
+            -Dsonar.qualitygate.wait=true
+            ${{ github.event_name == 'pull_request'
+                && format('-Dsonar.pullrequest.key={0} -Dsonar.pullrequest.branch={1} -Dsonar.pullrequest.base=main',
+                          github.event.pull_request.number, github.event.pull_request.head.ref)
+                || format('-Dsonar.branch.name={0} {1}',
+                          github.ref_name, (github.ref_name != 'main' && '-Dsonar.branch.target=main' || '')) }}
