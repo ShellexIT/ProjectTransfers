@@ -1,0 +1,51 @@
+// src/routes.tsx
+import { createBrowserRouter } from 'react-router-dom';
+import App from './App';
+import { RegisterPage } from './pages/Auth/RegisterPage';
+import { LoginPage } from './pages/Auth/LoginPage';
+import { RequestPasswordResetPage } from './pages/Auth/RequestPasswordResetPage';
+import { ResetPasswordPage } from './pages/Auth/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/Auth/VerifyEmailPage';
+import ShellexDashboard from './pages/Dashboard';
+import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
+
+export const router = createBrowserRouter([
+  {
+    element: <App />,
+    children: [
+
+       {
+        path: "/ls",
+        loader: requireAuthLoader,
+        element:<ShellexDashboard/>,
+      },
+
+   
+      {
+        path: "/login",
+        loader: requireNotAuthLoader,
+        element: <LoginPage />,
+      },
+      {
+        path: "/register",
+        loader: requireNotAuthLoader,
+        element: <RegisterPage />,
+      },
+      {
+        path: "/forgot-password",
+        loader: requireNotAuthLoader,
+        element: <RequestPasswordResetPage />,
+      },
+      {
+        path: "/reset-password",
+        loader: requireNotAuthLoader,
+        element: <ResetPasswordPage />,
+      },
+      {
+        path: "/verify-email",
+        loader: requireNotAuthLoader,
+        element: <VerifyEmailPage />,
+      },
+    ],
+  },
+]);
