@@ -1,13 +1,17 @@
-# Back-end Dockerfile, Node.js 
+# Development Dockerfile
 FROM node:18-alpine
+
+# Install pnpm
+RUN npm install -g pnpm
 
 WORKDIR /app
 
-COPY package*.json ./
+COPY package.json pnpm-lock.yaml ./
 
-RUN npm install
+RUN pnpm install --frozen-lockfile
 
-EXPOSE 4000
+COPY . .
 
-# Start the app
-CMD ["npm", "run", "dev"]
+EXPOSE 3000
+
+CMD ["pnpm", "run", "dev"]
