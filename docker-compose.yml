@@ -5,12 +5,19 @@ services:
     build: ./back-end
     container_name: sda-back-end
     ports:
-      - "4000:4000"
+      - "3000:3000"
     depends_on:
       - sda-db-backend
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+    env_file:
+      - ./back-end/.env
     volumes:
       - ./back-end:/app
       - /app/node_modules
+      - /app/dist
+    restart: unless-stopped
 
   sda-db-backend:
     image: postgres:16-bookworm
