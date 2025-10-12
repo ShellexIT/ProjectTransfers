@@ -8,7 +8,7 @@
 
 services:
   sda-back-end-test:
-    build: 
+    build:
       context: ./back-end
       target: test # Use the test stage
     container_name: sda-back-end-test
@@ -31,7 +31,19 @@ services:
       - ./data-fetching:/app
       - /app/__pycache__
       - /app/.pytest_cache
-  
+
+  sda-document-creation-test:
+    build:
+      context: ./document-creation
+      target: test # Use the test stage
+    container_name: sda-document-creation-test
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./document-creation:/app
+      - /app/__pycache__
+      - /app/.pytest_cache
+
   sda-e2e-test:
     build:
       context: .
@@ -51,4 +63,3 @@ services:
     volumes:
       - ./front-end:/app
       - /app/node_modules
-
