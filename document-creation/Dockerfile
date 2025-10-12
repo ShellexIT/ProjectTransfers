@@ -2,7 +2,9 @@
 # Not using slim since I think it was missing some dependencies for Spire-doc
  
 FROM python:3.11 AS base
-ENV PYTHONPATH=/app/data
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1 \
+    PYTHONPATH=/app
 
 
 WORKDIR /app
