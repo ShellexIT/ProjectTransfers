@@ -1,5 +1,5 @@
 # Development Dockerfile
-FROM node:18-alpine
+FROM node:18-alpine AS base
 
 # Install pnpm
 RUN npm install -g pnpm
