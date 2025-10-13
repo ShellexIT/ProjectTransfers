@@ -2,11 +2,13 @@ from pydoc import doc
 from fastapi import UploadFile
 from fastapi import HTTPException
 
+
 from docx import Document  # Using python-docx as an alternative to Spire.Doc
 
 #This is needed to handle temp files
-import tempfile
 import os
+# Changing to use async writting to the file
+import aiofiles.tempfile
 
 from log.monitoring import write_log
 
@@ -24,10 +26,12 @@ async def populate_fields(document_content: UploadFile, data: dict):
 
     try:
         # Create a temporary file to hold the uploaded content
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".docx") as tmp:
-            tmp.write(contents)
-            tmp_path = tmp.name
+        # with tempfile.NamedTemporaryFile(delete=False, suffix=".docx") as tmp:
+        async with aiofiles.tempfile.NamedTemporaryFile(mode="wb", delete=False) as f:
+            await f.write(contents) # Write the uploaded content to the temp file (async)
+            tmp_path = f.name  # Assign the temp file path after writing
 
+        # Ensure the file is closed before loading with Document
         doc = Document(tmp_path)
 
         print("Document loaded successfully.")
