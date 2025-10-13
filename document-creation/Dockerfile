@@ -11,6 +11,12 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
+# Create non-root user for security
+RUN adduser --disabled-password --gecos '' appuser && \
+    chown -R appuser:appuser /app
+USER appuser
+
+
 FROM base AS dev
 EXPOSE 6000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "6000", "--reload"]
