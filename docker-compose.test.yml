@@ -41,7 +41,7 @@ services:
       - "6000:6000"
     volumes:
       - ./document-creation/:/app
-      - ./monitoring/logs/test:/monitoring/logs # For Monitoring (Changing to another folder to not mix with dev logs)
+      # - ./monitoring/logs/test:/monitoring/logs # For Monitoring No need to log during tests
     working_dir: /app
 
   sda-e2e-test:

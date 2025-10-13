@@ -2,10 +2,16 @@ import sys
 import os
 import json
 import pytest
+from unittest.mock import patch
 
 from routers.create_document import create_document
 from fastapi import UploadFile, HTTPException
 
+# This patches the write_log used in the service to avoid side effects during testing
+@pytest.fixture(autouse=True)
+def patch_write_log():
+    with patch("routers.create_document.write_log") as _mock:
+        yield _mock
 
 class DummyUploadFile:
     def __init__(self, filename: str):

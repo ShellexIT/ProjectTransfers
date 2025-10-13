@@ -1,7 +1,7 @@
 import sys
 import os
 import pytest
-
+from unittest.mock import patch
 # # Ensure the 'data' directory is on the import path so imports in the service/router work
 # sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data")))
 
@@ -9,6 +9,11 @@ from services.populate_fields import populate_fields
 from fastapi import HTTPException
 from docx import Document
 
+# This patches the write_log used in the service to avoid side effects during testing
+@pytest.fixture(autouse=True)
+def patch_write_log():
+    with patch("services.populate_fields.write_log") as _mock:
+        yield _mock
 
 class DummyUploadFile:
     def __init__(self, content: bytes, filename: str):
