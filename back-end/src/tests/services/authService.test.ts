@@ -1,4 +1,3 @@
-
 process.env.RESEND_API_KEY = 're_dummy_api_key';
 
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -16,16 +15,21 @@ const mockUserRepo = {
   updatePasswordHash: vi.fn(),
   setUserAsEmailVerified: vi.fn(),
   findById: vi.fn(),
+  pool: {} as any, // Add pool property to satisfy UserRepository type
 };
 
 const mockSessionRepo = {
   createSession: vi.fn(),
+  findById: vi.fn(),
+  deleteById: vi.fn(),
+  pool: {} as any, // Add pool property
 };
 
 const mockVerificationRepo = {
   createRequest: vi.fn(),
   findByUserIdAndCode: vi.fn(),
   deleteRequestsByUserId: vi.fn(),
+  pool: {} as any, // Add pool property
 };
 
 const mockPasswordResetRepo = {
@@ -33,6 +37,7 @@ const mockPasswordResetRepo = {
   createRequest: vi.fn(),
   findByCode: vi.fn(),
   deleteById: vi.fn(),
+  pool: {} as any, // Add pool property
 };
 
 vi.mock("../../services/passwordService", () => ({
@@ -50,14 +55,14 @@ vi.mock("../../utils/emailValidation", () => ({
   verifyEmailInput: vi.fn(),
 }));
 
-let authService;
+let authService: AuthService;
 beforeEach(() => {
   vi.clearAllMocks();
   authService = new AuthService(
-    mockUserRepo,
-    mockSessionRepo,
-    mockVerificationRepo,
-    mockPasswordResetRepo
+    mockUserRepo as any,
+    mockSessionRepo as any,
+    mockVerificationRepo as any,
+    mockPasswordResetRepo as any
   );
 });
 
@@ -69,9 +74,9 @@ describe("AuthService.register", () => {
       password: "StrongPassword123!",
     };
 
-    verifyEmailInput.mockReturnValue(true);
-    verifyPasswordNotPwned.mockResolvedValue(true);
-    hashPassword.mockResolvedValue("hashedpassword");
+    (verifyEmailInput as any).mockReturnValue(true);
+    (verifyPasswordNotPwned as any).mockResolvedValue(true);
+    (hashPassword as any).mockResolvedValue("hashedpassword");
     const createdUser = {
       id: 1,
       email: dto.email,
@@ -79,8 +84,8 @@ describe("AuthService.register", () => {
       emailVerified: false,
     };
     mockUserRepo.createUser.mockResolvedValue(createdUser);
-    mockVerificationRepo.createRequest.mockResolvedValue({ rowCount: 1 });
-    sendVerificationEmail.mockResolvedValue();
+    mockVerificationRepo.createRequest.mockResolvedValue(undefined);
+    (sendVerificationEmail as any).mockResolvedValue(undefined);
 
     const response = await authService.register(dto);
 
@@ -110,7 +115,7 @@ describe("AuthService.register", () => {
       username: "testuser",
       password: "StrongPassword123!",
     };
-    verifyEmailInput.mockReturnValue(false);
+    (verifyEmailInput as any).mockReturnValue(false);
 
 
     await expect(authService.register(dto)).rejects.toThrow("Invalid email format");
@@ -123,8 +128,8 @@ describe("AuthService.register", () => {
       password: "WeakPassword",
     };
 
-    verifyEmailInput.mockReturnValue(true);
-    verifyPasswordNotPwned.mockResolvedValue(false);
+    (verifyEmailInput as any).mockReturnValue(true);
+    (verifyPasswordNotPwned as any).mockResolvedValue(false);
 
     await expect(authService.register(dto)).rejects.toThrow(
       "Password is compromised (pwned). Please choose another."
@@ -148,10 +153,10 @@ describe("AuthService.login", () => {
     };
     mockUserRepo.findByEmail.mockResolvedValue(user);
     mockUserRepo.getUserPasswordHash.mockResolvedValue("hashedpassword");
-    verifyPassword.mockResolvedValue(true);
+    (verifyPassword as any).mockResolvedValue(true);
 
     
-    mockSessionRepo.createSession.mockResolvedValue();
+    mockSessionRepo.createSession.mockResolvedValue(undefined);
 
     const { user: userResponse, sessionToken } = await authService.login(dto);
 
@@ -192,7 +197,7 @@ describe("AuthService.login", () => {
     };
     mockUserRepo.findByEmail.mockResolvedValue(user);
     mockUserRepo.getUserPasswordHash.mockResolvedValue("hashedpassword");
-    verifyPassword.mockResolvedValue(false);
+    (verifyPassword as any).mockResolvedValue(false);
 
     await expect(authService.login(dto)).rejects.toThrow("Invalid credentials");
   });
@@ -211,7 +216,7 @@ describe("AuthService.login", () => {
     };
     mockUserRepo.findByEmail.mockResolvedValue(user);
     mockUserRepo.getUserPasswordHash.mockResolvedValue("hashedpassword");
-    verifyPassword.mockResolvedValue(true);
+    (verifyPassword as any).mockResolvedValue(true);
 
     await expect(authService.login(dto)).rejects.toThrow("Email not verified");
   });
@@ -224,6 +229,7 @@ describe("AuthService.verifyEmailByCode", () => {
     const code = "123456";
     const verificationRequest = { id: "req1" };
     mockVerificationRepo.findByUserIdAndCode.mockResolvedValue(verificationRequest);
+    mockVerificationRepo.deleteRequestsByUserId.mockResolvedValue(undefined);
 
     // Act
     await authService.verifyEmailByCode(userId, code);
@@ -255,9 +261,9 @@ describe("AuthService.requestPasswordReset", () => {
       emailVerified: true,
     };
     mockUserRepo.findByEmail.mockResolvedValue(user);
-    mockPasswordResetRepo.deleteByUserId.mockResolvedValue();
-    mockPasswordResetRepo.createRequest.mockResolvedValue();
-    sendPasswordResetEmail.mockResolvedValue();
+    mockPasswordResetRepo.deleteByUserId.mockResolvedValue(undefined);
+    mockPasswordResetRepo.createRequest.mockResolvedValue(undefined);
+    (sendPasswordResetEmail as any).mockResolvedValue(undefined);
 
     await authService.requestPasswordReset(email);
 
@@ -287,8 +293,8 @@ describe("AuthService.resetPassword", () => {
     };
     mockPasswordResetRepo.findByCode.mockResolvedValue(resetRequest);
 
-    verifyPasswordNotPwned.mockResolvedValue(true);
-    hashPassword.mockResolvedValue("newhashedpassword");
+    (verifyPasswordNotPwned as any).mockResolvedValue(true);
+    (hashPassword as any).mockResolvedValue("newhashedpassword");
 
     await authService.resetPassword(code, newPassword);
 
@@ -332,7 +338,7 @@ describe("AuthService.resetPassword", () => {
       expiresAt: Math.floor(Date.now() / 1000) + 60,
     };
     mockPasswordResetRepo.findByCode.mockResolvedValue(resetRequest);
-    verifyPasswordNotPwned.mockResolvedValue(false);
+    (verifyPasswordNotPwned as any).mockResolvedValue(false);
 
     await expect(authService.resetPassword(code, newPassword)).rejects.toThrow(
       "New password is compromised (pwned). Please choose another."
@@ -350,9 +356,9 @@ describe("AuthService.resendVerification", () => {
       emailVerified: false,
     };
     mockUserRepo.findById.mockResolvedValue(user);
-    mockVerificationRepo.deleteRequestsByUserId.mockResolvedValue();
-    mockVerificationRepo.createRequest.mockResolvedValue();
-    sendVerificationEmail.mockResolvedValue();
+    mockVerificationRepo.deleteRequestsByUserId.mockResolvedValue(undefined);
+    mockVerificationRepo.createRequest.mockResolvedValue(undefined);
+    (sendVerificationEmail as any).mockResolvedValue(undefined);
 
     await authService.resendVerification(userId);
 

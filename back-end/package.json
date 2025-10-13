@@ -4,7 +4,7 @@
   "description": "Minimal Node backend for Docker setup",
   "main": "dist/server.js",
   "type": "module",
-"scripts": {
+  "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "pnpm run clean && tsc",
     "start": "node dist/server.js",
@@ -18,7 +18,6 @@
     "test:coverage": "vitest run --coverage",
     "test:ci": "vitest run --coverage"
   },
-  
   "dependencies": {
     "@node-rs/argon2": "^2.0.2",
     "@oslojs/crypto": "^1.0.1",
@@ -35,6 +34,7 @@
     "supertest": "^7.1.4"
   },
   "devDependencies": {
+    "@eslint/js": "^9.37.0",
     "@types/cookie-parser": "^1.4.9",
     "@types/cors": "^2.8.19",
     "@types/dotenv": "^8.2.3",
@@ -50,13 +50,12 @@
     "eslint": "^9.37.0",
     "eslint-config-prettier": "^10.1.8",
     "eslint-plugin-prettier": "^5.5.4",
+    "globals": "^15.15.0",
     "nodemon": "^3.1.10",
     "prettier": "^3.6.2",
     "ts-node": "^10.9.2",
     "tsx": "^4.20.6",
     "typescript": "^5.9.3",
-    "vitest": "^3.2.4",
-    "@eslint/js": "^9.37.0",
-    "globals": "^15.9.0"
+    "vitest": "^3.2.4"
   }
 }

@@ -9,8 +9,7 @@ services:
     container_name: sda-back-end
     ports:
       - "3000:3000"
-    depends_on:
-      - sda-db-back-end
+   
     environment:
       - NODE_ENV=development
       - PORT=3000
@@ -22,18 +21,7 @@ services:
       - /app/dist
     restart: unless-stopped
 
-  sda-db-back-end:
-    image: postgres:16-bookworm
-    container_name: sda-db-back-end
-    restart: always
-    ports:
-      - "4001:5432"
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER:-example}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-example}
-      POSTGRES_DB: ${POSTGRES_DB:-exampledb}
-    profiles:
-      - back-end
+ 
 
   sda-data-fetching:
     build: ./data-fetching

@@ -10,8 +10,8 @@ vi.mock("pg", () => {
 });
 
 describe("UserRepository", () => {
-  let pool;
-  let userRepository;
+  let pool: Pool;
+  let userRepository: UserRepository;
 
   beforeAll(() => {
     pool = new Pool();
@@ -24,7 +24,7 @@ describe("UserRepository", () => {
 
   describe("createUser", () => {
     it("should create a user and return the user object", async () => {
-      pool.query.mockResolvedValueOnce({
+      (pool.query as any).mockResolvedValueOnce({
         rowCount: 1,
         rows: [
           {
@@ -57,7 +57,7 @@ describe("UserRepository", () => {
     });
 
     it("should throw an error if no rows are returned", async () => {
-      pool.query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
       const dto = {
         email: "test@example.com",
@@ -71,7 +71,7 @@ describe("UserRepository", () => {
     });
 
     it("should handle unique constraint violation for email", async () => {
-      pool.query.mockRejectedValueOnce({
+      (pool.query as any).mockRejectedValueOnce({
         code: "23505",
         detail: "Key (email)=(test@example.com) already exists.",
       });
@@ -88,7 +88,7 @@ describe("UserRepository", () => {
     });
 
     it("should handle unique constraint violation for username", async () => {
-      pool.query.mockRejectedValueOnce({
+      (pool.query as any).mockRejectedValueOnce({
         code: "23505",
         detail: "Key (username)=(testuser) already exists.",
       });
@@ -107,7 +107,7 @@ describe("UserRepository", () => {
 
   describe("getUserPasswordHash", () => {
     it("should return the password hash for a valid user ID", async () => {
-      pool.query.mockResolvedValueOnce({
+      (pool.query as any).mockResolvedValueOnce({
         rowCount: 1,
         rows: [{ password_hash: "hashedpassword" }],
       });
@@ -122,7 +122,7 @@ describe("UserRepository", () => {
     });
 
     it("should throw an error for an invalid user ID", async () => {
-      pool.query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
       await expect(userRepository.getUserPasswordHash(1)).rejects.toThrow(
         "Invalid user ID"
@@ -132,7 +132,7 @@ describe("UserRepository", () => {
 
   describe("findByEmail", () => {
     it("should return a user object if email is found", async () => {
-      pool.query.mockResolvedValueOnce({
+      (pool.query as any).mockResolvedValueOnce({
         rowCount: 1,
         rows: [
           {
@@ -159,7 +159,7 @@ describe("UserRepository", () => {
     });
 
     it("should return null if email is not found", async () => {
-      pool.query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
       const result = await userRepository.findByEmail("unknown@example.com");
 
@@ -169,7 +169,7 @@ describe("UserRepository", () => {
 
   describe("setUserAsEmailVerified", () => {
     it("should update the email_verified field for the user", async () => {
-      pool.query.mockResolvedValueOnce({});
+      (pool.query as any).mockResolvedValueOnce({});
 
       await userRepository.setUserAsEmailVerified(1);
 
@@ -182,7 +182,7 @@ describe("UserRepository", () => {
 
   describe("updatePasswordHash", () => {
     it("should update the password hash for the user", async () => {
-      pool.query.mockResolvedValueOnce({});
+      (pool.query as any).mockResolvedValueOnce({});
 
       await userRepository.updatePasswordHash(1, "newhashedpassword");
 
@@ -195,7 +195,7 @@ describe("UserRepository", () => {
 
   describe("findById", () => {
     it("should return a user object for a valid user ID", async () => {
-      pool.query.mockResolvedValueOnce({
+      (pool.query as any).mockResolvedValueOnce({
         rowCount: 1,
         rows: [
           {
@@ -218,7 +218,7 @@ describe("UserRepository", () => {
     });
 
     it("should return null for an invalid user ID", async () => {
-      pool.query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
       const result = await userRepository.findById(999);
 

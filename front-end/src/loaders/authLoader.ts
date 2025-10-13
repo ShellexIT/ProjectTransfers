@@ -27,7 +27,7 @@ async function getAuthStatus() {
 
 export async function requireAuthLoader() {
   try {
-    const { user, error } = await getAuthStatus();
+    const { user,} = await getAuthStatus();
 
     if (user) {
       return user;

@@ -15,8 +15,8 @@ vi.mock("pg", () => {
 });
 
 describe("PasswordResetRepository", () => {
-  let pool;
-  let passwordResetRepository;
+  let pool: Pool;
+  let passwordResetRepository: PasswordResetRepository;
 
   beforeAll(() => {
     pool = new Pool();
@@ -37,7 +37,7 @@ describe("PasswordResetRepository", () => {
         emailVerified: 0,
       };
 
-      pool.query.mockResolvedValue({});
+      (pool.query as any).mockResolvedValue({});
 
       await passwordResetRepository.createRequest(mockRequest);
 
@@ -69,7 +69,7 @@ describe("PasswordResetRepository", () => {
         email_verified: 0,
       };
 
-      pool.query.mockResolvedValue({
+      (pool.query as any).mockResolvedValue({
         rowCount: 1,
         rows: [mockResponse],
       });
@@ -96,7 +96,7 @@ describe("PasswordResetRepository", () => {
     });
 
     it("should return null if no request is found", async () => {
-      pool.query.mockResolvedValue({
+      (pool.query as any).mockResolvedValue({
         rowCount: 0,
         rows: [],
       });
@@ -117,7 +117,7 @@ describe("PasswordResetRepository", () => {
 
   describe("deleteById", () => {
     it("should delete a password reset request by ID", async () => {
-      pool.query.mockResolvedValue({});
+      (pool.query as any).mockResolvedValue({});
 
       await passwordResetRepository.deleteById("123456");
 
@@ -130,7 +130,7 @@ describe("PasswordResetRepository", () => {
 
   describe("deleteByUserId", () => {
     it("should delete all password reset requests for a user ID", async () => {
-      pool.query.mockResolvedValue({});
+      (pool.query as any).mockResolvedValue({});
 
       await passwordResetRepository.deleteByUserId(1);
 

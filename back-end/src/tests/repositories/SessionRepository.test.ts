@@ -16,13 +16,13 @@ vi.mock("pg", () => {
 });
 
 describe("SessionRepository", () => {
-  let pool;
-  let sessionRepository;
+  let pool: Pool;
+  let sessionRepository: SessionRepository;
 
   beforeEach(() => {
     pool = new Pool();
     sessionRepository = new SessionRepository(pool);
-    vi.clearAllMocks(); // Reset mocks before each test
+    vi.clearAllMocks(); 
   });
 
   describe("createSession", () => {
@@ -30,7 +30,7 @@ describe("SessionRepository", () => {
       const session = {
         id: "session123",
         userId: 1,
-        expiresAt: Math.floor(Date.now() / 1000) + 3600, // 1 hour from now
+        expiresAt: Math.floor(Date.now() / 1000) + 3600, 
       };
 
       await sessionRepository.createSession(session);
@@ -53,7 +53,7 @@ describe("SessionRepository", () => {
         expiresAt: Math.floor(Date.now() / 1000) + 3600,
       };
 
-      pool.query.mockResolvedValueOnce({
+      (pool.query as any).mockResolvedValueOnce({
         rowCount: 1,
         rows: [
           {
@@ -78,7 +78,7 @@ describe("SessionRepository", () => {
     });
 
     it("should return null if the session does not exist", async () => {
-      pool.query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 0, rows: [] });
 
       const result = await sessionRepository.findById("nonexistent123");
 
