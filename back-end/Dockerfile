@@ -1,21 +1,23 @@
-# Back-end Dockerfile, Node.js 
-# Base image
+# Base stage
 FROM node:18-alpine AS base
-WORKDIR /app
-COPY package*.json ./
-RUN npm install
-COPY . .
 
+RUN npm install -g pnpm
+WORKDIR /app
+
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
 
 # --- Development Stage ---
 FROM base AS dev
-EXPOSE 4000
-CMD ["npm", "run", "dev"]
+ARG DATABASE_URL
+ARG RESEND_API_KEY
+ENV DATABASE_URL=$DATABASE_URL
+ENV RESEND_API_KEY=$RESEND_API_KEY
+
+EXPOSE 3000
+CMD ["pnpm", "run", "dev"]
 
 # --- Test Stage ---
 FROM base AS test
-CMD ["npm", "run", "test:ci"]
-
-# For testing, you can override with:
-# docker run -it <image> npm test
-# docker run -it <image> npm run test:coverage
+CMD ["pnpm", "run", "test:ci"]
