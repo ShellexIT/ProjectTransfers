@@ -62,6 +62,7 @@ jobs:
           docker compose -f docker-compose.test.yml run --rm sda-back-end-test
           docker compose -f docker-compose.test.yml run --rm sda-data-fetching-test
           docker compose -f docker-compose.test.yml run --rm sda-e2e-test
+          docker compose -f docker-compose.test.yml run --rm sda-document-creation-test
 
       - name: Cleanup
         if: always()
