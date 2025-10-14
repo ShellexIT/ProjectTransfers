@@ -1,3 +1,13 @@
 uvicorn
 fastapi
-Spire.Doc
+# Spire.Doc Removed since it requires a license
+python-docx # This is alternative to Spire.Doc for basic Word document creation
+python-multipart
+aiofiles # For handling the temp files asynchronously
+
+# Testing dependencies
+pytest==7.4.3
+pytest-asyncio==0.21.1
+httpx==0.25.2
+pytest-cov==4.1.0
+pytest-mock==3.12.0

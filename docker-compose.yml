@@ -44,12 +44,15 @@ services:
   # Document Creation (Python)
   # ---------------------
   sda-document-creation:
-    build: ./document-creation
+    build: 
+      context: ./document-creation
+      target: dev # Use the development stage
     container_name: sda-document-creation
     ports:
       - "6000:6000"
     volumes:
       - ./document-creation/data:/app
+      - ./monitoring/logs:/monitoring/logs # For Monitoring
     working_dir: /app
     profiles:
       - document-creation
