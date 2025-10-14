@@ -1,28 +1,34 @@
 # This is our docker-compose file for setting up the entire system stack
 # TODO: Eventually we want to add a restart policy to all services (probably "unless-stopped")
+
 services:
-  # Our custom services
   sda-back-end:
     build:
       context: ./back-end
-      target: dev # Use the development stage
+      target: dev
+      args:
+        DATABASE_URL: ${DATABASE_URL}
+        RESEND_API_KEY: ${RESEND_API_KEY}
     container_name: sda-back-end
     ports:
       - "3000:3000"
-   
     environment:
       - NODE_ENV=development
       - PORT=3000
-    env_file:
-      - ./back-end/.env
+      - DATABASE_URL=${DATABASE_URL}
+      - RESEND_API_KEY=${RESEND_API_KEY}
+   
     volumes:
       - ./back-end:/app
       - /app/node_modules
       - /app/dist
     restart: unless-stopped
+    profiles:
+      - back-end
 
- 
-
+  # ---------------------
+  # Data Fetching (Python)
+  # ---------------------
   sda-data-fetching:
     build: ./data-fetching
     container_name: sda-data-fetching
@@ -30,11 +36,13 @@ services:
       - "5000:5000"
     volumes:
       - ./data-fetching/data:/app
-    # This is just to ensure that when we connect to the container, we are in the /app directory
     working_dir: /app
     profiles:
       - data-fetching
 
+  # ---------------------
+  # Document Creation (Python)
+  # ---------------------
   sda-document-creation:
     build: ./document-creation
     container_name: sda-document-creation
@@ -46,6 +54,9 @@ services:
     profiles:
       - document-creation
 
+  # ---------------------
+  # Frontend (React / PNPM)
+  # ---------------------
   sda-front-end:
     build: ./front-end
     container_name: sda-front-end
@@ -57,14 +68,14 @@ services:
     profiles:
       - front-end
 
-  # Monitoring services (To run: docker compose --profile monitoring up)
-  #Loki: Collects and stores logs
+  # ---------------------
+  # Monitoring Stack (Loki, Promtail, Grafana)
+  # ---------------------
   sda-monitoring-loki:
     image: grafana/loki@sha256:31628519045e7f28692a7ae73b4a3fd293dccb425585ed5d16ceea3b5c9592e6
     container_name: sda-monitoring-loki
     ports:
       - "3334:3100"
-    #Mount the config file as read-only
     volumes:
       - ./monitoring/loki-config.yaml:/etc/loki/loki-config.yaml:ro
     command: -config.file=/etc/loki/loki-config.yaml
@@ -73,13 +84,12 @@ services:
     profiles:
       - monitoring
 
-  # Promtail: Agent which ships the logs to Loki
   sda-monitoring-promtail:
     image: grafana/promtail@sha256:784743d283f71f644e290d7b9fadf5e1edff405d2756974c6e13fa7978c08b64
     container_name: sda-monitoring-promtail
     volumes:
-      - /var/log:/var/log # The default location of logs on Linux
-      - ./monitoring/logs:/monitoring/logs #Added this for our custom logs
+      - /var/log:/var/log
+      - ./monitoring/logs:/monitoring/logs
       - ./monitoring/promtail-config.yaml:/etc/promtail/promtail-config.yaml:ro
     command: -config.file=/etc/promtail/promtail-config.yaml
     networks:
@@ -87,7 +97,6 @@ services:
     profiles:
       - monitoring
 
-  # Grafana: Visualization layer (running on port 3333 to avoid conflict with front-end)
   sda-monitoring-grafana:
     container_name: sda-monitoring-grafana
     environment:
