@@ -8,3 +8,8 @@ node_modules
 coverage
 # Ignore log files
 *.log
+#Ignore python cache files
+__pycache__/
+*.pyc
+# Ignore pytest cache
+.pytest_cache/

@@ -62,6 +62,7 @@ jobs:
           docker compose -f docker-compose.test.yml run --rm sda-back-end-test
           docker compose -f docker-compose.test.yml run --rm sda-data-fetching-test
           docker compose -f docker-compose.test.yml run --rm sda-e2e-test
+          docker compose -f docker-compose.test.yml run --rm sda-document-creation-test
 
       - name: Cleanup
         if: always()
@@ -176,6 +177,6 @@ jobs:
         run: |
           echo "Linting document-creation service..."
           cd document-creation
-          export PYTHONPATH=$PWD
+          export PYTHONPATH=$PWD/data
           # Use pylint to catch big problems (errors, warnings) but ignore style issues
           pylint --disable=C,R,W --enable=E,F .
