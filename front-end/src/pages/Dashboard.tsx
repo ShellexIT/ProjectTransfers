@@ -1,6 +1,7 @@
 import { FileText, Upload, Clock, CheckCircle, Users, Settings, LogOut } from 'lucide-react';
 import { logoutUser } from '../api/authApi';
 import { useNavigate } from 'react-router-dom';
+import Sidebar from '../components/ui/Sidebar';
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
@@ -13,7 +14,7 @@ export default function ShellexDashboard() {
       console.error('Logout failed:', error);
     }
   };
-  
+
   const stats = [
     { label: 'Documents Processed', value: '1,234', icon: FileText, color: 'text-chart-1' },
     { label: 'Pending Review', value: '23', icon: Clock, color: 'text-chart-4' },
@@ -29,110 +30,115 @@ export default function ShellexDashboard() {
   ];
 
   return (
-    <div className="min-h-screen bg-background font-sans">
-      {/* Header */}
-      <header className="border-b border-border bg-card">
-        <div className="w-full px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-              <FileText className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold text-foreground">Shellex</h1>
-              <p className="text-sm text-muted-foreground">Document Automation</p>
-            </div>
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-              <Settings className="w-5 h-5 text-foreground" />
-            </button>
-            <button 
-              onClick={handleLogout}
-              className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
-              title="Logout"
-            >
-              <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
-            </button>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-              SA
-            </div>
-          </div>
-        </div>
-      </header>
+    <div className="flex flex-row">
+      <div className="flex min-h-screen">
+        <Sidebar />
+      </div>
 
-      {/* Main Content */}
-      <main className="w-full px-6 py-8">
-        {/* Stats Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-          {stats.map((stat, idx) => (
-            <div key={idx} className="bg-card border border-border rounded-lg p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-4">
-                <stat.icon className={`w-8 h-8 ${stat.color}`} />
+      <div className="min-h-screen bg-background font-sans">
+        {/* Header */}
+        <header className="border-b border-border bg-card">
+          <div className="w-full px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
+                <FileText className="w-6 h-6 text-primary-foreground" />
               </div>
-              <div className="text-3xl font-semibold text-foreground mb-1">{stat.value}</div>
-              <div className="text-sm text-muted-foreground">{stat.label}</div>
+              <div>
+                <h1 className="text-xl font-semibold text-foreground">Shellex</h1>
+                <p className="text-sm text-muted-foreground">Document Automation</p>
+              </div>
             </div>
-          ))}
-        </div>
-
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Upload Section */}
-          <div className="lg:col-span-2 bg-card border border-border rounded-lg p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Quick Upload</h2>
-            <div className="border-2 border-dashed border-border rounded-lg p-12 text-center hover:border-primary transition-colors cursor-pointer">
-              <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-foreground font-medium mb-2">Drop documents here or click to browse</p>
-              <p className="text-sm text-muted-foreground">Supports PDF, DOCX, and TXT files up to 50MB</p>
-            </div>
-          </div>
-
-          {/* Quick Actions */}
-          <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
-            <h2 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h2>
-            <div className="space-y-3">
-              <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity">
-                New Document
+            <div className="flex items-center gap-4">
+              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+                <Settings className="w-5 h-5 text-foreground" />
               </button>
-              <button className="w-full bg-secondary text-secondary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity">
-                View Reports
+              <button
+                onClick={handleLogout}
+                className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
+                title="Logout"
+              >
+                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
               </button>
-              <button className="w-full border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors">
-                Manage Templates
-              </button>
+              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
+                SA
+              </div>
             </div>
           </div>
-        </div>
+        </header>
 
-        {/* Recent Activity */}
-        <div className="mt-6 bg-card border border-border rounded-lg p-6 shadow-sm">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-semibold text-foreground">Recent Activity</h2>
-            <button className="text-sm text-primary font-medium hover:underline">View All</button>
-          </div>
-          <div className="space-y-4">
-            {recentActivity.map((item, idx) => (
-              <div key={idx} className="flex items-center justify-between py-3 border-b border-border last:border-0">
-                <div className="flex items-center gap-3">
-                  <FileText className="w-5 h-5 text-muted-foreground" />
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{item.doc}</p>
-                    <p className="text-xs text-muted-foreground">{item.time}</p>
-                  </div>
+        {/* Main Content */}
+        <main className="w-full px-6 py-8">
+          {/* Stats Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            {stats.map((stat, idx) => (
+              <div key={idx} className="bg-card border border-border rounded-lg p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-4">
+                  <stat.icon className={`w-8 h-8 ${stat.color}`} />
                 </div>
-                <span className={`text-xs font-medium px-3 py-1 rounded-full ${
-                  item.status === 'Completed' 
-                    ? 'bg-chart-3/10 text-chart-3' 
-                    : item.status === 'Processing'
-                    ? 'bg-chart-4/10 text-chart-4'
-                    : 'bg-chart-2/10 text-chart-2'
-                }`}>
-                  {item.status}
-                </span>
+                <div className="text-3xl font-semibold text-foreground mb-1">{stat.value}</div>
+                <div className="text-sm text-muted-foreground">{stat.label}</div>
               </div>
             ))}
           </div>
-        </div>
-      </main>
+
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Upload Section */}
+            <div className="lg:col-span-2 bg-card border border-border rounded-lg p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-foreground mb-4">Quick Upload</h2>
+              <div className="border-2 border-dashed border-border rounded-lg p-12 text-center hover:border-primary transition-colors cursor-pointer">
+                <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                <p className="text-foreground font-medium mb-2">Drop documents here or click to browse</p>
+                <p className="text-sm text-muted-foreground">Supports PDF, DOCX, and TXT files up to 50MB</p>
+              </div>
+            </div>
+
+            {/* Quick Actions */}
+            <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h2>
+              <div className="space-y-3">
+                <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity">
+                  New Document
+                </button>
+                <button className="w-full bg-secondary text-secondary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity">
+                  View Reports
+                </button>
+                <button className="w-full border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors">
+                  Manage Templates
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Recent Activity */}
+          <div className="mt-6 bg-card border border-border rounded-lg p-6 shadow-sm">
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-lg font-semibold text-foreground">Recent Activity</h2>
+              <button className="text-sm text-primary font-medium hover:underline">View All</button>
+            </div>
+            <div className="space-y-4">
+              {recentActivity.map((item, idx) => (
+                <div key={idx} className="flex items-center justify-between py-3 border-b border-border last:border-0">
+                  <div className="flex items-center gap-3">
+                    <FileText className="w-5 h-5 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-medium text-foreground">{item.doc}</p>
+                      <p className="text-xs text-muted-foreground">{item.time}</p>
+                    </div>
+                  </div>
+                  <span className={`text-xs font-medium px-3 py-1 rounded-full ${item.status === 'Completed'
+                      ? 'bg-chart-3/10 text-chart-3'
+                      : item.status === 'Processing'
+                        ? 'bg-chart-4/10 text-chart-4'
+                        : 'bg-chart-2/10 text-chart-2'
+                    }`}>
+                    {item.status}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </main>
+      </div>
     </div>
   );
 }

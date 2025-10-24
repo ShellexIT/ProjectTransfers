@@ -1,0 +1,55 @@
+import * as React from "react";
+import { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import logo from "../../assets/logo-black.png";
+import { PanelLeftClose, LayoutDashboard, CircleUser, PanelLeftOpen, FileText, PanelsTopLeft } from "lucide-react";
+
+
+export default function Sidebar() {
+    const navigate = useNavigate();
+    const [isOpen, setIsOpen] = useState(true);
+
+    const toggleSidebar = () => {
+        setIsOpen((prev) => !prev);
+    };
+
+    const linkStyling = (path: string) =>
+        `flex items-center p-1 rounded-md cursor-pointer hover:bg-gray-100 ${location.pathname === path ? "bg-gray-300 text-black" : ""
+        }`;
+
+
+    return (
+        <div className={` sticky top-0 h-screen flex flex-col px-4 py-6 justify-between ${isOpen ? "w-64" : "w-16"}`}>
+            <div className=" flex flex-row color-black items-center justify-between">
+                {isOpen && <div>
+                    <img src={logo} style={{ width: 160 }}  onClick={()=> navigate("/ls")}/>
+                    <p className="text-xs tracking-widest">Document Automation</p>
+                </div>}
+                <div className="" onClick={toggleSidebar}>
+                    {isOpen ? <PanelLeftClose /> : <PanelLeftOpen />}
+                </div>
+            </div>
+            <div className=" flex flex-col py-4 h-100">
+                {isOpen && <p className="font-semibold tracking-widest text-zinc-400">MAIN MENU</p>}
+                <div className={`${linkStyling("/ls")}`} onClick={()=> navigate("/ls")}>
+                    <LayoutDashboard />
+                    {isOpen && <span className="px-2">Dashboard</span>}
+                </div>
+
+                <div className={`${linkStyling("/templates")}`} onClick={()=> navigate("/templates")}>
+                    <PanelsTopLeft />
+                    {isOpen && <span className="px-2">Templates</span>}
+                </div>
+
+                <div className={`${linkStyling("/documents")}`} onClick={()=> navigate("/documents")}>
+                    <FileText />
+                    {isOpen && <span className="px-2">My Documents</span>}
+                </div>
+            </div>
+            <div className="flex flex-row justify-between hover:bg-gray-100 p-1 rounded-md">
+                <p>Profile</p>
+                <CircleUser />
+            </div>
+        </div>
+    );
+}
