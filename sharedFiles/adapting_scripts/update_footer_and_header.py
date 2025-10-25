@@ -1,7 +1,11 @@
 from docx import Document
 
 # I will run this by quickly spinning up a docker container with python and docx installed
-# docker run -it --rm -v /home/adgl/personal_git/ShellexDocumentAutomation/sharedFiles:/app -w /app python:3.12 bash
+# docker run -it --rm \
+#   -v /home/adgl/personal_git/ShellexDocumentAutomation/sharedFiles:/app \
+#   -w /app \
+#   python:3.12 \
+#   bash -c "pip install python-docx && exec bash"
 
 # This is just a helper script that will update the footer and header of the document templates that were provided to us
 def update(file_path: str, data: dict):
@@ -58,7 +62,10 @@ def update(file_path: str, data: dict):
     
     # Save the modified doc to the same file
     doc.save(file_path)
-    print("File Name: " + file_path.split("/")[-1] + " |replacements made: " + str(amt_of_replacements))
+    if amt_of_replacements != 7:
+        print("File Name: " + file_path.split("/")[-1] + " has " + str(amt_of_replacements) + " replacements.")
+    # else:
+        # print("File Name: " + file_path.split("/")[-1] + " updated successfully with all replacements.")
     return file_path
 
 def print_headers_footers_with_tables(file_path):
@@ -105,7 +112,7 @@ if __name__ == "__main__":
     change_data = {
         "Nom du client": "${Client_Name}",
         "Titre du projet": "${Project_Title}",
-        "Projet client n°XXX": "Projet client n°${Client_Project_Number}",
+        "n°XXX": "n°${Client_Project_Number}",
         "Projet n°01-XXXXX": "Projet n°${Project_Number}",
         "NOM DE SECTION": "${Section_Name}",
         "SECTION": "${Section_Name}",
@@ -113,7 +120,7 @@ if __name__ == "__main__":
     }
 
     # Folder path
-    folder_path = "../DEV-001_Devis_bâtiment/2-Mécanique/"
+    folder_path = "../DEV-001_Devis_bâtiment/3-Électricité/"
 
     for filename in os.listdir(folder_path):
         if filename.endswith(".docx"):
