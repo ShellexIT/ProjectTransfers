@@ -6,6 +6,7 @@ venv
 # Ignore node_modules directory , coverage
 node_modules
 coverage
+.pnpm-store
 # Ignore log files
 *.log
 #Ignore python cache files

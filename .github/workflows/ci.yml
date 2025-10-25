@@ -144,7 +144,7 @@ jobs:
       - name: Install dependencies
         working-directory: front-end
         run: |
-          pnpm install --frozen-lockfile
+          pnpm install
 
       - name: Lint frontend service
         working-directory: front-end
