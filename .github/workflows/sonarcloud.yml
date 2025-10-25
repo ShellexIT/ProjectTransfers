@@ -53,11 +53,8 @@ jobs:
         working-directory: front-end
         run: |
           pnpm install --no-frozen-lockfile
-          if grep -q '"vitest"' package.json; then
-            pnpm run test -- run --coverage || echo "Frontend tests failed but continuing..."
-          else
-            pnpm test -- --coverage --watchAll=false || true
-          fi
+          pnpm vitest run --coverage || echo "Frontend tests failed but continuing..."
+          
       - name: Collect coverage (front-end)
         if: ${{ hashFiles('front-end/package.json') != '' }}
         run: |
