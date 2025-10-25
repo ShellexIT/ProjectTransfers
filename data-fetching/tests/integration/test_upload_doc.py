@@ -19,9 +19,12 @@ def test_upload_doc_saves_file_and_logs(tmp_path, monkeypatch, client):
 
     # Prepare a fake .docx file content
     file_content = b"PK\x03\x04fake-docx-content"
+    # specify a relative path inside the network drive
+    relative = "some/subdir"
     files = {"file": ("test_upload.docx", io.BytesIO(file_content), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+    data = {"relative_path": relative}
 
-    response = client.post("/upload-doc", files=files)
+    response = client.post("/upload-doc", files=files, data=data)
     assert response.status_code == 200
     data = response.json()
     assert data["message"] == "uploaded"
@@ -38,4 +41,5 @@ def test_upload_doc_saves_file_and_logs(tmp_path, monkeypatch, client):
     with open(str(log_file), 'r', encoding='utf-8') as lf:
         logs = lf.read()
     assert "sda-data-fetching" in logs
-    assert "saved to network drive" in logs or "saved to network drive" in logs.lower() or "saved file" in logs.lower()
+    # log should include filename or save information
+    assert "test_upload.docx" in logs
