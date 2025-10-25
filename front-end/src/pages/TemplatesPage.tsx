@@ -1,7 +1,8 @@
-import { useState } from "react";
-import { Settings, LogOut, Star } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Settings, LogOut, Star, Plus, Search, X } from "lucide-react";
 import Sidebar from "../components/ui/Sidebar";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "../components/ui/table";
+import { Button } from "../components/ui/button";
 
 
 const sampleTemplates = [
@@ -24,9 +25,19 @@ export default function TemplatePage() {
     const columns = ['Name', 'Type', 'Last Updated', 'Favorite'];
     const [templates, setTemplates] = useState(sampleTemplates);
     const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
+    const [searchTerm, setSearchTerm] = useState<string>("");
+    const [templateType, setTemplateType] = useState<string>("");
 
-    const filteredTemplates = activeTab === "all" ? templates : templates.filter(t => t.favorited);
-    const tabsStyling = (tabName: "all" | "favs") => `flex px-2 border-b-3 ${activeTab === tabName ? "text-(--tab-highlight) border-(--tab-highlight)" : "border-(--sidebar-section)"}`;
+    const filteredTemplatesList = (activeTab: "all" | "favs", term: string) => {
+        var list = activeTab === "all" ? templates : templates.filter(t => t.favorited);
+        if (term !== "") {
+            list = list.filter(doc => doc.doc.toLowerCase().includes(term.toLowerCase()));
+        }
+
+        return list;
+    }
+
+    const tabsStyling = (tabName: "all" | "favs") => `flex px-4 py-1 border-b-3 ${activeTab === tabName ? "text-(--tab-highlight) border-(--tab-highlight)" : "border-(--sidebar-section)"}`;
 
     const toggleFav = (index: Number) => {
         setTemplates(prev => prev.map((item, i) =>
@@ -34,6 +45,16 @@ export default function TemplatePage() {
         );
     }
 
+    useEffect(() => {
+        console.log(searchTerm);
+        //SHOULD FILTER THE AVAILABLE TEMPLATES BASED ON THEIR NAMES
+        filteredTemplatesList(activeTab, searchTerm);
+    }, [searchTerm]);
+
+    useEffect(() => {
+        //SHOULD BE FILTERING THE TYPE OF TEMPLATES SHOWN
+        console.log(templateType);
+    }, [templateType]);
 
     return (
         <div className="flex flex-row">
@@ -69,19 +90,50 @@ export default function TemplatePage() {
                 {/* Main Content */}
                 <main className="w-full h-screen px-6">
                     {/*Tabs, search bar and new template button container */}
-                    <div className="flex m-2">
-                        <div className="flex justify-between">
+                    <div className="flex justify-between items-center m-2 gap-3">
+                        <div className="flex ">
                             <button
                                 className={`${tabsStyling("all")}`}
-                                onClick={() => {setActiveTab("all") }}>All</button>
+                                onClick={() => { setActiveTab("all") }}>All</button>
                             <button
                                 className={tabsStyling("favs")}
-                                    onClick={()=>{setActiveTab("favs")}}
-                                >Saved</button>
+                                onClick={() => { setActiveTab("favs") }}
+                            >Saved</button>
                         </div>
-                        <div>
-                           
+                        <div className="flex w-full gap-2">
+                            <div className="basis-2/3 flex  border border-(--muted) p-1 rounded-(--radius)">
+                                <Search/>
+                                <input
+                                    className="w-full bg-transparent outline-none px-2"
+                                    id="template-search"
+                                    value={searchTerm}
+                                    onChange={(e) => {
+                                        e.preventDefault();
+                                        setSearchTerm(e.target.value.trimStart());
+                                    }}
+                                    placeholder="Search Templates ... "></input>
+                                {searchTerm.length > 0 &&
+                                    <X onClick={(e) => {
+                                        e.preventDefault();
+                                        setSearchTerm("");
+                                    }} />
+                                }
+                                    
+                            </div>
+                            <select
+                                onChange={(e) => setTemplateType(e.target.value)}
+                                className="basis-1/3 border  border-(--muted) p-1 rounded-(--radius)">
+                                <option value="">Template Type</option>
+                                <option value="quotes">Quotes</option>
+                                <option value="invoices">Invoice</option>
+                            </select>
                         </div>
+
+                        <Button variant={"secondary"}>
+                            <div>
+                                <Plus size={120} strokeWidth={3} />
+                            </div>
+                            <span>Add New Template</span></Button>
                     </div>
                     <p
                         className="m-2 text-(--sidebar-section) font-semibold">
@@ -90,16 +142,18 @@ export default function TemplatePage() {
                     <div className="m-2 shadow-(--shadow-md) overflow-hidden  rounded-(--radius)">
                         <Table className="">
                             <TableHeader className="">
+                                <TableRow>
                                     {columns.map((col, index) => (
                                         <TableHead key={index}>{col}</TableHead>
                                     ))}
+                                </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredTemplates.map((row, i) => (
+                                {filteredTemplatesList(activeTab, searchTerm).map((row: { doc: string; type: string; time: string; favorited: boolean }, i: number) => (
                                     <TableRow className="bg-card" key={i}>
                                         <TableCell>{row.doc}</TableCell>
                                         <TableCell>{row.type}</TableCell>
-                                        <TableCell>{row.type}</TableCell>
+                                        <TableCell>{row.time}</TableCell>
                                         <TableCell><Star
                                             onClick={() => toggleFav(i)}
                                             className={`self-center cursor-pointer  ${row.favorited ? "fill-yellow-400 stroke-none" : "stroke-zinc-200"}`} />
