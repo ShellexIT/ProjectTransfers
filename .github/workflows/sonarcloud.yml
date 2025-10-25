@@ -50,7 +50,7 @@ jobs:
         run: |
           pnpm install --no-frozen-lockfile
           if grep -q '"vitest"' package.json; then
-            pnpx vitest run --coverage
+            pnpm run test -- run --coverage
           else
             pnpm test -- --coverage --watchAll=false || true
           fi
