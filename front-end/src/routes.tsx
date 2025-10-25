@@ -8,19 +8,25 @@ import { ResetPasswordPage } from './pages/Auth/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/Auth/VerifyEmailPage';
 import ShellexDashboard from './pages/Dashboard';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
+import TemplatePage from './pages/TemplatesPage';
 
 export const router = createBrowserRouter([
   {
     element: <App />,
     children: [
 
-       {
+      {
         path: "/ls",
         loader: requireAuthLoader,
-        element:<ShellexDashboard/>,
+        element: <ShellexDashboard />,
+      },
+      {
+        path: "/templates",
+        loader: requireAuthLoader,
+        element: <TemplatePage />,
+
       },
 
-   
       {
         path: "/login",
         loader: requireNotAuthLoader,

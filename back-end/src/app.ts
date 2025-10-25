@@ -16,7 +16,7 @@ const app: Application = express();
 app.disable('x-powered-by');
 
 app.use(cors({
-  origin: ["http://localhost:5173", " http://localhost:7000"],
+  origin: ["http://localhost:5173", "http://localhost:7050"],
   credentials: true,
 }));
 

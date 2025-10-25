@@ -20,8 +20,8 @@ services:
    
     volumes:
       - ./back-end:/app
-      - /app/node_modules
-      - /app/dist
+      - node_modules:/app/node_modules
+      - dist:/app/dist
     restart: unless-stopped
     profiles:
       - back-end
@@ -64,10 +64,10 @@ services:
     build: ./front-end
     container_name: sda-front-end
     ports:
-      - "7000:7000"
+      - "7050:7000"
     volumes:
       - ./front-end:/app
-      - /app/node_modules
+      - front_node_modules:/app/node_modules
     profiles:
       - front-end
 
@@ -136,3 +136,8 @@ services:
 
 networks:
   loki:
+
+volumes:
+  node_modules:
+  dist:
+  front_node_modules: 

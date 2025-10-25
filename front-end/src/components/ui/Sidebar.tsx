@@ -19,7 +19,7 @@ export default function Sidebar() {
 
 
     return (
-        <div className={` sticky top-0 h-screen flex flex-col px-4 py-6 justify-between ${isOpen ? "w-64" : "w-16"}`}>
+        <div className={` bg-background sticky top-0 h-screen flex flex-col px-4 py-6 justify-between ${isOpen ? "w-64" : "w-16"}`}>
             <div className=" flex flex-row color-black items-center justify-between">
                 {isOpen && <div>
                     <img src={logo} style={{ width: 160 }}  onClick={()=> navigate("/ls")}/>
