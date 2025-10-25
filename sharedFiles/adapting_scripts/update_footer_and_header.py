@@ -62,8 +62,8 @@ def update(file_path: str, data: dict):
     
     # Save the modified doc to the same file
     doc.save(file_path)
-    if amt_of_replacements != 7:
-        print("File Name: " + file_path.split("/")[-1] + " has " + str(amt_of_replacements) + " replacements.")
+    # if amt_of_replacements != 7:
+    print("File Name: " + file_path.split("/")[-1] + " has " + str(amt_of_replacements) + " replacements.")
     # else:
         # print("File Name: " + file_path.split("/")[-1] + " updated successfully with all replacements.")
     return file_path
@@ -119,13 +119,21 @@ if __name__ == "__main__":
         "Mois 202X – Émis pour XXX": "${Month_Full} ${Year} – Émis pour ${Creator_Name}",
     }
 
-    # Folder path
-    folder_path = "../DEV-001_Devis_bâtiment/4-Annexes/"
+    # Now for the second batch of files we do
+    change_data_v2 = {
+        "Nom du client": "${Client_Name}",
+        "Titre du projet": "${Project_Title}",
+        "Projet n°01-XXXXX": "Projet n°${Project_Number}",
+        "NOM DE SECTION": "${Section_Name}",
+        "Mois 20xx – Émis pour xxx": "${Month_Full} ${Year} – Émis pour ${Creator_Name}",
+    }
+
+    folder_path = "../DEV-002_Devis_général_Francais/1-CLAUSES GÉNÉRALES"
 
     for filename in os.listdir(folder_path):
         if filename.endswith(".docx"):
             file_path = os.path.join(folder_path, filename)
-            update(file_path, change_data)
+            update(file_path, change_data_v2)
             # Uncomment the line below to print headers and footers for verification
             # print_headers_footers_with_tables(file_path)
 
