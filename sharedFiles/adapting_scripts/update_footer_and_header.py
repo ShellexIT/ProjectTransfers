@@ -120,7 +120,7 @@ if __name__ == "__main__":
     }
 
     # Folder path
-    folder_path = "../DEV-001_Devis_bâtiment/3-Électricité/"
+    folder_path = "../DEV-001_Devis_bâtiment/4-Annexes/"
 
     for filename in os.listdir(folder_path):
         if filename.endswith(".docx"):
