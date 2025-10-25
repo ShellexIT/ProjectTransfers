@@ -32,7 +32,7 @@ jobs:
         if: ${{ hashFiles('back-end/package.json') != '' }}
         working-directory: back-end
         run: |
-          pnpm install --frozen-lockfile
+          pnpm install --no-frozen-lockfile
           if grep -q '"vitest"' package.json; then
             pnpm vitest run --coverage
           else
@@ -48,7 +48,7 @@ jobs:
         if: ${{ hashFiles('front-end/package.json') != '' }}
         working-directory: front-end
         run: |
-          pnpm install --frozen-lockfile
+          pnpm install --no-frozen-lockfile
           if grep -q '"vitest"' package.json; then
             pnpx vitest run --coverage
           else
