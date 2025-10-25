@@ -1,9 +1,13 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, File, UploadFile, BackgroundTasks, status
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 import datetime
 import os
+import shutil
+
+# local monitoring helper
+from log.monitoring import write_log
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -142,6 +146,50 @@ async def delete_data_item(item_id: int):
         status_code=404,
         detail=f"Data item with ID {item_id} not found"
     )
+
+
+@app.post("/upload-doc")
+async def upload_doc(file: UploadFile = File(...)):
+    """Upload a .doc or .docx file and write it to the network drive (simulated).
+
+    Environmental configuration:
+    - NETWORK_DRIVE_PATH: path to write files (defaults to ./simulated_network_drive)
+    - MONITORING_LOG_PATH: path to monitoring log file (overridden inside monitoring module)
+    """
+    # Validate file extension
+    filename = os.path.basename(file.filename or "")
+    if not filename.lower().endswith(('.doc', '.docx')):
+        write_log("ERROR", f"Unsupported file type '{filename}'. Only .doc/.docx accepted.")
+        raise HTTPException(
+            status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+            detail=f"Unsupported file type '{filename}'. Only .doc/.docx accepted."
+        )
+
+    # Determine network drive path (simulated locally)
+    network_drive = os.getenv('NETWORK_DRIVE_PATH', os.path.join(os.getcwd(), 'simulated_network_drive'))
+    try:
+        os.makedirs(network_drive, exist_ok=True)
+    except Exception as e:
+        write_log("ERROR", f"Failed to create network drive path '{network_drive}': {e}")
+        raise HTTPException(status_code=500, detail="Failed to prepare network drive path")
+
+    save_path = os.path.join(network_drive, filename)
+    try:
+        # Write file content to the simulated network drive
+        contents = await file.read()
+        with open(save_path, 'wb') as out_f:
+            out_f.write(contents)
+    except Exception as e:
+        write_log("ERROR", f"Failed to write file '{filename}' to '{save_path}': {e}")
+        raise HTTPException(status_code=500, detail="Failed to write file to network drive")
+
+    write_log("INFO", f"File '{filename}' saved to network drive at '{save_path}'")
+
+    return {
+        "message": "uploaded",
+        "filename": filename,
+        "path": save_path
+    }
 
 # Exception handlers
 @app.exception_handler(HTTPException)
