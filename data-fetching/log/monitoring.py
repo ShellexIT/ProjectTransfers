@@ -16,9 +16,9 @@ def write_log(level: str, message: str):
     """Write a simple monitoring log line.
 
     Uses env var MONITORING_LOG_PATH if set, otherwise defaults to
-    ./monitoring/logs/sda-data-fetching.log so tests can read it easily.
+    /monitoring/logs/sda-data-fetching.log so tests can read it easily.
     """
-    log_path = os.getenv('MONITORING_LOG_PATH', os.path.join(os.getcwd(), 'monitoring', 'logs', 'sda-data-fetching.log'))
+    log_path = os.getenv('MONITORING_LOG_PATH', "/monitoring/logs/sda-data-fetching.log")
     _ensure_log_dir(log_path)
     try:
         with open(log_path, 'a', encoding='utf-8') as log_file:
