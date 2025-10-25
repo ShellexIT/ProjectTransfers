@@ -123,17 +123,26 @@ if __name__ == "__main__":
     change_data_v2 = {
         "Nom du client": "${Client_Name}",
         "Titre du projet": "${Project_Title}",
-        "Projet n°01-XXXXX": "Projet n°${Project_Number}",
+        "XX-XXXX": "${Project_Number}",
         "NOM DE SECTION": "${Section_Name}",
         "Mois 20xx – Émis pour xxx": "${Month_Full} ${Year} – Émis pour ${Creator_Name}",
     }
 
-    folder_path = "../DEV-002_Devis_général_Francais/1-CLAUSES GÉNÉRALES"
+    # Now for the third batch of files we do
+    change_data_v3 = {
+        "Client name": "${Client_Name}",
+        "Project title": "${Project_Title}",
+        "XX-XXXX": "${Project_Number}",
+        "SECTION NAME": "${Section_Name}",
+        "Month 20xx – For xxx": "${Month_Full} ${Year} – For ${Creator_Name}",
+    }
+
+    folder_path = "../DEV-002A_Tender_general_English/1-General"
 
     for filename in os.listdir(folder_path):
         if filename.endswith(".docx"):
             file_path = os.path.join(folder_path, filename)
-            update(file_path, change_data_v2)
+            update(file_path, change_data_v3)
             # Uncomment the line below to print headers and footers for verification
             # print_headers_footers_with_tables(file_path)
 
