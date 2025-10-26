@@ -1,7 +1,10 @@
 from pathlib import Path
-from typing import List, Dict, Optional
+from typing import List, Dict, Optional, Any
 import datetime
 import os
+from fastapi import FastAPI, HTTPException, Query
+from fastapi.responses import JSONResponse, FileResponse
+from pydantic import BaseModel
 
 class TemplateInfo:
     """Data class for template information"""
@@ -67,7 +70,6 @@ class TemplateService:
     
     def _get_default_shared_files_path(self) -> Path:
         """Get the default path to sharedFiles directory"""
-        # Current file is in: D:\$OEN 490\ShellexDocumentAutomation\data-fetching\app.py
         current_dir = Path(__file__).parent  # data-fetching folder
         project_root = current_dir.parent     # ShellexDocumentAutomation folder
         shared_files_path = project_root / "sharedFiles"
@@ -222,4 +224,123 @@ class TemplateService:
         summary["total_size_formatted"] = TemplateInfo._format_size(summary["total_size"])
         
         return summary
+
+
+# FastAPI Application Setup
+app = FastAPI(
+    title="Template Service API",
+    description="API for fetching and managing document templates",
+    version="1.0.0"
+)
+
+# Pydantic Models for API Responses
+class TemplateResponse(BaseModel):
+    """Response model for template information"""
+    name: str
+    path: str
+    size: int
+    size_formatted: str
+    last_modified: str
+    language: str
+    file_type: str
+
+class TemplatesListResponse(BaseModel):
+    """Response model for list of templates"""
+    templates: List[TemplateResponse]
+    count: int
+    message: str
+
+class TemplateSummaryResponse(BaseModel):
+    """Response model for template summary"""
+    total_templates: int
+    total_size: int
+    total_size_formatted: str
+    by_language: Dict[str, Dict[str, Any]]
+    message: str
+
+class HealthResponse(BaseModel):
+    """Response model for health check"""
+    status: str
+    service: str
+    version: str
+    timestamp: str
+
+# Initialize Template Service
+template_service = TemplateService()
+
+# API Endpoints
+@app.get("/", response_model=Dict[str, str])
+async def root():
+    """Root endpoint with API information"""
+    return {
+        "message": "Template Service API is running!",
+        "version": "1.0.0",
+        "endpoints": "GET /templates, GET /templates/{name}/info, GET /templates/{name}, GET /templates/summary, GET /health"
+    }
+
+@app.get("/health", response_model=HealthResponse)
+async def health_check():
+    """Health check endpoint"""
+    return HealthResponse(
+        status="healthy",
+        service="Template Service",
+        version="1.0.0",
+        timestamp=datetime.datetime.now().isoformat()
+    )
+
+@app.get("/templates", response_model=TemplatesListResponse)
+async def get_templates(
+    language: Optional[str] = Query(None, description="Filter templates by language (english/french)"),
+    limit: Optional[int] = Query(None, ge=1, le=100, description="Limit number of templates"),
+    skip: Optional[int] = Query(0, ge=0, description="Skip number of templates")
+):
+    """
+    Get all available templates with optional filtering
     
+    - **language**: Filter by specific language (english/french)
+    - **limit**: Maximum number of templates to return (1-100)
+    - **skip**: Number of templates to skip for pagination
+    """
+    try:
+        if language:
+            templates = template_service.get_templates_by_language(language)
+        else:
+            templates = template_service.get_all_templates()
+        
+        # Apply pagination
+        total_count = len(templates)
+        if skip:
+            templates = templates[skip:]
+        if limit:
+            templates = templates[:limit]
+        
+        # Convert to response format
+        template_responses = [
+            TemplateResponse(
+                name=t.name,
+                path=t.path,
+                size=t.size,
+                size_formatted=t._format_size(t.size),
+                last_modified=t.last_modified.isoformat(),
+                language=t.language,
+                file_type="docm"
+            )
+            for t in templates
+        ]
+        
+        return TemplatesListResponse(
+            templates=template_responses,
+            count=total_count,
+            message=f"Retrieved {len(template_responses)} templates"
+        )
+        
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+
+
+# Run the application
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=5000, reload=True)
