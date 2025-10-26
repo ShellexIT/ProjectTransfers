@@ -13,3 +13,4 @@ pytest-mock==3.12.0
 python-dotenv==1.0.0
 
 python-multipart
+anyio

@@ -5,6 +5,7 @@ from typing import List, Optional, Dict, Any
 import datetime
 import os
 import shutil
+import anyio
 
 # local monitoring helper
 from log.monitoring import write_log
@@ -199,8 +200,8 @@ async def upload_doc(file: UploadFile = File(...), relative_path: Optional[str] 
     try:
         # Write file content to the simulated network drive
         contents = await file.read()
-        with open(save_path, 'wb') as out_f:
-            out_f.write(contents)
+        async with await anyio.open_file(save_path, 'wb') as out_f:
+            await out_f.write(contents)
     except Exception as e:
         write_log("ERROR", f"Failed to write file '{filename}' to '{save_path}': {e}")
         raise HTTPException(status_code=500, detail="Failed to write file to network drive")
