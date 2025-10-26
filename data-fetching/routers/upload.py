@@ -27,6 +27,7 @@ async def upload_doc(file: UploadFile = File(...), relative_path: Optional[str] 
 
     # Determine network drive path (simulated locally)
     network_drive = os.getenv('NETWORK_DRIVE_PATH', os.path.join(os.getcwd(), 'simulated_network_drive'))
+    write_log("test", f"{relative_path}")
 
     # Validate and sanitize relative_path if provided
     target_dir = network_drive

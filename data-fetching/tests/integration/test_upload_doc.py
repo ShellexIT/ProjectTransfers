@@ -67,7 +67,7 @@ def test_upload_doc_rejects_path_traversal(tmp_path, monkeypatch, client):
 
     file_content = b"PK\x03\x04fake-docx-content"
     files = {"file": ("test_upload.docx", io.BytesIO(file_content), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
-    data = {"relative_path": "..\\secrets"}
+    data = {"relative_path": "../secrets"}
 
     response = client.post("/upload-doc", files=files, data=data)
     assert response.status_code == 400
