@@ -358,7 +358,58 @@ async def get_templates_summary():
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
-
+@app.get("/templates/{template_name}/info", response_model=TemplateResponse)
+async def get_template_info(
+    template_name: str,
+    language: Optional[str] = Query(None, description="Language preference (english/french)")
+):
+    """
+    Get information about a specific template
+    
+    - **template_name**: Name of the template (with or without .docm extension)
+    - **language**: Preferred language version
+    """
+    try:
+        # Remove .docm extension if present for consistency
+        clean_name = template_name.replace('.docm', '')
+        
+        # If language is specified, try that first
+        if language:
+            template = template_service.get_template_by_name(language, clean_name)
+            if template:
+                return TemplateResponse(
+                    name=template.name,
+                    path=template.path,
+                    size=template.size,
+                    size_formatted=template._format_size(template.size),
+                    last_modified=template.last_modified.isoformat(),
+                    language=template.language,
+                    file_type="docm"
+                )
+        
+        # If no language specified or not found, try both languages
+        for lang in template_service.SUPPORTED_LANGUAGES:
+            template = template_service.get_template_by_name(lang, clean_name)
+            if template:
+                return TemplateResponse(
+                    name=template.name,
+                    path=template.path,
+                    size=template.size,
+                    size_formatted=template._format_size(template.size),
+                    last_modified=template.last_modified.isoformat(),
+                    language=template.language,
+                    file_type="docm"
+                )
+        
+        raise HTTPException(
+            status_code=404,
+            detail=f"Template '{template_name}' not found"
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
 @app.get("/templates/{template_name}")
 async def download_template(
