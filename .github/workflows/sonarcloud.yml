@@ -25,7 +25,7 @@ jobs:
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
         with:
           node-version: 20
-          # cache: pnpm 
+          # cache: pnpm
 
       # ---------- Backend ----------
       - name: Install & Test (back-end)
@@ -54,7 +54,7 @@ jobs:
         run: |
           pnpm install --no-frozen-lockfile
           pnpm vitest run --coverage || echo "Frontend tests failed but continuing..."
-          
+
       - name: Collect coverage (front-end)
         if: ${{ hashFiles('front-end/package.json') != '' }}
         run: |
@@ -79,7 +79,7 @@ jobs:
         run: |
           pip install -r requirements.txt
           pytest --cov=. --cov-report=lcov --cov-report=html || echo "Data-fetching tests failed but continuing..."
-          
+
       - name: Collect coverage (data-fetching)
         if: ${{ hashFiles('data-fetching/requirements.txt') != '' }}
         run: |
@@ -107,7 +107,7 @@ jobs:
         run: |
           pip install -r ../requirements.txt
           pytest --cov=. --cov-report=lcov --cov-report=html || echo "Document-creation tests failed but continuing..."
-          
+
       - name: Collect coverage (document-creation)
         if: ${{ hashFiles('document-creation/requirements.txt') != '' }}
         run: |
@@ -129,7 +129,7 @@ jobs:
             -Dsonar.projectKey=ADGLx_ShellexDocumentAutomation
             -Dsonar.sources=back-end,front-end/src,data-fetching,document-creation,sharedFiles
             -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,**/cypress/**,**/tests/**,**/test/**,**/*.config.*,
-            -Dsonar.javascript.lcov.reportPaths=back-end/coverage/lcov.info,front-end/coverage/lcov.info,data-fetching/coverage/lcov.info,document-creation/coverage/lcov.info
+            -Dsonar.javascript.lcov.reportPaths=back-end/coverage/lcov.info,front-end/coverage/lcov.info,data-fetching/coverage/lcov.info,document-creation/coverage/lcov.info,data-fetching/coverage.xml
             -Dsonar.qualitygate.wait=true
             ${{ github.event_name == 'pull_request'
                 && format('-Dsonar.pullrequest.key={0} -Dsonar.pullrequest.branch={1} -Dsonar.pullrequest.base=main',
