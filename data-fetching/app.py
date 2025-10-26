@@ -339,6 +339,94 @@ async def get_templates(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
+@app.get("/templates/summary", response_model=TemplateSummaryResponse)
+async def get_templates_summary():
+    """
+    Get a summary of all available templates including statistics
+    """
+    try:
+        summary = template_service.get_summary()
+        
+        return TemplateSummaryResponse(
+            total_templates=summary["total_templates"],
+            total_size=summary["total_size"],
+            total_size_formatted=summary["total_size_formatted"],
+            by_language=summary["by_language"],
+            message=f"Summary of {summary['total_templates']} templates"
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+
+
+
+@app.get("/templates/{template_name}")
+async def download_template(
+    template_name: str,
+    language: Optional[str] = Query(None, description="Language preference (english/french)")
+):
+    """
+    Download a specific template file
+    
+    - **template_name**: Name of the template (with or without .docm extension)
+    - **language**: Preferred language version
+    """
+    try:
+        # Remove .docm extension if present for consistency
+        clean_name = template_name.replace('.docm', '')
+        
+        # If language is specified, try that first
+        if language:
+            template_path = template_service.get_template_file_path(language, clean_name)
+            if template_path and template_path.exists():
+                return FileResponse(
+                    path=str(template_path),
+                    filename=template_path.name,
+                    media_type='application/vnd.ms-word.document.macroEnabled.12'
+                )
+        
+        # If no language specified or not found, try both languages
+        for lang in template_service.SUPPORTED_LANGUAGES:
+            template_path = template_service.get_template_file_path(lang, clean_name)
+            if template_path and template_path.exists():
+                return FileResponse(
+                    path=str(template_path),
+                    filename=template_path.name,
+                    media_type='application/vnd.ms-word.document.macroEnabled.12'
+                )
+        
+        raise HTTPException(
+            status_code=404,
+            detail=f"Template '{template_name}' not found"
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
+
+# Exception handlers
+@app.exception_handler(HTTPException)
+async def http_exception_handler(request, exc):
+    return JSONResponse(
+        status_code=exc.status_code,
+        content={
+            "error": exc.detail,
+            "status_code": exc.status_code,
+            "timestamp": datetime.datetime.now().isoformat()
+        }
+    )
+
+@app.exception_handler(500)
+async def internal_server_error_handler(request, exc):
+    return JSONResponse(
+        status_code=500,
+        content={
+            "error": "Internal server error",
+            "message": str(exc) if os.getenv("ENVIRONMENT") == "development" else "Something went wrong",
+            "timestamp": datetime.datetime.now().isoformat()
+        }
+    )
 
 # Run the application
 if __name__ == "__main__":
