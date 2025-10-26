@@ -43,3 +43,31 @@ def test_upload_doc_saves_file_and_logs(tmp_path, monkeypatch, client):
     assert "sda-data-fetching" in logs
     # log should include filename or save information
     assert "test_upload.docx" in logs
+
+
+def test_upload_doc_rejects_absolute_relative_path(tmp_path, monkeypatch, client):
+    network_dir = tmp_path / "network_drive"
+    log_file = tmp_path / "logs" / "sda-data-fetching.log"
+    monkeypatch.setenv('NETWORK_DRIVE_PATH', str(network_dir))
+    monkeypatch.setenv('MONITORING_LOG_PATH', str(log_file))
+
+    file_content = b"PK\x03\x04fake-docx-content"
+    files = {"file": ("test_upload.docx", io.BytesIO(file_content), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+    data = {"relative_path": "/absolute/path"}
+
+    response = client.post("/upload-doc", files=files, data=data)
+    assert response.status_code == 400
+
+
+def test_upload_doc_rejects_path_traversal(tmp_path, monkeypatch, client):
+    network_dir = tmp_path / "network_drive"
+    log_file = tmp_path / "logs" / "sda-data-fetching.log"
+    monkeypatch.setenv('NETWORK_DRIVE_PATH', str(network_dir))
+    monkeypatch.setenv('MONITORING_LOG_PATH', str(log_file))
+
+    file_content = b"PK\x03\x04fake-docx-content"
+    files = {"file": ("test_upload.docx", io.BytesIO(file_content), "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+    data = {"relative_path": "..\\secrets"}
+
+    response = client.post("/upload-doc", files=files, data=data)
+    assert response.status_code == 400
