@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 
-const ALLOWED_ORIGINS = ["http://localhost:5173", "https://soen390-asymptotes-production.up.railway.app", "https://cu-oncampus.ca", "https://www.cu-oncampus.ca"];
+const ALLOWED_ORIGINS = ["http://localhost:7000", "http://localhost:5173", "https://soen390-asymptotes-production.up.railway.app", "https://cu-oncampus.ca", "https://www.cu-oncampus.ca"];
 
 export function sessionCookieMiddleware(req: Request, res: Response, next: NextFunction): void {
   if (req.path === "/" || req.path === "/health") {

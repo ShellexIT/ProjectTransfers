@@ -1,5 +1,6 @@
 from pathlib import Path
 from typing import List, Dict, Optional, Any
+from fastapi.middleware.cors import CORSMiddleware 
 import datetime
 import os
 from fastapi import FastAPI, HTTPException, Query
@@ -233,6 +234,15 @@ app = FastAPI(
     version="1.0.0"
 )
 
+# Add CORS middleware
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:7000", "http://localhost:3000"],  # Add your frontend URLs
+    allow_credentials=True,
+    allow_methods=["*"],  # Allow all methods (GET, POST, etc.)
+    allow_headers=["*"],  # Allow all headers
+)
+
 # Pydantic Models for API Responses
 class TemplateResponse(BaseModel):
     """Response model for template information"""
@@ -275,7 +285,7 @@ async def root():
     return {
         "message": "Template Service API is running!",
         "version": "1.0.0",
-        "endpoints": "GET /templates, GET /templates/{name}/info, GET /templates/{name}, GET /templates/summary, GET /health"
+        "endpoints": "GET /templates,  GET /documents, GET /documents/folders, GET /templates/{name}/info, GET /templates/{name}, GET /documents/download/{path}, GET /templates/summary, GET /health"
     }
 
 @app.get("/health", response_model=HealthResponse)
@@ -467,6 +477,147 @@ async def http_exception_handler(request, exc):
             "timestamp": datetime.datetime.now().isoformat()
         }
     )
+
+class DocumentResponse(BaseModel):
+    """Response model for document information"""
+    name: str
+    path: str
+    size: int
+    size_formatted: str
+    last_modified: str
+    language: str
+    file_type: str
+    folder: str
+
+class DocumentsListResponse(BaseModel):
+    """Response model for list of documents"""
+    documents: List[DocumentResponse]
+    count: int
+    message: str
+
+@app.get("/documents", response_model=DocumentsListResponse)
+async def get_documents(
+    folder: Optional[str] = Query(None, description="Specific folder to scan"),
+    language: Optional[str] = Query(None, description="Filter by language")
+):
+    """
+    Get all DOCX documents from sharedFiles directory
+    
+    - **folder**: Specific subfolder to scan
+    - **language**: Filter by language
+    """
+    try:
+        # Start from shared_files_path and scan for DOCX files
+        shared_files_path = template_service.shared_files_path
+        documents = []
+        
+        # If specific folder requested, scan only that folder
+        if folder:
+            scan_path = shared_files_path / folder
+            if not scan_path.exists():
+                return DocumentsListResponse(
+                    documents=[],
+                    count=0,
+                    message=f"Folder '{folder}' not found"
+                )
+            scan_paths = [scan_path]
+        else:
+            # Scan entire shared_files_path recursively
+            scan_paths = [shared_files_path]
+        
+        # Scan for DOCX files
+        for scan_path in scan_paths:
+            for root, dirs, files in os.walk(scan_path):
+                for file in files:
+                    if file.lower().endswith('.docx'):
+                        file_path = Path(root) / file
+                        stat = file_path.stat()
+                        
+                        # Get relative path from shared_files_path
+                        relative_path = file_path.relative_to(shared_files_path)
+                        
+                        # Extract folder name
+                        folder_name = str(relative_path.parent)
+                        
+                        # Try to detect language from path
+                        detected_language = "english"
+                        if "french" in folder_name.lower():
+                            detected_language = "french"
+                        elif language:
+                            detected_language = language
+                        
+                        document_response = DocumentResponse(
+                            name=file,
+                            path=str(relative_path),
+                            size=stat.st_size,
+                            size_formatted=TemplateInfo._format_size(stat.st_size),
+                            last_modified=datetime.datetime.fromtimestamp(stat.st_mtime).isoformat(),
+                            language=detected_language,
+                            file_type="docx",
+                            folder=folder_name
+                        )
+                        documents.append(document_response)
+        
+        return DocumentsListResponse(
+            documents=documents,
+            count=len(documents),
+            message=f"Found {len(documents)} DOCX documents"
+        )
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error scanning documents: {str(e)}")
+
+@app.get("/documents/download/{document_path:path}")
+async def download_document(document_path: str):
+    """
+    Download a specific document by path
+    
+    - **document_path**: Relative path to the document from sharedFiles folder
+    """
+    try:
+        full_path = template_service.shared_files_path / document_path
+        
+        if not full_path.exists() or not full_path.is_file():
+            raise HTTPException(status_code=404, detail="Document not found")
+        
+        if not full_path.name.lower().endswith('.docx'):
+            raise HTTPException(status_code=400, detail="Not a DOCX file")
+        
+        return FileResponse(
+            path=str(full_path),
+            filename=full_path.name,
+            media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        )
+        
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error downloading document: {str(e)}")
+
+@app.get("/documents/folders")
+async def get_document_folders():
+    """
+    Get all folders containing DOCX documents
+    """
+    try:
+        shared_files_path = template_service.shared_files_path
+        folders = set()
+        
+        # Scan for all folders containing DOCX files
+        for root, dirs, files in os.walk(shared_files_path):
+            for file in files:
+                if file.lower().endswith('.docx'):
+                    folder_path = Path(root).relative_to(shared_files_path)
+                    folders.add(str(folder_path))
+        
+        return {
+            "folders": sorted(list(folders)),
+            "count": len(folders),
+            "message": f"Found {len(folders)} folders containing documents"
+        }
+        
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Error scanning folders: {str(e)}")
 
 @app.exception_handler(500)
 async def internal_server_error_handler(request, exc):

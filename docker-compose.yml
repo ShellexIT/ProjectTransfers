@@ -30,12 +30,14 @@ services:
   # Data Fetching (Python)
   # ---------------------
   sda-data-fetching:
-    build: ./data-fetching
+    build:
+      context: ./data-fetching
+      target: dev
     container_name: sda-data-fetching
     ports:
       - "5000:5000"
     volumes:
-      - ./data-fetching/data:/app
+       - ./sharedFiles:/sharedFiles
     working_dir: /app
     profiles:
       - data-fetching
@@ -49,7 +51,7 @@ services:
       target: dev # Use the development stage
     container_name: sda-document-creation
     ports:
-      - "6000:6000"
+      - "6001:6000"
     volumes:
       - ./document-creation/data:/app
       - ./monitoring/logs:/monitoring/logs # For Monitoring
@@ -68,6 +70,7 @@ services:
     volumes:
       - ./front-end:/app
       - /app/node_modules
+      - ./sharedFiles:/app/public/sharedFiles
     profiles:
       - front-end
 
