@@ -9,6 +9,7 @@ coverage
 .pnpm-store
 # Ignore log files
 *.log
+*.lcov
 #Ignore python cache files
 __pycache__/
 *.pyc
