@@ -71,3 +71,22 @@ def test_upload_doc_rejects_path_traversal(tmp_path, monkeypatch, client):
 
     response = client.post("/upload-doc", files=files, data=data)
     assert response.status_code == 400
+
+
+def test_upload_doc_rejects_wrong_file_type(tmp_path, monkeypatch, client):
+    network_dir = tmp_path / "network_drive"
+    log_file = tmp_path / "logs" / "sda-data-fetching.log"
+    monkeypatch.setenv('NETWORK_DRIVE_PATH', str(network_dir))
+    monkeypatch.setenv('MONITORING_LOG_PATH', str(log_file))
+
+    file_content = b"this is plain text"
+    files = {"file": ("not_a_doc.txt", io.BytesIO(file_content), "text/plain")}
+
+    response = client.post("/upload-doc", files=files)
+    # Unsupported media type expected
+    assert response.status_code == 415
+    # Optionally check the log was written
+    if os.path.exists(str(log_file)):
+        with open(str(log_file), 'r', encoding='utf-8') as lf:
+            logs = lf.read()
+        assert "Unsupported file type" in logs or "Unsupported" in logs
