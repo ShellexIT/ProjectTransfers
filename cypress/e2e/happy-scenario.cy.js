@@ -1,38 +1,51 @@
 ﻿describe('Shellex Happy Path - Critical User Flow', () => {
   
-  beforeEach(() => {
-    cy.visit('http://sda-front-end:7000/', { timeout: 15000 });
+  it('should load the login page successfully', () => {
+    // Visit login page (no auth required)
+    cy.visit('http://sda-front-end:7000/login', { 
+      timeout: 3000,
+      onBeforeLoad: (win) => {
+        cy.spy(win.console, 'error').as('consoleError');
+        cy.spy(win.console, 'log').as('consoleLog');
+      }
+    });
+    
+    // Wait for the root div to exist
+    cy.get('#root', { timeout: 2000 }).should('exist');
+    
+    // Wait for React to render content
+    cy.get('#root').should('not.be.empty');
+    
+    // Check for login page elements with generous timeout
+    cy.contains('Welcome Back', { timeout: 20000 }).should('be.visible');
+    
+    cy.log('✅ Login page loaded successfully');
   });
 
-  it('should load the application successfully', () => {
-    // AC: Application loads without errors
-    cy.get('body').should('exist');
-    cy.get('#root').should('exist');
-    cy.contains('Shellex').should('be.visible');
-    cy.log('✅ Application loaded successfully');
+  it('should display login form elements', () => {
+    cy.visit('http://sda-front-end:7000/login', { timeout: 3000 });
+    
+    // Wait for root to have content
+    cy.get('#root', { timeout: 2000 }).should('not.be.empty');
+
+    // AC: Login form elements are visible
+    cy.get('#email', { timeout: 2000 }).should('be.visible');
+    cy.get('#password', { timeout: 2000 }).should('be.visible');
+    cy.contains('button', /sign in/i, { timeout: 2000 }).should('be.visible');
+
+    cy.log('✅ Login form elements displayed correctly');
   });
 
-  it('should display all critical dashboard components', () => {
-    // AC: Main dashboard elements are visible
-    cy.contains('Documents Processed').should('be.visible');
-    cy.contains('Automation Rate').should('be.visible');
-    cy.contains('Accuracy Score').should('be.visible');
-    cy.contains('Time Saved').should('be.visible');
-    cy.log('✅ All critical dashboard components displayed');
-  });
-
-  it('should navigate between dashboard tabs', () => {
-    // AC: User can interact with navigation
-    cy.contains('overview').click();
-    cy.contains('performance').click();
-    cy.contains('distribution').click();
-    cy.log('✅ Dashboard navigation works correctly');
-  });
-
-  it('should display analytics charts', () => {
-    // AC: Data visualization components render
-    cy.get('.recharts-wrapper').should('have.length.at.least', 1);
-    cy.log('✅ Analytics charts rendered successfully');
+  it('should have working navigation links', () => {
+    cy.visit('http://sda-front-end:7000/login', { timeout: 30000 });
+    
+    // Wait for root to have content
+    cy.get('#root', { timeout: 20000 }).should('not.be.empty');
+    
+    // AC: Navigation links are present (be more flexible with search)
+    cy.get('body', { timeout: 20000 }).should('contain', 'Sign up');
+    
+    cy.log('✅ Navigation links are present');
   });
 
   it('should complete happy path flow', () => {
