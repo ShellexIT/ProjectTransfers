@@ -27,15 +27,16 @@ markers = [
 asyncio_mode = "auto"
 
 # Coverage options (when using --cov)
-# Run with: pytest --cov=app --cov-report=html --cov-report=term
+# Run with: pytest --cov=. --cov-report=html --cov-report=term
 [tool.coverage.run]
-source = ["app"]
+source = ["."]
 omit = [
     "tests/*",
     "venv/*",
     "*/venv/*",
     "*/__pycache__/*",
     "*/migrations/*",
+    "*.sh",
 ]
 
 [tool.coverage.report]
