@@ -13,15 +13,15 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   const [selectedFolder, setSelectedFolder] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const documentsPerPage = 5;
-  
+
   const { documents, folders, languages, isLoading, error, fetchByFolder, fetchByLanguage } = useDocuments();
 
   const filteredDocuments = documents.filter(document => {
     const matchesSearch = document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         (document.description && document.description.toLowerCase().includes(searchTerm.toLowerCase()));
+      (document.description && document.description.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesLanguage = selectedLanguage === 'all' || document.language === selectedLanguage;
     const matchesFolder = selectedFolder === 'all' || document.folder === selectedFolder;
-    
+
     return matchesSearch && matchesLanguage && matchesFolder;
   });
 
@@ -46,14 +46,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   const handleDocumentSelect = (sourceDocument: SourceDocument): void => {
     console.log('🔍 Selected source document details:', {
       id: sourceDocument.id,
-      fileName: sourceDocument.fileName, 
+      fileName: sourceDocument.fileName,
       filePath: sourceDocument.filePath,
       size: sourceDocument.size,
       language: sourceDocument.language,
       folder: sourceDocument.folder,
       sizeFormatted: sourceDocument.sizeFormatted
     });
-    
+
     const newFormData = {
       ...formData,
       fileName: sourceDocument.fileName,
@@ -70,7 +70,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
       const selectedSourceDocument = documents.find(
         d => d.fileName === formData.fileName && d.documentType === formData.documentType
       );
-      
+
       if (selectedSourceDocument) {
         onNext(selectedSourceDocument);
       } else {
@@ -124,7 +124,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
         <div className="text-center text-red-500 py-12">
           <p className="text-lg font-semibold">Error loading source documents</p>
           <p className="mt-2">{error}</p>
-          <button 
+          <button
             onClick={() => window.location.reload()}
             className="mt-4 px-4 py-2 bg-[#9B9A30] text-white rounded hover:opacity-90"
           >
@@ -201,7 +201,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
             <h2 className="text-lg font-semibold text-gray-800 mb-4">
               Available Source Documents
             </h2>
-            
+
             {filteredDocuments.length === 0 ? (
               <div className="text-center py-12 text-gray-500">
                 No source documents found. Try a different search or filter.
@@ -212,11 +212,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                   {currentDocuments.map(sourceDocument => (
                     <div
                       key={sourceDocument.id}
-                      className={`border rounded-lg p-4 cursor-pointer transition-all hover:shadow-md ${
-                        formData.fileName === sourceDocument.fileName && formData.documentType === sourceDocument.documentType
-                          ? 'border-[#9B9A30] bg-[#9B9A30]/5' 
+                      className={`border rounded-lg p-4 cursor-pointer transition-all hover:shadow-md ${formData.fileName === sourceDocument.fileName && formData.documentType === sourceDocument.documentType
+                          ? 'border-[#9B9A30] bg-[#9B9A30]/5'
                           : 'border-gray-200'
-                      }`}
+                        }`}
                       onClick={() => handleDocumentSelect(sourceDocument)}
                     >
                       <div className="flex items-start justify-between mb-2">
@@ -252,11 +251,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                     <button
                       onClick={handlePrevPage}
                       disabled={currentPage === 1}
-                      className={`px-4 py-2 rounded-lg ${
-                        currentPage === 1
+                      className={`px-4 py-2 rounded-lg ${currentPage === 1
                           ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                           : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                      }`}
+                        }`}
                     >
                       ← Previous
                     </button>
@@ -281,11 +279,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                             <button
                               key={pageNum}
                               onClick={() => handlePageClick(pageNum)}
-                              className={`w-8 h-8 rounded text-sm ${
-                                currentPage === pageNum
+                              className={`w-8 h-8 rounded text-sm ${currentPage === pageNum
                                   ? 'bg-[#9B9A30] text-white'
                                   : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                              }`}
+                                }`}
                             >
                               {pageNum}
                             </button>
@@ -297,11 +294,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                     <button
                       onClick={handleNextPage}
                       disabled={currentPage === totalPages}
-                      className={`px-4 py-2 rounded-lg ${
-                        currentPage === totalPages
+                      className={`px-4 py-2 rounded-lg ${currentPage === totalPages
                           ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                           : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                      }`}
+                        }`}
                     >
                       Next →
                     </button>
@@ -310,19 +306,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
               </>
             )}
           </div>
-
-          {/* Selected Source Document Info */}
-          {formData.fileName && (
-            <div className="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg">
-              <h3 className="font-semibold text-green-800 mb-2">Selected Source Document:</h3>
-              <p className="text-green-700">
-                <strong>Name:</strong> {formData.fileName}<br />
-                <strong>Type:</strong> {formData.fileType}<br />
-                <strong>Language:</strong> {formData.language}<br />
-                <strong>Document Type:</strong> {formData.documentType}
-              </p>
-            </div>
-          )}
 
           {/* Form Fields */}
           <div className="space-y-4 mb-6">
