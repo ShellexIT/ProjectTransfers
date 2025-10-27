@@ -17,7 +17,7 @@ services:
       - PORT=3000
       - DATABASE_URL=${DATABASE_URL}
       - RESEND_API_KEY=${RESEND_API_KEY}
-   
+
     volumes:
       - ./back-end:/app
       - node_modules:/app/node_modules
@@ -30,12 +30,16 @@ services:
   # Data Fetching (Python)
   # ---------------------
   sda-data-fetching:
-    build: ./data-fetching
+    build:
+      context: ./data-fetching
+      target: dev # Use the development stage
     container_name: sda-data-fetching
     ports:
       - "5000:5000"
     volumes:
-      - ./data-fetching/data:/app
+      - ./data-fetching:/app
+      - ./monitoring/logs:/monitoring/logs # For Monitoring
+
     working_dir: /app
     profiles:
       - data-fetching
@@ -44,7 +48,7 @@ services:
   # Document Creation (Python)
   # ---------------------
   sda-document-creation:
-    build: 
+    build:
       context: ./document-creation
       target: dev # Use the development stage
     container_name: sda-document-creation
@@ -136,8 +140,3 @@ services:
 
 networks:
   loki:
-
-volumes:
-  node_modules:
-  dist:
-  front_node_modules: 
