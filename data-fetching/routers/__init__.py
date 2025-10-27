@@ -1,0 +1,7 @@
+"""Package for API routers (endpoints) for the data-fetching service.
+
+Keep endpoints modular here; each new endpoint should live in its own module
+and register a FastAPI APIRouter which the main app imports.
+"""
+
+from .upload import router as upload_router  # noqa: F401
