@@ -9,6 +9,7 @@ import { VerifyEmailPage } from './pages/Auth/VerifyEmailPage';
 import ShellexDashboard from './pages/Dashboard';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 import TemplatePage from './pages/TemplatesPage';
+import MyDocumentsPage from './pages/MyDocumentsPage';
 
 export const router = createBrowserRouter([
   {
@@ -26,6 +27,13 @@ export const router = createBrowserRouter([
         element: <TemplatePage />,
 
       },
+      {
+        path: "/myDocuments",
+        loader: requireAuthLoader,
+        element:<MyDocumentsPage/>,
+      },
+
+
 
       {
         path: "/login",

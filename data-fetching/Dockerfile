@@ -32,7 +32,7 @@ USER appuser
 # --- Development Stage ---
 FROM base AS dev
 EXPOSE 5000
-CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]
+CMD ["uvicorn", "app:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]
 
 # --- Test Stage ---
 FROM base AS test
