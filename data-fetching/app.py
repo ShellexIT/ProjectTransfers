@@ -1,9 +1,15 @@
-from fastapi import FastAPI, HTTPException, Query
+from fastapi import FastAPI, HTTPException, Query, File, UploadFile, BackgroundTasks, status, Form
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from typing import List, Optional, Dict, Any
 import datetime
 import os
+import shutil
+import anyio
+
+# local monitoring helper
+from log.monitoring import write_log
+from routers import upload_router
 
 # Initialize FastAPI app
 app = FastAPI(
@@ -11,6 +17,9 @@ app = FastAPI(
     description="API for fetching and processing data",
     version="1.0.0"
 )
+
+# include modular routers
+app.include_router(upload_router)
 
 # Pydantic models
 class DataItem(BaseModel):
