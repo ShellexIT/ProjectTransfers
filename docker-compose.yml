@@ -18,10 +18,9 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - RESEND_API_KEY=${RESEND_API_KEY}
     volumes:
-      - ./back-end:/app
-      - /app/node_modules
-      - /app/dist
-      - ./monitoring/logs/back-end:/monitoring/logs/back-end  # Mount log directory
+      - ./back-end/src:/app/src
+      - ./back-end/tsconfig.json:/app/tsconfig.json
+      - ./monitoring/logs/back-end:/app/logs/back-end  # Mount log directory
     restart: unless-stopped
     profiles:
       - back-end
