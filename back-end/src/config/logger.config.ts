@@ -1,5 +1,6 @@
 import winston from 'winston';
 import path from 'path';
+import fs from 'fs';
 
 const levels = {
   error: 0,
@@ -25,6 +26,14 @@ const level = () => {
   return isDevelopment ? 'debug' : 'info';
 };
 
+// Flexible log directory - uses environment variable or defaults to project logs
+const logDir = process.env.LOG_DIR || path.join(process.cwd(), 'logs', 'back-end');
+
+// Ensure log directory exists
+if (!fs.existsSync(logDir)) {
+  fs.mkdirSync(logDir, { recursive: true });
+}
+
 const logFormat = winston.format.combine(
   winston.format.timestamp({ format: 'YYYY-MM-DD HH:mm:ss:ms' }),
   winston.format.errors({ stack: true }),
@@ -45,7 +54,7 @@ const transports = [
   }),
   
   new winston.transports.File({
-    filename: '/monitoring/logs/back-end/error.log',
+    filename: path.join(logDir, 'error.log'),
     level: 'error',
     format: logFormat,
     maxsize: 10485760, // 10MB
@@ -53,14 +62,14 @@ const transports = [
   }),
   
   new winston.transports.File({
-    filename: '/monitoring/logs/back-end/combined.log',
+    filename: path.join(logDir, 'combined.log'),
     format: logFormat,
     maxsize: 10485760, // 10MB
     maxFiles: 5,
   }),
   
   new winston.transports.File({
-    filename: '/monitoring/logs/back-end/http.log',
+    filename: path.join(logDir, 'http.log'),
     level: 'http',
     format: logFormat,
     maxsize: 10485760, // 10MB

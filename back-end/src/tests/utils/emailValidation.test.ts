@@ -1,4 +1,3 @@
-/// <reference types="vitest" />
 
 import { describe, expect, test } from 'vitest';
 import { verifyEmailInput } from '../../utils/emailValidation.js'; 
