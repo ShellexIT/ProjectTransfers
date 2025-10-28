@@ -8,6 +8,7 @@ import { ResetPasswordPage } from './pages/Auth/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/Auth/VerifyEmailPage';
 import ShellexDashboard from './pages/Dashboard';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
+import { Form } from './pages/Form';
 
 export const router = createBrowserRouter([
   {
@@ -45,6 +46,11 @@ export const router = createBrowserRouter([
         path: "/verify-email",
         loader: requireNotAuthLoader,
         element: <VerifyEmailPage />,
+      },
+
+      {
+        path: "/form",
+        element: <Form />,
       },
     ],
   },
