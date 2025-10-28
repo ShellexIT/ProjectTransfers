@@ -6,6 +6,7 @@ import os
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel
+from routers import upload_router
 
 class TemplateInfo:
     """Template file information"""
@@ -115,7 +116,7 @@ class TemplateService:
 
 # FastAPI Application
 app = FastAPI(title="Template Service API", version="1.0.0")
-
+app.include_router(upload_router)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:7000", "http://localhost:3000"],
