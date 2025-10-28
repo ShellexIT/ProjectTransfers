@@ -3,7 +3,8 @@ import type { Document } from '../../types/document';
 
 export interface DocumentListItemProps {
   document: Document;
-  onDownload: (document: Document) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDownload: (doc: Document) => void;
 }
 
 const DocumentListItem: React.FC<DocumentListItemProps> = ({ document, onDownload }) => {

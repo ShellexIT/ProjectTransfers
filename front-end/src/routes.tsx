@@ -10,14 +10,15 @@ import ShellexDashboard from './pages/Dashboard';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 import TemplatePage from './pages/TemplatesPage';
 import MyDocumentsPage from './pages/MyDocumentsPage';
+import { Form } from './pages/Form';
 
 export const router = createBrowserRouter([
   {
     element: <App />,
     children: [
 
-      {
-        path: "/ls",
+       {
+        path: "/",
         loader: requireAuthLoader,
         element: <ShellexDashboard />,
       },
@@ -59,6 +60,12 @@ export const router = createBrowserRouter([
         path: "/verify-email",
         loader: requireNotAuthLoader,
         element: <VerifyEmailPage />,
+      },
+
+      {
+        path: "/form",
+        loader: requireAuthLoader,
+        element: <Form />,
       },
     ],
   },

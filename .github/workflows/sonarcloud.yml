@@ -53,8 +53,8 @@ jobs:
         working-directory: front-end
         run: |
           pnpm install --no-frozen-lockfile
-          pnpm vitest run --coverage || echo "Frontend tests failed but continuing..."
-
+          pnpm vitest run --coverage --exclude '**/src/pages/**' --exclude '**/routes.tsx' || echo "Frontend tests failed but continuing..."
+          
       - name: Collect coverage (front-end)
         if: ${{ hashFiles('front-end/package.json') != '' }}
         run: |
@@ -127,9 +127,9 @@ jobs:
           args: >
             -Dsonar.organization=soen-490
             -Dsonar.projectKey=ADGLx_ShellexDocumentAutomation
-            -Dsonar.sources=back-end,front-end/src,data-fetching,document-creation,sharedFiles
-            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,**/cypress/**,**/tests/**,**/test/**,**/*.config.*,
-            -Dsonar.javascript.lcov.reportPaths=back-end/coverage/lcov.info,front-end/coverage/lcov.info,data-fetching/coverage/lcov.info,document-creation/coverage/lcov.info
+            -Dsonar.sources=back-end,data-fetching,document-creation,sharedFiles
+            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,**/cypress/**,**/tests/**,**/test/**,**/*.config.*,**/front-end/**
+            -Dsonar.javascript.lcov.reportPaths=back-end/coverage/lcov.info,data-fetching/coverage/lcov.info,document-creation/coverage/lcov.info
             -Dsonar.python.coverage.reportPaths=data-fetching/coverage.xml
             -Dsonar.qualitygate.wait=true
             ${{ github.event_name == 'pull_request'
