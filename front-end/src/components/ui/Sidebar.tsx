@@ -1,4 +1,3 @@
-import * as React from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import logo from "../../assets/logo-black.png";
@@ -31,7 +30,7 @@ export default function Sidebar() {
             </div>
             <div className=" flex flex-col py-4 h-100">
                 {isOpen && <p className="font-semibold tracking-widest text-zinc-400">MAIN MENU</p>}
-                <div className={`${linkStyling("/ls")}`} onClick={()=> navigate("/ls")}>
+                <div className={`${linkStyling("/")}`} onClick={()=> navigate("/")}>
                     <LayoutDashboard />
                     {isOpen && <span className="px-2">Dashboard</span>}
                 </div>
@@ -41,7 +40,7 @@ export default function Sidebar() {
                     {isOpen && <span className="px-2">Templates</span>}
                 </div>
 
-                <div className={`${linkStyling("/documents")}`} onClick={()=> navigate("/documents")}>
+                <div className={`${linkStyling("/myDocuments")}`} onClick={()=> navigate("/myDocuments")}>
                     <FileText />
                     {isOpen && <span className="px-2">My Documents</span>}
                 </div>

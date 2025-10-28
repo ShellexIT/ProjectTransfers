@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Settings, LogOut, Star, Plus, Search, X, Download } from "lucide-react";
+import { Settings, LogOut, Plus, Search, X } from "lucide-react";
 import Sidebar from "../components/ui/Sidebar";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "../components/ui/table";
 import { Button } from "../components/ui/button";
@@ -8,23 +8,30 @@ import { formatLastOpenedDate } from "../utils/formatting";
 
 
 export default function TemplatePage() {
-    const columns = ['Name', 'Type', 'Size', 'Language', 'Category'];
     const [templates, setTemplates] = useState<Template[]>([]);
     const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
     const [searchTerm, setSearchTerm] = useState<string>("");
     const [templateType, setTemplateType] = useState<string>("");
-    const [loading, setLoading] = useState<boolean>(true);
-
+    const [currentPage, setCurrentPage] = useState<number>(1);
+    const [paginatedTemplates, setPaginatedTemplates] = useState<Template[]>([]);
+    const itemsPerPage = 10;
 
     const filteredTemplatesList = (activeTab: "all" | "favs", term: string) => {
         var list = templates;
         if (term !== "") {
             list = list.filter(name => name.name.toLowerCase().includes(term.toLowerCase()));
         }
-
         return list;
     }
 
+    const totalPages = Math.ceil(filteredTemplatesList(activeTab, searchTerm).length / itemsPerPage);
+    const handleNextPage = () => {
+        if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+    };
+
+    const handlePreviousPage = () => {
+        if (currentPage > 1) setCurrentPage(currentPage - 1);
+    };
     const tabsStyling = (tabName: "all" | "favs") => `flex px-4 py-1 border-b-3 ${activeTab === tabName ? "text-(--tab-highlight) border-(--tab-highlight)" : "border-(--sidebar-section)"}`;
 
     useEffect(() => {
@@ -48,12 +55,17 @@ export default function TemplatePage() {
                 setTemplates(templateDocs.templates);
             } catch (error) {
                 console.error("Error fetching documents:", error);
-            } finally {
-                setLoading(false);
             }
         }
         fetchTemplates();
     }, [])
+
+    useEffect(() => {
+        setPaginatedTemplates( filteredTemplatesList(activeTab, searchTerm).slice(
+            (currentPage - 1) * itemsPerPage,
+            currentPage * itemsPerPage
+        ));
+    }, [filteredTemplatesList])
 
     return (
         <div className="flex flex-row">
@@ -147,12 +159,14 @@ export default function TemplatePage() {
                                     <TableHead className="w-[10%]">Size</TableHead>
                                     <TableHead className="w-[20%]">Last Modified</TableHead>
                                     <TableHead className="w-[20%]">Language</TableHead>
-                                    
+
                                 </TableRow>
                             </TableHeader>
+                            
                             <TableBody>
                                 {/* {filteredTemplatesList(activeTab, searchTerm).map((row: { doc: string; type: string; time: string; favorited: boolean }, i: number) => ( */}
-                                {filteredTemplatesList(activeTab, searchTerm).map((row: Template, i: number) => (
+                                {/* {paginatedTemplates().map((row: Template, i: number) => ( */}
+                                {/* {filteredTemplatesList(activeTab, searchTerm).map((row: Template, i: number) => (
                                     <TableRow className="bg-card" key={i}>
                                         <TableCell>{row.name}</TableCell>
                                         <TableCell>{row.file_type}</TableCell>
@@ -160,9 +174,37 @@ export default function TemplatePage() {
                                         <TableCell>{formatLastOpenedDate(row.last_modified)}</TableCell>
                                         <TableCell>{row.language}</TableCell>
                                     </TableRow>
-                                ))}
-                            </TableBody>
+                                ))} */}
+                                {paginatedTemplates.map((row: Template, i: number) => (
+                                    <TableRow className="bg-card" key={i}>
+                                        <TableCell>{row.name}</TableCell>
+                                        <TableCell>{row.file_type}</TableCell>
+                                        <TableCell>{row.size_formatted}</TableCell>
+                                        <TableCell>{formatLastOpenedDate(row.last_modified)}</TableCell>
+                                        <TableCell>{row.language}</TableCell>
+                                    </TableRow>))}
+                            </TableBody> 
                         </Table>
+
+                    </div>
+                    <div className="flex justify-between items-center mt-4">
+                        <button
+                            onClick={handlePreviousPage}
+                            disabled={currentPage === 1}
+                            className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+                        >
+                            Previous
+                        </button>
+                        <p>
+                            Page {currentPage} of {totalPages}
+                        </p>
+                        <button
+                            onClick={handleNextPage}
+                            disabled={currentPage === totalPages}
+                            className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+                        >
+                            Next
+                        </button>
                     </div>
                 </main>
             </div>
