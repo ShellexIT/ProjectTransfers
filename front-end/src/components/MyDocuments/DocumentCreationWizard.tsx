@@ -6,7 +6,7 @@ import { useDocumentCreation, type CreatedDocument } from '../../hooks/useDocume
 
 const DocumentCreationWizard: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<'idle' | 'initial'>('idle');
-  const [selectedSourceDocument, setSelectedSourceDocument] = useState<SourceDocument | null>(null);
+  const [, setSelectedSourceDocument] = useState<SourceDocument | null>(null);
   const [formData, setFormData] = useState<DocumentFormData>({
     fileName: '',
     fileType: '',
@@ -18,7 +18,7 @@ const DocumentCreationWizard: React.FC = () => {
   const [selectedFileType, setSelectedFileType] = useState('');
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'archived'>('all');
 
-  const { createDocument, downloadDocument, isLoading, error } = useDocumentCreation();
+  const { createDocument, downloadDocument, isLoading } = useDocumentCreation();
 
   const handleNewDocument = (): void => {
     setCurrentStep('initial');

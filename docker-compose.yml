@@ -17,7 +17,7 @@ services:
       - PORT=3000
       - DATABASE_URL=${DATABASE_URL}
       - RESEND_API_KEY=${RESEND_API_KEY}
-   
+
     volumes:
       - ./back-end:/app
       - /app/node_modules
@@ -46,7 +46,7 @@ services:
   # Document Creation (Python)
   # ---------------------
   sda-document-creation:
-    build: 
+    build:
       context: ./document-creation
       target: dev # Use the development stage
     container_name: sda-document-creation
