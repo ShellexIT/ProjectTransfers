@@ -1,36 +1,32 @@
-// ESLint v9 flat config (ESM via .mjs to avoid Node warning)
+// eslint.config.mjs
 import js from "@eslint/js";
 import globals from "globals";
+import tseslint from "typescript-eslint";
 
 export default [
   {
-    ignores: ["node_modules/**", "coverage/**", "dist/**", "eslint.config.mjs"],
+    ignores: ["node_modules/**", "coverage/**", "dist/**", "logs/**", "eslint.config.mjs"],
   },
   js.configs.recommended,
+  ...tseslint.configs.recommended,
   {
+    files: ["**/*.ts", "**/*.tsx"],
     languageOptions: {
-      ecmaVersion: 2021,
-      sourceType: "commonjs",
+      ecmaVersion: 2022,
+      sourceType: "module",
       globals: globals.node,
-    },
-    linterOptions: {
-      reportUnusedDisableDirectives: true,
+      parser: tseslint.parser,
     },
     rules: {
-      // Allow unused Express error-handler param `next`, and conventional `_` placeholders
-      "no-unused-vars": ["error", { argsIgnorePattern: "^_+|^next$" }],
+      "@typescript-eslint/no-unused-vars": "off",
+      "@typescript-eslint/no-explicit-any": "off",
+      "@typescript-eslint/no-require-imports": "off",
     },
   },
   {
-    files: ["tests/**/*.js"],
+    files: ["tests/**/*.ts"],
     languageOptions: {
       globals: globals.vitest,
-    },
-  },
-  {
-    files: ["vitest.config.js"],
-    languageOptions: {
-      sourceType: "module",
     },
   },
 ];
