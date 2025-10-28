@@ -55,7 +55,7 @@ export function LoginPage() {
     try {
       await handleLogin(email, password);
       setSuccessMessage('You have successfully logged in!');
-      setTimeout(() => navigate('/ls'), 1500);
+      setTimeout(() => navigate('/'), 1500);
     } catch (err: unknown) {
       if (isAxiosError<ErrorResponse>(err)) {
         setError(err.response?.data?.error || 'Login failed');

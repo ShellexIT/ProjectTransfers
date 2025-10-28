@@ -3,16 +3,14 @@ import express, { Request, Response, NextFunction } from "express";
 import { describe, expect, test, beforeAll, vi } from "vitest";
 import "express";
 
-declare global {
-  namespace Express {
-    interface Request {
-      session?: any;
-    }
+declare module "express-serve-static-core" {
+  interface Request {
+    session?: any;
   }
 }
 
 
-vi.mock("../../middlewares/rateLimitMiddleware.js", () => ({
+vi.mock("../../middlewares/rateLimitMiddleware", () => ({
   loginRateLimiter: (req: Request, res: Response, next: NextFunction): void => next(),
   passwordResetRateLimiter: (req: Request, res: Response, next: NextFunction): void => next(),
   registerRateLimiter: (req: Request, res: Response, next: NextFunction): void => next(),

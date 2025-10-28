@@ -6,20 +6,28 @@ import tailwindcss from '@tailwindcss/vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   server: {
-    host: '0.0.0.0', // Allow external connections
+    host: '0.0.0.0',
     port: 7000,
-    cors: true, // Enable CORS
-    strictPort: true, 
+    cors: true,
+    strictPort: true,
     hmr: {
-      clientPort: 7000 
+      clientPort: 7000
     },
-  
     allowedHosts: [
       'sda-front-end',
       'sda-testing',
       'localhost',
       '.localhost'
-    ]
+    ],
+    
+    proxy: {
+      '/api': {
+        target: 'http://sda-back-end:3000',
+        changeOrigin: true,
+        secure: false,
+        ws: true, // Enable websocket proxy if needed
+      }
+    }
   },
   preview: {
     port: 7000,

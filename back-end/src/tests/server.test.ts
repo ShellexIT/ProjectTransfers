@@ -1,4 +1,3 @@
-/// <reference types="vitest" />
 
 import { describe, test, expect, beforeAll, afterAll, vi } from 'vitest';
 

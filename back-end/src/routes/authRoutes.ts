@@ -17,7 +17,6 @@ router.post("/logout", asyncHandler(authController.logout.bind(authController)))
 router.post("/verify-email", asyncHandler(authController.verifyEmail.bind(authController)));
 router.post("/request-password-reset",passwordResetRateLimiter, asyncHandler(authController.requestPasswordReset.bind(authController)));
 router.post("/reset-password", asyncHandler(authController.resetPassword.bind(authController)));
-// optional
 router.post("/resend-verification", asyncHandler(authController.resendVerification.bind(authController)));
 router.get("/me", asyncHandler(authController.me.bind(authController)));
 
