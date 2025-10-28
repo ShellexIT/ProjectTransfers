@@ -10,7 +10,7 @@ const DocumentCreationWizard: React.FC = () => {
   const [formData, setFormData] = useState<DocumentFormData>({
     fileName: '',
     fileType: '',
-    documentType: '', // Changed from templateType
+    documentType: '',
   });
   const [documents, setDocuments] = useState<CreatedDocument[]>([]);
   
@@ -23,7 +23,7 @@ const DocumentCreationWizard: React.FC = () => {
   const handleNewDocument = (): void => {
     setCurrentStep('initial');
     setSelectedSourceDocument(null);
-    setFormData({ fileName: '', fileType: '', documentType: '' }); // Changed from templateType
+    setFormData({ fileName: '', fileType: '', documentType: '' }); 
   };
 
   const handleDocumentSelect = async (sourceDocument: SourceDocument): Promise<void> => {

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useDocuments } from '../../hooks/useDocuments';
+import { useTemplates } from '../../hooks/useTemplates';
 import type { DocumentSelectionFormProps, SourceDocument } from '../../types/document';
 
 const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
@@ -14,7 +14,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   const [currentPage, setCurrentPage] = useState(1);
   const documentsPerPage = 5;
 
-  const { documents, folders, languages, isLoading, error, fetchByFolder, fetchByLanguage } = useDocuments();
+  const { templates: documents, folders, languages, isLoading, error, fetchByLanguage } = useTemplates();
 
   const filteredDocuments = documents.filter(document => {
     const matchesSearch = document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -88,7 +88,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
 
   const handleFolderFilter = (folder: string) => {
     setSelectedFolder(folder);
-    fetchByFolder(folder === 'all' ? undefined : folder);
   };
 
   const handleNextPage = () => {
@@ -112,7 +111,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
       <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl p-6">
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30]"></div>
-          <span className="ml-4 text-gray-600">Loading source documents...</span>
+          <span className="ml-4 text-gray-600">Loading templates...</span>
         </div>
       </div>
     );
@@ -122,7 +121,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
     return (
       <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl p-6">
         <div className="text-center text-red-500 py-12">
-          <p className="text-lg font-semibold">Error loading source documents</p>
+          <p className="text-lg font-semibold">Error loading templates</p>
           <p className="mt-2">{error}</p>
           <button
             onClick={() => window.location.reload()}
@@ -139,9 +138,9 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
     <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl" style={{ fontFamily: 'Inter, sans-serif' }}>
       {/* Header Section */}
       <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">Select Source Document</h1>
+        <h1 className="text-xl font-bold">Select Template</h1>
         <div className="text-sm text-gray-500">
-          Showing {startIndex + 1}-{Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of {filteredDocuments.length} source documents
+          Showing {startIndex + 1}-{Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of {filteredDocuments.length} templates
         </div>
       </div>
 
@@ -184,7 +183,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
           <div className="flex-1">
             <input
               type="text"
-              placeholder="Search source documents by name or description..."
+              placeholder="Search templates by name or description..."
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
               className="w-full h-10 rounded-lg border border-gray-300 bg-white px-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -196,50 +195,51 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
       {/* Main Content */}
       <div className="p-6">
         <form onSubmit={handleSubmit}>
-          {/* Source Documents Grid */}
+          {/* Templates Grid */}
           <div className="mb-8">
             <h2 className="text-lg font-semibold text-gray-800 mb-4">
-              Available Source Documents
+              Available Templates
             </h2>
 
             {filteredDocuments.length === 0 ? (
               <div className="text-center py-12 text-gray-500">
-                No source documents found. Try a different search or filter.
+                No templates found. Try a different search or filter.
               </div>
             ) : (
               <>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                  {currentDocuments.map(sourceDocument => (
+                  {currentDocuments.map(template => (
                     <div
-                      key={sourceDocument.id}
-                      className={`border rounded-lg p-4 cursor-pointer transition-all hover:shadow-md ${formData.fileName === sourceDocument.fileName && formData.documentType === sourceDocument.documentType
+                      key={template.id}
+                      className={`border rounded-lg p-4 cursor-pointer transition-all hover:shadow-md ${
+                        formData.fileName === template.fileName && formData.documentType === template.documentType
                           ? 'border-[#9B9A30] bg-[#9B9A30]/5'
                           : 'border-gray-200'
-                        }`}
-                      onClick={() => handleDocumentSelect(sourceDocument)}
+                      }`}
+                      onClick={() => handleDocumentSelect(template)}
                     >
                       <div className="flex items-start justify-between mb-2">
                         <h3 className="font-semibold text-gray-800">
-                          {sourceDocument.fileName}
+                          {template.fileName}
                         </h3>
                         <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
                           .docx
                         </span>
                       </div>
                       <p className="text-sm text-gray-600 mb-2">
-                        {sourceDocument.description}
+                        {template.description}
                       </p>
                       <div className="flex justify-between items-center text-xs text-gray-500 mb-2">
                         <span className="bg-gray-100 px-2 py-1 rounded">
-                          {sourceDocument.folder}
+                          {template.folder}
                         </span>
-                        <span>{sourceDocument.sizeFormatted}</span>
+                        <span>{template.sizeFormatted}</span>
                       </div>
                       <div className="text-xs text-gray-400 mb-1">
-                        Language: {sourceDocument.language}
+                        Language: {template.language}
                       </div>
                       <div className="text-xs text-gray-400">
-                        Updated: {new Date(sourceDocument.lastModified).toLocaleDateString()}
+                        Updated: {new Date(template.lastModified).toLocaleDateString()}
                       </div>
                     </div>
                   ))}
@@ -251,10 +251,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                     <button
                       onClick={handlePrevPage}
                       disabled={currentPage === 1}
-                      className={`px-4 py-2 rounded-lg ${currentPage === 1
+                      className={`px-4 py-2 rounded-lg ${
+                        currentPage === 1
                           ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                           : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                        }`}
+                      }`}
                     >
                       ← Previous
                     </button>
@@ -279,10 +280,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                             <button
                               key={pageNum}
                               onClick={() => handlePageClick(pageNum)}
-                              className={`w-8 h-8 rounded text-sm ${currentPage === pageNum
+                              className={`w-8 h-8 rounded text-sm ${
+                                currentPage === pageNum
                                   ? 'bg-[#9B9A30] text-white'
                                   : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                                }`}
+                              }`}
                             >
                               {pageNum}
                             </button>
@@ -294,10 +296,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                     <button
                       onClick={handleNextPage}
                       disabled={currentPage === totalPages}
-                      className={`px-4 py-2 rounded-lg ${currentPage === totalPages
+                      className={`px-4 py-2 rounded-lg ${
+                        currentPage === totalPages
                           ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                           : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                        }`}
+                      }`}
                     >
                       Next →
                     </button>
