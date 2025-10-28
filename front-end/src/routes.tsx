@@ -58,6 +58,7 @@ export const router = createBrowserRouter([
 
       {
         path: "/form",
+        loader: requireAuthLoader,
         element: <Form />,
       },
     ],
