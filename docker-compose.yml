@@ -40,7 +40,6 @@ services:
     volumes:
       - ./data-fetching:/app
       - ./monitoring/logs:/monitoring/logs # For Monitoring
-
       - ./sharedFiles:/sharedFiles
     working_dir: /app
     profiles:
@@ -74,7 +73,7 @@ services:
     build: ./front-end
     container_name: sda-front-end
     ports:
-      - "7050:7000"
+      - "7000:7000"
     volumes:
       - ./front-end:/app
       - /app/node_modules
@@ -167,3 +166,6 @@ volumes:
     driver: local
   grafana-data:
     driver: local
+  node_modules:
+  front_node_modules:
+  dist:
