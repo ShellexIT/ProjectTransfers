@@ -8,6 +8,7 @@ import { ResetPasswordPage } from './pages/Auth/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/Auth/VerifyEmailPage';
 import ShellexDashboard from './pages/Dashboard';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
+import MyDocumentsPage from './pages/MyDocumentsPage';
 
 export const router = createBrowserRouter([
   {
@@ -19,6 +20,13 @@ export const router = createBrowserRouter([
         loader: requireAuthLoader,
         element:<ShellexDashboard/>,
       },
+
+      {
+        path: "/myDocuments",
+        loader: requireAuthLoader,
+        element:<MyDocumentsPage/>,
+      },
+
 
    
       {

@@ -5,3 +5,4 @@ and register a FastAPI APIRouter which the main app imports.
 """
 
 from .upload import router as upload_router  # noqa: F401
+from .templates import router as templates_router  # noqa: F401
