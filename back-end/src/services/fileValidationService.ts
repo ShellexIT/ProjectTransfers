@@ -15,9 +15,20 @@ interface SaveResult {
   error?: string;
 }
 
+function normalizeError(err: unknown): string {
+  if (err instanceof Error) return err.message;
+  if (typeof err === 'string') return err;
+  try { return JSON.stringify(err); } catch { return 'Unknown error'; }
+}
+
 export class FileValidationService {
   private allowedExtensions = ['.doc', '.docx'];
-  private sharedPath = process.env.SHARED_DOCUMENTS_PATH || '/app/shared/documents';
+  //private sharedPath = process.env.SHARED_DOCUMENTS_PATH || '/app/shared/documents';
+
+  private getSharedPath(): string {
+    const p = process.env.SHARED_DOCUMENTS_PATH;
+    return (typeof p === 'string' && p.length > 0) ? p : '/app/shared/documents';
+  }
 
   /**
    * Validates if the uploaded file is a Word document
@@ -59,8 +70,9 @@ export class FileValidationService {
    */
   async saveToSharedVolume(file: Express.Multer.File): Promise<SaveResult> {
     try {
+      const sharedPath = this.getSharedPath();
       // Ensure shared directory exists
-      await fs.mkdir(this.sharedPath, { recursive: true });
+      await fs.mkdir(sharedPath, { recursive: true });
 
       // Generate unique filename to avoid collisions
       const timestamp = Date.now();
@@ -70,7 +82,7 @@ export class FileValidationService {
       
       // Format: originalname_timestamp_uniqueid.ext
       const uniqueFilename = `${baseName}_${timestamp}_${uniqueId}${ext}`;
-      const filePath = path.join(this.sharedPath, uniqueFilename);
+      const filePath = path.join(sharedPath, uniqueFilename);
 
       // Write file to shared volume
       await fs.writeFile(filePath, file.buffer);
@@ -88,7 +100,7 @@ export class FileValidationService {
       
       return {
         success: false,
-        error: error.message
+        error: normalizeError(error),
       };
     }
   }

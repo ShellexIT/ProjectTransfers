@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { Request, Response } from 'express';
-import fileValidationController from '../controllers/fileValidationController';
-import fileValidationService from '../services/fileValidationService';
+import fileValidationController from '../../controllers/fileValidationController';
+import fileValidationService from '../../services/fileValidationService';
 
 // Mock the service
-vi.mock('../services/fileValidationService');
+vi.mock('../../services/fileValidationService');
 
 describe('FileValidationController', () => {
   let mockRequest: Partial<Request>;

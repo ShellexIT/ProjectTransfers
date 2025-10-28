@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs/promises';
 import path from 'path';
-import fileValidationService from '../services/fileValidationService';
+import fileValidationService from '../../services/fileValidationService';
 
 // Mock fs/promises
 vi.mock('fs/promises');
