@@ -12,11 +12,16 @@ export function formatLastOpenedDate(dateString: string): string {
                 if (diffHours < 24) {
                     return `${diffHours} hour${diffHours > 1 ? 's' : ''} ago`;
                 }
+
+                if (diffHours === 24) {
+                    return `1 day ago`;
+                }
+                if(diffHours < 1) {
+                   return `Just now`;
+                }
             }
             return `${diffDays} day${diffDays > 1 ? 's' : ''} ago`;
         }
-
-
     }
     // in montreal time zone
     return date.toLocaleString("en-CA", {
