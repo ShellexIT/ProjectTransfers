@@ -3,11 +3,10 @@ auth_enabled: false
 server:
   http_listen_port: 3100
   grpc_listen_port: 9096
-  log_level: info # Changed from 'debug' to 'info' for less verbosity
+  log_level: info
   grpc_server_max_concurrent_streams: 1000
 
 common:
-  # instance_addr: 127.0.0.1
   path_prefix: /tmp/loki
   storage:
     filesystem:
@@ -27,6 +26,12 @@ query_range:
 
 limits_config:
   metric_aggregation_enabled: true
+  ingestion_rate_mb: 10
+  ingestion_burst_size_mb: 20
+  max_query_length: 721h  # 30 days
+  max_query_parallelism: 32
+  max_streams_per_user: 10000
+  retention_period: 744h  # 31 days
 
 schema_config:
   configs:
@@ -41,25 +46,24 @@ schema_config:
 pattern_ingester:
   enabled: true
   metric_aggregation:
-  # Changed this to point to our loki container
     loki_address: sda-monitoring-loki:3100
 
 ruler:
-# Currently disabled as we don't have alertmanager set up
   alertmanager_url: http://localhost:9093
 
 frontend:
   encoding: protobuf
 
-# By default, Loki will send anonymous, but uniquely-identifiable usage and configuration
-# analytics to Grafana Labs. These statistics are sent to https://stats.grafana.org/
-#
-# Statistics help us better understand how Loki is used, and they show us performance
-# levels for most users. This helps us prioritize features and documentation.
-# For more information on what's sent, look at
-# https://github.com/grafana/loki/blob/main/pkg/analytics/stats.go
-# Refer to the buildReport method to see what goes into a report.
-#
-# If you would like to disable reporting, uncomment the following lines:
-#analytics:
-# reporting_enabled: false this gives error if uncommented
+# Table manager for retention
+table_manager:
+  retention_deletes_enabled: true
+  retention_period: 744h  # 31 days
+
+# Compactor configuration with delete request store (REQUIRED for retention)
+compactor:
+  working_directory: /tmp/loki/compactor
+  compaction_interval: 10m
+  retention_enabled: true
+  retention_delete_delay: 2h
+  retention_delete_worker_count: 150
+  delete_request_store: filesystem  

@@ -17,14 +17,15 @@ services:
       - PORT=3000
       - DATABASE_URL=${DATABASE_URL}
       - RESEND_API_KEY=${RESEND_API_KEY}
-
     volumes:
-      - ./back-end:/app
-      - /app/node_modules
-      - /app/dist
+      - ./back-end/src:/app/src
+      - ./back-end/tsconfig.json:/app/tsconfig.json
+      - ./monitoring/logs/back-end:/app/logs/back-end  # Mount log directory
     restart: unless-stopped
     profiles:
       - back-end
+    networks:
+      - loki  # Add to loki network for monitoring
 
   # ---------------------
   # Data Fetching (Python)
@@ -41,6 +42,8 @@ services:
     working_dir: /app
     profiles:
       - data-fetching
+    networks:
+      - loki
 
   # ---------------------
   # Document Creation (Python)
@@ -54,10 +57,12 @@ services:
       - "6001:6000"
     volumes:
       - ./document-creation/data:/app
-      - ./monitoring/logs:/monitoring/logs # For Monitoring
+      - ./monitoring/logs/document-creation:/monitoring/logs/document-creation
     working_dir: /app
     profiles:
       - document-creation
+    networks:
+      - loki
 
   # ---------------------
   # Frontend (React / PNPM)
@@ -84,24 +89,30 @@ services:
       - "3334:3100"
     volumes:
       - ./monitoring/loki-config.yaml:/etc/loki/loki-config.yaml:ro
+      - loki-data:/tmp/loki  # Persist Loki data
     command: -config.file=/etc/loki/loki-config.yaml
+    user: "0"  # Run as root to avoid permission issues with /tmp/loki
     networks:
       - loki
     profiles:
       - monitoring
+    restart: unless-stopped
 
   sda-monitoring-promtail:
     image: grafana/promtail@sha256:784743d283f71f644e290d7b9fadf5e1edff405d2756974c6e13fa7978c08b64
     container_name: sda-monitoring-promtail
     volumes:
-      - /var/log:/var/log
-      - ./monitoring/logs:/monitoring/logs
+      - /var/log:/var/log:ro
+      - ./monitoring/logs:/monitoring/logs:ro  # Read-only access to all service logs
       - ./monitoring/promtail-config.yaml:/etc/promtail/promtail-config.yaml:ro
     command: -config.file=/etc/promtail/promtail-config.yaml
     networks:
       - loki
     profiles:
       - monitoring
+    restart: unless-stopped
+    depends_on:
+      - sda-monitoring-loki
 
   sda-monitoring-grafana:
     container_name: sda-monitoring-grafana
@@ -132,10 +143,23 @@ services:
     image: grafana/grafana@sha256:74144189b38447facf737dfd0f3906e42e0776212bf575dc3334c3609183adf7
     ports:
       - "3333:3000"
+    volumes:
+      - grafana-data:/var/lib/grafana  # Persist Grafana data
+      - ./monitoring/grafana-dashboards:/etc/grafana/provisioning/dashboards:ro  # Dashboard provisioning
     networks:
       - loki
     profiles:
       - monitoring
+    restart: unless-stopped
+    depends_on:
+      - sda-monitoring-loki
 
 networks:
   loki:
+    driver: bridge
+
+volumes:
+  loki-data:
+    driver: local
+  grafana-data:
+    driver: local
