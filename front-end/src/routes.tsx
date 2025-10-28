@@ -15,7 +15,7 @@ export const router = createBrowserRouter([
     children: [
 
        {
-        path: "/ls",
+        path: "/",
         loader: requireAuthLoader,
         element:<ShellexDashboard/>,
       },
