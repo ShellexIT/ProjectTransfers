@@ -4,14 +4,18 @@ import os
 from pathlib import Path
 from unittest.mock import patch, MagicMock, AsyncMock
 from fastapi.testclient import TestClient
-from app import (
+from routers.templates import (
     TemplateService, 
     TemplateInfo, 
-    app,
     TemplateResponse,
     TemplatesListResponse,
+)
+
+from app import (
+    app,
     HealthResponse
 )
+
 import datetime
 
 class TestTemplateService:
@@ -20,7 +24,8 @@ class TestTemplateService:
     def test_get_shared_files_path(self):
         """Test that shared files path is correctly constructed"""
         service = TemplateService()
-        expected_path = Path(__file__).parent.parent.parent.parent / "sharedFiles"
+        # TemplateService resolves sharedFiles relative to the data-fetching package
+        expected_path = Path(__file__).parent.parent.parent / "sharedFiles"
         assert service.shared_files_path == expected_path
     
     def test_scan_templates_no_shared_files(self):
@@ -329,13 +334,15 @@ class TestFastAPIEndpoints:
         assert response.status_code == 200
         data = response.json()
         assert data["status"] == "healthy"
-        assert data["service"] == "Template Service"
+        # app now reports a generic data-fetching service name
+        assert data["service"] == "Data Fetching Service"
         assert data["version"] == "1.0.0"
         assert "timestamp" in data
     
     def test_get_templates_all(self, client, temp_service, monkeypatch):
         """Test getting all templates without filters"""
-        monkeypatch.setattr("app.template_service", temp_service)
+        # template_service lives in the routers.templates module after refactor
+        monkeypatch.setattr("routers.templates.template_service", temp_service)
         
         response = client.get("/templates")
         assert response.status_code == 200
@@ -346,8 +353,8 @@ class TestFastAPIEndpoints:
     
     def test_get_templates_with_language_filter(self, client, temp_service, monkeypatch):
         """Test getting templates filtered by language"""
-        monkeypatch.setattr("app.template_service", temp_service)
-        
+        monkeypatch.setattr("routers.templates.template_service", temp_service)
+            
         response = client.get("/templates?language=french")
         assert response.status_code == 200
         data = response.json()
@@ -355,7 +362,7 @@ class TestFastAPIEndpoints:
     
     def test_get_templates_with_pagination(self, client, temp_service, monkeypatch):
         """Test template pagination with limit and skip"""
-        monkeypatch.setattr("app.template_service", temp_service)
+        monkeypatch.setattr("routers.templates.template_service", temp_service)
         
         response = client.get("/templates?limit=1&skip=1")
         assert response.status_code == 200
@@ -375,8 +382,8 @@ class TestFastAPIEndpoints:
         def mock_error(*args, **kwargs):
             raise Exception("Database error")
         
-        monkeypatch.setattr("app.template_service.get_all_templates", mock_error)
-        
+        monkeypatch.setattr("routers.templates.template_service.get_all_templates", mock_error)
+            
         response = client.get("/templates")
         assert response.status_code == 500
         data = response.json()
@@ -384,22 +391,22 @@ class TestFastAPIEndpoints:
     
     def test_download_template_success(self, client, temp_service, monkeypatch):
         """Test successful template download"""
-        monkeypatch.setattr("app.template_service", temp_service)
-        
+        monkeypatch.setattr("routers.templates.template_service", temp_service)
+            
         response = client.get("/templates/template1.docx?language=french")
         assert response.status_code == 200
         assert response.headers["content-type"] == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
     
     def test_download_template_without_extension(self, client, temp_service, monkeypatch):
         """Test downloading template without .docx extension"""
-        monkeypatch.setattr("app.template_service", temp_service)
+        monkeypatch.setattr("routers.templates.template_service", temp_service)
         
         response = client.get("/templates/template1?language=french")
         assert response.status_code == 200
     
     def test_download_template_fallback_languages(self, client, temp_service, monkeypatch):
         """Test template download falls back to other languages"""
-        monkeypatch.setattr("app.template_service", temp_service)
+        monkeypatch.setattr("routers.templates.template_service", temp_service)
         
         # Request English template but don't specify language
         response = client.get("/templates/template2")
@@ -407,7 +414,7 @@ class TestFastAPIEndpoints:
     
     def test_download_template_not_found(self, client, temp_service, monkeypatch):
         """Test downloading non-existent template"""
-        monkeypatch.setattr("app.template_service", temp_service)
+        monkeypatch.setattr("routers.templates.template_service", temp_service)
         
         response = client.get("/templates/nonexistent.docx")
         assert response.status_code == 404
@@ -419,7 +426,7 @@ class TestFastAPIEndpoints:
         def mock_error(*args, **kwargs):
             raise Exception("File system error")
         
-        monkeypatch.setattr("app.template_service.get_template_file_path", mock_error)
+        monkeypatch.setattr("routers.templates.template_service.get_template_file_path", mock_error)
         
         response = client.get("/templates/test.docx?language=french")
         assert response.status_code == 500
