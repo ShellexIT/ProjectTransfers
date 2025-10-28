@@ -79,7 +79,6 @@ const buttonStyle = {
 };
 
 export function Form() {
-  const navigate = useNavigate();
   const [activeMenu, setActiveMenu] = useState('my-documents');
   
   const [formData, setFormData] = useState({
