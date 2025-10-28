@@ -1,53 +1,31 @@
 import { useEffect, useState } from "react";
-import { Settings, LogOut, Star, Plus, Search, X } from "lucide-react";
+import { Settings, LogOut, Star, Plus, Search, X, Download } from "lucide-react";
 import Sidebar from "../components/ui/Sidebar";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "../components/ui/table";
 import { Button } from "../components/ui/button";
-import { documentApiService} from "../services/dataFetchingApi";
-import {SourceDocument} from "../types/document";
-
-// const sampleTemplates = [
-//     { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
-//     { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
-//     { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
-//     { doc: 'Agreement-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true },
-//     { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
-//     { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
-//     { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
-//     { doc: 'Agreemet-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true },
-//     { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
-//     { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
-//     { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
-//     { doc: 'Agreement-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true }
-// ];
-
+import { templateApiService, Template } from "../services/dataFetchingApi";
+import { formatLastOpenedDate } from "../utils/formatting";
 
 
 export default function TemplatePage() {
     const columns = ['Name', 'Type', 'Size', 'Language', 'Category'];
-    const [templates, setTemplates] = useState<SourceDocument[]>([]);
+    const [templates, setTemplates] = useState<Template[]>([]);
     const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
     const [searchTerm, setSearchTerm] = useState<string>("");
     const [templateType, setTemplateType] = useState<string>("");
     const [loading, setLoading] = useState<boolean>(true);
-    
+
 
     const filteredTemplatesList = (activeTab: "all" | "favs", term: string) => {
-        var list = activeTab === "all" ? templates : templates.filter(t => t.favorited);
+        var list = templates;
         if (term !== "") {
-            list = list.filter(doc => doc.doc.toLowerCase().includes(term.toLowerCase()));
+            list = list.filter(name => name.name.toLowerCase().includes(term.toLowerCase()));
         }
 
         return list;
     }
 
     const tabsStyling = (tabName: "all" | "favs") => `flex px-4 py-1 border-b-3 ${activeTab === tabName ? "text-(--tab-highlight) border-(--tab-highlight)" : "border-(--sidebar-section)"}`;
-
-    const toggleFav = (index: Number) => {
-        setTemplates(prev => prev.map((item, i) =>
-            i === index ? { ...item, favorited: !item.favorited } : item)
-        );
-    }
 
     useEffect(() => {
         console.log(searchTerm);
@@ -61,16 +39,16 @@ export default function TemplatePage() {
     }, [templateType]);
 
     useEffect(() => {
-        async function fetchTemplates() {   
+        async function fetchTemplates() {
             try {
                 //const temp = await templateApiService.getTemplates();
-                const templateDocs = await documentApiService.getAllDocuments();
+                const templateDocs = await templateApiService.getTemplates();;
                 console.log("Fetched templates:", templateDocs);
                 // Here you would typically set the fetched documents to state
-                setTemplates(templateDocs);
+                setTemplates(templateDocs.templates);
             } catch (error) {
                 console.error("Error fetching documents:", error);
-            }finally{
+            } finally {
                 setLoading(false);
             }
         }
@@ -123,7 +101,7 @@ export default function TemplatePage() {
                         </div>
                         <div className="flex w-full gap-2">
                             <div className="basis-2/3 flex  border border-(--muted) p-1 rounded-(--radius)">
-                                <Search/>
+                                <Search />
                                 <input
                                     className="w-full bg-transparent outline-none px-2"
                                     id="template-search"
@@ -139,7 +117,7 @@ export default function TemplatePage() {
                                         setSearchTerm("");
                                     }} />
                                 }
-                                    
+
                             </div>
                             <select
                                 onChange={(e) => setTemplateType(e.target.value)}
@@ -164,18 +142,22 @@ export default function TemplatePage() {
                         <Table className="">
                             <TableHeader className="">
                                 <TableRow>
-                                    {columns.map((col, index) => (
-                                        <TableHead key={index}>{col}</TableHead>
-                                    ))}
+                                    <TableHead className="w-[40%]">Name</TableHead>
+                                    <TableHead className="w-[10%]">Type</TableHead>
+                                    <TableHead className="w-[10%]">Size</TableHead>
+                                    <TableHead className="w-[20%]">Last Modified</TableHead>
+                                    <TableHead className="w-[20%]">Language</TableHead>
+                                    
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
                                 {/* {filteredTemplatesList(activeTab, searchTerm).map((row: { doc: string; type: string; time: string; favorited: boolean }, i: number) => ( */}
-                                {filteredTemplatesList(activeTab, searchTerm).map ((row: SourceDocument, i: number) => ( 
+                                {filteredTemplatesList(activeTab, searchTerm).map((row: Template, i: number) => (
                                     <TableRow className="bg-card" key={i}>
-                                        <TableCell>{row.fileName}</TableCell>
-                                        <TableCell>{row.fileType}</TableCell>
-                                        <TableCell>{row.size}</TableCell>
+                                        <TableCell>{row.name}</TableCell>
+                                        <TableCell>{row.file_type}</TableCell>
+                                        <TableCell>{row.size_formatted}</TableCell>
+                                        <TableCell>{formatLastOpenedDate(row.last_modified)}</TableCell>
                                         <TableCell>{row.language}</TableCell>
                                     </TableRow>
                                 ))}

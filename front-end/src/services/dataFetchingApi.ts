@@ -219,7 +219,5 @@ class TemplateApiService {
 }
 
 
-
-
 export const documentApiService = new DocumentApiService();
 export const templateApiService = new TemplateApiService();
