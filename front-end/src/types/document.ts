@@ -28,30 +28,39 @@ export interface GeneratedDocument {
 }
 
 export interface DocumentSelectionFormProps {
+  // eslint-disable-next-line no-unused-vars
   onNext: (sourceDocument: SourceDocument) => void; 
   onCancel: () => void;
   formData: DocumentFormData;
-  setFormData: (data: DocumentFormData) => void;
+  // eslint-disable-next-line no-unused-vars
+  setFormData: (formData: DocumentFormData) => void;
 }
 
 export interface DocumentListProps {
   documents: GeneratedDocument[]; 
   searchTerm: string;
+  // eslint-disable-next-line no-unused-vars
   setSearchTerm: (term: string) => void;
   selectedFileType: string;
+  // eslint-disable-next-line no-unused-vars
   setSelectedFileType: (type: string) => void;
   activeTab: 'all' | 'active' | 'archived';
+  // eslint-disable-next-line no-unused-vars
   setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
   onNewDocument: () => void;
-  onDownload: (document: GeneratedDocument) => void; 
+  // eslint-disable-next-line no-unused-vars
+  onDownload: (doc: GeneratedDocument) => void; 
 }
 
 export interface FilterBarProps {
   searchTerm: string;
+  // eslint-disable-next-line no-unused-vars
   setSearchTerm: (term: string) => void;
   selectedFileType: string;
+  // eslint-disable-next-line no-unused-vars
   setSelectedFileType: (type: string) => void;
   activeTab: 'all' | 'active' | 'archived';
+  // eslint-disable-next-line no-unused-vars
   setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
 }
 

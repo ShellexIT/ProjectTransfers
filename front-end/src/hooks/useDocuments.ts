@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { documentApiService } from '../services/dataFetchingApi';
 import type { SourceDocument } from '../types/document';
 
@@ -33,11 +33,11 @@ export const useDocuments = () => {
     }
   };
 
-  const fetchAvailableLanguages = async () => {
+  const fetchAvailableLanguages = useCallback(async () => {
     // Extract unique languages from documents
     const uniqueLanguages = Array.from(new Set(documents.map(doc => doc.language)));
     setLanguages(uniqueLanguages);
-  };
+  }, [documents]);
 
   const downloadDocument = async (documentPath: string) => {
     try {
@@ -57,7 +57,7 @@ export const useDocuments = () => {
     if (documents.length > 0) {
       fetchAvailableLanguages();
     }
-  }, [documents]);
+  }, [documents, fetchAvailableLanguages]);
 
   return {
     documents,
