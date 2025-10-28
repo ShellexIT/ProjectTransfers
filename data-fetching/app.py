@@ -8,6 +8,12 @@ from fastapi.responses import JSONResponse, FileResponse
 from pydantic import BaseModel
 from routers import upload_router
 
+app = FastAPI(
+    title="Data Fetching Service",
+    description="API for fetching and processing data",
+    version="1.0.0"
+)
+
 class TemplateInfo:
     """Template file information"""
     def __init__(self, name: str, path: str, size: int, last_modified: datetime.datetime, language: str, full_path: Path):
@@ -114,9 +120,8 @@ class TemplateService:
         
         return 'french'  # Default to French
 
-# FastAPI Application
-app = FastAPI(title="Template Service API", version="1.0.0")
 app.include_router(upload_router)
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:7000", "http://localhost:3000"],
@@ -263,7 +268,3 @@ async def http_exception_handler(request, exc):
             "timestamp": datetime.datetime.now().isoformat()
         }
     )
-
-if __name__ == "__main__":
-    import uvicorn
-    uvicorn.run(app, host="0.0.0.0", port=5000, reload=True)
