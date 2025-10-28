@@ -1,6 +1,6 @@
 import type { SourceDocument } from '../types/document';
 
-const DATA_FETCHING_BASE_URL = 'http://localhost:5000';
+const DATA_FETCHING_BASE_URL = 'http://localhost:5080';
 
 // Interface for document response
 export interface ApiDocument {
@@ -12,6 +12,23 @@ export interface ApiDocument {
   language: string;
   file_type: string;
   folder: string;
+}
+
+export interface Template {
+  name: string;
+  path: string;
+  size: number;
+  size_formatted: string;
+  last_modified: string;
+  language: string;
+  file_type: string;
+}
+
+export interface HealthResponse {
+  status: string;
+  service: string;
+  version: string;
+  timestamp: string;
 }
 
 // Interface for documents list response
@@ -40,18 +57,18 @@ class DocumentApiService {
       const params = new URLSearchParams();
       if (folder) params.append('folder', folder);
       if (language) params.append('language', language);
-      
+
       const queryString = params.toString();
       const url = queryString ? `${this.baseUrl}/documents?${queryString}` : `${this.baseUrl}/documents`;
-      
+
       const response = await fetch(url);
-      
+
       if (!response.ok) {
         throw new Error(`Failed to fetch documents: ${response.statusText}`);
       }
 
       const data: DocumentsListResponse = await response.json();
-      
+
       // Convert API response to frontend SourceDocument format
       return data.documents.map(apiDocument => this.mapApiDocumentToSourceDocument(apiDocument));
     } catch (error) {
@@ -66,7 +83,7 @@ class DocumentApiService {
   async getDocumentFolders(): Promise<string[]> {
     try {
       const response = await fetch(`${this.baseUrl}/documents/folders`);
-      
+
       if (!response.ok) {
         throw new Error(`Failed to fetch document folders: ${response.statusText}`);
       }
@@ -85,7 +102,7 @@ class DocumentApiService {
   async downloadDocument(documentPath: string): Promise<void> {
     try {
       const url = `${this.baseUrl}/documents/download/${encodeURIComponent(documentPath)}`;
-      
+
       // Create a temporary link to trigger download
       const link = document.createElement('a');
       link.href = url;
@@ -93,7 +110,7 @@ class DocumentApiService {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
     } catch (error) {
       console.error('Error downloading document:', error);
       throw error;
@@ -106,7 +123,7 @@ class DocumentApiService {
   async healthCheck(): Promise<{ status: string; service: string; version: string; timestamp: string }> {
     try {
       const response = await fetch(`${this.baseUrl}/health`);
-      
+
       if (!response.ok) {
         throw new Error(`Health check failed: ${response.statusText}`);
       }
@@ -153,4 +170,56 @@ class DocumentApiService {
   }
 }
 
+export interface TemplatesListResponse {
+  templates: Template[];
+  count: number;
+  message: string;
+}
+
+export interface TemplateSummaryResponse {
+  total_templates: number;
+  total_size: number;
+  total_size_formatted: string;
+  by_language: Record<string, any>;
+  message: string;
+}
+
+class TemplateApiService {
+  private baseUrl = DATA_FETCHING_BASE_URL;
+
+  async getHealth(): Promise<HealthResponse> {
+    try {
+      const response = await fetch(`${this.baseUrl}/health`);
+      if (!response.ok) {
+        throw new Error(`Health check failed: ${response.statusText}`);
+      }
+      return response.json();
+    } catch (error) {
+      console.error('Error in health check:', error);
+      throw error;
+    }
+  }
+
+  async getTemplates(language?: string): Promise<TemplatesListResponse> {
+    const lang = language ? `?language=${language}` : '';
+    const response = await fetch(`${this.baseUrl}/templates${lang}`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch templates: ${response.statusText}`);
+    }
+    return response.json();
+  }
+
+  async getTemplateSummary() : Promise<TemplateSummaryResponse> {
+    const response = await fetch(`${this.baseUrl}/templates/summary`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch template summary: ${response.statusText}`);
+    }
+    return response.json();
+  }
+}
+
+
+
+
 export const documentApiService = new DocumentApiService();
+export const templateApiService = new TemplateApiService();

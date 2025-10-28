@@ -3,30 +3,34 @@ import { Settings, LogOut, Star, Plus, Search, X } from "lucide-react";
 import Sidebar from "../components/ui/Sidebar";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "../components/ui/table";
 import { Button } from "../components/ui/button";
+import { documentApiService} from "../services/dataFetchingApi";
+import {SourceDocument} from "../types/document";
 
+// const sampleTemplates = [
+//     { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
+//     { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
+//     { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
+//     { doc: 'Agreement-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true },
+//     { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
+//     { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
+//     { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
+//     { doc: 'Agreemet-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true },
+//     { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
+//     { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
+//     { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
+//     { doc: 'Agreement-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true }
+// ];
 
-const sampleTemplates = [
-    { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
-    { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
-    { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
-    { doc: 'Agreement-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true },
-    { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
-    { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
-    { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
-    { doc: 'Agreemet-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true },
-    { doc: 'Contract-2024-001.pdf', type: 'Contract', time: '5 min ago', favorited: true },
-    { doc: 'Invoice-INV-2024-789.pdf', type: 'Invoice', time: '12 min ago', favorited: false },
-    { doc: 'Report-Q4-2024.docx', type: 'Report', time: '23 min ago', favorited: false },
-    { doc: 'Agreement-NDA-XXX.pdf', type: 'Contract', time: '1 hour ago', favorited: true }
-];
 
 
 export default function TemplatePage() {
-    const columns = ['Name', 'Type', 'Last Updated', 'Favorite'];
-    const [templates, setTemplates] = useState(sampleTemplates);
+    const columns = ['Name', 'Type', 'Size', 'Language', 'Category'];
+    const [templates, setTemplates] = useState<SourceDocument[]>([]);
     const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
     const [searchTerm, setSearchTerm] = useState<string>("");
     const [templateType, setTemplateType] = useState<string>("");
+    const [loading, setLoading] = useState<boolean>(true);
+    
 
     const filteredTemplatesList = (activeTab: "all" | "favs", term: string) => {
         var list = activeTab === "all" ? templates : templates.filter(t => t.favorited);
@@ -55,6 +59,23 @@ export default function TemplatePage() {
         //SHOULD BE FILTERING THE TYPE OF TEMPLATES SHOWN
         console.log(templateType);
     }, [templateType]);
+
+    useEffect(() => {
+        async function fetchTemplates() {   
+            try {
+                //const temp = await templateApiService.getTemplates();
+                const templateDocs = await documentApiService.getAllDocuments();
+                console.log("Fetched templates:", templateDocs);
+                // Here you would typically set the fetched documents to state
+                setTemplates(templateDocs);
+            } catch (error) {
+                console.error("Error fetching documents:", error);
+            }finally{
+                setLoading(false);
+            }
+        }
+        fetchTemplates();
+    }, [])
 
     return (
         <div className="flex flex-row">
@@ -149,15 +170,13 @@ export default function TemplatePage() {
                                 </TableRow>
                             </TableHeader>
                             <TableBody>
-                                {filteredTemplatesList(activeTab, searchTerm).map((row: { doc: string; type: string; time: string; favorited: boolean }, i: number) => (
+                                {/* {filteredTemplatesList(activeTab, searchTerm).map((row: { doc: string; type: string; time: string; favorited: boolean }, i: number) => ( */}
+                                {filteredTemplatesList(activeTab, searchTerm).map ((row: SourceDocument, i: number) => ( 
                                     <TableRow className="bg-card" key={i}>
-                                        <TableCell>{row.doc}</TableCell>
-                                        <TableCell>{row.type}</TableCell>
-                                        <TableCell>{row.time}</TableCell>
-                                        <TableCell><Star
-                                            onClick={() => toggleFav(i)}
-                                            className={`self-center cursor-pointer  ${row.favorited ? "fill-yellow-400 stroke-none" : "stroke-zinc-200"}`} />
-                                        </TableCell>
+                                        <TableCell>{row.fileName}</TableCell>
+                                        <TableCell>{row.fileType}</TableCell>
+                                        <TableCell>{row.size}</TableCell>
+                                        <TableCell>{row.language}</TableCell>
                                     </TableRow>
                                 ))}
                             </TableBody>
