@@ -36,14 +36,11 @@ export default function TemplatePage() {
 
     useEffect(() => {
         console.log(searchTerm);
+        console.log(templateType);
         //SHOULD FILTER THE AVAILABLE TEMPLATES BASED ON THEIR NAMES
         filteredTemplatesList(activeTab, searchTerm);
-    }, [searchTerm]);
+    }, [searchTerm, templateType]);
 
-    useEffect(() => {
-        //SHOULD BE FILTERING THE TYPE OF TEMPLATES SHOWN
-        console.log(templateType);
-    }, [templateType]);
 
     useEffect(() => {
         async function fetchTemplates() {
@@ -164,17 +161,6 @@ export default function TemplatePage() {
                             </TableHeader>
                             
                             <TableBody>
-                                {/* {filteredTemplatesList(activeTab, searchTerm).map((row: { doc: string; type: string; time: string; favorited: boolean }, i: number) => ( */}
-                                {/* {paginatedTemplates().map((row: Template, i: number) => ( */}
-                                {/* {filteredTemplatesList(activeTab, searchTerm).map((row: Template, i: number) => (
-                                    <TableRow className="bg-card" key={i}>
-                                        <TableCell>{row.name}</TableCell>
-                                        <TableCell>{row.file_type}</TableCell>
-                                        <TableCell>{row.size_formatted}</TableCell>
-                                        <TableCell>{formatLastOpenedDate(row.last_modified)}</TableCell>
-                                        <TableCell>{row.language}</TableCell>
-                                    </TableRow>
-                                ))} */}
                                 {paginatedTemplates.map((row: Template, i: number) => (
                                     <TableRow className="bg-card" key={i}>
                                         <TableCell>{row.name}</TableCell>

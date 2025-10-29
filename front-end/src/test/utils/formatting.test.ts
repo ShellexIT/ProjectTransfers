@@ -1,5 +1,5 @@
 //tests the formatting utilities
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect} from 'vitest';
 import { formatLastOpenedDate } from '../../utils/formatting';
 
 describe('formatLastOpenedDate', () => {

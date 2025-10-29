@@ -39,9 +39,10 @@ class TemplateService:
             self.shared_files_path = base_path
         else:
             current_dir = Path(__file__).parent
-            # print(f"Current directory: {current_dir}")
-            # self.shared_files_path = current_dir.parent / "sharedFiles"
-            self.shared_files_path = Path("/sharedFiles")
+            docker_path = Path("/sharedFiles")
+            local_path = current_dir.parent / "sharedFiles"
+            self.shared_files_path = docker_path if docker_path.exists() else local_path
+        
 
     def get_templates_by_language(self, language: str) -> List[TemplateInfo]:
         """Get all templates for a specific language"""
