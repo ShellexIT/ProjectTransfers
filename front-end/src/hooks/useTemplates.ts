@@ -14,21 +14,34 @@ export const useTemplates = () => {
     setError(null);
     
     try {
-      console.log('🔄 Fetching templates with language:', language || 'all');
+      console.log('🔄 Starting template fetch...');
+      
+      // Test connection first
+      const isConnected = await templateApiService.testConnection();
+      if (!isConnected) {
+        throw new Error('Cannot connect to backend service');
+      }
+      
+      console.log('🌐 Backend connected, fetching templates...');
       const templatesData = await templateApiService.getAllTemplates(language);
-      console.log('📄 Templates fetched:', templatesData);
+      
+      console.log('✅ Templates fetch completed:', templatesData);
+      
       setTemplates(templatesData);
       
       // Extract folders and languages from the fetched data
       const uniqueFolders = Array.from(new Set(templatesData.map(template => template.folder)));
       const uniqueLanguages = Array.from(new Set(templatesData.map(template => template.language)));
       
+      console.log('Unique folders found:', uniqueFolders);
+      console.log('Unique languages found:', uniqueLanguages);
+      
       setFolders(uniqueFolders);
       setLanguages(uniqueLanguages);
       
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch templates';
-      console.error('❌ Error fetching templates:', err);
+      console.error('Error in fetchTemplates:', err);
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -36,7 +49,7 @@ export const useTemplates = () => {
   };
 
   useEffect(() => {
-    console.log('🎯 useTemplates hook mounted, fetching templates...');
+    console.log('useTemplates hook mounted');
     fetchTemplates();
   }, []);
 

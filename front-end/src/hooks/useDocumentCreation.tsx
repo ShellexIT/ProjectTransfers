@@ -45,7 +45,7 @@ export const useDocumentCreation = () => {
 
       const blob = await response.blob();
       
-      console.log('📊 Document details:', {
+      console.log('Document details:', {
         originalName: sourceDocument.fileName,
         filePath: cleanPath,
         size: blob.size,
@@ -60,7 +60,6 @@ export const useDocumentCreation = () => {
         console.warn('File size is suspiciously small for a Word document:', blob.size, 'bytes');
       }
 
-      // Check if we got the right content type
       if (!blob.type.includes('word') && !blob.type.includes('docx')) {
         console.warn('Unexpected content type:', blob.type);
       }
@@ -116,7 +115,7 @@ export const useDocumentCreation = () => {
         id: Date.now().toString(),
         fileName: formData.fileName,
         fileType: formData.fileType,
-        documentType: sourceDocument.documentType, // Changed from templateType to documentType
+        documentType: sourceDocument.documentType, 
         createdAt: new Date(),
         blob: blob
       };

@@ -18,7 +18,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onDownload
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const documentsPerPage = 5;
+  const documentsPerPage = 10; 
 
   const filteredDocuments = documents.filter(doc => {
     const matchesSearch = doc.fileName.toLowerCase().includes(searchTerm.toLowerCase());
@@ -94,7 +94,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
         )}
       </div>
 
-      {/* Pagination Controls - Only show if there are more than 5 documents */}
+      {/* Pagination Controls */}
       {filteredDocuments.length > documentsPerPage && (
         <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-gray-200">
           {/* Page Info */}

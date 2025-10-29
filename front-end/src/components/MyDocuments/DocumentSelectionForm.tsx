@@ -9,20 +9,18 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   setFormData
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedLanguage, setSelectedLanguage] = useState('all');
   const [selectedFolder, setSelectedFolder] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const documentsPerPage = 5;
 
-  const { templates: documents, folders, languages, isLoading, error, fetchByLanguage } = useTemplates();
+  const { templates: documents, folders, isLoading, error } = useTemplates();
 
   const filteredDocuments = documents.filter(document => {
     const matchesSearch = document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (document.description && document.description.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesLanguage = selectedLanguage === 'all' || document.language === selectedLanguage;
     const matchesFolder = selectedFolder === 'all' || document.folder === selectedFolder;
 
-    return matchesSearch && matchesLanguage && matchesFolder;
+    return matchesSearch && matchesFolder;
   });
 
   // Calculate pagination
@@ -33,7 +31,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   // Reset to first page when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, selectedLanguage, selectedFolder]);
+  }, [searchTerm, selectedFolder]);
 
   const handleChange = (field: keyof typeof formData, value: string): void => {
     const newFormData = {
@@ -49,7 +47,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
       fileName: sourceDocument.fileName,
       filePath: sourceDocument.filePath,
       size: sourceDocument.size,
-      language: sourceDocument.language,
       folder: sourceDocument.folder,
       sizeFormatted: sourceDocument.sizeFormatted
     });
@@ -58,8 +55,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
       ...formData,
       fileName: sourceDocument.fileName,
       fileType: sourceDocument.fileType,
-      documentType: sourceDocument.documentType,
-      language: sourceDocument.language
+      documentType: sourceDocument.documentType
     };
     setFormData(newFormData);
   };
@@ -81,11 +77,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
     }
   };
 
-  const handleLanguageFilter = (language: string) => {
-    setSelectedLanguage(language);
-    fetchByLanguage(language === 'all' ? undefined : language);
-  };
-
   const handleFolderFilter = (folder: string) => {
     setSelectedFolder(folder);
   };
@@ -104,6 +95,58 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
 
   const handlePageClick = (page: number) => {
     setCurrentPage(page);
+  };
+
+  // Dynamic pagination display 
+  const getVisiblePages = () => {
+    const pages = [];
+    const maxVisiblePages = 5;
+    
+    if (totalPages <= maxVisiblePages) {
+      // Show all pages if total pages is less than max visible
+      for (let i = 1; i <= totalPages; i++) {
+        pages.push(i);
+      }
+    } else {
+      // Always show first page
+      pages.push(1);
+      
+      // Calculate start and end of page range
+      let start = Math.max(2, currentPage - 1);
+      let end = Math.min(totalPages - 1, currentPage + 1);
+      
+      // Adjust if we're at the beginning
+      if (currentPage <= 2) {
+        end = 3;
+      }
+      
+      // Adjust if we're at the end
+      if (currentPage >= totalPages - 1) {
+        start = totalPages - 2;
+      }
+      
+      // Add ellipsis after first page if needed
+      if (start > 2) {
+        pages.push('...');
+      }
+      
+      // Add middle pages
+      for (let i = start; i <= end; i++) {
+        pages.push(i);
+      }
+      
+      // Add ellipsis before last page if needed
+      if (end < totalPages - 1) {
+        pages.push('...');
+      }
+      
+      // Always show last page
+      if (totalPages > 1) {
+        pages.push(totalPages);
+      }
+    }
+    
+    return pages;
   };
 
   if (isLoading) {
@@ -158,22 +201,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
               {folders.map(folder => (
                 <option key={folder} value={folder}>
                   {folder || 'Root'}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Language Filter */}
-          <div className="w-full sm:w-48">
-            <select
-              value={selectedLanguage}
-              onChange={(e) => handleLanguageFilter(e.target.value)}
-              className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Languages</option>
-              {languages.map(language => (
-                <option key={language} value={language}>
-                  {language.charAt(0).toUpperCase() + language.slice(1)}
                 </option>
               ))}
             </select>
@@ -235,9 +262,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                         </span>
                         <span>{template.sizeFormatted}</span>
                       </div>
-                      <div className="text-xs text-gray-400 mb-1">
-                        Language: {template.language}
-                      </div>
                       <div className="text-xs text-gray-400">
                         Updated: {new Date(template.lastModified).toLocaleDateString()}
                       </div>
@@ -245,65 +269,68 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                   ))}
                 </div>
 
-                {/* Pagination Controls */}
+                {/* Pagination Controls - Horizontal Layout */}
                 {filteredDocuments.length > documentsPerPage && (
-                  <div className="flex items-center justify-between px-4 py-3 bg-gray-50 rounded-lg">
-                    <button
-                      onClick={handlePrevPage}
-                      disabled={currentPage === 1}
-                      className={`px-4 py-2 rounded-lg ${
-                        currentPage === 1
-                          ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                          : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                      }`}
-                    >
-                      ← Previous
-                    </button>
+                  <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 bg-gray-50 rounded-lg">
+                    {/* Page Info */}
+                    <div className="text-sm text-gray-600">
+                      Page {currentPage} of {totalPages}
+                    </div>
 
-                    <div className="flex items-center space-x-2">
-                      <span className="text-sm text-gray-600 mx-4">
-                        Page {currentPage} of {totalPages}
-                      </span>
-                      <div className="flex space-x-1">
-                        {Array.from({ length: Math.min(5, totalPages) }, (_, i) => {
-                          let pageNum;
-                          if (totalPages <= 5) {
-                            pageNum = i + 1;
-                          } else if (currentPage <= 3) {
-                            pageNum = i + 1;
-                          } else if (currentPage >= totalPages - 2) {
-                            pageNum = totalPages - 4 + i;
-                          } else {
-                            pageNum = currentPage - 2 + i;
-                          }
-                          return (
+                    {/* Navigation Controls */}
+                    <div className="flex items-center gap-4">
+                      {/* Previous Button */}
+                      <button
+                        onClick={handlePrevPage}
+                        disabled={currentPage === 1}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium ${
+                          currentPage === 1
+                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                            : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                        }`}
+                      >
+                        ← Previous
+                      </button>
+
+                      {/* Page Numbers */}
+                      <div className="flex items-center gap-1">
+                        {getVisiblePages().map((page, index) => (
+                          page === '...' ? (
+                            <span
+                              key={`ellipsis-${index}`}
+                              className="w-8 h-8 flex items-center justify-center text-gray-500 text-sm"
+                            >
+                              ...
+                            </span>
+                          ) : (
                             <button
-                              key={pageNum}
-                              onClick={() => handlePageClick(pageNum)}
-                              className={`w-8 h-8 rounded text-sm ${
-                                currentPage === pageNum
-                                  ? 'bg-[#9B9A30] text-white'
+                              key={page}
+                              onClick={() => handlePageClick(page as number)}
+                              className={`w-8 h-8 rounded text-sm font-medium transition-colors ${
+                                currentPage === page
+                                  ? 'bg-[#9B9A30] text-white border border-[#9B9A30]'
                                   : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
                               }`}
                             >
-                              {pageNum}
+                              {page}
                             </button>
-                          );
-                        })}
+                          )
+                        ))}
                       </div>
-                    </div>
 
-                    <button
-                      onClick={handleNextPage}
-                      disabled={currentPage === totalPages}
-                      className={`px-4 py-2 rounded-lg ${
-                        currentPage === totalPages
-                          ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                          : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                      }`}
-                    >
-                      Next →
-                    </button>
+                      {/* Next Button */}
+                      <button
+                        onClick={handleNextPage}
+                        disabled={currentPage === totalPages}
+                        className={`px-4 py-2 rounded-lg text-sm font-medium ${
+                          currentPage === totalPages
+                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                            : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                        }`}
+                      >
+                        Next →
+                      </button>
+                    </div>
                   </div>
                 )}
               </>
@@ -346,26 +373,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                 <option value="nda">NDA</option>
               </select>
             </div>
-
-            {/* Language Selection */}
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">
-                Language *
-              </label>
-              <select
-                value={formData.language || ''}
-                onChange={(e) => handleChange('language', e.target.value)}
-                className="w-full max-w-[952px] h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                required
-              >
-                <option value="">Select language</option>
-                {languages.map(language => (
-                  <option key={language} value={language}>
-                    {language.charAt(0).toUpperCase() + language.slice(1)}
-                  </option>
-                ))}
-              </select>
-            </div>
           </div>
 
           {/* Action Buttons */}
@@ -380,7 +387,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
 
             <button
               type="submit"
-              disabled={!formData.fileName || !formData.fileType || !formData.documentType || !formData.language}
+              disabled={!formData.fileName || !formData.fileType || !formData.documentType}
               className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Generate Document

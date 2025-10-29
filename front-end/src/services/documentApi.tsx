@@ -21,24 +21,38 @@ class DocumentApiService {
       data: request.data
     });
 
-    const response = await fetch(`${this.baseUrl}/document/create`, {
-      method: 'POST',
-      body: formData,
-    });
+    try {
+      const response = await fetch(`${this.baseUrl}/document/create`, {
+        method: 'POST',
+        body: formData,
+        // Add CORS mode
+        mode: 'cors',
+        credentials: 'omit', // or 'include' if your backend uses credentials
+      });
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('API Error Response:', errorText);
-      throw new Error(`Failed to create document: ${response.status} ${response.statusText}`);
+      console.log('Response status:', response.status);
+      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('API Error Response:', errorText);
+        throw new Error(`Failed to create document: ${response.status} ${response.statusText}`);
+      }
+
+      const blob = await response.blob();
+      console.log('Document creation response:', {
+        blobSize: blob.size,
+        blobType: blob.type
+      });
+
+      return blob;
+    } catch (error) {
+      console.error('Fetch error:', error);
+      if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
+        throw new Error('CORS error: Cannot connect to document generation service. Please check if the service is running and CORS is configured.');
+      }
+      throw error;
     }
-
-    const blob = await response.blob();
-    console.log('Document creation response:', {
-      blobSize: blob.size,
-      blobType: blob.type
-    });
-
-    return blob;
   }
 
   async downloadDocument(blob: Blob, filename: string): Promise<void> {
@@ -52,6 +66,20 @@ class DocumentApiService {
     window.URL.revokeObjectURL(url);
     
     console.log('Document downloaded:', filename);
+  }
+
+  // Test connection method
+  async testConnection(): Promise<boolean> {
+    try {
+      const response = await fetch(`${this.baseUrl}/hello`, {
+        method: 'GET',
+        mode: 'cors'
+      });
+      return response.ok;
+    } catch (error) {
+      console.error('Connection test failed:', error);
+      return false;
+    }
   }
 }
 
