@@ -38,8 +38,6 @@ services:
     ports:
       - "5000:5000"
     volumes:
-      - ./data-fetching:/app
-      - ./monitoring/logs:/monitoring/logs # For Monitoring
       - ./sharedFiles:/sharedFiles
     working_dir: /app
     profiles:

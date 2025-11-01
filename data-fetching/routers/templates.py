@@ -38,10 +38,6 @@ class TemplateService:
         if base_path:
             self.shared_files_path = base_path
         else:
-            # current_dir = Path(__file__).parent
-            # docker_path = Path("/sharedFiles")
-            # local_path = current_dir.parent / "sharedFiles"
-            # self.shared_files_path = docker_path if docker_path.exists() else local_path
             current_dir = Path(__file__).parent
             project_root = current_dir.parent.parent
             self.shared_files_path = project_root / "sharedFiles"
