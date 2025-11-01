@@ -12,7 +12,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   const [selectedFolder, setSelectedFolder] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
   const documentsPerPage = 5;
-
+  const [selectedTemplate, setSelectedTemplate] = useState<SourceDocument | null>(null);
   const { templates: documents, folders, isLoading, error } = useTemplates();
 
   const filteredDocuments = documents.filter(document => {
@@ -51,9 +51,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
       sizeFormatted: sourceDocument.sizeFormatted
     });
 
+    setSelectedTemplate(sourceDocument);
+
     const newFormData = {
       ...formData,
-      fileName: sourceDocument.fileName,
+      fileName: sourceDocument.fileName.replace('.docx', '_generated.docx'),
       fileType: sourceDocument.fileType,
       documentType: sourceDocument.documentType
     };
@@ -62,18 +64,32 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent): void => {
     e.preventDefault();
-    if (formData.fileName && formData.fileType && formData.documentType) {
-      const selectedSourceDocument = documents.find(
-        d => d.fileName === formData.fileName && d.documentType === formData.documentType
-      );
-
-      if (selectedSourceDocument) {
-        onNext(selectedSourceDocument);
-      } else {
-        alert('Please select a valid source document from the list');
+    
+    if (formData.fileName && formData.fileType && formData.documentType && selectedTemplate) {
+      // Ensure the output file name has .docx extension
+      let outputFileName = formData.fileName;
+      if (!outputFileName.toLowerCase().endsWith('.docx')) {
+        outputFileName += '.docx';
       }
+      
+      // Update formData with the corrected file name
+      const updatedFormData = {
+        ...formData,
+        fileName: outputFileName
+      };
+      setFormData(updatedFormData);
+      
+      console.log('Submitting with template:', selectedTemplate.fileName);
+      console.log('Output file name:', outputFileName);
+      onNext(selectedTemplate);
     } else {
-      alert('Please select a source document and fill all required fields');
+      let errorMessage = 'Please ';
+      if (!selectedTemplate) errorMessage += 'select a source document, ';
+      if (!formData.fileName) errorMessage += 'enter an output file name, ';
+      if (!formData.fileType) errorMessage += 'select a file type, ';
+      if (!formData.documentType) errorMessage += 'select a document type';
+      
+      alert(errorMessage.replace(/, $/, '')); // Remove trailing comma
     }
   };
 
@@ -101,7 +117,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   const getVisiblePages = () => {
     const pages = [];
     const maxVisiblePages = 5;
-    
+
     if (totalPages <= maxVisiblePages) {
       // Show all pages if total pages is less than max visible
       for (let i = 1; i <= totalPages; i++) {
@@ -110,42 +126,42 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
     } else {
       // Always show first page
       pages.push(1);
-      
+
       // Calculate start and end of page range
       let start = Math.max(2, currentPage - 1);
       let end = Math.min(totalPages - 1, currentPage + 1);
-      
+
       // Adjust if we're at the beginning
       if (currentPage <= 2) {
         end = 3;
       }
-      
+
       // Adjust if we're at the end
       if (currentPage >= totalPages - 1) {
         start = totalPages - 2;
       }
-      
+
       // Add ellipsis after first page if needed
       if (start > 2) {
         pages.push('...');
       }
-      
+
       // Add middle pages
       for (let i = start; i <= end; i++) {
         pages.push(i);
       }
-      
+
       // Add ellipsis before last page if needed
       if (end < totalPages - 1) {
         pages.push('...');
       }
-      
+
       // Always show last page
       if (totalPages > 1) {
         pages.push(totalPages);
       }
     }
-    
+
     return pages;
   };
 
@@ -238,11 +254,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                   {currentDocuments.map(template => (
                     <div
                       key={template.id}
-                      className={`border rounded-lg p-4 cursor-pointer transition-all hover:shadow-md ${
-                        formData.fileName === template.fileName && formData.documentType === template.documentType
+                      className={`border rounded-lg p-4 cursor-pointer transition-all hover:shadow-md ${selectedTemplate?.id === template.id
                           ? 'border-[#9B9A30] bg-[#9B9A30]/5'
                           : 'border-gray-200'
-                      }`}
+                        }`}
                       onClick={() => handleDocumentSelect(template)}
                     >
                       <div className="flex items-start justify-between mb-2">
@@ -263,7 +278,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                         <span>{template.sizeFormatted}</span>
                       </div>
                       <div className="text-xs text-gray-400">
-                        Updated: {new Date(template.lastModified).toLocaleDateString()}
+                        Updated: {template.lastModified ? new Date(template.lastModified).toLocaleDateString() : 'Unknown date'}
                       </div>
                     </div>
                   ))}
@@ -283,11 +298,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                       <button
                         onClick={handlePrevPage}
                         disabled={currentPage === 1}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                          currentPage === 1
+                        className={`px-4 py-2 rounded-lg text-sm font-medium ${currentPage === 1
                             ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                             : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                        }`}
+                          }`}
                       >
                         ← Previous
                       </button>
@@ -306,11 +320,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                             <button
                               key={page}
                               onClick={() => handlePageClick(page as number)}
-                              className={`w-8 h-8 rounded text-sm font-medium transition-colors ${
-                                currentPage === page
+                              className={`w-8 h-8 rounded text-sm font-medium transition-colors ${currentPage === page
                                   ? 'bg-[#9B9A30] text-white border border-[#9B9A30]'
                                   : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                              }`}
+                                }`}
                             >
                               {page}
                             </button>
@@ -322,11 +335,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                       <button
                         onClick={handleNextPage}
                         disabled={currentPage === totalPages}
-                        className={`px-4 py-2 rounded-lg text-sm font-medium ${
-                          currentPage === totalPages
+                        className={`px-4 py-2 rounded-lg text-sm font-medium ${currentPage === totalPages
                             ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
                             : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                        }`}
+                          }`}
                       >
                         Next →
                       </button>
@@ -345,8 +357,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
               </label>
               <input
                 type="text"
-                value={formData.fileName}
-                onChange={(e) => handleChange('fileName', e.target.value)}
+                value={formData.fileName.replace('.docx', '')} // Show without .docx for better UX
+                onChange={(e) => handleChange('fileName', e.target.value)} // User types without extension
                 className="w-full max-w-[952px] h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                 placeholder="Enter output file name"
                 required
@@ -387,7 +399,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
 
             <button
               type="submit"
-              disabled={!formData.fileName || !formData.fileType || !formData.documentType}
+              disabled={!formData.fileName || !formData.fileType || !formData.documentType || !selectedTemplate}
               className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Generate Document

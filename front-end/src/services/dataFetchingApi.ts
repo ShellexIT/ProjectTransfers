@@ -29,17 +29,17 @@ class TemplateApiService {
   async getAllTemplates(language?: string): Promise<SourceDocument[]> {
     try {
       console.log('Fetching templates from backend...');
-      
+
       const params = new URLSearchParams();
       if (language) params.append('language', language);
-      
+
       const queryString = params.toString();
       const url = queryString ? `${this.baseUrl}/templates?${queryString}` : `${this.baseUrl}/templates`;
-      
+
       console.log('API URL:', url);
-      
+
       const response = await fetch(url);
-      
+
       if (!response.ok) {
         const errorText = await response.text();
         console.error('API Error Response:', errorText);
@@ -48,18 +48,18 @@ class TemplateApiService {
 
       const data: TemplatesListResponse = await response.json();
       console.log('API Response received:', data);
-      
+
       if (!data.templates || !Array.isArray(data.templates)) {
         console.warn('No templates array in response, returning empty array');
         return [];
       }
-      
+
       console.log(`Found ${data.templates.length} templates`);
-      
+
       // Convert API response to frontend SourceDocument format
       const mappedTemplates = data.templates.map(apiTemplate => this.mapApiTemplateToSourceDocument(apiTemplate));
       console.log('Mapped templates:', mappedTemplates);
-      
+
       return mappedTemplates;
     } catch (error) {
       console.error('Error fetching templates from backend service:', error);
@@ -74,12 +74,12 @@ class TemplateApiService {
     try {
       const params = new URLSearchParams();
       if (language) params.append('language', language);
-      
+
       const queryString = params.toString();
-      const url = queryString 
+      const url = queryString
         ? `${this.baseUrl}/templates/${encodeURIComponent(templateName)}?${queryString}`
         : `${this.baseUrl}/templates/${encodeURIComponent(templateName)}`;
-      
+
       // Create a temporary link for downloads
       const link = document.createElement('a');
       link.href = url;
@@ -87,7 +87,7 @@ class TemplateApiService {
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      
+
     } catch (error) {
       console.error('Error downloading template:', error);
       throw error;
@@ -100,7 +100,7 @@ class TemplateApiService {
   async healthCheck(): Promise<{ status: string }> {
     try {
       const response = await fetch(`${this.baseUrl}/health`);
-      
+
       if (!response.ok) {
         throw new Error(`Health check failed: ${response.statusText}`);
       }
@@ -117,21 +117,28 @@ class TemplateApiService {
    */
   private mapApiTemplateToSourceDocument(apiTemplate: ApiTemplate): SourceDocument {
     console.log('Mapping API template:', apiTemplate);
-    
-    // Extract folder from path
-    const folder = apiTemplate.path.includes('/') 
-      ? apiTemplate.path.split('/').slice(0, -1).join('/') || 'root'
-      : 'root';
+
+    // Better folder extraction from path
+    let folder = 'root';
+    if (apiTemplate.path && apiTemplate.path.includes('\\')) {
+      // Extract the first folder from the path
+      const pathParts = apiTemplate.path.split('\\');
+      folder = pathParts[0] || 'root';
+    } else if (apiTemplate.path && apiTemplate.path.includes('/')) {
+      // Handle forward slashes too
+      const pathParts = apiTemplate.path.split('/');
+      folder = pathParts[0] || 'root';
+    }
 
     // Handle potential date parsing issues
     let lastModified: Date;
     try {
       lastModified = new Date(apiTemplate.last_modified);
       if (isNaN(lastModified.getTime())) {
-        lastModified = new Date(); // Fallback to current date
+        lastModified = new Date(); 
       }
     } catch {
-      lastModified = new Date(); // Fallback to current date
+      lastModified = new Date();
     }
 
     const mappedDocument: SourceDocument = {

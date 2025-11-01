@@ -16,7 +16,7 @@ export const useTemplates = () => {
     try {
       console.log('🔄 Starting template fetch...');
       
-      // Test connection first
+      // Test connection 
       const isConnected = await templateApiService.testConnection();
       if (!isConnected) {
         throw new Error('Cannot connect to backend service');
@@ -30,8 +30,18 @@ export const useTemplates = () => {
       setTemplates(templatesData);
       
       // Extract folders and languages from the fetched data
-      const uniqueFolders = Array.from(new Set(templatesData.map(template => template.folder)));
-      const uniqueLanguages = Array.from(new Set(templatesData.map(template => template.language)));
+           const uniqueFolders = Array.from(new Set(
+        templatesData
+          .map(template => template.folder)
+          .filter((folder): folder is string => folder !== undefined && folder !== null)
+      ));
+      
+      const uniqueLanguages = Array.from(new Set(
+        templatesData
+          .map(template => template.language)
+          .filter((lang): lang is string => lang !== undefined && lang !== null)
+      ));
+
       
       console.log('Unique folders found:', uniqueFolders);
       console.log('Unique languages found:', uniqueLanguages);
