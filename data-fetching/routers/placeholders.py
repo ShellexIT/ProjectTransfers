@@ -4,6 +4,8 @@ from pydantic import BaseModel
 import re
 import os
 import tempfile
+import uuid
+import anyio
 
 from log.monitoring import write_log
 from docx import Document
@@ -35,86 +37,72 @@ async def extract_placeholders_from_document(file_content: bytes, filename: str)
         HTTPException: If document cannot be parsed
     """
     placeholders_set = set()
-    
+
+    # helper: find placeholders in arbitrary text
+    def _add_from_text(text: str):
+        if not text:
+            return
+        for match in re.findall(r'\$\{([^}]+)\}', text):
+            placeholders_set.add(match.strip())
+
+    # helper: scan a table object
+    def _scan_table(table):
+        for row in table.rows:
+            for cell in row.cells:
+                _add_from_text(cell.text)
+
+    tmp_path = None
     try:
-        # Create a temporary file to hold the uploaded content
-        with tempfile.NamedTemporaryFile(delete=False, suffix=".docx") as tmp_file:
-            tmp_file.write(file_content)
-            tmp_path = tmp_file.name
-        
-        try:
-            # Load the document
-            doc = Document(tmp_path)
-            write_log("INFO", f"Document '{filename}' loaded successfully for placeholder extraction")
-            
-            # Pattern to match ${placeholder_name}
-            placeholder_pattern = r'\$\{([^}]+)\}'
-            
-            # Extract placeholders from body paragraphs
-            for paragraph in doc.paragraphs:
-                matches = re.findall(placeholder_pattern, paragraph.text)
-                for match in matches:
-                    placeholders_set.add(match.strip())
+        # create a deterministic temporary path and write asynchronously
+        tmp_dir = tempfile.gettempdir()
+        tmp_path = os.path.join(tmp_dir, f"sda-{uuid.uuid4().hex}.docx")
 
-            # Extract placeholders from tables in the document body
-            for table in doc.tables:
-                for row in table.rows:
-                    for cell in row.cells:
-                        # cell.text aggregates paragraphs in the cell
-                        matches = re.findall(placeholder_pattern, cell.text)
-                        for match in matches:
-                            placeholders_set.add(match.strip())
-            
-            # Extract placeholders from headers and footers
-            for section in doc.sections:
-                # Check header paragraphs
-                header = section.header
-                for paragraph in header.paragraphs:
-                    matches = re.findall(placeholder_pattern, paragraph.text)
-                    for match in matches:
-                        placeholders_set.add(match.strip())
+        async with await anyio.open_file(tmp_path, "wb") as f:  # write file asynchronously
+            await f.write(file_content)
 
-                # Check header tables (placeholders may live inside table cells)
-                for table in header.tables:
-                    for row in table.rows:
-                        for cell in row.cells:
-                            matches = re.findall(placeholder_pattern, cell.text)
-                            for match in matches:
-                                placeholders_set.add(match.strip())
-                
-                # Check footer paragraphs
-                footer = section.footer
-                for paragraph in footer.paragraphs:
-                    matches = re.findall(placeholder_pattern, paragraph.text)
-                    for match in matches:
-                        placeholders_set.add(match.strip())
+        # Load the document (python-docx operates synchronously)
+        doc = Document(tmp_path)
+        write_log("INFO", f"Document '{filename}' loaded successfully for placeholder extraction")
 
-                # Check footer tables
-                for table in footer.tables:
-                    for row in table.rows:
-                        for cell in row.cells:
-                            matches = re.findall(placeholder_pattern, cell.text)
-                            for match in matches:
-                                placeholders_set.add(match.strip())
-            
-            # Convert set to sorted list for consistent output
-            placeholders_list = sorted(list(placeholders_set))
-            
-            write_log("INFO", f"Extracted {len(placeholders_list)} unique placeholders from '{filename}': {placeholders_list}")
-            
-            return placeholders_list
-            
-        finally:
-            # Clean up temporary file
-            if os.path.exists(tmp_path):
-                os.remove(tmp_path)
-                
+        # Scan body paragraphs
+        for paragraph in doc.paragraphs:
+            _add_from_text(paragraph.text)
+
+        # Scan body tables
+        for table in doc.tables:
+            _scan_table(table)
+
+        # Scan headers and footers per section
+        for section in doc.sections:
+            header = section.header
+            for paragraph in header.paragraphs:
+                _add_from_text(paragraph.text)
+            for table in header.tables:
+                _scan_table(table)
+
+            footer = section.footer
+            for paragraph in footer.paragraphs:
+                _add_from_text(paragraph.text)
+            for table in footer.tables:
+                _scan_table(table)
+
+        placeholders_list = sorted(placeholders_set)
+        write_log("INFO", f"Extracted {len(placeholders_list)} unique placeholders from '{filename}': {placeholders_list}")
+        return placeholders_list
+
     except Exception as e:
         write_log("ERROR", f"Failed to extract placeholders from document '{filename}': {str(e)}")
         raise HTTPException(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to parse document: {str(e)}"
         )
+    finally:
+        # Clean up temporary file if created
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.remove(tmp_path)
+            except Exception:
+                pass
 
 @router.post("/extract-placeholders", response_model=PlaceholdersResponse)
 async def extract_placeholders(file: UploadFile = File(...)):
