@@ -2,8 +2,8 @@ import type { SourceDocument } from '../types/document';
 
 const DATA_FETCHING_BASE_URL = 'http://localhost:5000';
 
-// Interface for document response
-export interface ApiDocument {
+// Interface for template response
+export interface ApiTemplate {
   name: string;
   path: string;
   size: number;
@@ -11,7 +11,6 @@ export interface ApiDocument {
   last_modified: string;
   language: string;
   file_type: string;
-  folder: string;
 }
 
 export interface Template {
@@ -31,79 +30,75 @@ export interface HealthResponse {
   timestamp: string;
 }
 
-// Interface for documents list response
-interface DocumentsListResponse {
-  documents: ApiDocument[];
+
+// Interface for templates list response 
+interface TemplatesListResponse {
+  templates: ApiTemplate[];
   count: number;
   message: string;
 }
 
-// Interface for folders response
-interface FoldersResponse {
-  folders: string[];
-  count: number;
-  message: string;
-}
-
-class DocumentApiService {
+class TemplateApiService {
   private baseUrl = DATA_FETCHING_BASE_URL;
 
   /**
-   * Get all DOCX documents
+   * Get all templates 
    */
-  async getAllDocuments(folder?: string, language?: string): Promise<SourceDocument[]> {
+  async getAllTemplates(language?: string): Promise<SourceDocument[]> {
     try {
-      // Build query parameters
+      console.log('Fetching templates from backend...');
+
       const params = new URLSearchParams();
-      if (folder) params.append('folder', folder);
       if (language) params.append('language', language);
 
       const queryString = params.toString();
       const url = queryString ? `${this.baseUrl}/documents?${queryString}` : `${this.baseUrl}/documents`;
 
+      console.log('API URL:', url);
+
       const response = await fetch(url);
 
       if (!response.ok) {
-        throw new Error(`Failed to fetch documents: ${response.statusText}`);
+        const errorText = await response.text();
+        console.error('API Error Response:', errorText);
+        throw new Error(`Failed to fetch templates: ${response.status} ${response.statusText}`);
       }
 
-      const data: DocumentsListResponse = await response.json();
+      const data: TemplatesListResponse = await response.json();
+      console.log('API Response received:', data);
+
+      if (!data.templates || !Array.isArray(data.templates)) {
+        console.warn('No templates array in response, returning empty array');
+        return [];
+      }
+
+      console.log(`Found ${data.templates.length} templates`);
 
       // Convert API response to frontend SourceDocument format
-      return data.documents.map(apiDocument => this.mapApiDocumentToSourceDocument(apiDocument));
+      const mappedTemplates = data.templates.map(apiTemplate => this.mapApiTemplateToSourceDocument(apiTemplate));
+      console.log('Mapped templates:', mappedTemplates);
+
+      return mappedTemplates;
     } catch (error) {
-      console.error('Error fetching documents from data-fetching service:', error);
+      console.error('Error fetching templates from backend service:', error);
       throw error;
     }
   }
 
   /**
-   * Get all folders containing documents
+   * Download a template file
    */
-  async getDocumentFolders(): Promise<string[]> {
+  async downloadTemplate(templateName: string, language?: string): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}/documents/folders`);
+      const params = new URLSearchParams();
+      if (language) params.append('language', language);
 
-      if (!response.ok) {
-        throw new Error(`Failed to fetch document folders: ${response.statusText}`);
-      }
+      const queryString = params.toString();
+      const url = queryString
+        ? `${this.baseUrl}/templates/${encodeURIComponent(templateName)}?${queryString}`
+        : `${this.baseUrl}/templates/${encodeURIComponent(templateName)}`;
 
-      const data: FoldersResponse = await response.json();
-      return data.folders;
-    } catch (error) {
-      console.error('Error fetching document folders:', error);
-      throw error;
-    }
-  }
-
-  /**
-   * Download a document file
-   */
-  async downloadDocument(documentPath: string): Promise<void> {
-    try {
-      const url = `${this.baseUrl}/documents/download/${encodeURIComponent(documentPath)}`;
-
-      // Create a temporary link to trigger download
+      // Create a temporary link for downloads
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', 'true');
@@ -112,15 +107,15 @@ class DocumentApiService {
       document.body.removeChild(link);
 
     } catch (error) {
-      console.error('Error downloading document:', error);
+      console.error('Error downloading template:', error);
       throw error;
     }
   }
 
   /**
-   * Health check
+   * Health check 
    */
-  async healthCheck(): Promise<{ status: string; service: string; version: string; timestamp: string }> {
+  async healthCheck(): Promise<{ status: string }> {
     try {
       const response = await fetch(`${this.baseUrl}/health`);
 
@@ -136,44 +131,77 @@ class DocumentApiService {
   }
 
   /**
-   * Map API document format to frontend SourceDocument format
+   * Map API template format to frontend SourceDocument format
    */
-  private mapApiDocumentToSourceDocument(apiDocument: ApiDocument): SourceDocument {
-    return {
-      id: `doc-${apiDocument.folder}-${apiDocument.name.replace('.docx', '')}`,
-      fileName: apiDocument.name,
-      fileType: apiDocument.file_type,
-      documentType: 'document',
-      description: `${apiDocument.folder} document`,
-      category: apiDocument.folder,
-      lastModified: new Date(apiDocument.last_modified),
-      filePath: apiDocument.path,
-      size: apiDocument.size,
-      folder: apiDocument.folder,
-      language: apiDocument.language,
-      sizeFormatted: apiDocument.size_formatted
+  private mapApiTemplateToSourceDocument(apiTemplate: ApiTemplate): SourceDocument {
+    console.log('Mapping API template:', apiTemplate);
+
+    // Better folder extraction from path
+    let folder = 'root';
+    if (apiTemplate.path && apiTemplate.path.includes('\\')) {
+      // Extract the first folder from the path
+      const pathParts = apiTemplate.path.split('\\');
+      folder = pathParts[0] || 'root';
+    } else if (apiTemplate.path && apiTemplate.path.includes('/')) {
+      // Handle forward slashes too
+      const pathParts = apiTemplate.path.split('/');
+      folder = pathParts[0] || 'root';
+    }
+
+    // Handle potential date parsing issues
+    let lastModified: Date;
+    try {
+      lastModified = new Date(apiTemplate.last_modified);
+      if (isNaN(lastModified.getTime())) {
+        lastModified = new Date(); 
+      }
+    } catch {
+      lastModified = new Date();
+    }
+
+    const mappedDocument: SourceDocument = {
+      id: `template-${folder}-${apiTemplate.name.replace('.docx', '')}-${Math.random().toString(36).substr(2, 9)}`,
+      fileName: apiTemplate.name,
+      fileType: apiTemplate.file_type || 'docx',
+      documentType: 'template',
+      description: `${folder} template`,
+      category: folder,
+      lastModified: lastModified,
+      filePath: apiTemplate.path,
+      size: apiTemplate.size || 0,
+      folder: folder,
+      language: apiTemplate.language || 'english',
+      sizeFormatted: apiTemplate.size_formatted || this.formatSize(apiTemplate.size || 0)
     };
+
+    console.log('Mapped to:', mappedDocument);
+    return mappedDocument;
   }
 
   /**
-   * Get documents by folder
+   * Format file size
    */
-  async getDocumentsByFolder(folder: string): Promise<SourceDocument[]> {
-    return this.getAllDocuments(folder);
+  private formatSize(bytes: number): string {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 
   /**
-   * Get documents by language
+   * Test backend connection
    */
-  async getDocumentsByLanguage(language: string): Promise<SourceDocument[]> {
-    return this.getAllDocuments(undefined, language);
+  async testConnection(): Promise<boolean> {
+    try {
+      const health = await this.healthCheck();
+      console.log('Backend connection successful:', health);
+      return true;
+    } catch (error) {
+      console.error('Backend connection failed:', error);
+      return false;
+    }
   }
-}
-
-export interface TemplatesListResponse {
-  templates: Template[];
-  count: number;
-  message: string;
 }
 
 export interface TemplateSummaryResponse {
@@ -184,7 +212,7 @@ export interface TemplateSummaryResponse {
   message: string;
 }
 
-class TemplateApiService {
+class TempApiService {
   private baseUrl = DATA_FETCHING_BASE_URL;
 
   async getHealth(): Promise<HealthResponse> {
@@ -218,6 +246,5 @@ class TemplateApiService {
   }
 }
 
-
-export const documentApiService = new DocumentApiService();
 export const templateApiService = new TemplateApiService();
+export const tempApiService = new TempApiService();

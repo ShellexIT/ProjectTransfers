@@ -3,7 +3,7 @@ import { Settings, LogOut, Plus, Search, X } from "lucide-react";
 import Sidebar from "../components/ui/Sidebar";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "../components/ui/table";
 import { Button } from "../components/ui/button";
-import { templateApiService, Template } from "../services/dataFetchingApi";
+import { tempApiService, Template } from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 
 
@@ -46,7 +46,7 @@ export default function TemplatePage() {
         async function fetchTemplates() {
             try {
                 //const temp = await templateApiService.getTemplates();
-                const templateDocs = await templateApiService.getTemplates();;
+                const templateDocs = await tempApiService.getTemplates();;
                 console.log("Fetched templates:", templateDocs);
                 // Here you would typically set the fetched documents to state
                 setTemplates(templateDocs.templates);
