@@ -12,8 +12,11 @@ COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 
 # Create non-root user for security
+# DV - issue 102 - modified to create monitoring log directory for document-creation
 RUN adduser --disabled-password --gecos '' appuser && \
-    chown -R appuser:appuser /app
+    chown -R appuser:appuser /app && \
+    mkdir -p /monitoring/logs/document-creation && \
+    chown -R appuser:appuser /monitoring/logs/document-creation
 USER appuser
 
 
