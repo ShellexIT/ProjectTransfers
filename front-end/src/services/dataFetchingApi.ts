@@ -52,7 +52,7 @@ class TemplateApiService {
       if (language) params.append('language', language);
 
       const queryString = params.toString();
-      const url = queryString ? `${this.baseUrl}/documents?${queryString}` : `${this.baseUrl}/documents`;
+      const url = queryString ? `${this.baseUrl}/templates?${queryString}` : `${this.baseUrl}/templates`;
 
       console.log('API URL:', url);
 

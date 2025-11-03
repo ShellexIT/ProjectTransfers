@@ -62,7 +62,7 @@ export default function TemplatePage() {
             (currentPage - 1) * itemsPerPage,
             currentPage * itemsPerPage
         ));
-    }, [filteredTemplatesList])
+    }, [templates, activeTab, searchTerm, currentPage]);
 
     return (
         <div className="flex flex-row">
