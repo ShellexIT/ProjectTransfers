@@ -4,6 +4,7 @@ from routers import create_document
 app = FastAPI()
 
 # Add CORS middleware
+# Add CORS middleware
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
@@ -11,6 +12,7 @@ app.add_middleware(
     allow_methods=["*"],  # Allow all methods
     allow_headers=["*"],  # Allow all headers
 )
+
 
 @app.get("/hello")
 def read_hello():

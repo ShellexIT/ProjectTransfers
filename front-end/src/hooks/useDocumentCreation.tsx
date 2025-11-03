@@ -16,67 +16,66 @@ export const useDocumentCreation = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
-    try {
-      console.log('Fetching source document:', sourceDocument);
-      
-      const documentPath = sourceDocument.filePath;
-      
-      if (!documentPath) {
-        throw new Error('No filePath provided in document data');
+  // In useDocumentCreation.tsx - fix the getSourceDocument function
+const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
+  try {
+    console.log('Downloading source document:', sourceDocument.fileName);
+    
+    // Use the correct endpoint to download the template file
+    const response = await fetch(
+      `http://localhost:5000/templates/${encodeURIComponent(sourceDocument.fileName)}`,
+      {
+        method: 'GET',
+        headers: {
+          'Accept': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        }
       }
-      
-      console.log('   - Using filePath:', documentPath);
-      
-      // Remove any leading slash or absolute path components
-      const cleanPath = documentPath.replace(/^\/app\/sharedFiles\//, '').replace(/^\//, '');
-      console.log('   - Clean path:', cleanPath);
-      
-      // Try to fetch using the clean relative path
-      const response = await fetch(`/sharedFiles/${cleanPath}`);
-      
-      console.log('   - Response status:', response.status);
-      console.log('   - Response ok:', response.ok);
-      console.log('   - Content type:', response.headers.get('content-type'));
-      
-      if (!response.ok) {
-        throw new Error(`Failed to fetch source document: ${response.status} ${response.statusText}`);
-      }
+    );
 
-      const blob = await response.blob();
-      
-      console.log('📊 Document details:', {
-        originalName: sourceDocument.fileName,
-        filePath: cleanPath,
-        size: blob.size,
-        type: blob.type
-      });
-      
-      if (blob.size === 0) {
-        throw new Error('Source document is empty (0 bytes)');
-      }
-
-      if (blob.size < 10000) {
-        console.warn('File size is suspiciously small for a Word document:', blob.size, 'bytes');
-      }
-
-      // Check if we got the right content type
-      if (!blob.type.includes('word') && !blob.type.includes('docx')) {
-        console.warn('Unexpected content type:', blob.type);
-      }
-
-      // Use the original file name from the filePath
-      const fileName = cleanPath.split('/').pop() || `${sourceDocument.fileName}.docx`;
-      
-      return new File([blob], fileName, {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      });
-      
-    } catch (error) {
-      console.error('Source document loading failed:', error);
-      throw new Error(`Source document loading failed: ${error instanceof Error ? error.message : 'Unknown error'}`);
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error('Failed to download template:', errorText);
+      throw new Error(`Failed to download template: ${response.status}`);
     }
-  };
+
+    const contentLength = response.headers.get('content-length');
+    const contentType = response.headers.get('content-type');
+    
+    console.log('Download response:', {
+      status: response.status,
+      contentLength,
+      contentType
+    });
+
+    const blob = await response.blob();
+    
+    console.log('Downloaded blob:', {
+      size: blob.size,
+      type: blob.type
+    });
+
+    if (blob.size < 1024) { 
+      console.warn('File size is suspiciously small for a Word document:', blob.size);
+      // Try to read as text to see if it's an error message
+      const text = await blob.text();
+      console.warn('File content (first 200 chars):', text.substring(0, 200));
+      throw new Error('Downloaded file appears to be an error message, not a Word document');
+    }
+
+    if (contentType && !contentType.includes('wordprocessingml')) {
+      console.warn('Unexpected content type:', contentType);
+      throw new Error(`Unexpected content type: ${contentType}`);
+    }
+
+    return new File([blob], sourceDocument.fileName, {
+      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    });
+
+  } catch (error) {
+    console.error('Error downloading source document:', error);
+    throw error;
+  }
+};
 
   const createDocument = async (
     formData: DocumentFormData, 
@@ -116,7 +115,7 @@ export const useDocumentCreation = () => {
         id: Date.now().toString(),
         fileName: formData.fileName,
         fileType: formData.fileType,
-        documentType: sourceDocument.documentType, // Changed from templateType to documentType
+        documentType: sourceDocument.documentType, 
         createdAt: new Date(),
         blob: blob
       };

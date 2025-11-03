@@ -18,7 +18,7 @@ async def create_document(document_name: str = Form(...), file: UploadFile = Fil
     - A document template (.docx)(via multipart/form-data)
     - A list of placeholders and their values (JSON) (as a string in a form field)
     """
-    write_log("INFO", f"Received request to create document '{document_name}' with template '{file.filename}' and data '{data}'.")
+    #write_log("INFO", f"Received request to create document '{document_name}' with template '{file.filename}' and data '{data}'.")
 
     # Validate the JSON data and parse it
     try:
