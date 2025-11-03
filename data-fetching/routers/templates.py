@@ -42,8 +42,6 @@ class TemplateService:
             project_root = current_dir.parent.parent
             self.shared_files_path = project_root / "sharedFiles"
 
-        
-
     def get_templates_by_language(self, language: str) -> List[TemplateInfo]:
         """Get all templates for a specific language"""
         if language.lower() not in self.SUPPORTED_LANGUAGES:

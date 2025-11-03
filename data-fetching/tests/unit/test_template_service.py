@@ -25,7 +25,7 @@ class TestTemplateService:
         """Test that shared files path is correctly constructed"""
         service = TemplateService()
         # TemplateService resolves sharedFiles relative to the data-fetching package
-        expected_path = Path('/sharedFiles') 
+        expected_path = Path('/sharedFiles')
         assert service.shared_files_path == expected_path
     
     def test_scan_templates_no_shared_files(self):
