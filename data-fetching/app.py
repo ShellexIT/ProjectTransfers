@@ -1,6 +1,6 @@
 from fastapi.middleware.cors import CORSMiddleware
 import datetime
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
 from routers import upload_router, templates_router, placeholders_router
 
@@ -15,13 +15,28 @@ app.include_router(upload_router)
 app.include_router(templates_router)
 app.include_router(placeholders_router)
 
+# Add CORS middleware - MUST be added before other middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:7000", "http://localhost:3000"],
+    allow_origins=["*"],  # Allow all origins
     allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    allow_methods=["*"],  # Allow all HTTP methods
+    allow_headers=["*"],  # Allow all headers
+    expose_headers=["*"],  # Expose all headers
 )
+
+# Add exception handler to ensure CORS headers are always present
+@app.exception_handler(Exception)
+async def global_exception_handler(request: Request, exc: Exception):
+    return JSONResponse(
+        status_code=500,
+        content={"detail": str(exc)},
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "*",
+            "Access-Control-Allow-Headers": "*",
+        }
+    )
 
 
 @app.get("/", response_model=dict)
@@ -32,6 +47,18 @@ async def root():
         "version": "1.0.0",
         "endpoints": "GET /templates, GET /templates/{name}, POST /upload-doc, POST /extract-placeholders, GET /health"
     }
+
+# Add OPTIONS handler for CORS preflight
+@app.options("/{full_path:path}")
+async def options_handler(request: Request):
+    return JSONResponse(
+        content={},
+        headers={
+            "Access-Control-Allow-Origin": "*",
+            "Access-Control-Allow-Methods": "*",
+            "Access-Control-Allow-Headers": "*",
+        }
+    )
 
 
 class HealthResponse(dict):
