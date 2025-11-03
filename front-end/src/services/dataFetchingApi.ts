@@ -13,6 +13,24 @@ export interface ApiTemplate {
   file_type: string;
 }
 
+export interface Template {
+  name: string;
+  path: string;
+  size: number;
+  size_formatted: string;
+  last_modified: string;
+  language: string;
+  file_type: string;
+}
+
+export interface HealthResponse {
+  status: string;
+  service: string;
+  version: string;
+  timestamp: string;
+}
+
+
 // Interface for templates list response 
 interface TemplatesListResponse {
   templates: ApiTemplate[];
@@ -186,4 +204,47 @@ class TemplateApiService {
   }
 }
 
+export interface TemplateSummaryResponse {
+  total_templates: number;
+  total_size: number;
+  total_size_formatted: string;
+  by_language: Record<string, any>;
+  message: string;
+}
+
+class TempApiService {
+  private baseUrl = DATA_FETCHING_BASE_URL;
+
+  async getHealth(): Promise<HealthResponse> {
+    try {
+      const response = await fetch(`${this.baseUrl}/health`);
+      if (!response.ok) {
+        throw new Error(`Health check failed: ${response.statusText}`);
+      }
+      return response.json();
+    } catch (error) {
+      console.error('Error in health check:', error);
+      throw error;
+    }
+  }
+
+  async getTemplates(language?: string): Promise<TemplatesListResponse> {
+    const lang = language ? `?language=${language}` : '';
+    const response = await fetch(`${this.baseUrl}/templates${lang}`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch templates: ${response.statusText}`);
+    }
+    return response.json();
+  }
+
+  async getTemplateSummary() : Promise<TemplateSummaryResponse> {
+    const response = await fetch(`${this.baseUrl}/templates/summary`);
+    if (!response.ok) {
+      throw new Error(`Failed to fetch template summary: ${response.statusText}`);
+    }
+    return response.json();
+  }
+}
+
 export const templateApiService = new TemplateApiService();
+export const tempApiService = new TempApiService();
