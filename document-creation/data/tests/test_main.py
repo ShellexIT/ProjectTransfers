@@ -175,3 +175,20 @@ def test_cors_middleware_configuration():
     assert response.status_code == 200
     data = response.json()
     assert data["Hello"] == "World"
+
+
+def test_router_included():
+    """Test that create_document router is included in the app"""
+    # Verify that the /document/create endpoint is available
+    with patch("routers.create_document.write_log"):
+        response = TestClient(app).post(
+            "/document/create",
+            data={
+                "document_name": "test",
+                "data": "{}",
+            },
+            files={"file": ("test.txt", b"content", "text/plain")}
+        )
+        # We expect 415 because .txt is not supported
+        # But this confirms the route is registered
+        assert response.status_code == 415

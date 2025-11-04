@@ -293,3 +293,123 @@ async def test_create_document_docx_lowercase_accepted():
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
+
+
+# Test that non-HTTP exceptions get wrapped in 500 error
+@pytest.mark.asyncio
+async def test_create_document_non_http_exception_wrapped():
+    """Test that non-HTTPException errors are caught and wrapped in 500 error"""
+    good_json = json.dumps({"field": "value"})
+    file = DummyUploadFile("template.docx")
+    
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        # Simulate a generic exception (not HTTPException)
+        mock_populate.side_effect = ValueError("Some internal processing error")
+        
+        with pytest.raises(HTTPException) as excinfo:
+            await create_document(
+                document_name="output_doc",
+                file=file,
+                data=good_json
+            )
+        
+        # Should be wrapped in 500 error
+        assert excinfo.value.status_code == 500
+        assert "Internal server error" in excinfo.value.detail
+        assert "Some internal processing error" in excinfo.value.detail
+
+
+# Test that KeyError is caught and wrapped
+@pytest.mark.asyncio
+async def test_create_document_key_error_wrapped():
+    """Test that KeyError is caught and wrapped in 500 error"""
+    good_json = json.dumps({"field": "value"})
+    file = DummyUploadFile("template.docx")
+    
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        mock_populate.side_effect = KeyError("missing_key")
+        
+        with pytest.raises(HTTPException) as excinfo:
+            await create_document(
+                document_name="output_doc",
+                file=file,
+                data=good_json
+            )
+        
+        assert excinfo.value.status_code == 500
+        assert "Internal server error" in excinfo.value.detail
+
+
+# Test that TypeError is caught and wrapped
+@pytest.mark.asyncio
+async def test_create_document_type_error_wrapped():
+    """Test that TypeError is caught and wrapped in 500 error"""
+    good_json = json.dumps({"field": "value"})
+    file = DummyUploadFile("template.docx")
+    
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        mock_populate.side_effect = TypeError("Invalid type in processing")
+        
+        with pytest.raises(HTTPException) as excinfo:
+            await create_document(
+                document_name="output_doc",
+                file=file,
+                data=good_json
+            )
+        
+        assert excinfo.value.status_code == 500
+        assert "Internal server error" in excinfo.value.detail
+        assert "Invalid type in processing" in excinfo.value.detail
+
+
+# Test HTTPException from validation is re-raised correctly
+@pytest.mark.asyncio
+async def test_create_document_http_exception_not_wrapped():
+    """Test that HTTPExceptions are re-raised as-is, not wrapped"""
+    good_json = json.dumps({"field": "value"})
+    file = DummyUploadFile("template.docx")
+    
+    custom_detail = "Custom validation error"
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        # Raise an HTTPException with a custom status code
+        mock_populate.side_effect = HTTPException(
+            status_code=403,
+            detail=custom_detail
+        )
+        
+        with pytest.raises(HTTPException) as excinfo:
+            await create_document(
+                document_name="output_doc",
+                file=file,
+                data=good_json
+            )
+        
+        # The exception should be re-raised unchanged
+        assert excinfo.value.status_code == 403
+        assert excinfo.value.detail == custom_detail
+
+
+# Test exception during os.path.exists check
+@pytest.mark.asyncio
+async def test_create_document_os_error_wrapped():
+    """Test that OS errors during file checking are caught and wrapped"""
+    good_json = json.dumps({"field": "value"})
+    file = DummyUploadFile("template.docx")
+    
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        mock_populate.return_value = "/some/path.docx"
+        
+        with patch("routers.create_document.os.path.exists") as mock_exists:
+            # Simulate an OS error
+            mock_exists.side_effect = OSError("Permission denied")
+            
+            with pytest.raises(HTTPException) as excinfo:
+                await create_document(
+                    document_name="output_doc",
+                    file=file,
+                    data=good_json
+                )
+            
+            assert excinfo.value.status_code == 500
+            assert "Internal server error" in excinfo.value.detail
+            assert "Permission denied" in excinfo.value.detail
