@@ -18,3 +18,4 @@ __pycache__/
 # Test coverage files
 htmlcov/
 .coverage
+coverage.*
