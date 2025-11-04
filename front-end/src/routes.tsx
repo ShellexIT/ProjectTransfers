@@ -8,6 +8,7 @@ import { ResetPasswordPage } from './pages/Auth/ResetPasswordPage';
 import { VerifyEmailPage } from './pages/Auth/VerifyEmailPage';
 import ShellexDashboard from './pages/Dashboard';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
+import TemplatePage from './pages/TemplatesPage';
 import MyDocumentsPage from './pages/MyDocumentsPage';
 import { Form } from './pages/Form';
 
@@ -19,9 +20,14 @@ export const router = createBrowserRouter([
        {
         path: "/",
         loader: requireAuthLoader,
-        element:<ShellexDashboard/>,
+        element: <ShellexDashboard />,
       },
+      {
+        path: "/templates",
+        loader: requireAuthLoader,
+        element: <TemplatePage />,
 
+      },
       {
         path: "/myDocuments",
         loader: requireAuthLoader,
@@ -29,7 +35,7 @@ export const router = createBrowserRouter([
       },
 
 
-   
+
       {
         path: "/login",
         loader: requireNotAuthLoader,

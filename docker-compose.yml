@@ -38,7 +38,7 @@ services:
     ports:
       - "5000:5000"
     volumes:
-       - ./sharedFiles:/sharedFiles
+      - ./sharedFiles:/sharedFiles
     working_dir: /app
     profiles:
       - data-fetching
@@ -76,6 +76,7 @@ services:
       - ./front-end:/app
       - /app/node_modules
       - ./sharedFiles:/app/public/sharedFiles
+      - front_node_modules:/app/node_modules
     profiles:
       - front-end
 
@@ -163,3 +164,6 @@ volumes:
     driver: local
   grafana-data:
     driver: local
+  node_modules:
+  front_node_modules:
+  dist:

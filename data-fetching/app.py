@@ -2,7 +2,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import datetime
 from fastapi import FastAPI, HTTPException
 from fastapi.responses import JSONResponse
-from routers import upload_router, templates_router
+from routers import upload_router, templates_router, placeholders_router
 
 app = FastAPI(
     title="Data Fetching Service",
@@ -10,9 +10,10 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Register routers (upload + templates router)
+# Register routers (upload + templates + placeholders router)
 app.include_router(upload_router)
 app.include_router(templates_router)
+app.include_router(placeholders_router)
 
 app.add_middleware(
     CORSMiddleware,
@@ -29,7 +30,7 @@ async def root():
     return {
         "message": "Data Fetching Service is running",
         "version": "1.0.0",
-        "endpoints": "GET /templates, GET /templates/{name}, POST /upload-doc, GET /health"
+        "endpoints": "GET /templates, GET /templates/{name}, POST /upload-doc, POST /extract-placeholders, GET /health"
     }
 
 
