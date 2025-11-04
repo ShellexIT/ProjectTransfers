@@ -1,7 +1,19 @@
+// KEEP - These are actively used
 export interface DocumentFormData {
   fileName: string;
   fileType: string;
   documentType: string; 
+  projectId: string;
+  parentId?: string;
+}
+
+export interface Project {
+  id: string;
+  name: string;
+  description?: string;
+  createdAt: string;
+  updatedAt: string;
+  documentCount: number;
 }
 
 export interface SourceDocument {
@@ -23,51 +35,65 @@ export interface GeneratedDocument {
   id: string;
   fileName: string;
   fileType: string;
-  documentType: string; 
+  documentType: string;
+  projectId: string;
+  projectName: string; 
   createdAt: Date;
+  sizeFormatted?: string;
+  blob?: Blob;
+  type?: 'document' | 'folder';
+  parentId?: string;
+  children?: GeneratedDocument[];
+}
+
+export interface FolderNavigation {
+  currentFolderId: string | null;
+  breadcrumbs: Array<{ id: string | null; name: string }>;
 }
 
 export interface DocumentSelectionFormProps {
-  // eslint-disable-next-line no-unused-vars
   onNext: (sourceDocument: SourceDocument) => void; 
   onCancel: () => void;
   formData: DocumentFormData;
-  // eslint-disable-next-line no-unused-vars
   setFormData: (formData: DocumentFormData) => void;
+  projects: Project[];
+  currentFolderId?: string | null;
+  currentFolderName?: string | null;
 }
 
 export interface DocumentListProps {
-  documents: GeneratedDocument[]; 
+  documents: GeneratedDocument[];
+  projects: Project[]; 
   searchTerm: string;
-  // eslint-disable-next-line no-unused-vars
   setSearchTerm: (term: string) => void;
   selectedFileType: string;
-  // eslint-disable-next-line no-unused-vars
+  selectedProject: string;
   setSelectedFileType: (type: string) => void;
+  setSelectedProject: (projectId: string) => void;
   activeTab: 'all' | 'active' | 'archived';
-  // eslint-disable-next-line no-unused-vars
   setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
   onNewDocument: () => void;
-  // eslint-disable-next-line no-unused-vars
   onDownload: (doc: GeneratedDocument) => void; 
+  onCreateProject: () => void; 
+  onDeleteProject: (projectId: string) => void;
+  onFolderClick?: (folder: GeneratedDocument) => void; 
+  folderNavigation: FolderNavigation;
+  onBreadcrumbClick: (breadcrumbIndex: number) => void;
 }
 
 export interface FilterBarProps {
   searchTerm: string;
-  // eslint-disable-next-line no-unused-vars
   setSearchTerm: (term: string) => void;
   selectedFileType: string;
-  // eslint-disable-next-line no-unused-vars
   setSelectedFileType: (type: string) => void;
   activeTab: 'all' | 'active' | 'archived';
-  // eslint-disable-next-line no-unused-vars
   setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
-}
-
-export interface FieldConfig {
-  name: string;
-  label: string;
-  type: 'text' | 'textarea' | 'number' | 'date' | 'select';
-  required: boolean;
-  options?: string[];
+  selectedProject?: string;
+  setSelectedProject?: (projectId: string) => void;
+  projects?: Project[];
+  showNewButtons?: boolean;
+  setShowNewButtons?: (show: boolean) => void;
+  onNewDocument?: () => void;
+  onNewProject?: () => void;
+  currentFolderId?: string | null;
 }

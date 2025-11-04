@@ -1,55 +1,168 @@
 import React, { useState } from 'react';
 import DocumentSelectionForm from './DocumentSelectionForm';
 import DocumentList from './DocumentList';
-import type { DocumentFormData, SourceDocument } from '../../types/document';
-import { useDocumentCreation, type CreatedDocument } from '../../hooks/useDocumentCreation';
+import type { DocumentFormData, SourceDocument, GeneratedDocument, FolderNavigation } from '../../types/document';
+import { useDocumentCreation } from '../../hooks/useDocumentCreation';
+import { useProjects } from '../../hooks/useProjects';
+import NewProjectModal from '../ProjectCreation/NewProjectModal';
 
 const DocumentCreationWizard: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<'idle' | 'initial'>('idle');
-  const [, setSelectedSourceDocument] = useState<SourceDocument | null>(null);
   const [formData, setFormData] = useState<DocumentFormData>({
     fileName: '',
     fileType: '',
     documentType: '',
+    projectId: 'default'
   });
-  const [documents, setDocuments] = useState<CreatedDocument[]>([]);
 
+  const [documents, setDocuments] = useState<GeneratedDocument[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFileType, setSelectedFileType] = useState('');
+  const [selectedProject, setSelectedProject] = useState('default');
   const [activeTab, setActiveTab] = useState<'all' | 'active' | 'archived'>('all');
+  const [showNewProjectModal, setShowNewProjectModal] = useState(false);
 
+  // Folder navigation state
+  const [folderNavigation, setFolderNavigation] = useState<FolderNavigation>({
+    currentFolderId: null,
+    breadcrumbs: [{ id: null, name: 'All Documents' }]
+  });
+
+  const { projects, createProject, deleteProject, incrementProjectDocumentCount } = useProjects();
   const { createDocument, downloadDocument, isLoading } = useDocumentCreation();
 
-  const handleNewDocument = (): void => {
-    setCurrentStep('initial');
-    setSelectedSourceDocument(null);
-    setFormData({ fileName: '', fileType: '', documentType: '' });
+  const handleCreateProject = () => {
+    setShowNewProjectModal(true);
   };
 
-  const handleDocumentSelect = async (sourceDocument: SourceDocument): Promise<void> => {
-    try {
-      const createdDocument = await createDocument(formData, sourceDocument);
-      setDocuments(prev => [createdDocument, ...prev]);
-      setCurrentStep('idle');
-    } catch (err) {
-      console.error('Document creation failed:', err);
-      alert('Failed to create document. Please try again.');
+  const handleSaveNewProject = (projectName: string) => {
+    const newProject = createProject(projectName);
+    setSelectedProject(newProject.id);
+    setFormData(prev => ({ ...prev, projectId: newProject.id }));
+
+    // Create a folder item in the documents list
+    const folderItem: GeneratedDocument = {
+      id: `folder-${Date.now()}`,
+      fileName: projectName,
+      fileType: 'folder',
+      documentType: 'folder',
+      projectId: newProject.id,
+      projectName: projectName,
+      createdAt: new Date(),
+      type: 'folder',
+      parentId: undefined
+    };
+
+    setDocuments(prev => [folderItem, ...prev]);
+  };
+
+  const getFolderIdForProject = (projectId: string): string | undefined => {
+  if (projectId === 'default') return undefined;
+  const folder = documents.find(doc => doc.type === 'folder' && doc.projectId === projectId);
+  return folder?.id;
+};
+
+  // Handle breadcrumb clicks
+  const handleBreadcrumbClick = (breadcrumbIndex: number) => {
+    const newBreadcrumbs = folderNavigation.breadcrumbs.slice(0, breadcrumbIndex + 1);
+    const targetFolderId = newBreadcrumbs[newBreadcrumbs.length - 1].id;
+
+    setFolderNavigation({
+      currentFolderId: targetFolderId,
+      breadcrumbs: newBreadcrumbs
+    });
+  };
+
+  // Handle new document creation with folder context
+  const handleNewDocument = (): void => {
+    setCurrentStep('initial');
+
+    let projectId = 'default';
+    let parentId = folderNavigation.currentFolderId || undefined;
+
+    if (folderNavigation.currentFolderId) {
+
+      const currentFolder = documents.find(doc => doc.id === folderNavigation.currentFolderId);
+      if (currentFolder) {
+        projectId = currentFolder.projectId;
+      }
+    }
+
+    setFormData({
+      fileName: '',
+      fileType: '',
+      documentType: '',
+      projectId: projectId,
+      parentId: parentId
+    });
+  };
+
+  // Handle folder click from DocumentList
+  const handleFolderClick = (folder: GeneratedDocument) => {
+    if (folder.type === 'folder') {
+      setFolderNavigation(prev => ({
+        currentFolderId: folder.id,
+        breadcrumbs: [...prev.breadcrumbs, { id: folder.id, name: folder.fileName }]
+      }));
     }
   };
 
-  const handleDownload = async (document: CreatedDocument): Promise<void> => {
+  // Include folder context when creating document
+  const handleDocumentSelect = async (sourceDocument: SourceDocument): Promise<void> => {
+  try {
+    
+    const targetProjectId = formData.projectId;
+    const targetParentId = formData.parentId;
+
+    const createdDocument = await createDocument(formData, sourceDocument);
+
+    
+    incrementProjectDocumentCount(targetProjectId);
+
+    const project = projects.find(p => p.id === targetProjectId);
+
+    const documentWithProject: GeneratedDocument = {
+      ...createdDocument,
+      projectId: targetProjectId,
+      projectName: project?.name || 'General',
+      parentId: targetParentId, 
+      type: 'document'
+    };
+
+    setDocuments(prev => [documentWithProject, ...prev]);
+    setCurrentStep('idle');
+  } catch (err) {
+    console.error('Document creation failed:', err);
+    alert('Failed to create document. Please try again.');
+  }
+};
+
+  const handleDownload = async (document: GeneratedDocument): Promise<void> => {
     try {
       await downloadDocument(document);
-      console.log('Document downloaded successfully');
     } catch (err) {
       console.error('Download failed:', err);
       alert('Failed to download document. Please try again.');
     }
   };
 
+  const handleDeleteProject = (projectId: string) => {
+    try {
+      deleteProject(projectId);
+      if (selectedProject === projectId) {
+        setSelectedProject('default');
+      }
+
+      if (formData.projectId === projectId) {
+        setFormData(prev => ({ ...prev, projectId: 'default' }));
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to delete project');
+    }
+  };
+
   const handleCancel = (): void => {
     setCurrentStep('idle');
-    setSelectedSourceDocument(null);
   };
 
   return (
@@ -57,14 +170,22 @@ const DocumentCreationWizard: React.FC = () => {
       {currentStep === 'idle' && (
         <DocumentList
           documents={documents}
+          projects={projects}
           searchTerm={searchTerm}
           setSearchTerm={setSearchTerm}
           selectedFileType={selectedFileType}
+          selectedProject={selectedProject}
+          setSelectedProject={setSelectedProject}
           setSelectedFileType={setSelectedFileType}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           onNewDocument={handleNewDocument}
           onDownload={handleDownload}
+          onCreateProject={handleCreateProject}
+          onDeleteProject={handleDeleteProject}
+          onFolderClick={handleFolderClick}
+          folderNavigation={folderNavigation}
+          onBreadcrumbClick={handleBreadcrumbClick}
         />
       )}
 
@@ -74,6 +195,13 @@ const DocumentCreationWizard: React.FC = () => {
           onCancel={handleCancel}
           formData={formData}
           setFormData={setFormData}
+          projects={projects}
+          currentFolderId={folderNavigation.currentFolderId}
+          currentFolderName={folderNavigation.breadcrumbs.length > 1 ?
+            folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name :
+            null
+          }
+           getFolderIdForProject={getFolderIdForProject}
         />
       )}
 
@@ -90,6 +218,12 @@ const DocumentCreationWizard: React.FC = () => {
           </div>
         </div>
       )}
+
+      <NewProjectModal
+        isOpen={showNewProjectModal}
+        onClose={() => setShowNewProjectModal(false)}
+        onCreateProject={handleSaveNewProject}
+      />
     </div>
   );
 };
