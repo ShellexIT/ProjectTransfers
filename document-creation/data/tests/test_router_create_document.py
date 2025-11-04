@@ -2,10 +2,12 @@ import sys
 import os
 import json
 import pytest
-from unittest.mock import patch
+from unittest.mock import patch, MagicMock, AsyncMock
+import tempfile
 
 from routers.create_document import create_document
 from fastapi import UploadFile, HTTPException
+from fastapi.responses import FileResponse
 
 # This patches the write_log used in the service to avoid side effects during testing
 @pytest.fixture(autouse=True)
@@ -14,11 +16,12 @@ def patch_write_log():
         yield _mock
 
 class DummyUploadFile:
-    def __init__(self, filename: str):
+    def __init__(self, filename: str, content: bytes = b""):
         self.filename = filename
+        self._content = content
 
     async def read(self):
-        return b""
+        return self._content
 
 
 # Checks bad json and unsupported file types
@@ -29,6 +32,7 @@ async def test_create_document_invalid_json_raises_400():
     with pytest.raises(HTTPException) as excinfo:
         await create_document(document_name="out", file=file, data=bad_json)
     assert excinfo.value.status_code == 400
+    assert "Invalid JSON format" in excinfo.value.detail
 
 
 # Checks unsupported file types
@@ -39,3 +43,253 @@ async def test_create_document_unsupported_file_type_raises_415():
     with pytest.raises(HTTPException) as excinfo:
         await create_document(document_name="out", file=file, data=good_json)
     assert excinfo.value.status_code == 415
+    assert "Unsupported file type" in excinfo.value.detail
+
+
+# Test successful document creation with valid inputs
+@pytest.mark.asyncio
+async def test_create_document_success():
+    good_json = json.dumps({"field1": "value1", "field2": "value2"})
+    file = DummyUploadFile("template.docx", b"dummy docx content")
+    
+    # Create a temporary file to simulate the result
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.docx', delete=False) as tmp:
+        tmp_path = tmp.name
+        tmp.write("test content")
+    
+    try:
+        with patch("routers.create_document.populate_fields") as mock_populate:
+            mock_populate.return_value = tmp_path
+            
+            with patch("routers.create_document.os.path.exists") as mock_exists:
+                mock_exists.return_value = True
+                
+                response = await create_document(
+                    document_name="output_doc",
+                    file=file,
+                    data=good_json
+                )
+                
+                # Verify the response is a FileResponse
+                assert isinstance(response, FileResponse)
+                assert response.path == tmp_path
+                assert response.filename == "output_doc.docx"
+                assert response.media_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                
+                # Verify populate_fields was called with correct arguments
+                mock_populate.assert_called_once()
+                call_args = mock_populate.call_args[0]
+                assert call_args[0].filename == "template.docx"
+                assert call_args[1] == {"field1": "value1", "field2": "value2"}
+    finally:
+        # Clean up the temporary file
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+# Test when populate_fields returns a set instead of a string
+@pytest.mark.asyncio
+async def test_create_document_populate_returns_set():
+    good_json = json.dumps({"field1": "value1"})
+    file = DummyUploadFile("template.docx", b"dummy content")
+    
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.docx', delete=False) as tmp:
+        tmp_path = tmp.name
+        tmp.write("test content")
+    
+    try:
+        with patch("routers.create_document.populate_fields") as mock_populate:
+            # Return a set instead of a string
+            mock_populate.return_value = {tmp_path}
+            
+            with patch("routers.create_document.os.path.exists") as mock_exists:
+                mock_exists.return_value = True
+                
+                response = await create_document(
+                    document_name="output_doc",
+                    file=file,
+                    data=good_json
+                )
+                
+                assert isinstance(response, FileResponse)
+                assert response.path == tmp_path
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+# Test when temporary file is not found after processing
+@pytest.mark.asyncio
+async def test_create_document_temp_file_not_found_raises_404():
+    good_json = json.dumps({"field1": "value1"})
+    file = DummyUploadFile("template.docx")
+    
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        mock_populate.return_value = "/nonexistent/path/file.docx"
+        
+        with patch("routers.create_document.os.path.exists") as mock_exists:
+            mock_exists.return_value = False
+            
+            with pytest.raises(HTTPException) as excinfo:
+                await create_document(
+                    document_name="output_doc",
+                    file=file,
+                    data=good_json
+                )
+            
+            assert excinfo.value.status_code == 404
+            assert "Temp file not found" in excinfo.value.detail
+
+
+# Test when populate_fields returns None
+@pytest.mark.asyncio
+async def test_create_document_populate_returns_none_raises_404():
+    good_json = json.dumps({"field1": "value1"})
+    file = DummyUploadFile("template.docx")
+    
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        mock_populate.return_value = None
+        
+        with pytest.raises(HTTPException) as excinfo:
+            await create_document(
+                document_name="output_doc",
+                file=file,
+                data=good_json
+            )
+        
+        assert excinfo.value.status_code == 404
+        assert "Temp file not found" in excinfo.value.detail
+
+
+# Test when populate_fields raises an unexpected exception
+@pytest.mark.asyncio
+async def test_create_document_unexpected_error_raises_500():
+    good_json = json.dumps({"field1": "value1"})
+    file = DummyUploadFile("template.docx")
+    
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        mock_populate.side_effect = RuntimeError("Unexpected processing error")
+        
+        with pytest.raises(HTTPException) as excinfo:
+            await create_document(
+                document_name="output_doc",
+                file=file,
+                data=good_json
+            )
+        
+        assert excinfo.value.status_code == 500
+        assert "Internal server error" in excinfo.value.detail
+        assert "Unexpected processing error" in excinfo.value.detail
+
+
+# Test various invalid file extensions
+@pytest.mark.asyncio
+@pytest.mark.parametrize("filename", [
+    "document.pdf",
+    "document.doc",
+    "document.xlsx",
+    "document.pptx",
+    "document",
+    "document.DOCX.txt",
+])
+async def test_create_document_various_invalid_extensions(filename):
+    good_json = json.dumps({})
+    file = DummyUploadFile(filename)
+    
+    with pytest.raises(HTTPException) as excinfo:
+        await create_document(document_name="out", file=file, data=good_json)
+    
+    assert excinfo.value.status_code == 415
+
+
+# Test valid JSON with different data structures
+@pytest.mark.asyncio
+@pytest.mark.parametrize("test_data", [
+    {},  # Empty dict
+    {"single_field": "value"},
+    {"multiple": "fields", "with": "values", "and": "more"},
+    {"nested": {"object": "value"}},
+    {"array": ["item1", "item2"]},
+])
+async def test_create_document_various_valid_json(test_data):
+    good_json = json.dumps(test_data)
+    file = DummyUploadFile("template.docx")
+    
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.docx', delete=False) as tmp:
+        tmp_path = tmp.name
+        tmp.write("test")
+    
+    try:
+        with patch("routers.create_document.populate_fields") as mock_populate:
+            mock_populate.return_value = tmp_path
+            
+            with patch("routers.create_document.os.path.exists") as mock_exists:
+                mock_exists.return_value = True
+                
+                response = await create_document(
+                    document_name="test_doc",
+                    file=file,
+                    data=good_json
+                )
+                
+                assert isinstance(response, FileResponse)
+                # Verify the data was parsed correctly
+                call_args = mock_populate.call_args[0]
+                assert call_args[1] == test_data
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
+
+
+# Test that HTTPExceptions are re-raised without modification
+@pytest.mark.asyncio
+async def test_create_document_http_exception_reraised():
+    good_json = json.dumps({"field": "value"})
+    file = DummyUploadFile("template.docx")
+    
+    with patch("routers.create_document.populate_fields") as mock_populate:
+        # Simulate an HTTPException being raised in populate_fields
+        mock_populate.side_effect = HTTPException(
+            status_code=422,
+            detail="Custom HTTP error"
+        )
+        
+        with pytest.raises(HTTPException) as excinfo:
+            await create_document(
+                document_name="output_doc",
+                file=file,
+                data=good_json
+            )
+        
+        # Verify the original HTTPException is re-raised unchanged
+        assert excinfo.value.status_code == 422
+        assert excinfo.value.detail == "Custom HTTP error"
+
+
+# Test file with .docx extension (case sensitive check)
+@pytest.mark.asyncio
+async def test_create_document_docx_lowercase_accepted():
+    good_json = json.dumps({})
+    file = DummyUploadFile("template.docx")
+    
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.docx', delete=False) as tmp:
+        tmp_path = tmp.name
+        tmp.write("test")
+    
+    try:
+        with patch("routers.create_document.populate_fields") as mock_populate:
+            mock_populate.return_value = tmp_path
+            
+            with patch("routers.create_document.os.path.exists") as mock_exists:
+                mock_exists.return_value = True
+                
+                response = await create_document(
+                    document_name="test",
+                    file=file,
+                    data=good_json
+                )
+                
+                assert isinstance(response, FileResponse)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
