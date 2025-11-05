@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { useTemplates } from '../../hooks/useTemplates';
 import type { DocumentSelectionFormProps, SourceDocument } from '../../types/document';
+import { templateApiService, type PlaceholdersResponse } from '../../services/dataFetchingApi';
+import DynamicPlaceholderForm from './DynamicPlaceholderForm';
 
 const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   onNext,
@@ -14,6 +16,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   const documentsPerPage = 5;
   const [selectedTemplate, setSelectedTemplate] = useState<SourceDocument | null>(null);
   const { templates: documents, folders, isLoading, error } = useTemplates();
+  
+  // New state for placeholder extraction
+  const [isExtractingPlaceholders, setIsExtractingPlaceholders] = useState(false);
+  const [placeholders, setPlaceholders] = useState<string[]>([]);
+  const [showDynamicForm, setShowDynamicForm] = useState(false);
 
   const filteredDocuments = documents.filter(document => {
     const matchesSearch = document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -60,6 +67,57 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
       documentType: sourceDocument.documentType
     };
     setFormData(newFormData);
+  };
+
+  // Handle Generate Form button click
+  const handleGenerateForm = async (e: React.FormEvent): Promise<void> => {
+    e.preventDefault();
+    
+    if (!selectedTemplate) {
+      alert('Please select a template first');
+      return;
+    }
+
+    setIsExtractingPlaceholders(true);
+    
+    try {
+      console.log('Extracting placeholders from:', selectedTemplate.fileName);
+      
+      const result: PlaceholdersResponse = await templateApiService.getPlaceholdersForTemplate(
+        selectedTemplate.fileName,
+        selectedTemplate.language
+      );
+      
+      console.log('Placeholders extracted:', result);
+      setPlaceholders(result.placeholders);
+      setShowDynamicForm(true);
+      
+    } catch (err) {
+      console.error('Failed to extract placeholders:', err);
+      alert('Failed to extract placeholders from template. Please try again.');
+    } finally {
+      setIsExtractingPlaceholders(false);
+    }
+  };
+
+  // Handle dynamic form submission
+  const handleDynamicFormSubmit = (data: Record<string, string>) => {
+    console.log('Dynamic form data submitted:', data);
+    console.log('Template:', selectedTemplate);
+    
+    // TODO: Pass this data to the document generation service
+    // For now, we'll just call the existing onNext handler
+    if (selectedTemplate) {
+      // The data should be passed along with the template for document generation
+      // You may need to modify the onNext signature to accept the placeholder data
+      onNext(selectedTemplate);
+    }
+  };
+
+  // Handle canceling the dynamic form
+  const handleDynamicFormCancel = () => {
+    setShowDynamicForm(false);
+    setPlaceholders([]);
   };
 
   const handleSubmit = (e: React.FormEvent): void => {
@@ -237,7 +295,17 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
 
       {/* Main Content */}
       <div className="p-6">
-        <form onSubmit={handleSubmit}>
+        {/* Show dynamic form OR template selection form */}
+        {showDynamicForm && placeholders.length > 0 ? (
+          <DynamicPlaceholderForm
+            placeholders={placeholders}
+            onSubmit={handleDynamicFormSubmit}
+            onCancel={handleDynamicFormCancel}
+            templateName={selectedTemplate?.fileName || ''}
+            isSubmitting={isLoading}
+          />
+        ) : (
+          <form onSubmit={handleSubmit}>
           {/* Templates Grid */}
           <div className="mb-8">
             <h2 className="text-lg font-semibold text-gray-800 mb-4">
@@ -296,6 +364,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                     <div className="flex items-center gap-4">
                       {/* Previous Button */}
                       <button
+                        type="button"
                         onClick={handlePrevPage}
                         disabled={currentPage === 1}
                         className={`px-4 py-2 rounded-lg text-sm font-medium ${currentPage === 1
@@ -318,6 +387,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                             </span>
                           ) : (
                             <button
+                              type="button"
                               key={page}
                               onClick={() => handlePageClick(page as number)}
                               className={`w-8 h-8 rounded text-sm font-medium transition-colors ${currentPage === page
@@ -333,6 +403,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
 
                       {/* Next Button */}
                       <button
+                        type="button"
                         onClick={handleNextPage}
                         disabled={currentPage === totalPages}
                         className={`px-4 py-2 rounded-lg text-sm font-medium ${currentPage === totalPages
@@ -398,6 +469,22 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
             </button>
 
             <button
+              type="button"
+              onClick={handleGenerateForm}
+              disabled={!selectedTemplate || isExtractingPlaceholders}
+              className="w-full sm:w-48 h-10 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
+              {isExtractingPlaceholders ? (
+                <>
+                  <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                  Extracting...
+                </>
+              ) : (
+                'Generate Form'
+              )}
+            </button>
+
+            <button
               type="submit"
               disabled={!formData.fileName || !formData.fileType || !formData.documentType || !selectedTemplate}
               className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
@@ -406,6 +493,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
             </button>
           </div>
         </form>
+        )}
       </div>
     </div>
   );
