@@ -1,7 +1,8 @@
 import axios, { AxiosError } from "axios";
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_BASE_URL || "http://localhost:3000",
+   // removed the previous: "http://localhost:3000", this was basically trying to hardcode the backend URL
+  baseURL: import.meta.env.VITE_API_BASE_URL || "",
   withCredentials: true,
   headers: {
     "Content-Type": "application/json",
