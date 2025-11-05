@@ -80,6 +80,8 @@ services:
     profiles:
       - front-end
 
+
+
   # ---------------------
   # Monitoring Stack (Loki, Promtail, Grafana)
   # ---------------------

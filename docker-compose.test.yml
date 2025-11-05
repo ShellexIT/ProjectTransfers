@@ -51,8 +51,10 @@ services:
     container_name: sda-e2e-test
     depends_on:
       - sda-front-end
+      - sda-back-end-test
     environment:
       - CYPRESS_baseUrl=http://sda-front-end:7000
+      - VITE_API_BASE_URL=http://sda-back-end-test:3000
 
   # Add the frontend service to test compose as sda-e2e-test depends on it
   sda-front-end:

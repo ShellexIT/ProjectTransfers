@@ -7,7 +7,7 @@ export async function sendVerificationEmail(email: string, code: string, usernam
   const htmlContent = getVerificationEmailHtml(code, username);
   try {
     await resend.emails.send({
-      from: "no-reply@shellex.ca",
+      from: "no-reply@cu-oncampus.ca",
       to: email,
       subject: "Verify Your Email - Shellex",
       html: htmlContent,
@@ -23,7 +23,7 @@ export async function sendPasswordResetEmail(email: string, code: string, userna
   const htmlContent = getPasswordResetEmailHtml(code, username);
   try {
     await resend.emails.send({
-      from: "no-reply@shellex.ca",
+      from: "no-reply@cu-oncampus.ca",
       to: email,
       subject: "Reset Your Password - Shellex",
       html: htmlContent,
