@@ -3,7 +3,7 @@ import type { FilterBarProps } from '../../types/document';
 
 interface FilterBarPropsWithActions extends FilterBarProps {
   showNewButtons?: boolean;
-  setShowNewButtons?: (_show: boolean) => void;
+  setShowNewButtons?: (show: boolean) => void;
   onNewDocument?: () => void;
   onNewProject?: () => void;
   currentFolderId?: string | null;
@@ -17,7 +17,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   activeTab,
   setActiveTab,
   showNewButtons,
-  setShowNewButtons,
+  setShowNewButtons, // eslint-disable-next-line no-unused-vars
   onNewDocument,
   onNewProject
 }) => {

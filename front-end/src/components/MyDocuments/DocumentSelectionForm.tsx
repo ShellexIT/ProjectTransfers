@@ -6,7 +6,8 @@ interface DocumentSelectionFormPropsWithProjects extends DocumentSelectionFormPr
   projects: Project[];
   currentFolderId?: string | null;
   currentFolderName?: string | null;
-  getFolderIdForProject?: (_projectId: string) => string | undefined;
+  // eslint-disable-next-line no-unused-vars
+  getFolderIdForProject?: (projectId: string) => string | undefined;
 }
 
 const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = ({
@@ -112,13 +113,13 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = 
       ...formData,
       [field]: value
     };
-    
+
     // ✅ WHEN PROJECT CHANGES: Update parentId to match selected project
     if (field === 'projectId' && getFolderIdForProject) {
       const folderId = getFolderIdForProject(value);
       newFormData.parentId = folderId;
     }
-    
+
     setFormData(newFormData);
   };
 

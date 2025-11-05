@@ -1,7 +1,7 @@
 export interface DocumentFormData {
   fileName: string;
   fileType: string;
-  documentType: string; 
+  documentType: string;
   projectId: string;
   parentId?: string;
 }
@@ -19,7 +19,7 @@ export interface SourceDocument {
   id: string;
   fileName: string;
   fileType: string;
-  documentType: string; 
+  documentType: string;
   description?: string;
   category?: string;
   lastModified?: Date;
@@ -36,7 +36,7 @@ export interface GeneratedDocument {
   fileType: string;
   documentType: string;
   projectId: string;
-  projectName: string; 
+  projectName: string;
   createdAt: Date;
   sizeFormatted?: string;
   blob?: Blob;
@@ -51,10 +51,12 @@ export interface FolderNavigation {
 }
 
 export interface DocumentSelectionFormProps {
-  onNext: (_sourceDocument: SourceDocument) => void; 
+  // eslint-disable-next-line no-unused-vars
+  onNext: (sourceDocument: SourceDocument) => void;
   onCancel: () => void;
   formData: DocumentFormData;
-  setFormData: (_formData: DocumentFormData) => void;
+  // eslint-disable-next-line no-unused-vars
+  setFormData: (formData: DocumentFormData) => void;
   projects: Project[];
   currentFolderId?: string | null;
   currentFolderName?: string | null;
@@ -62,37 +64,51 @@ export interface DocumentSelectionFormProps {
 
 export interface DocumentListProps {
   documents: GeneratedDocument[];
-  projects: Project[]; 
+  projects: Project[];
   searchTerm: string;
-  setSearchTerm: (_term: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  setSearchTerm: (term: string) => void;
   selectedFileType: string;
   selectedProject: string;
-  setSelectedFileType: (_type: string) => void;
-  setSelectedProject: (_projectId: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  setSelectedFileType: (type: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  setSelectedProject: (projectId: string) => void;
   activeTab: 'all' | 'active' | 'archived';
-  setActiveTab: (_tab: 'all' | 'active' | 'archived') => void;
+  // eslint-disable-next-line no-unused-vars
+  setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
   onNewDocument: () => void;
-  onDownload: (_doc: GeneratedDocument) => void; 
-  onCreateProject: () => void; 
-  onDeleteProject: (_projectId: string) => void;
-  onFolderClick?: (_folder: GeneratedDocument) => void; 
-  onDeleteFolder?: (_folder: GeneratedDocument) => void; 
+  // eslint-disable-next-line no-unused-vars
+  onDownload: (doc: GeneratedDocument) => void;
+  onCreateProject: () => void;
+  // eslint-disable-next-line no-unused-vars 
+  onDeleteProject: (projectId: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  onFolderClick?: (folder: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDeleteFolder?: (folder: GeneratedDocument) => void;
   folderNavigation: FolderNavigation;
-  onBreadcrumbClick: (_breadcrumbIndex: number) => void;
+  // eslint-disable-next-line no-unused-vars
+  onBreadcrumbClick: (breadcrumbIndex: number) => void;
 }
 
 export interface FilterBarProps {
   searchTerm: string;
-  setSearchTerm: (_term: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  setSearchTerm: (term: string) => void;
   selectedFileType: string;
-  setSelectedFileType: (_type: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  setSelectedFileType: (type: string) => void;
   activeTab: 'all' | 'active' | 'archived';
-  setActiveTab: (_tab: 'all' | 'active' | 'archived') => void;
+  // eslint-disable-next-line no-unused-vars
+  setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
   selectedProject?: string;
-  setSelectedProject?: (_projectId: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  setSelectedProject?: (projectId: string) => void;
   projects?: Project[];
   showNewButtons?: boolean;
-  setShowNewButtons?: (_show: boolean) => void;
+  // eslint-disable-next-line no-unused-vars
+  setShowNewButtons?: (show: boolean) => void;
   onNewDocument?: () => void;
   onNewProject?: () => void;
   currentFolderId?: string | null;

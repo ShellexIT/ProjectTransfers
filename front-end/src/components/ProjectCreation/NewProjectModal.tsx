@@ -3,7 +3,8 @@ import React, { useState, useEffect } from 'react';
 interface NewProjectModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreateProject: (_projectName: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  onCreateProject: (projectName: string) => void;
 }
 
 const NewProjectModal: React.FC<NewProjectModalProps> = ({
@@ -32,17 +33,15 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
   return (
     <>
       <div
-        className={`fixed inset-0 bg-black/40  transition-opacity duration-300 z-40 ${
-          isOpen ? 'opacity-100' : 'opacity-0'
-        }`}
+        className={`fixed inset-0 bg-black/40  transition-opacity duration-300 z-40 ${isOpen ? 'opacity-100' : 'opacity-0'
+          }`}
         onClick={onClose}
       />
 
       {/* Modal container */}
       <div
-        className={`fixed inset-0 flex items-center justify-center z-50 transition-transform duration-300 ${
-          isOpen ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
-        }`}
+        className={`fixed inset-0 flex items-center justify-center z-50 transition-transform duration-300 ${isOpen ? 'scale-100 opacity-100' : 'scale-95 opacity-0'
+          }`}
       >
         <div
           className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4 border border-gray-200"

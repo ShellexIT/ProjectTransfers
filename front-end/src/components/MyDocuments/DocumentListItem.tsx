@@ -3,9 +3,12 @@ import type { GeneratedDocument } from '../../types/document';
 
 export interface DocumentListItemProps {
   document: GeneratedDocument;
-  onDownload: (_doc: GeneratedDocument) => void;
-  onFolderClick: (_folder: GeneratedDocument) => void;
-  onDeleteFolder?: (_folder: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDownload: (doc: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onFolderClick: (folder: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDeleteFolder?: (folder: GeneratedDocument) => void;
 }
 
 const DocumentListItem: React.FC<DocumentListItemProps> = ({
