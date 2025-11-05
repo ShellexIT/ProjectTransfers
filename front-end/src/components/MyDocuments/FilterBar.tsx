@@ -3,6 +3,7 @@ import type { FilterBarProps } from '../../types/document';
 
 interface FilterBarPropsWithActions extends FilterBarProps {
   showNewButtons?: boolean;
+  // eslint-disable-next-line no-unused-vars
   setShowNewButtons?: (show: boolean) => void;
   onNewDocument?: () => void;
   onNewProject?: () => void;
@@ -17,7 +18,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   activeTab,
   setActiveTab,
   showNewButtons,
-  setShowNewButtons, // eslint-disable-next-line no-unused-vars
+  setShowNewButtons,
   onNewDocument,
   onNewProject
 }) => {
@@ -38,8 +39,8 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
         <div className="flex items-center h-full">
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center ${activeTab === 'all'
-                ? 'text-[#303030] bg-white'
-                : 'text-[#303030] hover:bg-white'
+              ? 'text-[#303030] bg-white'
+              : 'text-[#303030] hover:bg-white'
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('all')}
@@ -48,8 +49,8 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
           </button>
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center ${activeTab === 'active'
-                ? 'text-[#303030] bg-white'
-                : 'text-[#303030] hover:bg-white'
+              ? 'text-[#303030] bg-white'
+              : 'text-[#303030] hover:bg-white'
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('active')}
@@ -58,8 +59,8 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
           </button>
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center ${activeTab === 'archived'
-                ? 'text-[#303030] bg-white'
-                : 'text-[#303030] hover:bg-white'
+              ? 'text-[#303030] bg-white'
+              : 'text-[#303030] hover:bg-white'
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('archived')}
