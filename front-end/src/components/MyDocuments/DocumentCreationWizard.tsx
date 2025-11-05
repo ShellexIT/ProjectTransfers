@@ -5,6 +5,7 @@ import type { DocumentFormData, SourceDocument, GeneratedDocument, FolderNavigat
 import { useDocumentCreation } from '../../hooks/useDocumentCreation';
 import { useProjects } from '../../hooks/useProjects';
 import NewProjectModal from '../ProjectCreation/NewProjectModal';
+import { Settings, LogOut } from 'lucide-react';
 
 const DocumentCreationWizard: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<'idle' | 'initial'>('idle');
@@ -108,27 +109,20 @@ const DocumentCreationWizard: React.FC = () => {
 
   // Handle folder deletion
   const handleDeleteFolder = (folder: GeneratedDocument) => {
-
     try {
-
       if (folder.projectId && folder.projectId !== 'default') {
         deleteProject(folder.projectId);
       }
-
-
+      
       setDocuments(prev => prev.filter(doc => doc.id !== folder.id));
-
-
       setDocuments(prev => prev.filter(doc => doc.parentId !== folder.id));
-
-
+      
       if (folderNavigation.currentFolderId === folder.id) {
         handleBreadcrumbClick(folderNavigation.breadcrumbs.length - 2);
       }
     } catch (err) {
       alert(err instanceof Error ? err.message : 'Failed to delete folder');
     }
-
   };
 
   // Include folder context when creating document
@@ -187,65 +181,91 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   return (
-    <div className="w-full max-w-6xl mx-auto">
-      {currentStep === 'idle' && (
-        <DocumentList
-          documents={documents}
-          projects={projects}
-          searchTerm={searchTerm}
-          setSearchTerm={setSearchTerm}
-          selectedFileType={selectedFileType}
-          selectedProject={selectedProject}
-          setSelectedProject={setSelectedProject}
-          setSelectedFileType={setSelectedFileType}
-          activeTab={activeTab}
-          setActiveTab={setActiveTab}
-          onNewDocument={handleNewDocument}
-          onDownload={handleDownload}
-          onCreateProject={handleCreateProject}
-          onDeleteProject={handleDeleteProject}
-          onDeleteFolder={handleDeleteFolder} 
-          onFolderClick={handleFolderClick}
-          folderNavigation={folderNavigation}
-          onBreadcrumbClick={handleBreadcrumbClick}
-        />
-      )}
-
-      {currentStep === 'initial' && (
-        <DocumentSelectionForm
-          onNext={handleDocumentSelect}
-          onCancel={handleCancel}
-          formData={formData}
-          setFormData={setFormData}
-          projects={projects}
-          currentFolderId={folderNavigation.currentFolderId}
-          currentFolderName={folderNavigation.breadcrumbs.length > 1 ?
-            folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name :
-            null
-          }
-          getFolderIdForProject={getFolderIdForProject}
-        />
-      )}
-
-      {isLoading && (
-        <div className="fixed inset-0 flex items-center justify-center z-50">
-          <div className="absolute inset-0 bg-gray-500 bg-opacity-20 backdrop-blur-sm"></div>
-          <div className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4 relative z-10 border border-gray-200">
-            <div className="flex flex-col items-center text-center">
-              <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#9B9A30] mb-4"></div>
-              <h3 className="text-lg font-semibold text-gray-900 mb-2" style={{ fontFamily: 'Inter, sans-serif' }}>
-                Creating Document
-              </h3>
+    <div className="w-full min-h-screen bg-white">
+      {/* Header */}
+      <header className="border-b border-border bg-white">
+        <div className="w-full px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <p className="text-xl font-semibold text-foreground">My Documents</p>
+          </div>
+          <div className="flex items-center gap-4">
+            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+              <Settings className="w-5 h-5 text-foreground" />
+            </button>
+            <button
+              className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
+              title="Logout"
+            >
+              <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
+            </button>
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
+              SA
             </div>
           </div>
         </div>
-      )}
+      </header>
 
-      <NewProjectModal
-        isOpen={showNewProjectModal}
-        onClose={() => setShowNewProjectModal(false)}
-        onCreateProject={handleSaveNewProject}
-      />
+      {/* Main Content */}
+      <main className="w-full h-full px-6 py-4">
+        {currentStep === 'idle' && (
+          <DocumentList
+            documents={documents}
+            projects={projects}
+            searchTerm={searchTerm}
+            setSearchTerm={setSearchTerm}
+            selectedFileType={selectedFileType}
+            selectedProject={selectedProject}
+            setSelectedProject={setSelectedProject}
+            setSelectedFileType={setSelectedFileType}
+            activeTab={activeTab}
+            setActiveTab={setActiveTab}
+            onNewDocument={handleNewDocument}
+            onDownload={handleDownload}
+            onCreateProject={handleCreateProject}
+            onDeleteProject={handleDeleteProject}
+            onDeleteFolder={handleDeleteFolder} 
+            onFolderClick={handleFolderClick}
+            folderNavigation={folderNavigation}
+            onBreadcrumbClick={handleBreadcrumbClick}
+          />
+        )}
+
+        {currentStep === 'initial' && (
+          <DocumentSelectionForm
+            onNext={handleDocumentSelect}
+            onCancel={handleCancel}
+            formData={formData}
+            setFormData={setFormData}
+            projects={projects}
+            currentFolderId={folderNavigation.currentFolderId}
+            currentFolderName={folderNavigation.breadcrumbs.length > 1 ?
+              folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name :
+              null
+            }
+            getFolderIdForProject={getFolderIdForProject}
+          />
+        )}
+
+        {isLoading && (
+          <div className="fixed inset-0 flex items-center justify-center z-50">
+            <div className="absolute inset-0 bg-gray-500 bg-opacity-20 backdrop-blur-sm"></div>
+            <div className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4 relative z-10 border border-gray-200">
+              <div className="flex flex-col items-center text-center">
+                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#9B9A30] mb-4"></div>
+                <h3 className="text-lg font-semibold text-gray-900 mb-2" style={{ fontFamily: 'Inter, sans-serif' }}>
+                  Creating Document
+                </h3>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <NewProjectModal
+          isOpen={showNewProjectModal}
+          onClose={() => setShowNewProjectModal(false)}
+          onCreateProject={handleSaveNewProject}
+        />
+      </main>
     </div>
   );
 };

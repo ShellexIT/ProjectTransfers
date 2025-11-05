@@ -34,7 +34,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   return (
     <div className="w-full py-0.25 px-3 gap-3.25 flex flex-col sm:flex-row items-start sm:items-center justify-start mb-8">
       {/* Filter Tabs Container */}
-      <div className="w-full sm:w-52 h-9 border-b border-[#1D1B2029] mb-2 sm:mb-0 sm:mr-4">
+      <div className="w-full sm:w-64 h-9 border-b border-[#1D1B2029] mb-2 sm:mb-0 sm:mr-6">
         <div className="flex items-center h-full">
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center ${activeTab === 'all'
@@ -69,8 +69,8 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
         </div>
       </div>
 
-      {/* Search Input */}
-      <div className="w-full sm:flex-1 max-w-md sm:mr-4">
+      {/* Search Input - Made wider */}
+      <div className="w-full sm:flex-1 max-w-lg sm:mr-6">
         <input
           type="text"
           placeholder="Search through your projects"
@@ -85,7 +85,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
       <select
         value={selectedFileType}
         onChange={(e) => setSelectedFileType(e.target.value)}
-        className="w-full sm:w-32 h-9 rounded-lg border border-[#1D1B2029] bg-white py-1.25 px-4 font-normal text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-500"
+        className="w-full sm:w-40 h-9 rounded-lg border border-[#1D1B2029] bg-white py-1.25 px-4 font-normal text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-500 mr-6"
         style={{ fontFamily: 'Inter, sans-serif' }}
       >
         <option value="">All types</option>
@@ -100,7 +100,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
 
       {/* Create New Project and Document Buttons Container */}
       {showNewButtons && (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm flex flex-col w-[192px] ml-6">
+        <div className="bg-white rounded-lg border border-gray-200 shadow-sm flex flex-col w-[192px]">
           {/* Create New Project Button */}
           <button
             onClick={handleNewProject}
