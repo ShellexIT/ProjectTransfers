@@ -1,4 +1,3 @@
-// KEEP - These are actively used
 export interface DocumentFormData {
   fileName: string;
   fileType: string;
@@ -77,6 +76,7 @@ export interface DocumentListProps {
   onCreateProject: () => void; 
   onDeleteProject: (projectId: string) => void;
   onFolderClick?: (folder: GeneratedDocument) => void; 
+  onDeleteFolder?: (folder: GeneratedDocument) => void; 
   folderNavigation: FolderNavigation;
   onBreadcrumbClick: (breadcrumbIndex: number) => void;
 }

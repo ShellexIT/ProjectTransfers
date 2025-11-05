@@ -57,10 +57,10 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   const getFolderIdForProject = (projectId: string): string | undefined => {
-  if (projectId === 'default') return undefined;
-  const folder = documents.find(doc => doc.type === 'folder' && doc.projectId === projectId);
-  return folder?.id;
-};
+    if (projectId === 'default') return undefined;
+    const folder = documents.find(doc => doc.type === 'folder' && doc.projectId === projectId);
+    return folder?.id;
+  };
 
   // Handle breadcrumb clicks
   const handleBreadcrumbClick = (breadcrumbIndex: number) => {
@@ -81,7 +81,6 @@ const DocumentCreationWizard: React.FC = () => {
     let parentId = folderNavigation.currentFolderId || undefined;
 
     if (folderNavigation.currentFolderId) {
-
       const currentFolder = documents.find(doc => doc.id === folderNavigation.currentFolderId);
       if (currentFolder) {
         projectId = currentFolder.projectId;
@@ -107,35 +106,57 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
+  // Handle folder deletion
+  const handleDeleteFolder = (folder: GeneratedDocument) => {
+
+    try {
+
+      if (folder.projectId && folder.projectId !== 'default') {
+        deleteProject(folder.projectId);
+      }
+
+
+      setDocuments(prev => prev.filter(doc => doc.id !== folder.id));
+
+
+      setDocuments(prev => prev.filter(doc => doc.parentId !== folder.id));
+
+
+      if (folderNavigation.currentFolderId === folder.id) {
+        handleBreadcrumbClick(folderNavigation.breadcrumbs.length - 2);
+      }
+    } catch (err) {
+      alert(err instanceof Error ? err.message : 'Failed to delete folder');
+    }
+
+  };
+
   // Include folder context when creating document
   const handleDocumentSelect = async (sourceDocument: SourceDocument): Promise<void> => {
-  try {
-    
-    const targetProjectId = formData.projectId;
-    const targetParentId = formData.parentId;
+    try {
+      const targetProjectId = formData.projectId;
+      const targetParentId = formData.parentId;
 
-    const createdDocument = await createDocument(formData, sourceDocument);
+      const createdDocument = await createDocument(formData, sourceDocument);
+      incrementProjectDocumentCount(targetProjectId);
 
-    
-    incrementProjectDocumentCount(targetProjectId);
+      const project = projects.find(p => p.id === targetProjectId);
 
-    const project = projects.find(p => p.id === targetProjectId);
+      const documentWithProject: GeneratedDocument = {
+        ...createdDocument,
+        projectId: targetProjectId,
+        projectName: project?.name || 'General',
+        parentId: targetParentId,
+        type: 'document'
+      };
 
-    const documentWithProject: GeneratedDocument = {
-      ...createdDocument,
-      projectId: targetProjectId,
-      projectName: project?.name || 'General',
-      parentId: targetParentId, 
-      type: 'document'
-    };
-
-    setDocuments(prev => [documentWithProject, ...prev]);
-    setCurrentStep('idle');
-  } catch (err) {
-    console.error('Document creation failed:', err);
-    alert('Failed to create document. Please try again.');
-  }
-};
+      setDocuments(prev => [documentWithProject, ...prev]);
+      setCurrentStep('idle');
+    } catch (err) {
+      console.error('Document creation failed:', err);
+      alert('Failed to create document. Please try again.');
+    }
+  };
 
   const handleDownload = async (document: GeneratedDocument): Promise<void> => {
     try {
@@ -183,6 +204,7 @@ const DocumentCreationWizard: React.FC = () => {
           onDownload={handleDownload}
           onCreateProject={handleCreateProject}
           onDeleteProject={handleDeleteProject}
+          onDeleteFolder={handleDeleteFolder} 
           onFolderClick={handleFolderClick}
           folderNavigation={folderNavigation}
           onBreadcrumbClick={handleBreadcrumbClick}
@@ -201,7 +223,7 @@ const DocumentCreationWizard: React.FC = () => {
             folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name :
             null
           }
-           getFolderIdForProject={getFolderIdForProject}
+          getFolderIdForProject={getFolderIdForProject}
         />
       )}
 

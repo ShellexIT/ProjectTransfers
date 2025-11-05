@@ -13,21 +13,16 @@ export const useProjects = () => {
   const loadProjects = () => {
     setIsLoading(true);
     try {
-      const savedProjects = localStorage.getItem('document-projects');
-      if (savedProjects) {
-        setProjects(JSON.parse(savedProjects));
-      } else {
-        const defaultProject: Project = {
-          id: 'default',
-          name: 'General',
-          description: 'Default project for documents',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          documentCount: 0
-        };
-        setProjects([defaultProject]);
-        localStorage.setItem('document-projects', JSON.stringify([defaultProject]));
-      }
+
+      const defaultProject: Project = {
+        id: 'default',
+        name: 'General',
+        description: 'Default project for documents',
+        createdAt: new Date().toISOString(),
+        updatedAt: new Date().toISOString(),
+        documentCount: 0
+      };
+      setProjects([defaultProject]);
     } catch (err) {
       setError('Failed to load projects');
       console.error('Error loading projects:', err);
@@ -48,7 +43,6 @@ export const useProjects = () => {
 
     const updatedProjects = [...projects, newProject];
     setProjects(updatedProjects);
-    localStorage.setItem('document-projects', JSON.stringify(updatedProjects));
     return newProject;
   };
 
@@ -56,17 +50,17 @@ export const useProjects = () => {
     const updatedProjects = projects.map(project =>
       project.id === id ? { ...project, ...updates, updatedAt: new Date().toISOString() } : project
     );
+
     setProjects(updatedProjects);
-    localStorage.setItem('document-projects', JSON.stringify(updatedProjects));
   };
 
   const deleteProject = (id: string): void => {
     if (id === 'default') {
       throw new Error('Cannot delete the default project');
     }
+
     const updatedProjects = projects.filter(project => project.id !== id);
     setProjects(updatedProjects);
-    localStorage.setItem('document-projects', JSON.stringify(updatedProjects));
   };
 
   const incrementProjectDocumentCount = (projectId: string): void => {
