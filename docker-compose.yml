@@ -1,5 +1,6 @@
 # This is our docker-compose file for setting up the entire system stack
 # TODO: Eventually we want to add a restart policy to all services (probably "unless-stopped")
+# To run everything: docker compose --profile back-end --profile data-fetching --profile document-creation --profile front-end --profile monitoring up --build
 
 services:
   sda-back-end:
@@ -26,6 +27,7 @@ services:
       - back-end
     networks:
       - loki  # Add to loki network for monitoring
+      - default
 
   # ---------------------
   # Data Fetching (Python)
@@ -44,6 +46,7 @@ services:
       - data-fetching
     networks:
       - loki
+      - default
 
   # ---------------------
   # Document Creation (Python)
@@ -63,6 +66,7 @@ services:
       - document-creation
     networks:
       - loki
+      - default
 
   # ---------------------
   # Frontend (React / PNPM)
@@ -79,6 +83,8 @@ services:
       - front_node_modules:/app/node_modules
     profiles:
       - front-end
+    networks:
+      - default
 
   # ---------------------
   # Monitoring Stack (Loki, Promtail, Grafana)
