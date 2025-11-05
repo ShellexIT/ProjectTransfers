@@ -51,10 +51,10 @@ export interface FolderNavigation {
 }
 
 export interface DocumentSelectionFormProps {
-  onNext: (sourceDocument: SourceDocument) => void; 
+  onNext: (_sourceDocument: SourceDocument) => void; 
   onCancel: () => void;
   formData: DocumentFormData;
-  setFormData: (formData: DocumentFormData) => void;
+  setFormData: (_formData: DocumentFormData) => void;
   projects: Project[];
   currentFolderId?: string | null;
   currentFolderName?: string | null;
@@ -64,35 +64,35 @@ export interface DocumentListProps {
   documents: GeneratedDocument[];
   projects: Project[]; 
   searchTerm: string;
-  setSearchTerm: (term: string) => void;
+  setSearchTerm: (_term: string) => void;
   selectedFileType: string;
   selectedProject: string;
-  setSelectedFileType: (type: string) => void;
-  setSelectedProject: (projectId: string) => void;
+  setSelectedFileType: (_type: string) => void;
+  setSelectedProject: (_projectId: string) => void;
   activeTab: 'all' | 'active' | 'archived';
-  setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
+  setActiveTab: (_tab: 'all' | 'active' | 'archived') => void;
   onNewDocument: () => void;
-  onDownload: (doc: GeneratedDocument) => void; 
+  onDownload: (_doc: GeneratedDocument) => void; 
   onCreateProject: () => void; 
-  onDeleteProject: (projectId: string) => void;
-  onFolderClick?: (folder: GeneratedDocument) => void; 
-  onDeleteFolder?: (folder: GeneratedDocument) => void; 
+  onDeleteProject: (_projectId: string) => void;
+  onFolderClick?: (_folder: GeneratedDocument) => void; 
+  onDeleteFolder?: (_folder: GeneratedDocument) => void; 
   folderNavigation: FolderNavigation;
-  onBreadcrumbClick: (breadcrumbIndex: number) => void;
+  onBreadcrumbClick: (_breadcrumbIndex: number) => void;
 }
 
 export interface FilterBarProps {
   searchTerm: string;
-  setSearchTerm: (term: string) => void;
+  setSearchTerm: (_term: string) => void;
   selectedFileType: string;
-  setSelectedFileType: (type: string) => void;
+  setSelectedFileType: (_type: string) => void;
   activeTab: 'all' | 'active' | 'archived';
-  setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
+  setActiveTab: (_tab: 'all' | 'active' | 'archived') => void;
   selectedProject?: string;
-  setSelectedProject?: (projectId: string) => void;
+  setSelectedProject?: (_projectId: string) => void;
   projects?: Project[];
   showNewButtons?: boolean;
-  setShowNewButtons?: (show: boolean) => void;
+  setShowNewButtons?: (_show: boolean) => void;
   onNewDocument?: () => void;
   onNewProject?: () => void;
   currentFolderId?: string | null;

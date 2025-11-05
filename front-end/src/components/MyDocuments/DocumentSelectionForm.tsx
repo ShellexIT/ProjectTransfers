@@ -6,7 +6,7 @@ interface DocumentSelectionFormPropsWithProjects extends DocumentSelectionFormPr
   projects: Project[];
   currentFolderId?: string | null;
   currentFolderName?: string | null;
-  getFolderIdForProject?: (projectId: string) => string | undefined;
+  getFolderIdForProject?: (_projectId: string) => string | undefined;
 }
 
 const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = ({

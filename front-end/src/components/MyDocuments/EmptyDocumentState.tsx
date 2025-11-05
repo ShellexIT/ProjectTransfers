@@ -1,3 +1,4 @@
+import React from "react";
 interface EmptyDocumentStateProps {
   documentsCount: number;
   isInFolder?: boolean;

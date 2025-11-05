@@ -3,9 +3,9 @@ import type { GeneratedDocument } from '../../types/document';
 
 export interface DocumentListItemProps {
   document: GeneratedDocument;
-  onDownload: (doc: GeneratedDocument) => void;
-  onFolderClick: (folder: GeneratedDocument) => void;
-  onDeleteFolder?: (folder: GeneratedDocument) => void;
+  onDownload: (_doc: GeneratedDocument) => void;
+  onFolderClick: (_folder: GeneratedDocument) => void;
+  onDeleteFolder?: (_folder: GeneratedDocument) => void;
 }
 
 const DocumentListItem: React.FC<DocumentListItemProps> = ({

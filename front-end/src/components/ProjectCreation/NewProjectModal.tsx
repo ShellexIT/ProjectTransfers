@@ -3,7 +3,7 @@ import React, { useState, useEffect } from 'react';
 interface NewProjectModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreateProject: (projectName: string) => void;
+  onCreateProject: (_projectName: string) => void;
 }
 
 const NewProjectModal: React.FC<NewProjectModalProps> = ({
