@@ -1,0 +1,41 @@
+# This override docker-compose file is for production deployment
+# To run all the services for production, use:
+#    docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
+
+services:
+
+  sda-back-end:
+    build:
+      target: prod
+    restart: unless-stopped
+
+  sda-front-end:
+    build:
+      target: prod
+    restart: unless-stopped
+
+  sda-data-fetching:
+    build:
+      target: prod
+    restart: unless-stopped
+
+  sda-document-creation:
+    build:
+      target: prod
+    restart: unless-stopped
+
+  # Adding nginx for production
+  sda-nginx:
+    image: nginx@sha256:1beed3ca46acebe9d3fb62e9067f03d05d5bfa97a00f30938a0a3580563272ad
+    container_name: sda-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - sda-front-end
+      - sda-back-end
+    profiles:
+      - prod
+    restart: unless-stopped

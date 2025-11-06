@@ -43,3 +43,8 @@ CMD ["python", "-m", "pytest", "-v"]
 # docker run -it <image> python -m pytest --cov=app --cov-report=html
 # docker run -it <image> python -m pytest tests/unit/
 # docker run -it <image> python -m pytest tests/integration/
+
+# --- Production Stage ---
+FROM base AS prod
+EXPOSE 5000
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000"]
