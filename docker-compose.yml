@@ -1,7 +1,6 @@
 # This is our docker-compose file for setting up the entire system stack
 # TODO: Eventually we want to add a restart policy to all services (probably "unless-stopped")
 # Now to run all the services for development, use:
-
 #    docker compose --profile dev up --build
 # To run only specific services, use:
 #    docker compose --profile back-end-dev --profile front-end up --build
