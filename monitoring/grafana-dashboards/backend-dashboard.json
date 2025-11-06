@@ -1,5 +1,4 @@
 {
-  "dashboard": {
     "id": null,
     "uid": "backend-monitoring",
     "title": "Backend Service Monitoring",
@@ -204,6 +203,4 @@
         ]
       }
     ]
-  },
-  "overwrite": true
 }

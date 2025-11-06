@@ -2,6 +2,8 @@
 # To run all the services for production, use:
 #    docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
 
+# TODO: We need to remove the external ports from everything except the front-end in production (Once we fix the front-end directly communicating with micro-services issue)
+
 services:
 
   sda-back-end:

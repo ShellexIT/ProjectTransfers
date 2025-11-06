@@ -1,5 +1,5 @@
 # This is our docker-compose file for setting up the entire system stack
-# TODO: Eventually we want to add a restart policy to all services (probably "unless-stopped")
+
 # Now to run all the services for development, use:
 #    docker compose --profile dev up --build
 # To run only specific services, use:
@@ -7,6 +7,7 @@
 
 # To run all the services for production, use:
 #    docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
+
 
 services:
   # ---------------------
@@ -117,7 +118,7 @@ services:
       - loki
     profiles:
       - monitoring
-      - prod
+      # - prod
     restart: unless-stopped
 
   sda-monitoring-promtail:
@@ -132,7 +133,7 @@ services:
       - loki
     profiles:
       - monitoring
-      - prod
+      # - prod
     restart: unless-stopped
     depends_on:
       - sda-monitoring-loki
@@ -144,6 +145,8 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
       - GF_FEATURE_TOGGLES_ENABLE=alertingSimplifiedRouting,alertingQueryAndExpressionsStepMode
+      - GF_SERVER_ROOT_URL=http://192.168.2.48/grafana/ # Change this to your server's actual IP or domain
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
     entrypoint:
       - sh
       - -euc
@@ -173,7 +176,7 @@ services:
       - loki
     profiles:
       - monitoring
-      - prod
+      # - prod Currently is broken, fixing this is a TODO
     restart: unless-stopped
     depends_on:
       - sda-monitoring-loki
