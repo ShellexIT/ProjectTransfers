@@ -1,86 +1,73 @@
 import { useState } from 'react';
 import { documentApiService } from '../services/documentApi';
-import type { DocumentFormData, SourceDocument } from '../types/document';
-
-export interface CreatedDocument {
-  id: string;
-  fileName: string;
-  fileType: string;
-  documentType: string;
-  createdAt: Date;
-  downloadUrl?: string;
-  blob?: Blob;
-}
+import type { DocumentFormData, SourceDocument, GeneratedDocument } from '../types/document';
 
 export const useDocumentCreation = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // In useDocumentCreation.tsx - fix the getSourceDocument function
-const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
-  try {
-    console.log('Downloading source document:', sourceDocument.fileName);
-    
-    // Use the correct endpoint to download the template file
-    const response = await fetch(
-      `http://localhost:5000/templates/${encodeURIComponent(sourceDocument.fileName)}`,
-      {
-        method: 'GET',
-        headers: {
-          'Accept': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
+    try {
+      console.log('Downloading source document:', sourceDocument.fileName);
+      
+      const response = await fetch(
+        `http://localhost:5000/templates/${encodeURIComponent(sourceDocument.fileName)}`,
+        {
+          method: 'GET',
+          headers: {
+            'Accept': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+          }
         }
+      );
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Failed to download template:', errorText);
+        throw new Error(`Failed to download template: ${response.status}`);
       }
-    );
 
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error('Failed to download template:', errorText);
-      throw new Error(`Failed to download template: ${response.status}`);
+      const contentLength = response.headers.get('content-length');
+      const contentType = response.headers.get('content-type');
+      
+      console.log('Download response:', {
+        status: response.status,
+        contentLength,
+        contentType
+      });
+
+      const blob = await response.blob();
+      
+      console.log('Downloaded blob:', {
+        size: blob.size,
+        type: blob.type
+      });
+
+      if (blob.size < 1024) { 
+        console.warn('File size is suspiciously small for a Word document:', blob.size);
+        const text = await blob.text();
+        console.warn('File content (first 200 chars):', text.substring(0, 200));
+        throw new Error('Downloaded file appears to be an error message, not a Word document');
+      }
+
+      if (contentType && !contentType.includes('wordprocessingml')) {
+        console.warn('Unexpected content type:', contentType);
+        throw new Error(`Unexpected content type: ${contentType}`);
+      }
+
+      return new File([blob], sourceDocument.fileName, {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+
+    } catch (error) {
+      console.error('Error downloading source document:', error);
+      throw error;
     }
-
-    const contentLength = response.headers.get('content-length');
-    const contentType = response.headers.get('content-type');
-    
-    console.log('Download response:', {
-      status: response.status,
-      contentLength,
-      contentType
-    });
-
-    const blob = await response.blob();
-    
-    console.log('Downloaded blob:', {
-      size: blob.size,
-      type: blob.type
-    });
-
-    if (blob.size < 1024) { 
-      console.warn('File size is suspiciously small for a Word document:', blob.size);
-      // Try to read as text to see if it's an error message
-      const text = await blob.text();
-      console.warn('File content (first 200 chars):', text.substring(0, 200));
-      throw new Error('Downloaded file appears to be an error message, not a Word document');
-    }
-
-    if (contentType && !contentType.includes('wordprocessingml')) {
-      console.warn('Unexpected content type:', contentType);
-      throw new Error(`Unexpected content type: ${contentType}`);
-    }
-
-    return new File([blob], sourceDocument.fileName, {
-      type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-    });
-
-  } catch (error) {
-    console.error('Error downloading source document:', error);
-    throw error;
-  }
-};
+  };
 
   const createDocument = async (
     formData: DocumentFormData, 
     sourceDocument: SourceDocument
-  ): Promise<CreatedDocument> => {
+  ): Promise<GeneratedDocument> => {
     setIsLoading(true);
     setError(null);
 
@@ -110,15 +97,23 @@ const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> 
         blobType: blob.type
       });
       
-      // Create the document object
-      const createdDocument: CreatedDocument = {
+      // Create the document object with ALL form data including parentId
+      const createdDocument: GeneratedDocument = {
         id: Date.now().toString(),
         fileName: formData.fileName,
         fileType: formData.fileType,
         documentType: sourceDocument.documentType, 
+        projectId: formData.projectId,
+        projectName: 'General',
         createdAt: new Date(),
-        blob: blob
+        blob: blob,
+        // Add parentId to track folder hierarchy
+        parentId: formData.parentId,
+        // Explicitly set type
+        type: 'document'
       };
+
+      console.log(' FINAL CREATED DOCUMENT:', createdDocument);
 
       return createdDocument;
       
@@ -131,7 +126,7 @@ const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> 
     }
   };
 
-  const downloadDocument = async (document: CreatedDocument): Promise<void> => {
+  const downloadDocument = async (document: GeneratedDocument): Promise<void> => {
     if (document.blob) {
       await documentApiService.downloadDocument(document.blob, `${document.fileName}.docx`);
     } else {
