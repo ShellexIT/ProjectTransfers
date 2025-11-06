@@ -1,0 +1,22 @@
+# In here we will push to the VPS server for production deployment
+name: Production Deployment
+on:
+  push:
+    branches:
+      - main #For now, we will deploy on every push to main. Later we will change this to be manual trigger only (or on tag creation)
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy via SSH
+        uses: appleboy/ssh-action@v1.0.0
+        with:
+          host: ${{ secrets.VPS_HOST }}
+          username: ${{ secrets.VPS_USER }}
+          key: ${{ secrets.VPS_SSH_KEY }}
+          # For now pull from this branch directly (to test manually) my branch is called: chore/#100-Autommatic-Deployment
+          script: |
+            cd ~/ShellexDocumentAutomation
+            git pull origin main
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
