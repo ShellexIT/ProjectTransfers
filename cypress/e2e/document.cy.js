@@ -77,17 +77,51 @@ describe('Documents page test', () => {
         .should('have.value', 'contract');
     });
   
-    it('Users can create new documents', () => {
+    it('shows the New button', () => {
+      cy.visit('/myDocuments');
+      cy.wait('@authMe');
+
+      cy.contains('button', 'New')
+        .should('be.visible')
+        .and('not.be.disabled')
+        .click();
+
+      cy.contains('button', 'Create New Project').should('be.visible');
+      cy.contains('button', 'Create New Document').should('be.visible');
+    });
+
+    it('allows creating a new project from the documents page', () => {
       cy.visit('/myDocuments');
       cy.wait('@authMe');
   
-      cy.contains('button', 'New Document')
+      cy.contains('button', 'New')
         .should('be.visible')
         .click();
   
-      cy.wait('@templatesHealth');
-      cy.wait('@templatesList');
+      cy.contains('button', 'Create New Project').should('be.visible');
+      cy.contains('button', 'Create New Document').should('be.visible');
   
-      cy.contains('h1', 'Select Template').should('be.visible');
+      cy.contains('button', 'Create New Project').click();
+  
+      cy.contains('h2', 'Create New Project').should('be.visible');
+      cy.get('input[placeholder="Enter project name"]').should('be.visible');
+  
+      cy.contains('button', 'Create')
+        .should('be.visible')
+        .and('be.disabled');
+  
+      cy.contains('button', 'Cancel').click();
+      cy.contains('h2', 'Create New Project').should('not.exist');
+  
+      cy.contains('button', 'New').click();
+      cy.contains('button', 'Create New Project').click();
+      cy.get('input[placeholder="Enter project name"]').type('Test Project');
+  
+      cy.contains('button', 'Create')
+      .should('be.visible')
+      .and('not.be.disabled')
+      .click();
+      cy.contains('h2', 'Create New Project').should('not.exist');
+      cy.contains('span', 'Test Project', { timeout: 3000 }).should('be.visible');
     });
   });
