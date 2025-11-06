@@ -17,7 +17,8 @@ export default defineConfig({
       'sda-front-end',
       'sda-testing',
       'localhost',
-      '.localhost'
+      '.localhost',
+      'shellex.sda-cloud.tech'
     ],
     
     proxy: {
