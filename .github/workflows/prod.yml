@@ -23,8 +23,8 @@ jobs:
           script: |
             cd ~/ShellexDocumentAutomation
             git fetch origin
-            git checkout chore/#100-Autommatic-Deployment
-            git pull origin chore/#100-Autommatic-Deployment
+            git checkout chore/#100-Automatic-Deployment
+            git pull origin chore/#100-Automatic-Deployment
             docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
 
       # Later I will just do:
