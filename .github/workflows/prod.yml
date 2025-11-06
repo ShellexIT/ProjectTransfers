@@ -7,7 +7,11 @@ on:
 
 # add manual trigger
   workflow_dispatch:
-
+    inputs:
+          branch_name: 
+            description: 'Branch to run on'
+            required: true
+            default: 'main'
 jobs:
   deploy:
     runs-on: ubuntu-latest
