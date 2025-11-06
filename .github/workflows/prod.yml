@@ -22,5 +22,12 @@ jobs:
           # For now pull from this branch directly (to test manually) my branch is called: chore/#100-Autommatic-Deployment
           script: |
             cd ~/ShellexDocumentAutomation
-            git pull origin main
+            git fetch origin
+            git checkout chore/#100-Autommatic-Deployment
+            git pull origin chore/#100-Autommatic-Deployment
             docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
+
+      # Later I will just do:
+      # git fetch origin
+      # git checkout main
+      # git pull origin main
