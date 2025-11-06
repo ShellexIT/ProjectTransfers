@@ -149,11 +149,11 @@ describe('Template page test', () => {
 
       it('switch between All and Saved tabs', () => {
         cy.contains('button', 'Saved').click();
-    cy.contains('button', 'Saved').should('have.class', 'text-(--tab-highlight)');
-    cy.contains('button', 'All').should('not.have.class', 'text-(--tab-highlight)');
-    cy.contains('button', 'All').click();
-    cy.contains('button', 'All').should('have.class', 'text-(--tab-highlight)');
-    cy.contains('button', 'Saved').should('not.have.class', 'text-(--tab-highlight)');
+        cy.contains('button', 'Saved').should('have.class', 'text-(--tab-highlight)');
+        cy.contains('button', 'All').should('not.have.class', 'text-(--tab-highlight)');
+        cy.contains('button', 'All').click();
+        cy.contains('button', 'All').should('have.class', 'text-(--tab-highlight)');
+        cy.contains('button', 'Saved').should('not.have.class', 'text-(--tab-highlight)');
       });
 
       it('switch between template types', () => {

@@ -1,7 +1,7 @@
 describe('Documents page test', () => {
     const templatesResponse = {
       templates: [
-        { name: 'Project Template 01.docx', path: 'Projects/Project Template 01.docx', size: 102400, size_formatted: '100 KB', last_modified: '2025-01-01T10:00:00Z', language: 'english', file_type: 'quote' },
+      { name: 'Project Template 01.docx', path: 'Projects/Project Template 01.docx', size: 102400, size_formatted: '100 KB', last_modified: '2025-01-01T10:00:00Z', language: 'english', file_type: 'quote' },
       { name: 'Project Template 02.docx', path: 'Projects/Project Template 02.docx', size: 112640, size_formatted: '110 KB', last_modified: '2025-01-02T10:00:00Z', language: 'english', file_type: 'quote' },
       { name: 'Client Agreement 03.docx', path: 'Agreements/Client Agreement 03.docx', size: 122880, size_formatted: '120 KB', last_modified: '2025-01-03T10:00:00Z', language: 'english', file_type: 'contract' },
       { name: 'Project Template 04.docx', path: 'Projects/Project Template 04.docx', size: 133120, size_formatted: '130 KB', last_modified: '2025-01-04T10:00:00Z', language: 'english', file_type: 'quote' },
@@ -151,10 +151,10 @@ describe('Documents page test', () => {
 
       // creating new project first
       cy.contains('button', 'New').click();
-    cy.contains('button', 'Create New Project').click();
-    cy.get('input[placeholder="Enter project name"]').type('Test Project');
-    cy.contains('button', 'Create').click();
-    cy.contains('span', 'Test Project', { timeout: 3000 }).should('be.visible');
+      cy.contains('button', 'Create New Project').click();
+      cy.get('input[placeholder="Enter project name"]').type('Test Project');
+      cy.contains('button', 'Create').click();
+      cy.contains('span', 'Test Project', { timeout: 3000 }).should('be.visible');
     
 
     cy.contains('button', 'New').click();
