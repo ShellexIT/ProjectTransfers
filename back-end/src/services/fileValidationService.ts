@@ -1,6 +1,7 @@
 import path from 'path';
 import fs from 'fs/promises';
 import { v4 as uuidv4 } from 'uuid';
+import type { MulterFile } from '../types/express-multer';
 
 interface ValidationResult {
   isValid: boolean;
@@ -68,7 +69,7 @@ export class FileValidationService {
   /**
    * Saves validated file to shared volume for data-feching container to process
    */
-  async saveToSharedVolume(file: Express.Multer.File): Promise<SaveResult> {
+  async saveToSharedVolume(file: MulterFile): Promise<SaveResult> {
     try {
       const sharedPath = this.getSharedPath();
       // Ensure shared directory exists
