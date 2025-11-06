@@ -1,6 +1,8 @@
 # In here we will push to the VPS server for production deployment
 name: Production Deployment
 on:
+  pull_request:
+    branches: [main, staging] #Checking if this will work
   push:
     branches:
       - main #For now, we will deploy on every push to main. Later we will change this to be manual trigger only (or on tag creation)
