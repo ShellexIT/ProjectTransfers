@@ -5,6 +5,8 @@ const ALLOWED_ORIGINS = [
   "http://localhost:5173",   // Vite dev on host
   "http://localhost:7000",   // Docker frontend exposed port
   "http://127.0.0.1:7000",   // sometimes used by browsers
+  "http://localhost:7001",   // Some people use this port
+  "http://127.0.0.1:7001",   // sometimes used by browsers
 
   // Docker internal 
   "http://sda-front-end:7000",
@@ -13,7 +15,8 @@ const ALLOWED_ORIGINS = [
   "https://shellex.sda-cloud.tech",
 
   //Alvaro's weird dev setup:
-  "http://192.168.2.48:7000"
+  "http://192.168.2.48:7000",
+  "http://192.168.2.48:7001"
 ];
 
 export function sessionCookieMiddleware(req: Request, res: Response, next: NextFunction): void {
