@@ -26,8 +26,8 @@ describe('Documents page test', () => {
         body: {
           user: {
             id: 1,
-            email: 'kadiraltny2@gmail.com',
-            username: 'Kadir',
+            email: '',
+            username: '',
             emailVerified: true,
           },
         },
