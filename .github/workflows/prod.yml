@@ -4,7 +4,7 @@ on:
   push:
     branches:
       - main #For now, we will deploy on every push to main. Later we will change this to be manual trigger only (or on tag creation)
-
+      - chore/#100-Autommatic-Deployment 
 # add manual trigger
   workflow_dispatch:
     branches:
