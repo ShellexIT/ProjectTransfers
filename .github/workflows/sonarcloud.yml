@@ -106,16 +106,15 @@ jobs:
         working-directory: document-creation/data
         run: |
           pip install -r ../requirements.txt
-          pytest --cov=. --cov-report=lcov --cov-report=html || echo "Document-creation tests failed but continuing..."
+          pytest --cov=. --cov-report=lcov --cov-report=xml || echo "Document-creation tests failed but continuing..."
 
       - name: Collect coverage (document-creation)
         if: ${{ hashFiles('document-creation/requirements.txt') != '' }}
         run: |
           if [ -f document-creation/data/coverage.lcov ]; then
             echo "document-creation coverage found"
-            # Move to expected location for SonarCloud
-            mkdir -p document-creation/coverage
-            mv document-creation/data/coverage.lcov document-creation/coverage/lcov.info
+            # Keep coverage in data directory for SonarCloud
+            cp document-creation/data/coverage.lcov document-creation/data/coverage.info
           else
             echo "no document-creation coverage found - this is expected if there are no tests yet"
           fi
@@ -127,10 +126,10 @@ jobs:
           args: >
             -Dsonar.organization=soen-490
             -Dsonar.projectKey=ADGLx_ShellexDocumentAutomation
-            -Dsonar.sources=back-end,data-fetching,document-creation,sharedFiles
-            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,**/cypress/**,**/tests/**,**/test/**,**/*.config.*,**/front-end/**
-            -Dsonar.javascript.lcov.reportPaths=back-end/coverage/lcov.info,data-fetching/coverage/lcov.info,document-creation/coverage/lcov.info
-            -Dsonar.python.coverage.reportPaths=data-fetching/coverage.xml
+            -Dsonar.sources=back-end,data-fetching,document-creation/data,sharedFiles
+            -Dsonar.exclusions=**/node_modules/**,**/dist/**,**/build/**,**/coverage/**,**/htmlcov/**,**/cypress/**,**/tests/**,**/test/**,**/*.config.*,**/front-end/**,**/__pycache__/**
+            -Dsonar.javascript.lcov.reportPaths=back-end/coverage/lcov.info
+            -Dsonar.python.coverage.reportPaths=data-fetching/coverage.xml,document-creation/data/coverage.xml
             -Dsonar.qualitygate.wait=true
             ${{ github.event_name == 'pull_request'
                 && format('-Dsonar.pullrequest.key={0} -Dsonar.pullrequest.branch={1} -Dsonar.pullrequest.base=main',

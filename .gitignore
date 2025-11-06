@@ -15,3 +15,7 @@ __pycache__/
 *.pyc
 # Ignore pytest cache
 .pytest_cache/
+# Test coverage files
+htmlcov/
+.coverage
+coverage.*
