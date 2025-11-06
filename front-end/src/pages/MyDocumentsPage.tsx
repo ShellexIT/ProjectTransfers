@@ -1,12 +1,14 @@
 import React from 'react';
 import DocumentCreationWizard from '../components/MyDocuments/DocumentCreationWizard';
+import Sidebar from '../components/ui/Sidebar';
 
 const MyDocumentsPage: React.FC = () => {
   return (
-    <div className="min-h-screen bg-gray-50 py-8">
-      <div className="container mx-auto px-4">
-        <DocumentCreationWizard />
+    <div className="flex flex-row">
+      <div className="flex min-h-screen">
+        <Sidebar />
       </div>
+      <DocumentCreationWizard />
     </div>
   );
 };
