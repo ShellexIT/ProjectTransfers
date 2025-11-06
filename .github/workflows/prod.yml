@@ -3,7 +3,6 @@ name: Production Deployment
 on:
   pull_request:
     branches: [main] #Checking if this will work 
-  
   push:
     branches:
       - main #For now, we will deploy on every push to main. Later we will change this to be manual trigger only (or on tag creation)
