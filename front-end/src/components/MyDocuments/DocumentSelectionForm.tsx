@@ -522,7 +522,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = 
           </div>
 
           {/* Action Buttons */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-between">
+          <div className="flex flex-col sm:flex-row gap-4 justify-end">
             <button
               type="button"
               onClick={onCancel}
@@ -535,7 +535,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = 
               type="button"
               onClick={handleGenerateForm}
               disabled={!selectedTemplate || isExtractingPlaceholders}
-              className="w-full sm:w-48 h-10 bg-blue-600 text-white rounded-lg font-medium hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
             >
               {isExtractingPlaceholders ? (
                 <>
@@ -545,14 +545,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = 
               ) : (
                 'Generate Form'
               )}
-            </button>
-
-            <button
-              type="submit"
-              disabled={!formData.fileName || !formData.fileType || !formData.documentType || !selectedTemplate}
-              className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              Generate Document
             </button>
           </div>
         </form>
