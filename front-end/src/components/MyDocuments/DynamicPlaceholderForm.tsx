@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 
 interface DynamicPlaceholderFormProps {
   placeholders: string[];
-  onSubmit: (data: Record<string, string>) => void;
+  onSubmit: ( _data: Record<string, string>) => void;
   onCancel: () => void;
   templateName: string;
   isSubmitting?: boolean;
@@ -95,7 +95,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
       <form onSubmit={handleSubmit}>
         {/* Dynamic Form Fields */}
         <div className="space-y-4 mb-6">
-          {placeholders.map((placeholder, index) => (
+          {placeholders.map((placeholder) => (
             <div key={placeholder} className="form-group">
               <label 
                 htmlFor={`field-${placeholder}`}
