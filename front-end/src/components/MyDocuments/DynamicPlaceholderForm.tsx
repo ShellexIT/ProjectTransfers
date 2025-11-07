@@ -7,6 +7,7 @@ interface DynamicPlaceholderFormProps {
   onCancel: () => void;
   templateName: string;
   isSubmitting?: boolean;
+  currentUserName?: string;
 }
 
 // Helper functions defined OUTSIDE the component
@@ -59,7 +60,7 @@ const getInitialDateValue = (placeholders: string[]): string => {
   return '';
 };
 
-const getInitialFormData = (placeholders: string[]): Record<string, string> => {
+const getInitialFormData = (placeholders: string[], userName?: string): Record<string, string> => {
   const initialData: Record<string, string> = {};
   placeholders.forEach(placeholder => {
     initialData[placeholder] = '';
@@ -79,6 +80,20 @@ const getInitialFormData = (placeholders: string[]): Record<string, string> => {
     initialData[dateFields.day] = today.getDate().toString().padStart(2, '0');
   }
   
+  // Auto-populate creator/user name fields
+  if (userName) {
+    placeholders.forEach(placeholder => {
+      const lower = placeholder.toLowerCase();
+      if (lower.includes('creator') && lower.includes('name')) {
+        initialData[placeholder] = userName;
+      }
+      // Also handle other common variations
+      if (lower === 'author' || lower === 'created_by' || lower === 'user_name') {
+        initialData[placeholder] = userName;
+      }
+    });
+  }
+  
   return initialData;
 };
 
@@ -87,11 +102,12 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   onSubmit,
   onCancel,
   templateName,
-  isSubmitting = false
+  isSubmitting = false,
+  currentUserName
 }) => {
   // Initialize form data with date fields pre-populated
   const [formData, setFormData] = useState<Record<string, string>>(() => 
-    getInitialFormData(placeholders)
+    getInitialFormData(placeholders, currentUserName)
   );
 
   // Initialize date value with today's date

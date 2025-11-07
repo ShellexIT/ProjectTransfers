@@ -4,6 +4,8 @@ import { useTemplates } from '../../hooks/useTemplates';
 import type { DocumentSelectionFormProps, SourceDocument, Project } from '../../types/document';
 import { templateApiService, type PlaceholdersResponse } from '../../services/dataFetchingApi';
 import DynamicPlaceholderForm from './DynamicPlaceholderForm';
+import type { DocumentSelectionFormProps, SourceDocument, Project } from '../../types/document';
+import { useAuthContext } from '../../context/authContext';
 
 interface DocumentSelectionFormPropsWithProjects extends DocumentSelectionFormProps {
   projects: Project[];
@@ -23,6 +25,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = 
   currentFolderName,
   getFolderIdForProject
 }) => {
+  const { user } = useAuthContext();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFolder, setSelectedFolder] = useState('all');
   const [currentPage, setCurrentPage] = useState(1);
@@ -333,6 +336,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = 
             onCancel={handleDynamicFormCancel}
             templateName={selectedTemplate?.fileName || ''}
             isSubmitting={isLoading}
+            currentUserName={user?.username || ''}
           />
         ) : (
           <form onSubmit={handleSubmit}>
