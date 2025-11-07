@@ -5,8 +5,8 @@ describe('Form page test', () => {
       body: {
         user: {
           id: 1,
-          email: '',
-          username: '',
+          email: '', // add email here
+          username: '', // add username here
           emailVerified: true,
         },
       },
