@@ -6,8 +6,8 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 export async function sendVerificationEmail(email: string, code: string, username: string) {
   const htmlContent = getVerificationEmailHtml(code, username);
   try {
-    await resend.emails.send({
-      from: "no-reply@cu-oncampus.ca",
+    await resend.emails.send({fail
+      from: "no-reply@shellex.ca",
       to: email,
       subject: "Verify Your Email - Shellex",
       html: htmlContent,
@@ -23,7 +23,7 @@ export async function sendPasswordResetEmail(email: string, code: string, userna
   const htmlContent = getPasswordResetEmailHtml(code, username);
   try {
     await resend.emails.send({
-      from: "no-reply@cu-oncampus.ca",
+      from: "no-reply@shellex.ca",
       to: email,
       subject: "Reset Your Password - Shellex",
       html: htmlContent,
