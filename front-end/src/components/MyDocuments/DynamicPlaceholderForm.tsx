@@ -276,7 +276,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                 )}
 
                 {/* Render other fields */}
-                {otherFields.map((placeholder) => (
+                {otherFields.map((placeholder, _index) => (
                   <div key={placeholder} className="form-group">
                     <label 
                       htmlFor={`field-${placeholder}`}
