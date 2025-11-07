@@ -1,9 +1,9 @@
-import React, { useState } from 'react';
-import NewDocumentButton from './NewDocumentButton';
+import React, { useState, useEffect } from 'react';
 import FilterBar from './FilterBar';
 import DocumentListHeader from './DocumentListHeader';
 import DocumentListItem from './DocumentListItem';
 import EmptyDocumentState from './EmptyDocumentState';
+import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import type { DocumentListProps } from '../../types/document';
 
 const DocumentList: React.FC<DocumentListProps> = ({
@@ -12,22 +12,72 @@ const DocumentList: React.FC<DocumentListProps> = ({
   setSearchTerm,
   selectedFileType,
   setSelectedFileType,
+  selectedProject,
   activeTab,
   setActiveTab,
   onNewDocument,
-  onDownload
+  onDownload,
+  onCreateProject,
+  onFolderClick,
+  folderNavigation,
+  onBreadcrumbClick,
+  onDeleteFolder
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
-  const documentsPerPage = 10; 
+  const [showNewButtons, setShowNewButtons] = useState(false);
+  const documentsPerPage = 10;
 
-  const filteredDocuments = documents.filter(doc => {
+  // filtering logic
+  const filteredDocuments = documents.filter((doc) => {
     const matchesSearch = doc.fileName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFileType = selectedFileType === '' || doc.fileType === selectedFileType;
-    const matchesTab = activeTab === 'all' || 
-                      (activeTab === 'active' && true) ||
-                      (activeTab === 'archived' && false);
-    
-    return matchesSearch && matchesFileType && matchesTab;
+    const matchesTab = activeTab === 'all';
+
+    const matchesFolder = folderNavigation.currentFolderId === null
+      ? !doc.parentId
+      : doc.parentId === folderNavigation.currentFolderId;
+
+    let matchesProject = true;
+
+    if (folderNavigation.currentFolderId === null) {
+
+      matchesProject =
+        selectedProject === '' ||
+        selectedProject === 'default' ||
+        doc.projectId === selectedProject ||
+        !doc.parentId;
+    } else {
+
+      const currentFolder = documents.find(folder => folder.id === folderNavigation.currentFolderId);
+      if (currentFolder) {
+        matchesProject = doc.projectId === currentFolder.projectId;
+      } else {
+        matchesProject = false;
+      }
+    }
+
+    const shouldShow = matchesSearch && matchesFileType && matchesProject && matchesTab && matchesFolder;
+
+    if (shouldShow) {
+      console.log('SHOWING DOCUMENT:', doc.fileName, {
+        projectId: doc.projectId,
+        parentId: doc.parentId,
+        selectedProject,
+        currentFolder: folderNavigation.currentFolderId,
+        matchesProject
+      });
+    } else {
+      console.log('FILTERED OUT DOCUMENT:', doc.fileName, {
+        projectId: doc.projectId,
+        parentId: doc.parentId,
+        selectedProject,
+        currentFolder: folderNavigation.currentFolderId,
+        matchesProject,
+        matchesFolder
+      });
+    }
+
+    return shouldShow;
   });
 
   // Calculate pagination
@@ -36,34 +86,60 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const currentDocuments = filteredDocuments.slice(startIndex, startIndex + documentsPerPage);
 
   // Reset to first page when filters change
-  React.useEffect(() => {
+  useEffect(() => {
     setCurrentPage(1);
-  }, [searchTerm, selectedFileType, activeTab]);
+  }, [searchTerm, selectedFileType, activeTab, folderNavigation.currentFolderId]);
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
+  const handleSelectTemplate = () => {
+    onNewDocument();
   };
 
-  const handlePrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handlePageClick = (page: number) => {
-    setCurrentPage(page);
-  };
+  const isInFolder = folderNavigation.currentFolderId !== null;
+  const currentFolder = isInFolder
+    ? documents.find((doc) => doc.id === folderNavigation.currentFolderId)
+    : null;
+  const isEmptyFolder = isInFolder && filteredDocuments.length === 0;
 
   return (
     <div className="bg-white rounded-lg shadow-sm p-6">
-      {/* Header Container */}
-      <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 gap-2.5 flex items-center justify-between mb-8">
-        <h1 className="text-xl font-bold" style={{ fontFamily: 'Inter, sans-serif' }}>
-          My Documents
-        </h1>
-        <NewDocumentButton onClick={onNewDocument} />
+      {/* Header */}
+      <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 flex items-center justify-between mb-8">
+        <div className="flex items-center gap-4">
+          <h1 className="text-xl font-bold" style={{ fontFamily: 'Inter, sans-serif' }}>
+            My Documents
+          </h1>
+
+          {/* Breadcrumbs */}
+          {folderNavigation.breadcrumbs.length > 1 && (
+            <div className="flex items-center gap-2 text-sm text-gray-600">
+              {folderNavigation.breadcrumbs.map((breadcrumb, index) => (
+                <React.Fragment key={breadcrumb.id}>
+                  <button
+                    onClick={() => onBreadcrumbClick(index)}
+                    className={`hover:text-gray-900 ${index === folderNavigation.breadcrumbs.length - 1
+                      ? 'font-semibold text-gray-900'
+                      : ''
+                      }`}
+                  >
+                    {breadcrumb.name}
+                  </button>
+                  {index < folderNavigation.breadcrumbs.length - 1 && (
+                    <span className="text-gray-400">/</span>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+          )}
+        </div>
+
+        <button
+          onClick={() => setShowNewButtons(!showNewButtons)}
+          className="w-40 h-10 flex items-center justify-center gap-2 bg-[#9B9A30] text-white rounded-lg px-4 py-2 hover:opacity-90 transition-colors shadow-md font-medium"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          <PlusIcon />
+          New
+        </button>
       </div>
 
       {/* Filter Bar */}
@@ -74,116 +150,106 @@ const DocumentList: React.FC<DocumentListProps> = ({
         setSelectedFileType={setSelectedFileType}
         activeTab={activeTab}
         setActiveTab={setActiveTab}
+        showNewButtons={showNewButtons}
+        setShowNewButtons={setShowNewButtons}
+        onNewDocument={onNewDocument}
+        onNewProject={onCreateProject}
+        currentFolderId={folderNavigation.currentFolderId}
       />
 
-      {/* File Header Container */}
-      <DocumentListHeader />
-
-      {/* Files Container */}
-      <div className="w-full bg-white rounded-lg shadow-sm mb-6">
-        {filteredDocuments.length === 0 ? (
-          <EmptyDocumentState documentsCount={documents.length} />
-        ) : (
-          currentDocuments.map((doc) => (
-            <DocumentListItem 
-              key={doc.id} 
-              document={doc} 
-              onDownload={onDownload}
-            />
-          ))
-        )}
-      </div>
-
-      {/* Pagination Controls */}
-      {filteredDocuments.length > documentsPerPage && (
-        <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-gray-200">
-          {/* Page Info */}
-          <div className="text-sm text-gray-700">
-            Showing {startIndex + 1}-{Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of {filteredDocuments.length} documents
-          </div>
-
-          {/* Pagination Controls */}
-          <div className="flex items-center space-x-2">
-            {/* Previous Button */}
-            <button
-              onClick={handlePrevPage}
-              disabled={currentPage === 1}
-              className={`px-3 py-1 rounded border ${
-                currentPage === 1 
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed' 
-                  : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-300'
-              }`}
-            >
-              Previous
-            </button>
-
-            {/* Page Numbers */}
-            <div className="flex space-x-1">
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
-                <button
-                  key={page}
-                  onClick={() => handlePageClick(page)}
-                  className={`w-8 h-8 rounded text-sm ${
-                    currentPage === page
-                      ? 'bg-[#9B9A30] text-white'
-                      : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                  }`}
-                >
-                  {page}
-                </button>
-              ))}
-            </div>
-
-            {/* Next Button */}
-            <button
-              onClick={handleNextPage}
-              disabled={currentPage === totalPages}
-              className={`px-3 py-1 rounded border ${
-                currentPage === totalPages
-                  ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                  : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-300'
-              }`}
-            >
-              Next
-            </button>
-          </div>
-        </div>
+      {/* Empty folder state */}
+      {isEmptyFolder && currentFolder && (
+        <EmptyFolderState
+          folderName={currentFolder.fileName}
+          onSelectTemplate={handleSelectTemplate}
+        />
       )}
 
-      {/* Simple Mobile-friendly Pagination Alternative */}
-      {filteredDocuments.length > documentsPerPage && (
-        <div className="flex items-center justify-between px-4 py-3 bg-gray-50 rounded-lg sm:hidden">
-          <button
-            onClick={handlePrevPage}
-            disabled={currentPage === 1}
-            className={`px-4 py-2 rounded-lg ${
-              currentPage === 1
-                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-            }`}
-          >
-            ← Prev
-          </button>
-          
-          <span className="text-sm text-gray-600">
-            Page {currentPage} of {totalPages}
-          </span>
-          
-          <button
-            onClick={handleNextPage}
-            disabled={currentPage === totalPages}
-            className={`px-4 py-2 rounded-lg ${
-              currentPage === totalPages
-                ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-            }`}
-          >
-            Next →
-          </button>
-        </div>
+      {/* Non-empty state */}
+      {!isEmptyFolder && (
+        <>
+          <DocumentListHeader />
+
+          <div className="w-full bg-white rounded-lg shadow-sm mb-6">
+            {filteredDocuments.length === 0 && !isInFolder ? (
+              <EmptyDocumentState
+                documentsCount={documents.length}
+                isInFolder={isInFolder}
+                folderName={currentFolder?.fileName}
+              />
+            ) : (
+              currentDocuments.map((doc) => (
+                <DocumentListItem
+                  key={doc.id}
+                  document={doc}
+                  onDownload={onDownload}
+                  onFolderClick={onFolderClick!}
+                  onDeleteFolder={onDeleteFolder}
+                />
+              ))
+            )}
+          </div>
+
+          {/* Pagination */}
+          {!isEmptyFolder && filteredDocuments.length > documentsPerPage && (
+            <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-gray-200">
+              <div className="text-sm text-gray-700">
+                Showing {startIndex + 1}-
+                {Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of{' '}
+                {filteredDocuments.length} documents
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <button
+                  onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                  disabled={currentPage === 1}
+                  className={`px-3 py-1 rounded border ${currentPage === 1
+                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-300'
+                    }`}
+                >
+                  Previous
+                </button>
+
+                <div className="flex space-x-1">
+                  {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => (
+                    <button
+                      key={page}
+                      onClick={() => setCurrentPage(page)}
+                      className={`w-8 h-8 rounded text-sm ${currentPage === page
+                        ? 'bg-[#9B9A30] text-white'
+                        : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                        }`}
+                    >
+                      {page}
+                    </button>
+                  ))}
+                </div>
+
+                <button
+                  onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
+                  disabled={currentPage === totalPages}
+                  className={`px-3 py-1 rounded border ${currentPage === totalPages
+                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                    : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-300'
+                    }`}
+                >
+                  Next
+                </button>
+              </div>
+            </div>
+          )}
+        </>
       )}
     </div>
   );
 };
+
+// Plus icon
+const PlusIcon: React.FC = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+  </svg>
+);
 
 export default DocumentList;

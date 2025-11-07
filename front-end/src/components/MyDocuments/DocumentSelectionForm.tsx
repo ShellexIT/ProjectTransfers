@@ -1,14 +1,27 @@
 import React, { useState, useEffect } from 'react';
 import { useTemplates } from '../../hooks/useTemplates';
-import type { DocumentSelectionFormProps, SourceDocument } from '../../types/document';
+
+import type { DocumentSelectionFormProps, SourceDocument, Project } from '../../types/document';
 import { templateApiService, type PlaceholdersResponse } from '../../services/dataFetchingApi';
 import DynamicPlaceholderForm from './DynamicPlaceholderForm';
 
-const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
+interface DocumentSelectionFormPropsWithProjects extends DocumentSelectionFormProps {
+  projects: Project[];
+  currentFolderId?: string | null;
+  currentFolderName?: string | null;
+  // eslint-disable-next-line no-unused-vars
+  getFolderIdForProject?: (projectId: string) => string | undefined;
+}
+
+const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = ({
   onNext,
   onCancel,
   formData,
-  setFormData
+  setFormData,
+  projects,
+  currentFolderId,
+  currentFolderName,
+  getFolderIdForProject
 }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedFolder, setSelectedFolder] = useState('all');
@@ -21,6 +34,15 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
   const [isExtractingPlaceholders, setIsExtractingPlaceholders] = useState(false);
   const [placeholders, setPlaceholders] = useState<string[]>([]);
   const [showDynamicForm, setShowDynamicForm] = useState(false);
+
+  // show folder context in project selection
+  useEffect(() => {
+    if (currentFolderName) {
+      console.log(`Creating document in folder: ${currentFolderName}`);
+    }
+  }, [currentFolderName]);
+
+
 
   const filteredDocuments = documents.filter(document => {
     const matchesSearch = document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
@@ -40,13 +62,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
     setCurrentPage(1);
   }, [searchTerm, selectedFolder]);
 
-  const handleChange = (field: keyof typeof formData, value: string): void => {
-    const newFormData = {
-      ...formData,
-      [field]: value
-    };
-    setFormData(newFormData);
-  };
 
   const handleDocumentSelect = (sourceDocument: SourceDocument): void => {
     console.log('🔍 Selected source document details:', {
@@ -122,23 +137,24 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
 
   const handleSubmit = (e: React.FormEvent): void => {
     e.preventDefault();
-    
+
     if (formData.fileName && formData.fileType && formData.documentType && selectedTemplate) {
       // Ensure the output file name has .docx extension
       let outputFileName = formData.fileName;
       if (!outputFileName.toLowerCase().endsWith('.docx')) {
         outputFileName += '.docx';
       }
-      
+
       // Update formData with the corrected file name
       const updatedFormData = {
         ...formData,
         fileName: outputFileName
       };
       setFormData(updatedFormData);
-      
+
       console.log('Submitting with template:', selectedTemplate.fileName);
       console.log('Output file name:', outputFileName);
+      console.log('Creating in folder:', currentFolderName || 'Root');
       onNext(selectedTemplate);
     } else {
       let errorMessage = 'Please ';
@@ -146,9 +162,24 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
       if (!formData.fileName) errorMessage += 'enter an output file name, ';
       if (!formData.fileType) errorMessage += 'select a file type, ';
       if (!formData.documentType) errorMessage += 'select a document type';
-      
-      alert(errorMessage.replace(/, $/, '')); // Remove trailing comma
+
+      alert(errorMessage.replace(/, $/, ''));
     }
+  };
+
+  const handleChange = (field: keyof typeof formData, value: string): void => {
+    const newFormData = {
+      ...formData,
+      [field]: value
+    };
+
+    // ✅ WHEN PROJECT CHANGES: Update parentId to match selected project
+    if (field === 'projectId' && getFolderIdForProject) {
+      const folderId = getFolderIdForProject(value);
+      newFormData.parentId = folderId;
+    }
+
+    setFormData(newFormData);
   };
 
   const handleFolderFilter = (folder: string) => {
@@ -177,44 +208,35 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
     const maxVisiblePages = 5;
 
     if (totalPages <= maxVisiblePages) {
-      // Show all pages if total pages is less than max visible
       for (let i = 1; i <= totalPages; i++) {
         pages.push(i);
       }
     } else {
-      // Always show first page
       pages.push(1);
 
-      // Calculate start and end of page range
       let start = Math.max(2, currentPage - 1);
       let end = Math.min(totalPages - 1, currentPage + 1);
 
-      // Adjust if we're at the beginning
       if (currentPage <= 2) {
         end = 3;
       }
 
-      // Adjust if we're at the end
       if (currentPage >= totalPages - 1) {
         start = totalPages - 2;
       }
 
-      // Add ellipsis after first page if needed
       if (start > 2) {
         pages.push('...');
       }
 
-      // Add middle pages
       for (let i = start; i <= end; i++) {
         pages.push(i);
       }
 
-      // Add ellipsis before last page if needed
       if (end < totalPages - 1) {
         pages.push('...');
       }
 
-      // Always show last page
       if (totalPages > 1) {
         pages.push(totalPages);
       }
@@ -255,7 +277,15 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
     <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl" style={{ fontFamily: 'Inter, sans-serif' }}>
       {/* Header Section */}
       <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold">Select Template</h1>
+        <div className="flex items-center gap-4">
+          <h1 className="text-xl font-bold">Select Template</h1>
+          {/*Show current folder context */}
+          {currentFolderName && (
+            <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+              Creating in: {currentFolderName}
+            </span>
+          )}
+        </div>
         <div className="text-sm text-gray-500">
           Showing {startIndex + 1}-{Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of {filteredDocuments.length} templates
         </div>
@@ -323,8 +353,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                     <div
                       key={template.id}
                       className={`border rounded-lg p-4 cursor-pointer transition-all hover:shadow-md ${selectedTemplate?.id === template.id
-                          ? 'border-[#9B9A30] bg-[#9B9A30]/5'
-                          : 'border-gray-200'
+                        ? 'border-[#9B9A30] bg-[#9B9A30]/5'
+                        : 'border-gray-200'
                         }`}
                       onClick={() => handleDocumentSelect(template)}
                     >
@@ -352,30 +382,26 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                   ))}
                 </div>
 
-                {/* Pagination Controls - Horizontal Layout */}
+                {/* Pagination Controls */}
                 {filteredDocuments.length > documentsPerPage && (
                   <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 bg-gray-50 rounded-lg">
-                    {/* Page Info */}
                     <div className="text-sm text-gray-600">
                       Page {currentPage} of {totalPages}
                     </div>
 
-                    {/* Navigation Controls */}
                     <div className="flex items-center gap-4">
-                      {/* Previous Button */}
                       <button
                         type="button"
                         onClick={handlePrevPage}
                         disabled={currentPage === 1}
                         className={`px-4 py-2 rounded-lg text-sm font-medium ${currentPage === 1
-                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                            : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                          ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                          : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
                           }`}
                       >
                         ← Previous
                       </button>
 
-                      {/* Page Numbers */}
                       <div className="flex items-center gap-1">
                         {getVisiblePages().map((page, index) => (
                           page === '...' ? (
@@ -391,8 +417,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                               key={page}
                               onClick={() => handlePageClick(page as number)}
                               className={`w-8 h-8 rounded text-sm font-medium transition-colors ${currentPage === page
-                                  ? 'bg-[#9B9A30] text-white border border-[#9B9A30]'
-                                  : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                                ? 'bg-[#9B9A30] text-white border border-[#9B9A30]'
+                                : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
                                 }`}
                             >
                               {page}
@@ -401,14 +427,13 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
                         ))}
                       </div>
 
-                      {/* Next Button */}
                       <button
                         type="button"
                         onClick={handleNextPage}
                         disabled={currentPage === totalPages}
                         className={`px-4 py-2 rounded-lg text-sm font-medium ${currentPage === totalPages
-                            ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                            : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                          ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
+                          : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
                           }`}
                       >
                         Next →
@@ -424,12 +449,50 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormProps> = ({
           <div className="space-y-4 mb-6">
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">
+                Project & Location *
+              </label>
+              <select
+                value={formData.projectId}
+                onChange={(e) => handleChange('projectId', e.target.value)}
+                className="w-full max-w-[952px] h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                required
+              >
+                <option value="">Select project and location</option>
+
+                {/* DEFAULT: "Root" */}
+                {!currentFolderId && (
+                  <option value="default">Root (General)</option>
+                )}
+
+                {/* Project folders */}
+                {projects
+                  .filter(project => project.id !== 'default')
+                  .map(project => (
+                    <option key={project.id} value={project.id}>
+                      {project.name} (Folder)
+                    </option>
+                  ))
+                }
+              </select>
+
+              <div className="text-xs text-gray-500 mt-1">
+                {currentFolderName ? (
+                  <p>Creating in: <strong>{currentFolderName}</strong> folder</p>
+                ) : formData.projectId === 'default' ? (
+                  <p>Document will be created in Root level</p>
+                ) : (
+                  <p>Document will be created in the selected project folder</p>
+                )}
+              </div>
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-700 mb-1">
                 Output File Name *
               </label>
               <input
                 type="text"
-                value={formData.fileName.replace('.docx', '')} // Show without .docx for better UX
-                onChange={(e) => handleChange('fileName', e.target.value)} // User types without extension
+                value={formData.fileName.replace('.docx', '')}
+                onChange={(e) => handleChange('fileName', e.target.value)}
                 className="w-full max-w-[952px] h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                 placeholder="Enter output file name"
                 required

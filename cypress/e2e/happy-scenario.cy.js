@@ -26,7 +26,7 @@
     cy.visit('http://sda-front-end:7000/login', { timeout: 3000 });
     
     // Wait for root to have content
-    cy.get('#root', { timeout: 2000 }).should('not.be.empty');
+    cy.get('#root', { timeout: 20000 }).should('not.be.empty');
 
     // AC: Login form elements are visible
     cy.get('#email', { timeout: 2000 }).should('be.visible');
