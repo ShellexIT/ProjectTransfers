@@ -2,7 +2,8 @@ import React, { useState } from 'react';
 
 interface DynamicPlaceholderFormProps {
   placeholders: string[];
-  onSubmit: ( _data: Record<string, string>) => void;
+  // eslint-disable-next-line no-unused-vars
+  onSubmit: (data: Record<string, string>) => void;
   onCancel: () => void;
   templateName: string;
   isSubmitting?: boolean;
