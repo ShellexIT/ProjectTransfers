@@ -4,7 +4,6 @@ import { useTemplates } from '../../hooks/useTemplates';
 import type { DocumentSelectionFormProps, SourceDocument, Project } from '../../types/document';
 import { templateApiService, type PlaceholdersResponse } from '../../services/dataFetchingApi';
 import DynamicPlaceholderForm from './DynamicPlaceholderForm';
-import type { DocumentSelectionFormProps, SourceDocument, Project } from '../../types/document';
 import { useAuthContext } from '../../context/authContext';
 
 interface DocumentSelectionFormPropsWithProjects extends DocumentSelectionFormProps {
