@@ -6,7 +6,7 @@ const resend = new Resend(process.env.RESEND_API_KEY);
 export async function sendVerificationEmail(email: string, code: string, username: string) {
   const htmlContent = getVerificationEmailHtml(code, username);
   try {
-    await resend.emails.send({fail
+    await resend.emails.send({
       from: "no-reply@shellex.ca",
       to: email,
       subject: "Verify Your Email - Shellex",
