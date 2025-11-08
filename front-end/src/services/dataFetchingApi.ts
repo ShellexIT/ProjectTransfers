@@ -1,6 +1,6 @@
 import type { SourceDocument } from '../types/document';
 
-const DATA_FETCHING_BASE_URL = 'http://localhost:5050';
+const DATA_FETCHING_BASE_URL = 'http://localhost:5000';
 
 // Interface for template response
 export interface ApiTemplate {
