@@ -1,0 +1,352 @@
+import React, { useState } from 'react';
+
+interface DynamicPlaceholderFormProps {
+  placeholders: string[];
+  // eslint-disable-next-line no-unused-vars
+  onSubmit: (data: Record<string, string>) => void;
+  onCancel: () => void;
+  templateName: string;
+  isSubmitting?: boolean;
+  currentUserName?: string;
+}
+
+// Helper functions defined OUTSIDE the component
+const getDateFieldType = (placeholder: string): 'year' | 'month' | 'day' | null => {
+  const lower = placeholder.toLowerCase();
+  if (lower.includes('year')) return 'year';
+  if (lower.includes('month')) return 'month';
+  if (lower.includes('day')) return 'day';
+  return null;
+};
+
+const groupPlaceholders = (placeholders: string[]) => {
+  const dateFields: { year?: string; month?: string; day?: string } = {};
+  const otherFields: string[] = [];
+  
+  placeholders.forEach(placeholder => {
+    const dateType = getDateFieldType(placeholder);
+    if (dateType) {
+      dateFields[dateType] = placeholder;
+    } else {
+      otherFields.push(placeholder);
+    }
+  });
+  
+  return { dateFields, otherFields };
+};
+
+const getInitialDateValue = (placeholders: string[]): string => {
+  const { dateFields } = groupPlaceholders(placeholders);
+  const today = new Date();
+  
+  // If we have all three date fields, return full date (YYYY-MM-DD)
+  if (dateFields.year && dateFields.month && dateFields.day) {
+    const year = today.getFullYear();
+    const month = (today.getMonth() + 1).toString().padStart(2, '0');
+    const day = today.getDate().toString().padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  }
+  // If only year and month, return YYYY-MM
+  else if (dateFields.year && dateFields.month) {
+    const year = today.getFullYear();
+    const month = (today.getMonth() + 1).toString().padStart(2, '0');
+    return `${year}-${month}`;
+  }
+  // If only year, return YYYY
+  else if (dateFields.year) {
+    return today.getFullYear().toString();
+  }
+  
+  return '';
+};
+
+const getInitialFormData = (placeholders: string[], userName?: string): Record<string, string> => {
+  const initialData: Record<string, string> = {};
+  placeholders.forEach(placeholder => {
+    initialData[placeholder] = '';
+  });
+  
+  // Auto-populate date fields with today's date
+  const { dateFields } = groupPlaceholders(placeholders);
+  const today = new Date();
+  
+  if (dateFields.year) {
+    initialData[dateFields.year] = today.getFullYear().toString();
+  }
+  if (dateFields.month) {
+    initialData[dateFields.month] = (today.getMonth() + 1).toString().padStart(2, '0');
+  }
+  if (dateFields.day) {
+    initialData[dateFields.day] = today.getDate().toString().padStart(2, '0');
+  }
+  
+  // Auto-populate creator/user name fields
+  if (userName) {
+    placeholders.forEach(placeholder => {
+      const lower = placeholder.toLowerCase();
+      if (lower.includes('creator') && lower.includes('name')) {
+        initialData[placeholder] = userName;
+      }
+      // Also handle other common variations
+      if (lower === 'author' || lower === 'created_by' || lower === 'user_name') {
+        initialData[placeholder] = userName;
+      }
+    });
+  }
+  
+  return initialData;
+};
+
+const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
+  placeholders,
+  onSubmit,
+  onCancel,
+  templateName,
+  isSubmitting = false,
+  currentUserName
+}) => {
+  // Initialize form data with date fields pre-populated
+  const [formData, setFormData] = useState<Record<string, string>>(() => 
+    getInitialFormData(placeholders, currentUserName)
+  );
+
+  // Initialize date value with today's date
+  const [dateValue, setDateValue] = useState<string>(() => 
+    getInitialDateValue(placeholders)
+  );
+
+  const handleChange = (placeholder: string, value: string) => {
+    setFormData(prev => ({
+      ...prev,
+      [placeholder]: value
+    }));
+  };
+
+  // Handle date change
+  const handleDateChange = (value: string, dateFields: { year?: string; month?: string; day?: string }) => {
+    setDateValue(value);
+    
+    if (value) {
+      const updates: Record<string, string> = {};
+      
+      // Check if we have full date (YYYY-MM-DD)
+      if (dateFields.year && dateFields.month && dateFields.day && value.includes('-')) {
+        const dateObj = new Date(value);
+        updates[dateFields.year] = dateObj.getFullYear().toString();
+        updates[dateFields.month] = (dateObj.getMonth() + 1).toString().padStart(2, '0');
+        updates[dateFields.day] = dateObj.getDate().toString().padStart(2, '0');
+      }
+      // Check if we have month only (YYYY-MM)
+      else if (dateFields.year && dateFields.month && !dateFields.day && value.includes('-')) {
+        const [year, month] = value.split('-');
+        updates[dateFields.year] = year;
+        updates[dateFields.month] = month;
+      }
+      // Check if we have year only
+      else if (dateFields.year && !dateFields.month && !dateFields.day) {
+        updates[dateFields.year] = value;
+      }
+      
+      setFormData(prev => ({ ...prev, ...updates }));
+    }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    
+    // Validate that all fields are filled
+    const emptyFields = placeholders.filter(placeholder => !formData[placeholder]?.trim());
+    
+    if (emptyFields.length > 0) {
+      alert(`Please fill in all required fields: ${emptyFields.join(', ')}`);
+      return;
+    }
+    
+    onSubmit(formData);
+  };
+
+  // Helper function to format placeholder name for display
+  const formatPlaceholderLabel = (placeholder: string): string => {
+    // Convert snake_case or camelCase to Title Case
+    return placeholder
+      .replace(/_/g, ' ')
+      .replace(/([A-Z])/g, ' $1')
+      .split(' ')
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+      .join(' ')
+      .trim();
+  };
+
+  // Helper function to determine input type based on placeholder name
+  const getInputType = (placeholder: string): string => {
+    const lowerPlaceholder = placeholder.toLowerCase();
+    
+    if (lowerPlaceholder.includes('email')) return 'email';
+    if (lowerPlaceholder.includes('phone') || lowerPlaceholder.includes('tel')) return 'tel';
+    if (lowerPlaceholder.includes('date')) return 'date';
+    if (lowerPlaceholder.includes('number') || lowerPlaceholder.includes('amount') || lowerPlaceholder.includes('price')) return 'number';
+    if (lowerPlaceholder.includes('url') || lowerPlaceholder.includes('website')) return 'url';
+    
+    return 'text';
+  };
+
+  // Helper function to determine if field should be textarea
+  const shouldUseTextarea = (placeholder: string): boolean => {
+    const lowerPlaceholder = placeholder.toLowerCase();
+    return lowerPlaceholder.includes('description') || 
+           lowerPlaceholder.includes('address') || 
+           lowerPlaceholder.includes('notes') ||
+           lowerPlaceholder.includes('comments');
+  };
+
+  return (
+    <div className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6" style={{ fontFamily: 'Inter, sans-serif' }}>
+      {/* Header */}
+      <div className="mb-6">
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">Fill Template Data</h2>
+        <p className="text-sm text-gray-600">
+          Template: <span className="font-medium text-gray-900">{templateName}</span>
+        </p>
+        <p className="text-sm text-gray-500 mt-1">
+          Please fill in all {placeholders.length} field{placeholders.length !== 1 ? 's' : ''} to generate your document
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        {/* Dynamic Form Fields */}
+        <div className="space-y-4 mb-6">
+          {/* Calculate grouped fields */}
+          {(() => {
+            const { dateFields, otherFields } = groupPlaceholders(placeholders);
+            const hasDateFields = Object.keys(dateFields).length > 0;
+            
+            return (
+              <>
+                {/* Render date picker if we have date fields */}
+                {hasDateFields && (
+                  <div className="form-group">
+                    <label htmlFor="date-picker" className="block text-sm font-medium text-gray-700 mb-1">
+                      Date
+                      <span className="text-red-500 ml-1">*</span>
+                    </label>
+                    
+                    {/* If we have all three date fields, use full date picker */}
+                    {dateFields.year && dateFields.month && dateFields.day ? (
+                      <input
+                        id="date-picker"
+                        type="date"
+                        value={dateValue}
+                        onChange={(e) => handleDateChange(e.target.value, dateFields)}
+                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        required
+                      />
+                    ) : dateFields.year && dateFields.month ? (
+                      /* If only year and month, use month picker */
+                      <input
+                        id="date-picker"
+                        type="month"
+                        value={dateValue}
+                        onChange={(e) => handleDateChange(e.target.value, dateFields)}
+                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        required
+                      />
+                    ) : dateFields.year ? (
+                      /* If only year, use year picker */
+                      <input
+                        id="date-picker"
+                        type="number"
+                        min="1900"
+                        max="2100"
+                        value={dateValue}
+                        onChange={(e) => handleDateChange(e.target.value, dateFields)}
+                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        placeholder="YYYY"
+                        required
+                      />
+                    ) : null}
+                    
+                      <p className="text-xs text-gray-500 mt-1">
+                        Placeholders: {[
+                          dateFields.year && <code key="year" className="bg-gray-100 px-1 py-0.5 rounded mr-1">${'{' + dateFields.year + '}'}</code>,
+                          dateFields.month && <code key="month" className="bg-gray-100 px-1 py-0.5 rounded mr-1">${'{' + dateFields.month + '}'}</code>,
+                          dateFields.day && <code key="day" className="bg-gray-100 px-1 py-0.5 rounded">${'{' + dateFields.day + '}'}</code>
+                        ].filter(Boolean)}
+                      </p>
+                  </div>
+                )}
+
+                {/* Render other fields */}
+                {otherFields.map((placeholder) => (
+                  <div key={placeholder} className="form-group">
+                    <label 
+                      htmlFor={`field-${placeholder}`}
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
+                      {formatPlaceholderLabel(placeholder)}
+                      <span className="text-red-500 ml-1">*</span>
+                    </label>
+                    
+                    {shouldUseTextarea(placeholder) ? (
+                      <textarea
+                        id={`field-${placeholder}`}
+                        value={formData[placeholder]}
+                        onChange={(e) => handleChange(placeholder, e.target.value)}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white resize-y min-h-[80px]"
+                        placeholder={`Enter ${formatPlaceholderLabel(placeholder).toLowerCase()}`}
+                        required
+                      />
+                    ) : (
+                      <input
+                        id={`field-${placeholder}`}
+                        type={getInputType(placeholder)}
+                        value={formData[placeholder]}
+                        onChange={(e) => handleChange(placeholder, e.target.value)}
+                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        placeholder={`Enter ${formatPlaceholderLabel(placeholder).toLowerCase()}`}
+                        required
+                      />
+                    )}
+                    
+                    {/* Show placeholder name as helper text */}
+                    <p className="text-xs text-gray-500 mt-1">
+                      Placeholder: <code className="bg-gray-100 px-1 py-0.5 rounded">${'{' + placeholder + '}'}</code>
+                    </p>
+                  </div>
+                ))}
+              </>
+            );
+          })()}
+        </div>
+
+        {/* Action Buttons */}
+        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-gray-200 pt-6">
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={isSubmitting}
+            className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            disabled={isSubmitting}
+            className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+          >
+            {isSubmitting ? (
+              <>
+                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                Generating...
+              </>
+            ) : (
+              'Generate Document'
+            )}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+};
+
+export default DynamicPlaceholderForm;
