@@ -28,3 +28,8 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "6000", "--reload"]
 FROM base AS test
 # COPY . /app I don't think I need a copy, since the volume will mount the code
 CMD ["python", "-m", "pytest", "-q"]
+
+# Production stage
+FROM base AS prod
+EXPOSE 6000
+CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "6000"]

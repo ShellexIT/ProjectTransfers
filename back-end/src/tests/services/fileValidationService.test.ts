@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import fs from 'fs/promises';
 import path from 'path';
 import fileValidationService from '../../services/fileValidationService';
+import type { MulterFile } from '../../types/express-multer';
 
 // Mock fs/promises
 vi.mock('fs/promises');
@@ -153,7 +154,7 @@ describe('FileValidationService', () => {
   });
 
   describe('saveToSharedVolume', () => {
-    const mockFile: Express.Multer.File = {
+  const mockFile: MulterFile = {
       fieldname: 'document',
       originalname: 'test-document.docx',
       encoding: '7bit',

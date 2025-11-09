@@ -5,8 +5,8 @@ export interface CreateDocumentRequest {
 }
 
 class DocumentApiService {
-  private baseUrl = 'http://localhost:6001';
-
+  // private baseUrl = 'http://localhost:6001';
+  private baseUrl = '/document-creation-api'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to document-creation
   async createDocument(request: CreateDocumentRequest): Promise<Blob> {
     const formData = new FormData();
     formData.append('document_name', request.document_name);

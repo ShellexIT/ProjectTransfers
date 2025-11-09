@@ -3,7 +3,6 @@
   "version": "1.0.0",
   "description": "Minimal Node backend for Docker setup",
   "main": "dist/server.js",
-  "type": "module",
   "scripts": {
     "dev": "tsx watch src/server.ts",
     "build": "pnpm run clean && tsc",
