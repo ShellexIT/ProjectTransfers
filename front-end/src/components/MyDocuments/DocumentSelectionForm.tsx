@@ -122,12 +122,17 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects> = 
     console.log('Dynamic form data submitted:', data);
     console.log('Template:', selectedTemplate);
     
-    // TODO: Pass this data to the document generation service
-    // For now, we'll just call the existing onNext handler
+    // Pass the placeholder data directly to the parent via onNext
     if (selectedTemplate) {
-      // The data should be passed along with the template for document generation
-      // You may need to modify the onNext signature to accept the placeholder data
-      onNext(selectedTemplate);
+      // Also update local formData for consistency
+      const updatedFormData = {
+        ...formData,
+        placeholderData: data
+      };
+      setFormData(updatedFormData);
+      
+      // Pass the template AND the placeholder data to trigger document creation
+      onNext(selectedTemplate, data);
     }
   };
 

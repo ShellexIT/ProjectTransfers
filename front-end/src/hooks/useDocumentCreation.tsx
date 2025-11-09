@@ -83,10 +83,11 @@ export const useDocumentCreation = () => {
       const requestData = {
         document_name: formData.fileName,
         file: sourceFile,
-        data: {}
+        data: formData.placeholderData || {}
       };
 
       console.log('Sending document generation request...');
+      console.log('Placeholder data being sent:', formData.placeholderData);
       
       // Call document generation API
       const blob = await documentApiService.createDocument(requestData);

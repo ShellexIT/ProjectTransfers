@@ -18,8 +18,10 @@ class DocumentApiService {
       documentName: request.document_name,
       templateFileName: request.file.name,
       templateFileSize: request.file.size,
+      dataKeys: Object.keys(request.data || {}),
       data: request.data
     });
+    console.log('FormData "data" field (stringified):', JSON.stringify(request.data || {}));
 
     try {
       const response = await fetch(`${this.baseUrl}/document/create`, {
