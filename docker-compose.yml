@@ -145,8 +145,8 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
       - GF_FEATURE_TOGGLES_ENABLE=alertingSimplifiedRouting,alertingQueryAndExpressionsStepMode
-      - GF_SERVER_ROOT_URL=http://192.168.2.48/grafana/ # Change this to your server's actual IP or domain
-      - GF_SERVER_SERVE_FROM_SUB_PATH=true
+      - GF_SERVER_ROOT_URL=https://monitoring.sda-cloud.tech # Change this to your server's actual IP or domain
+      - GF_SERVER_SERVE_FROM_SUB_PATH=false
     entrypoint:
       - sh
       - -euc
