@@ -26,7 +26,7 @@ services:
       target: test # Use the test stage
     container_name: sda-data-fetching-test
     ports:
-      - "5000:5000"
+      - "5500:5000"
     volumes:
       - ./data-fetching:/app
       - /app/__pycache__
@@ -56,7 +56,9 @@ services:
 
   # Add the frontend service to test compose as sda-e2e-test depends on it
   sda-front-end:
-    build: ./front-end
+    build: 
+      context: ./front-end
+      target: dev
     container_name: sda-front-end
     ports:
       - "7000:7000"
