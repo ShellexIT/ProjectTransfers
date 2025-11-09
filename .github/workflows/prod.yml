@@ -1,10 +1,6 @@
 # In here we will push to the VPS server for production deployment
 name: Production Deployment
 on:
-# Trigger on PR too
-  pull_request:
-    branches: [main]
-
   push:
     branches:
       - main #For now, we will deploy on every push to main. Later we will change this to be manual trigger only (or on tag creation)
@@ -24,6 +20,6 @@ jobs:
           script: |
             cd ~/ShellexDocumentAutomation
             git fetch origin
-            git checkout chore/#100-Automatic-Deployment
-            git pull origin chore/#100-Automatic-Deployment
+            git checkout main
+            git pull origin main
             docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
