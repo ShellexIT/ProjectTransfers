@@ -45,7 +45,7 @@ export default function ShellexDashboard() {
               </div>
               <div>
                 <h1 className="text-xl font-semibold text-foreground">Shellex</h1>
-                <p className="text-sm text-muted-foreground">Document Automation</p>
+                <p className="text-sm text-muted-foreground">Document Automation (Placeholder Dashboard)</p>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -96,13 +96,13 @@ export default function ShellexDashboard() {
             <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
               <h2 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h2>
               <div className="space-y-3">
-                <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity">
+                <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity disabled:opacity-50" disabled>
                   New Document
                 </button>
-                <button className="w-full bg-secondary text-secondary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity">
+                <button className="w-full bg-secondary text-secondary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity disabled:opacity-50" disabled>
                   View Reports
                 </button>
-                <button className="w-full border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors">
+                <button className="w-full border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors disabled:opacity-50" disabled>
                   Manage Templates
                 </button>
               </div>

@@ -126,12 +126,21 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   // Include folder context when creating document
-  const handleDocumentSelect = async (sourceDocument: SourceDocument): Promise<void> => {
+  const handleDocumentSelect = async (sourceDocument: SourceDocument, placeholderData?: Record<string, string>): Promise<void> => {
     try {
       const targetProjectId = formData.projectId;
       const targetParentId = formData.parentId;
 
-      const createdDocument = await createDocument(formData, sourceDocument);
+      // Create formData with placeholder data included
+      const documentFormData: DocumentFormData = {
+        ...formData,
+        placeholderData: placeholderData
+      };
+
+      console.log('Creating document with form data:', documentFormData);
+      console.log('Placeholder data:', placeholderData);
+
+      const createdDocument = await createDocument(documentFormData, sourceDocument);
       incrementProjectDocumentCount(targetProjectId);
 
       const project = projects.find(p => p.id === targetProjectId);

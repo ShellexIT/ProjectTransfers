@@ -4,6 +4,7 @@ export interface DocumentFormData {
   documentType: string;
   projectId: string;
   parentId?: string;
+  placeholderData?: Record<string, string>;
 }
 
 export interface Project {
@@ -52,7 +53,7 @@ export interface FolderNavigation {
 
 export interface DocumentSelectionFormProps {
   // eslint-disable-next-line no-unused-vars
-  onNext: (sourceDocument: SourceDocument) => void;
+  onNext: (sourceDocument: SourceDocument, placeholderData?: Record<string, string>) => void;
   onCancel: () => void;
   formData: DocumentFormData;
   // eslint-disable-next-line no-unused-vars
