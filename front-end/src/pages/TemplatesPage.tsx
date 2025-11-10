@@ -24,7 +24,7 @@ export default function TemplatePage() {
         return list;
     }
 
-    const totalPages = Math.ceil(filteredTemplatesList(activeTab).length / itemsPerPage);
+    const totalPages = Math.ceil(filteredTemplatesList(searchTerm).length / itemsPerPage);
     const handleNextPage = () => {
         if (currentPage < totalPages) setCurrentPage(currentPage + 1);
     };
@@ -58,7 +58,7 @@ export default function TemplatePage() {
     }, [])
 
     useEffect(() => {
-        setPaginatedTemplates( filteredTemplatesList(activeTab).slice(
+        setPaginatedTemplates( filteredTemplatesList(searchTerm).slice(
             (currentPage - 1) * itemsPerPage,
             currentPage * itemsPerPage
         ));
