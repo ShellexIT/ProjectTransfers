@@ -1,0 +1,236 @@
+describe('Documents page test', () => {
+    const templatesResponse = {
+      templates: [
+      { name: 'Project Template 01.docx', path: 'Projects/Project Template 01.docx', size: 102400, size_formatted: '100 KB', last_modified: '2025-01-01T10:00:00Z', language: 'english', file_type: 'quote' },
+      { name: 'Project Template 02.docx', path: 'Projects/Project Template 02.docx', size: 112640, size_formatted: '110 KB', last_modified: '2025-01-02T10:00:00Z', language: 'english', file_type: 'quote' },
+      { name: 'Client Agreement 03.docx', path: 'Agreements/Client Agreement 03.docx', size: 122880, size_formatted: '120 KB', last_modified: '2025-01-03T10:00:00Z', language: 'english', file_type: 'contract' },
+      { name: 'Project Template 04.docx', path: 'Projects/Project Template 04.docx', size: 133120, size_formatted: '130 KB', last_modified: '2025-01-04T10:00:00Z', language: 'english', file_type: 'quote' },
+      { name: 'Operations Manual 05.docx', path: 'Manuals/Operations Manual 05.docx', size: 143360, size_formatted: '140 KB', last_modified: '2025-01-05T10:00:00Z', language: 'english', file_type: 'report' },
+      { name: 'Project Template 06.docx', path: 'Projects/Project Template 06.docx', size: 153600, size_formatted: '150 KB', last_modified: '2025-01-06T10:00:00Z', language: 'english', file_type: 'quote' },
+      { name: 'Vendor Contract 07.docx', path: 'Contracts/Vendor Contract 07.docx', size: 163840, size_formatted: '160 KB', last_modified: '2025-01-07T10:00:00Z', language: 'english', file_type: 'contract' },
+      { name: 'Project Template 08.docx', path: 'Projects/Project Template 08.docx', size: 174080, size_formatted: '170 KB', last_modified: '2025-01-08T10:00:00Z', language: 'english', file_type: 'quote' },
+      { name: 'Monthly Report 09.docx', path: 'Reports/Monthly Report 09.docx', size: 184320, size_formatted: '180 KB', last_modified: '2025-01-09T10:00:00Z', language: 'english', file_type: 'report' },
+      { name: 'Project Template 10.docx', path: 'Projects/Project Template 10.docx', size: 194560, size_formatted: '190 KB', last_modified: '2025-01-10T10:00:00Z', language: 'english', file_type: 'quote' },
+      { name: 'Service Proposal 11.docx', path: 'Proposals/Service Proposal 11.docx', size: 204800, size_formatted: '200 KB', last_modified: '2025-01-11T10:00:00Z', language: 'english', file_type: 'proposal' },
+      { name: 'Project Template 12.docx', path: 'Projects/Project Template 12.docx', size: 215040, size_formatted: '210 KB', last_modified: '2025-01-12T10:00:00Z', language: 'english', file_type: 'quote' },
+      ],
+      count: 12,
+      message: 'Templates fetched',
+    };
+
+    const templateSize = 'x'.repeat(2048);
+  
+    beforeEach(() => {
+      cy.intercept('GET', '**/api/auth/me', {
+        statusCode: 200,
+        body: {
+          user: {
+            id: 1,
+            email: '', // add email here
+            username: '', // add username here
+            emailVerified: true,
+          },
+        },
+      }).as('authMe');
+  
+      cy.intercept('GET', 'http://localhost:5000/health', {
+        statusCode: 200,
+        body: {
+          status: 'ok',
+          service: 'template-api',
+          version: '1.0.0',
+          timestamp: '2025-01-01T00:00:00Z',
+        },
+      }).as('templatesHealth');
+  
+      cy.intercept('GET', 'http://localhost:5000/templates*', {
+        statusCode: 200,
+        body: templatesResponse,
+      }).as('templatesList');
+
+      cy.intercept('GET', 'http://localhost:5000/templates/*', req => {
+        req.reply({
+          statusCode: 200,
+          body: templateSize,
+          headers: {
+            'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'content-length': `${templateSize.length}`,
+          },
+        });
+      }).as('downloadTemplate');
+
+      cy.intercept('POST', 'http://localhost:6001/document/create', req => {
+        req.reply({
+          statusCode: 200,
+          body: templateSize,
+          headers: {
+            'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'content-length': `${templateSize.length}`,
+          },
+        });
+      }).as('createDocument');
+    
+    
+    });
+
+    it('allows typing in the documents search bar', () => {
+      cy.visit('/myDocuments');
+      cy.wait('@authMe');
+  
+      cy.get('input[placeholder="Search through your projects"]')
+        .should('be.visible')
+        .type('Project Test')
+        .should('have.value', 'Project Test');
+    });
+  
+    it('lets the user pick different file types', () => {
+      cy.visit('/myDocuments');
+      cy.wait('@authMe');
+  
+      cy.get('select')
+        .should('be.visible')
+        .select('Quote')
+        .should('have.value', 'quote');
+  
+      cy.get('select')
+        .select('Contract')
+        .should('have.value', 'contract');
+    });
+  
+    it('shows the New button', () => {
+      cy.visit('/myDocuments');
+      cy.wait('@authMe');
+
+      cy.contains('button', 'New')
+        .should('be.visible')
+        .and('not.be.disabled')
+        .click();
+
+      cy.contains('button', 'Create New Project').should('be.visible');
+      cy.contains('button', 'Create New Document').should('be.visible');
+    });
+
+    it('allows creating a new project from the documents page', () => {
+      cy.visit('/myDocuments');
+      cy.wait('@authMe');
+  
+      cy.contains('button', 'New')
+        .should('be.visible')
+        .click();
+  
+      cy.contains('button', 'Create New Project').should('be.visible');
+      cy.contains('button', 'Create New Document').should('be.visible');
+  
+      cy.contains('button', 'Create New Project').click();
+  
+      cy.contains('h2', 'Create New Project').should('be.visible');
+      cy.get('input[placeholder="Enter project name"]').should('be.visible');
+  
+      cy.contains('button', 'Create')
+        .should('be.visible')
+        .and('be.disabled');
+  
+      cy.contains('button', 'Cancel').click();
+      cy.contains('h2', 'Create New Project').should('not.exist');
+  
+      cy.contains('button', 'New').click();
+      cy.contains('button', 'Create New Project').click();
+      cy.get('input[placeholder="Enter project name"]').type('Test Project');
+  
+      cy.contains('button', 'Create')
+      .should('be.visible')
+      .and('not.be.disabled')
+      .click();
+      cy.contains('h2', 'Create New Project').should('not.exist');
+      cy.contains('span', 'Test Project', { timeout: 3000 }).should('be.visible');
+    });
+
+    it('completes the document creation process', () => {
+      cy.visit('/myDocuments');
+      cy.wait('@authMe');
+
+      // creating new project first
+      cy.contains('button', 'New').click();
+      cy.contains('button', 'Create New Project').click();
+      cy.get('input[placeholder="Enter project name"]').type('Test Project');
+      cy.contains('button', 'Create').click();
+      cy.contains('span', 'Test Project', { timeout: 3000 }).should('be.visible');
+    
+
+    cy.contains('button', 'New').click();
+    cy.contains('button', 'Create New Document').click();
+
+    cy.wait('@templatesHealth');
+    cy.wait('@templatesList');
+
+    // On the create document page
+    cy.contains('h1', 'Select Template').should('be.visible');
+    cy.contains('h2', 'Available Templates').should('be.visible');
+    cy.contains('h3', 'Project Template 01.docx').should('be.visible');
+
+    cy.contains('button', '2').click();
+    cy.contains('h3', 'Project Template 06.docx').should('be.visible');
+
+    cy.contains('button', 'Next →').click();
+    cy.contains('h3', 'Project Template 12.docx').should('be.visible');
+
+    cy.contains('button', '← Previous').click();
+    cy.contains('h3', 'Project Template 06.docx').should('be.visible').click();
+
+    cy.contains('label', 'Project & Location *')
+      .parent()
+      .find('select')
+      .select('Test Project (Folder)');
+   
+    cy.contains('label', 'Output File Name *')
+      .parent()
+      .find('input')
+      .type('Test Document');
+    
+    cy.contains('label', 'File Type *')
+      .parent()
+      .find('select')
+      .select('Report');
+
+    cy.contains('button', 'Cancel').click();
+    cy.contains('h1', 'Select Template').should('not.exist');
+
+    cy.contains('button', 'New').click();
+    cy.contains('button', 'Create New Document').click();
+    cy.wait('@templatesHealth');
+    cy.wait('@templatesList');
+
+    cy.contains('h3', 'Project Template 01.docx').click();
+    
+    cy.contains('label', 'Project & Location *')
+      .parent()
+      .find('select')
+      .select('Test Project (Folder)');
+
+    cy.contains('label', 'Output File Name *')
+      .parent()
+      .find('input')
+      .clear()
+      .type('Test Document');
+
+      cy.contains('label', 'File Type *')
+        .parent()
+        .find('select')
+        .select('Proposal');
+      
+        cy.contains('button', 'Generate Document')
+          .should('be.visible')
+          .and('not.be.disabled')
+          .click();
+
+      cy.wait('@downloadTemplate');
+      cy.wait('@createDocument');
+    
+      cy.contains('h1', 'Select Template').should('not.exist');
+
+      cy.get('body').should('not.contain', 'Test Document.docx');
+
+      cy.contains('span', 'Test Project').click();
+      cy.contains('span', 'Test Document', { timeout: 3000 }).should('be.visible');
+  });
+ });
