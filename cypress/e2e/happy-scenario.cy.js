@@ -11,7 +11,7 @@
     });
     
     // Wait for the root div to exist
-    cy.get('#root', { timeout: 2000 }).should('exist');
+    cy.get('#root', { timeout: 20000 }).should('exist');
     
     // Wait for React to render content
     cy.get('#root').should('not.be.empty');

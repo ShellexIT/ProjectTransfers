@@ -1,6 +1,7 @@
 import type { SourceDocument } from '../types/document';
 
-const DATA_FETCHING_BASE_URL = 'http://localhost:5000';
+// const DATA_FETCHING_BASE_URL = 'http://localhost:5000';
+const DATA_FETCHING_BASE_URL = '/data-fetching-api'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to data-fetching
 
 // Interface for template response
 export interface ApiTemplate {
@@ -30,10 +31,16 @@ export interface HealthResponse {
   timestamp: string;
 }
 
-
 // Interface for templates list response 
 interface TemplatesListResponse {
   templates: ApiTemplate[];
+  count: number;
+  message: string;
+}
+
+// Interface for placeholder extraction response
+export interface PlaceholdersResponse {
+  placeholders: string[];
   count: number;
   message: string;
 }
@@ -108,6 +115,96 @@ class TemplateApiService {
 
     } catch (error) {
       console.error('Error downloading template:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get template file as Blob (for placeholder extraction)
+   */
+  async getTemplateFile(templateName: string, language?: string): Promise<Blob> {
+    try {
+      const params = new URLSearchParams();
+      if (language) params.append('language', language);
+
+      const queryString = params.toString();
+      const url = queryString
+        ? `${this.baseUrl}/templates/${encodeURIComponent(templateName)}?${queryString}`
+        : `${this.baseUrl}/templates/${encodeURIComponent(templateName)}`;
+
+      console.log('Fetching template file:', url);
+
+      const response = await fetch(url);
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Failed to fetch template file:', errorText);
+        throw new Error(`Failed to fetch template: ${response.status} ${response.statusText}`);
+      }
+
+      const blob = await response.blob();
+      console.log('Template file fetched:', { size: blob.size, type: blob.type });
+      
+      return blob;
+    } catch (error) {
+      console.error('Error fetching template file:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Extract placeholders from a template file using POST /extract-placeholders
+   */
+  async extractPlaceholders(templateFile: File): Promise<PlaceholdersResponse> {
+    try {
+      const formData = new FormData();
+      formData.append('file', templateFile);
+
+      console.log('Extracting placeholders from:', templateFile.name);
+
+      const response = await fetch(`${this.baseUrl}/extract-placeholders`, {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Failed to extract placeholders:', errorText);
+        throw new Error(`Failed to extract placeholders: ${response.status} ${response.statusText}`);
+      }
+
+      const data: PlaceholdersResponse = await response.json();
+      console.log('Placeholders extracted:', data);
+
+      return data;
+    } catch (error) {
+      console.error('Error extracting placeholders:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Get placeholders for a template (combines getTemplateFile + extractPlaceholders)
+   * Use this method when user clicks "Generate Form"
+   */
+  async getPlaceholdersForTemplate(templateName: string, language?: string): Promise<PlaceholdersResponse> {
+    try {
+      console.log('Getting placeholders for template:', templateName);
+
+      // Step 1: Get template file
+      const templateBlob = await this.getTemplateFile(templateName, language);
+      
+      // Convert blob to File
+      const templateFile = new File([templateBlob], templateName, {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+
+      // Step 2: Extract placeholders
+      const placeholdersResponse = await this.extractPlaceholders(templateFile);
+
+      return placeholdersResponse;
+    } catch (error) {
+      console.error('Error getting placeholders for template:', error);
       throw error;
     }
   }

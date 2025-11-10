@@ -1,8 +1,18 @@
 # This is our docker-compose file for setting up the entire system stack
-# TODO: Eventually we want to add a restart policy to all services (probably "unless-stopped")
-# To run everything: docker compose --profile back-end --profile data-fetching --profile document-creation --profile front-end --profile monitoring up --build
+
+# Now to run all the services for development, use:
+#    docker compose --profile dev up --build
+# To run only specific services, use:
+#    docker compose --profile back-end-dev --profile front-end up --build
+
+# To run all the services for production, use:
+#    docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
+
 
 services:
+  # ---------------------
+  # Back-end (Node.js / TypeScript)
+  # ---------------------
   sda-back-end:
     build:
       context: ./back-end
@@ -22,12 +32,12 @@ services:
       - ./back-end/src:/app/src
       - ./back-end/tsconfig.json:/app/tsconfig.json
       - ./monitoring/logs/back-end:/app/logs/back-end  # Mount log directory
-    restart: unless-stopped
     profiles:
-      - back-end
+      - back-end-dev
+      - dev
+      - prod
     networks:
-      - loki  # Add to loki network for monitoring
-      - default
+      - loki 
 
   # ---------------------
   # Data Fetching (Python)
@@ -40,13 +50,14 @@ services:
     ports:
       - "5000:5000"
     volumes:
-      - ./sharedFiles:/sharedFiles
+       - ./sharedFiles:/sharedFiles
     working_dir: /app
     profiles:
       - data-fetching
+      - dev
+      - prod
     networks:
       - loki
-      - default
 
   # ---------------------
   # Document Creation (Python)
@@ -64,15 +75,18 @@ services:
     working_dir: /app
     profiles:
       - document-creation
+      - dev
+      - prod
     networks:
       - loki
-      - default
 
   # ---------------------
   # Frontend (React / PNPM)
   # ---------------------
   sda-front-end:
-    build: ./front-end
+    build: 
+      context: ./front-end
+      target: dev
     container_name: sda-front-end
     ports:
       - "7000:7000"
@@ -80,11 +94,12 @@ services:
       - ./front-end:/app
       - /app/node_modules
       - ./sharedFiles:/app/public/sharedFiles
-      - front_node_modules:/app/node_modules
     profiles:
       - front-end
+      - dev
+      - prod
     networks:
-      - default
+      - loki
 
 
 
@@ -105,6 +120,7 @@ services:
       - loki
     profiles:
       - monitoring
+      # - prod
     restart: unless-stopped
 
   sda-monitoring-promtail:
@@ -119,6 +135,7 @@ services:
       - loki
     profiles:
       - monitoring
+      # - prod
     restart: unless-stopped
     depends_on:
       - sda-monitoring-loki
@@ -130,6 +147,8 @@ services:
       - GF_AUTH_ANONYMOUS_ENABLED=true
       - GF_AUTH_ANONYMOUS_ORG_ROLE=Admin
       - GF_FEATURE_TOGGLES_ENABLE=alertingSimplifiedRouting,alertingQueryAndExpressionsStepMode
+      - GF_SERVER_ROOT_URL=http://192.168.2.48/grafana/ # Change this to your server's actual IP or domain
+      - GF_SERVER_SERVE_FROM_SUB_PATH=true
     entrypoint:
       - sh
       - -euc
@@ -159,6 +178,7 @@ services:
       - loki
     profiles:
       - monitoring
+      # - prod Currently is broken, fixing this is a TODO
     restart: unless-stopped
     depends_on:
       - sda-monitoring-loki
@@ -172,6 +192,3 @@ volumes:
     driver: local
   grafana-data:
     driver: local
-  node_modules:
-  front_node_modules:
-  dist:

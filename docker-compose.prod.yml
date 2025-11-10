@@ -1,0 +1,36 @@
+# This override docker-compose file is for production deployment
+# To run all the services for production, use:
+#    docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
+
+# TODO: We need to remove the external ports from everything except the front-end in production (Once we fix the front-end directly communicating with micro-services issue)
+
+volumes:
+  document-creation-logs:
+    driver: local
+
+services:
+
+  sda-back-end:
+    build:
+      target: prod
+    restart: unless-stopped
+
+  sda-front-end:
+    build:
+      target: nginx
+
+    ports:
+      - "80:80"
+    restart: unless-stopped
+
+  sda-data-fetching:
+    build:
+      target: prod
+    restart: unless-stopped
+
+  sda-document-creation:
+    build:
+      target: prod
+    restart: unless-stopped
+    volumes:
+      - document-creation-logs:/monitoring/logs/document-creation  # Use named volume instead of bind mount

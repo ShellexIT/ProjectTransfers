@@ -11,7 +11,7 @@ export const useDocumentCreation = () => {
       console.log('Downloading source document:', sourceDocument.fileName);
       
       const response = await fetch(
-        `http://localhost:5000/templates/${encodeURIComponent(sourceDocument.fileName)}`,
+        `/data-fetching-api/templates/${encodeURIComponent(sourceDocument.fileName)}`,
         {
           method: 'GET',
           headers: {

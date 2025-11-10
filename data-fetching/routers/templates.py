@@ -5,6 +5,8 @@ from fastapi.responses import FileResponse
 from pydantic import BaseModel
 import datetime
 
+from log.monitoring import write_log
+
 router = APIRouter()
 
 
@@ -45,14 +47,19 @@ class TemplateService:
     def get_templates_by_language(self, language: str) -> List[TemplateInfo]:
         """Get all templates for a specific language"""
         if language.lower() not in self.SUPPORTED_LANGUAGES:
+            write_log("ERROR", f"Unsupported language requested: '{language}'")
             raise ValueError(f"Unsupported language: {language}")
 
         templates: List[TemplateInfo] = []
         if not self.shared_files_path.exists():
+            write_log("WARNING", f"Shared files path does not exist: '{self.shared_files_path}'")
             return templates
 
+        write_log("INFO", f"Searching for templates with language '{language}' in '{self.shared_files_path}'")
+        
         # Find all .docx files recursively
         docx_files = list(self.shared_files_path.rglob(f"*{self.TEMPLATE_EXTENSION}"))
+        write_log("INFO", f"Found {len(docx_files)} total .docx files in shared files directory")
 
         for file_path in docx_files:
             try:
@@ -70,16 +77,20 @@ class TemplateService:
                         full_path=file_path
                     )
                     templates.append(template_info)
-            except (OSError, IOError):
+            except (OSError, IOError) as e:
+                write_log("WARNING", f"Failed to process template file '{file_path}': {str(e)}")
                 continue
 
+        write_log("INFO", f"Found {len(templates)} template(s) for language '{language}'")
         return templates
 
     def get_all_templates(self) -> List[TemplateInfo]:
         """Get all templates from all languages"""
+        write_log("INFO", f"Retrieving all templates from all supported languages: {self.SUPPORTED_LANGUAGES}")
         all_templates: List[TemplateInfo] = []
         for language in self.SUPPORTED_LANGUAGES:
             all_templates.extend(self.get_templates_by_language(language))
+        write_log("INFO", f"Retrieved {len(all_templates)} total template(s) from all languages")
         return all_templates
 
     def get_template_by_name(self, language: str, template_name: str) -> Optional[TemplateInfo]:
@@ -87,10 +98,13 @@ class TemplateService:
         if not template_name.endswith(self.TEMPLATE_EXTENSION):
             template_name += self.TEMPLATE_EXTENSION
 
+        write_log("INFO", f"Searching for template '{template_name}' in language '{language}'")
         templates = self.get_templates_by_language(language)
         for template in templates:
             if template.name == template_name:
+                write_log("INFO", f"Found template '{template_name}' at path '{template.path}'")
                 return template
+        write_log("WARNING", f"Template '{template_name}' not found in language '{language}'")
         return None
 
     def get_template_file_path(self, language: str, template_name: str) -> Optional[Path]:
@@ -147,6 +161,8 @@ async def get_templates(
 ):
     """Get all available templates with optional filtering"""
     try:
+        write_log("INFO", f"Received request for templates - language: {language}, limit: {limit}, skip: {skip}")
+        
         if language:
             templates = template_service.get_templates_by_language(language)
         else:
@@ -156,8 +172,10 @@ async def get_templates(
         total_count = len(templates)
         if skip:
             templates = templates[skip:]
+            write_log("INFO", f"Applied skip={skip}, remaining templates: {len(templates)}")
         if limit:
             templates = templates[:limit]
+            write_log("INFO", f"Applied limit={limit}, returned templates: {len(templates)}")
 
         # Convert to response format
         template_responses = [
@@ -173,6 +191,8 @@ async def get_templates(
             for t in templates
         ]
 
+        write_log("INFO", f"Successfully retrieved {len(template_responses)} template(s) (total available: {total_count})")
+        
         return TemplatesListResponse(
             templates=template_responses,
             count=total_count,
@@ -180,8 +200,10 @@ async def get_templates(
         )
 
     except ValueError as e:
+        write_log("ERROR", f"Invalid request parameter: {str(e)}")
         raise HTTPException(status_code=400, detail=str(e))
     except Exception as e:
+        write_log("ERROR", f"Internal server error while retrieving templates: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")
 
 
@@ -192,31 +214,38 @@ async def download_template(
 ):
     """Download a specific template file"""
     try:
+        write_log("INFO", f"Received download request for template '{template_name}' with language preference: {language}")
         clean_name = template_name.replace('.docx', '')
 
         # Try specified language first
         if language:
             template_path = template_service.get_template_file_path(language, clean_name)
             if template_path and template_path.exists():
+                write_log("INFO", f"Found template '{template_name}' in requested language '{language}' at '{template_path}'")
                 return FileResponse(
                     path=str(template_path),
                     filename=template_path.name,
                     media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                 )
+            else:
+                write_log("INFO", f"Template '{template_name}' not found in requested language '{language}', searching all languages")
 
         # Try all languages
         for lang in template_service.SUPPORTED_LANGUAGES:
             template_path = template_service.get_template_file_path(lang, clean_name)
             if template_path and template_path.exists():
+                write_log("INFO", f"Found template '{template_name}' in language '{lang}' at '{template_path}'")
                 return FileResponse(
                     path=str(template_path),
                     filename=template_path.name,
                     media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                 )
 
+        write_log("WARNING", f"Template '{template_name}' not found in any language")
         raise HTTPException(status_code=404, detail=f"Template '{template_name}' not found")
 
     except HTTPException:
         raise
     except Exception as e:
+        write_log("ERROR", f"Internal server error while downloading template '{template_name}': {str(e)}")
         raise HTTPException(status_code=500, detail=f"Internal server error: {str(e)}")

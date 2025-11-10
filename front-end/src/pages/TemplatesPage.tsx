@@ -16,7 +16,7 @@ export default function TemplatePage() {
     const [paginatedTemplates, setPaginatedTemplates] = useState<Template[]>([]);
     const itemsPerPage = 10;
 
-    const filteredTemplatesList = (activeTab: "all" | "favs", term: string) => {
+    const filteredTemplatesList = (term: string) => {
         var list = templates;
         if (term !== "") {
             list = list.filter(name => name.name.toLowerCase().includes(term.toLowerCase()));
@@ -24,7 +24,7 @@ export default function TemplatePage() {
         return list;
     }
 
-    const totalPages = Math.ceil(filteredTemplatesList(activeTab, searchTerm).length / itemsPerPage);
+    const totalPages = Math.ceil(filteredTemplatesList(activeTab).length / itemsPerPage);
     const handleNextPage = () => {
         if (currentPage < totalPages) setCurrentPage(currentPage + 1);
     };
@@ -38,7 +38,7 @@ export default function TemplatePage() {
         console.log(searchTerm);
         console.log(templateType);
         //SHOULD FILTER THE AVAILABLE TEMPLATES BASED ON THEIR NAMES
-        filteredTemplatesList(activeTab, searchTerm);
+        filteredTemplatesList(activeTab);
     }, [searchTerm, templateType]);
 
 
@@ -58,7 +58,7 @@ export default function TemplatePage() {
     }, [])
 
     useEffect(() => {
-        setPaginatedTemplates( filteredTemplatesList(activeTab, searchTerm).slice(
+        setPaginatedTemplates( filteredTemplatesList(activeTab).slice(
             (currentPage - 1) * itemsPerPage,
             currentPage * itemsPerPage
         ));
