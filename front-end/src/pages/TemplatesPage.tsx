@@ -137,7 +137,7 @@ export default function TemplatePage() {
                             </select>
                         </div>
 
-                        <Button variant={"secondary"}>
+                        <Button variant={"secondary"} disabled>
                             <div>
                                 <Plus size={120} strokeWidth={3} />
                             </div>
