@@ -37,7 +37,7 @@ describe('Dashboard Page', () => {
           },
         }).as('authMe');
     
-        cy.intercept('GET', 'http://localhost:5000/templates*', {
+        cy.intercept('GET', '**/data-fetching-api/templates*', {
           statusCode: 200,
           body: templatesResponse,
         }).as('templatesList');
