@@ -101,6 +101,8 @@ services:
     networks:
       - loki
 
+
+
   # ---------------------
   # Monitoring Stack (Loki, Promtail, Grafana)
   # ---------------------

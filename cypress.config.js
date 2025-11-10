@@ -14,7 +14,7 @@ module.exports = defineConfig({
     screenshotOnRunFailure: true,
     retries: {
       runMode: 1, // Retry once in CI
-      openMode: 0 
+      openMode: 0
     },
     setupNodeEvents(on, config) {
       // Suppress DBus/system-level warnings in Docker
