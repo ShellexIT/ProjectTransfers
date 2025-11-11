@@ -22,4 +22,4 @@ jobs:
             git fetch origin
             git checkout main
             git pull origin main
-            docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build -d
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod up --build --force-recreate --no-deps --remove-orphans --detach
