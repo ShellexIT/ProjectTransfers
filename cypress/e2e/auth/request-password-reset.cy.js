@@ -1,4 +1,4 @@
-  describe('Request Password Reset Page', () => {
+describe('Request Password Reset Page', () => {
   beforeEach(() => {
     cy.visit('/forgot-password');
     cy.pauseForVideo(500);
