@@ -4,6 +4,8 @@ on:
   pull_request:
     branches: [main, staging]
     types: [opened, synchronize, reopened]
+  push:
+    branches: [main, staging] # issue #108 for total coverage
 
 jobs:
   sonarcloud:
