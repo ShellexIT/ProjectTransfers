@@ -1,0 +1,47 @@
+// Custom commands for better video demonstrations
+
+/**
+ * Type text slowly for better video visibility
+ * @param {string} selector - CSS selector
+ * @param {string} text - Text to type
+ * @param {number} delay - Delay between characters in ms
+ */
+Cypress.Commands.add('typeSlowly', (selector, text, delay = 100) => {
+  cy.get(selector).type(text, { delay });
+});
+
+/**
+ * Pause for video demonstration purposes
+ * @param {number} ms - Milliseconds to pause
+ */
+Cypress.Commands.add('pauseForVideo', (ms = 1000) => {
+  cy.wait(ms);
+});
+
+/**
+ * Highlight an element for video (focus then blur)
+ * @param {string} selector - CSS selector
+ */
+Cypress.Commands.add('highlightForVideo', (selector) => {
+  cy.get(selector).focus().wait(500).blur().wait(300);
+});
+
+/**
+ * Click with pause for video visibility
+ * @param {string} selector - CSS selector
+ * @param {number} pauseAfter - Pause after click in ms
+ */
+Cypress.Commands.add('clickForVideo', (selector, pauseAfter = 500) => {
+  cy.get(selector).click();
+  cy.wait(pauseAfter);
+});
+
+/**
+ * Verify element exists and pause for video
+ * @param {string} selector - CSS selector
+ * @param {number} pauseAfter - Pause after verification in ms
+ */
+Cypress.Commands.add('shouldBeVisibleForVideo', (selector, pauseAfter = 500) => {
+  cy.get(selector).should('be.visible');
+  cy.wait(pauseAfter);
+});
