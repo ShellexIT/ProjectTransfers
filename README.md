@@ -94,3 +94,5 @@ These come in different formats, so please refer to the wiki regarding how we wi
 
 Example, `DEV-001_Devis_bâtiment` contains multiple sections of a full merged document, see `1-Généralités` , `2-Mécanique` , ... etc. 
 
+## Diversity and Equity Statement
+Our system is built with the principle of equitable access and experience for all users. We are committed to building a platform that meets accessibility standards. To do so, accessibility standards set by the Web Content Accessibility Guidelines (WCAG) will be followed throughout the design and development process.
