@@ -40,7 +40,7 @@ describe("Email Service", () => {
 
     expect(mockSend).toHaveBeenCalledTimes(1);
     expect(mockSend).toHaveBeenCalledWith({
-      from: "no-reply@shellex.ca",
+      from: "no-reply@cu-oncampus.ca",
       to: "test@example.com",
       subject: "Verify Your Email - Shellex",
       html: "<p>Verification Email</p>",
@@ -66,7 +66,7 @@ describe("Email Service", () => {
     // Assert
     expect(mockSend).toHaveBeenCalledTimes(1);
     expect(mockSend).toHaveBeenCalledWith({
-      from: "no-reply@shellex.ca",
+      from: "no-reply@cu-oncampus.ca",
       to: "test@example.com",
       subject: "Reset Your Password - Shellex",
       html: "<p>Password Reset Email</p>",
