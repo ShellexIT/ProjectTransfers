@@ -51,6 +51,7 @@ services:
       - "5000:5000"
     volumes:
        - ./sharedFiles:/sharedFiles
+       - ./monitoring/logs/data-fetching:/monitoring/logs # Mount log directory (since the default is /monitoring/logs in the actual service)
     working_dir: /app
     profiles:
       - data-fetching
