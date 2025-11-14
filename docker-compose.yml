@@ -110,8 +110,8 @@ services:
   sda-monitoring-loki:
     image: grafana/loki@sha256:31628519045e7f28692a7ae73b4a3fd293dccb425585ed5d16ceea3b5c9592e6
     container_name: sda-monitoring-loki
-    ports:
-      - "3334:3100"
+    # ports:
+    #   - "3334:3100"
     volumes:
       - ./monitoring/loki-config.yaml:/etc/loki/loki-config.yaml:ro
       - loki-data:/tmp/loki  # Persist Loki data
@@ -168,15 +168,14 @@ services:
     depends_on:
       - sda-monitoring-loki
 
-# Adding cAdvisor for Prometheus monitoring of host metrics
   sda-monitoring-prometheus:
     image: prom/prometheus:latest
     container_name: sda-monitoring-prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       # - ./monitoring/prometheus-data:/prometheus For now, we are not persisting Prometheus data
-    ports:
-      - "9090:9090"
+    # ports:
+    #   - "9090:9090"
     networks:
       - loki
     profiles:
@@ -187,8 +186,8 @@ services:
   sda-monitoring-cadvisor:
     image: gcr.io/cadvisor/cadvisor:latest
     container_name: sda-monitoring-cadvisor
-    ports:
-      - "9101:8080"
+    # ports:
+    #   - "9101:8080"
     volumes:
       - /:/rootfs:ro
       - /var/run:/var/run:rw
