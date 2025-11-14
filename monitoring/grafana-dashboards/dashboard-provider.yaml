@@ -11,7 +11,7 @@ providers:
     options:
       path: /etc/grafana/provisioning/dashboards
       foldersFromFilesStructure: true
-      # Map dashboard variables to actual data sources
+      # This was added to support the new input variables in the dashboards, if not I can add it under Variables in each dashboard
       inputs:
         - name: DS_PROMETHEUS
           type: datasource
