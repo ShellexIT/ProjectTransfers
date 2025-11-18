@@ -134,7 +134,7 @@ services:
       - loki
     profiles:
       - monitoring
-      # - prod
+      - prod
     restart: unless-stopped
     depends_on:
       - sda-monitoring-loki
