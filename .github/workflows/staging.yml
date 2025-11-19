@@ -1,11 +1,12 @@
 # In here we will push to the staging server on every push to main
 name: Staging Deployment
 on:
+  pull_request: #Remember to remove this, it's just for testing
+    branches:
+      - staging
   push:
     branches:
       - staging
-      # For now also run on pull requests to main for testing
-      - pull_request
 
 jobs:
   deploy:
