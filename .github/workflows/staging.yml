@@ -3,7 +3,7 @@ name: Staging Deployment
 on:
   push:
     branches:
-      - main
+      - staging
       # For now also run on pull requests to main for testing
       - pull_request
 
@@ -15,8 +15,8 @@ jobs:
         run: |
           cd ~/ShellexDocumentAutomation
           git fetch origin
-          git checkout main
-          git pull origin main
+          git checkout staging
+          git pull origin staging
 
       - name: Rebuild and restart containers
         run: |
