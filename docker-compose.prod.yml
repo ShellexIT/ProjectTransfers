@@ -32,5 +32,3 @@ services:
     build:
       target: prod
     restart: unless-stopped
-    volumes:
-      - document-creation-logs:/monitoring/logs/document-creation  # Use named volume instead of bind mount
