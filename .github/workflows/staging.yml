@@ -18,7 +18,6 @@ jobs:
           git fetch origin
           git checkout staging
           git pull origin staging
-
       - name: Rebuild and restart containers
         run: |
           docker compose -f docker-compose.yml -f docker-compose.prod.yml \
