@@ -21,4 +21,4 @@ jobs:
       - name: Rebuild and restart containers
         run: |
           docker compose -f docker-compose.yml -f docker-compose.prod.yml \
-            --profile prod up --build --force-recreate --no-deps --remove-orphans --detach
+            --profile staging up --build --force-recreate --no-deps --remove-orphans --detach
