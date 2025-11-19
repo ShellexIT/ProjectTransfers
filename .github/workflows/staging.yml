@@ -1,9 +1,6 @@
 name: Staging Deployment
 
 on:
-  pull_request:
-    branches:
-      - staging
   push:
     branches:
       - staging
@@ -21,5 +18,4 @@ jobs:
 
       - name: Rebuild and restart containers
         run: |
-          docker compose -f docker-compose.yml -f docker-compose.prod.yml \
-            --profile staging up --build --force-recreate --no-deps --remove-orphans --detach
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile staging up --build --force-recreate --no-deps --remove-orphans --detach
