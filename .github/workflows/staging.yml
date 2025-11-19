@@ -1,0 +1,24 @@
+# In here we will push to the staging server on every push to main
+name: Staging Deployment
+on:
+  push:
+    branches:
+      - main
+      # For now also run on pull requests to main for testing
+      - pull_request
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+    steps:
+      - name: Pull latest code
+        run: |
+          cd ~/ShellexDocumentAutomation
+          git fetch origin
+          git checkout main
+          git pull origin main
+
+      - name: Rebuild and restart containers
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml \
+            --profile prod up --build --force-recreate --no-deps --remove-orphans --detach
