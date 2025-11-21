@@ -113,10 +113,10 @@ const DocumentCreationWizard: React.FC = () => {
       if (folder.projectId && folder.projectId !== 'default') {
         deleteProject(folder.projectId);
       }
-      
+
       setDocuments(prev => prev.filter(doc => doc.id !== folder.id));
       setDocuments(prev => prev.filter(doc => doc.parentId !== folder.id));
-      
+
       if (folderNavigation.currentFolderId === folder.id) {
         handleBreadcrumbClick(folderNavigation.breadcrumbs.length - 2);
       }
@@ -125,19 +125,19 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
-  // Include folder context when creating document
+  // Handle single document creation 
   const handleDocumentSelect = async (sourceDocument: SourceDocument, placeholderData?: Record<string, string>): Promise<void> => {
     try {
       const targetProjectId = formData.projectId;
       const targetParentId = formData.parentId;
 
-      // Create formData with placeholder data included
+      // Create formData with placeholder data 
       const documentFormData: DocumentFormData = {
         ...formData,
         placeholderData: placeholderData
       };
 
-      console.log('Creating document with form data:', documentFormData);
+      console.log('Creating single document with form data:', documentFormData);
       console.log('Placeholder data:', placeholderData);
 
       const createdDocument = await createDocument(documentFormData, sourceDocument);
@@ -150,7 +150,9 @@ const DocumentCreationWizard: React.FC = () => {
         projectId: targetProjectId,
         projectName: project?.name || 'General',
         parentId: targetParentId,
-        type: 'document'
+        type: 'document',
+        id: createdDocument.id,
+        createdAt: new Date()
       };
 
       setDocuments(prev => [documentWithProject, ...prev]);
@@ -158,6 +160,79 @@ const DocumentCreationWizard: React.FC = () => {
     } catch (err) {
       console.error('Document creation failed:', err);
       alert('Failed to create document. Please try again.');
+    }
+  };
+
+  // Handle multiple document creation 
+  const handleMultipleDocumentsSelect = async (documentsToCreate: Array<{
+    sourceDocument: SourceDocument;
+    formData: DocumentFormData;
+    placeholderData: Record<string, string>;
+  }>) => {
+    try {
+      console.log('Creating multiple documents:', documentsToCreate.length);
+
+      const createdDocuments: GeneratedDocument[] = [];
+
+      // Create each document individually
+      for (const docData of documentsToCreate) {
+        console.log('Creating document:', docData.sourceDocument.fileName);
+
+        const createdDocument = await createDocument(
+          {
+            ...docData.formData,
+            placeholderData: docData.placeholderData
+          },
+          docData.sourceDocument
+        );
+
+        incrementProjectDocumentCount(docData.formData.projectId);
+
+        const project = projects.find(p => p.id === docData.formData.projectId);
+
+        const documentWithProject: GeneratedDocument = {
+          ...createdDocument,
+          projectId: docData.formData.projectId,
+          projectName: project?.name || 'General',
+          parentId: docData.formData.parentId,
+          type: 'document',
+          id: createdDocument.id,
+          createdAt: new Date()
+        };
+
+        createdDocuments.push(documentWithProject);
+      }
+
+      // Add all created documents to the documents list
+      setDocuments(prev => {
+
+        const existingDocs = new Map();
+        prev.forEach(doc => {
+          const key = `${doc.id}-${doc.fileName}-${doc.projectId}`;
+          existingDocs.set(key, true);
+        });
+
+        // Filter out any documents that already exist
+        const newDocuments = createdDocuments.filter(doc => {
+          const key = `${doc.id}-${doc.fileName}-${doc.projectId}`;
+          return !existingDocs.has(key);
+        });
+
+        if (newDocuments.length !== createdDocuments.length) {
+          console.warn(`Filtered out ${createdDocuments.length - newDocuments.length} duplicate documents`);
+          console.log('Duplicates filtered:', createdDocuments.length - newDocuments.length);
+        }
+
+        console.log(`Adding ${newDocuments.length} new documents to the list`);
+        return [...newDocuments, ...prev];
+      });
+
+      setCurrentStep('idle');
+
+      console.log(`Successfully created ${createdDocuments.length} documents`);
+    } catch (err) {
+      console.error('Multiple document creation failed:', err);
+      alert('Failed to create some documents. Please try again.');
     }
   };
 
@@ -232,7 +307,7 @@ const DocumentCreationWizard: React.FC = () => {
             onDownload={handleDownload}
             onCreateProject={handleCreateProject}
             onDeleteProject={handleDeleteProject}
-            onDeleteFolder={handleDeleteFolder} 
+            onDeleteFolder={handleDeleteFolder}
             onFolderClick={handleFolderClick}
             folderNavigation={folderNavigation}
             onBreadcrumbClick={handleBreadcrumbClick}
@@ -252,6 +327,7 @@ const DocumentCreationWizard: React.FC = () => {
               null
             }
             getFolderIdForProject={getFolderIdForProject}
+            onNextMultiple={handleMultipleDocumentsSelect}
           />
         )}
 
