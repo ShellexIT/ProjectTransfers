@@ -475,44 +475,210 @@ const DocumentSelectionForm: React.FC<
                 <div className="text-center py-12 text-gray-500">
                   No templates found. Try a different search or filter.
                 </div>
+              ) : selectedTemplate ? (
+                <div className="p-4 border rounded-lg bg-white">
+                  <div className="flex items-start justify-between">
+                    <div>
+                      <h3 className="font-semibold text-gray-800">
+                        {selectedTemplate.fileName}
+                      </h3>
+                      <p className="text-sm text-gray-600">
+                        {selectedTemplate.description}
+                      </p>
+                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-2">
+                        <span className="bg-gray-100 px-2 py-1 rounded">
+                          {selectedTemplate.folder}
+                        </span>
+                        <span>{selectedTemplate.sizeFormatted}</span>
+                      </div>
+                      <div className="text-xs text-gray-400 mt-2">
+                        Updated:{" "}
+                        {selectedTemplate.lastModified
+                          ? new Date(
+                              selectedTemplate.lastModified
+                            ).toLocaleDateString()
+                          : "Unknown date"}
+                      </div>
+                    </div>
+
+                    <div className="flex flex-col items-end gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedTemplate(null)}
+                        className="px-3 py-1 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-50"
+                      >
+                        Change template
+                      </button>
+                    </div>
+                  </div>
+                </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-[40%]">Name</TableHead>
-                      <TableHead className="w-[10%]">Type</TableHead>
-                      <TableHead className="w-[10%]">Size</TableHead>
-                      <TableHead className="w-[20%]">Last Modified</TableHead>
-                      <TableHead className="w-[20%]">Language</TableHead>
-                    </TableRow>
-                  </TableHeader>
+                <div className="max-h-[48vh] overflow-y-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead className="w-[40%]">Name</TableHead>
+                        <TableHead className="w-[10%]">Type</TableHead>
+                        <TableHead className="w-[10%]">Size</TableHead>
+                        <TableHead className="w-[20%]">Last Modified</TableHead>
+                        <TableHead className="w-[20%]">Language</TableHead>
+                      </TableRow>
+                    </TableHeader>
 
-                  <TableBody>
-                    {(() => {
-                      const elems: JSX.Element[] = [];
+                    <TableBody>
+                      {(() => {
+                        const elems: JSX.Element[] = [];
 
-                      const renderFolderRecursive = (
-                        node: FolderNode,
-                        level: number,
-                        pathKey: string
-                      ) => {
+                        const renderFolderRecursive = (
+                          node: FolderNode,
+                          level: number,
+                          pathKey: string
+                        ) => {
+                          elems.push(
+                            <TableRow
+                              key={`folder-${pathKey}`}
+                              className="bg-muted/10"
+                            >
+                              <TableCell colSpan={5} className="font-semibold">
+                                <span
+                                  style={{ paddingLeft: `${level * 16}px` }}
+                                >
+                                  {node.name}
+                                </span>
+                              </TableCell>
+                            </TableRow>
+                          );
+
+                          node.files.forEach((row: any, i: number) =>
+                            elems.push(
+                              <TableRow
+                                key={`${pathKey}-file-${i}`}
+                                className={`bg-card cursor-pointer ${
+                                  selectedTemplate?.id === row.id
+                                    ? "border-[#9B9A30] bg-[#9B9A30]/5"
+                                    : ""
+                                }`}
+                                onClick={() => handleDocumentSelect(row)}
+                              >
+                                <TableCell
+                                  style={{
+                                    paddingLeft: `${(level + 1) * 16}px`,
+                                  }}
+                                >
+                                  {row.fileName}
+                                </TableCell>
+                                <TableCell>{row.fileType || "docx"}</TableCell>
+                                <TableCell>{row.sizeFormatted}</TableCell>
+                                <TableCell>
+                                  {row.lastModified
+                                    ? new Date(
+                                        row.lastModified
+                                      ).toLocaleDateString()
+                                    : "Unknown"}
+                                </TableCell>
+                                <TableCell>{row.language}</TableCell>
+                              </TableRow>
+                            )
+                          );
+
+                          const childKeys = Object.keys(node.children).sort(
+                            (a, b) => a.localeCompare(b)
+                          );
+                          childKeys.forEach((ck) =>
+                            renderFolderRecursive(
+                              node.children[ck],
+                              level + 1,
+                              `${pathKey}/${ck}`
+                            )
+                          );
+                        };
+
+                        const getNodeAtPath = (
+                          path: string[]
+                        ): FolderNode | null => {
+                          if (!path || path.length === 0)
+                            return {
+                              name: "root",
+                              children: rootFolders,
+                              files: [],
+                            } as FolderNode;
+                          let children = rootFolders;
+                          let node: FolderNode | undefined;
+                          for (let i = 0; i < path.length; i++) {
+                            node = children[path[i]];
+                            if (!node) return null;
+                            children = node.children;
+                          }
+                          return node || null;
+                        };
+
+                        const node = getNodeAtPath(currentPath);
+                        if (!node) {
+                          elems.push(
+                            <TableRow key="no-node">
+                              <TableCell colSpan={5}>
+                                No templates found
+                              </TableCell>
+                            </TableRow>
+                          );
+                          return elems;
+                        }
+
+                        // Breadcrumb/header with arrow + clickable parent label
                         elems.push(
                           <TableRow
-                            key={`folder-${pathKey}`}
+                            key={`breadcrumb-${currentPath.join("/")}`}
                             className="bg-muted/10"
                           >
-                            <TableCell colSpan={5} className="font-semibold">
-                              <span style={{ paddingLeft: `${level * 16}px` }}>
-                                {node.name}
-                              </span>
+                            <TableCell colSpan={5} className="font-medium">
+                              {currentPath.length === 0 ? null : (
+                                <span
+                                  role="button"
+                                  onClick={() =>
+                                    setCurrentPath(currentPath.slice(0, -1))
+                                  }
+                                  className="inline-flex items-center cursor-pointer"
+                                >
+                                  <ChevronLeft className="w-4 h-4 mr-2" />
+                                  <span>{currentPath.join(" / ")}</span>
+                                </span>
+                              )}
                             </TableCell>
                           </TableRow>
                         );
 
-                        node.files.forEach((row: any, i: number) =>
+                        // Child folders (clickable)
+                        const childKeys = Object.keys(node.children).sort(
+                          (a, b) => a.localeCompare(b)
+                        );
+                        childKeys.forEach((ck) => {
+                          const child = node.children[ck];
                           elems.push(
                             <TableRow
-                              key={`${pathKey}-file-${i}`}
+                              key={`child-${ck}`}
+                              className="cursor-pointer"
+                              onClick={() =>
+                                setCurrentPath([...currentPath, ck])
+                              }
+                            >
+                              <TableCell colSpan={5} className="font-semibold">
+                                <span style={{ paddingLeft: `16px` }}>
+                                  {ck}
+                                </span>
+                                <span className="text-(--sidebar-section) ml-2">
+                                  ({Object.keys(child.children).length} folders,{" "}
+                                  {child.files.length} files)
+                                </span>
+                              </TableCell>
+                            </TableRow>
+                          );
+                        });
+
+                        // Files in this folder (already added in renderFolderRecursive for deeper nodes)
+                        node.files.forEach((row: any, i: number) => {
+                          elems.push(
+                            <TableRow
+                              key={`file-${i}`}
                               className={`bg-card cursor-pointer ${
                                 selectedTemplate?.id === row.id
                                   ? "border-[#9B9A30] bg-[#9B9A30]/5"
@@ -520,9 +686,7 @@ const DocumentSelectionForm: React.FC<
                               }`}
                               onClick={() => handleDocumentSelect(row)}
                             >
-                              <TableCell
-                                style={{ paddingLeft: `${(level + 1) * 16}px` }}
-                              >
+                              <TableCell style={{ paddingLeft: `16px` }}>
                                 {row.fileName}
                               </TableCell>
                               <TableCell>{row.fileType || "docx"}</TableCell>
@@ -536,131 +700,14 @@ const DocumentSelectionForm: React.FC<
                               </TableCell>
                               <TableCell>{row.language}</TableCell>
                             </TableRow>
-                          )
-                        );
+                          );
+                        });
 
-                        const childKeys = Object.keys(node.children).sort(
-                          (a, b) => a.localeCompare(b)
-                        );
-                        childKeys.forEach((ck) =>
-                          renderFolderRecursive(
-                            node.children[ck],
-                            level + 1,
-                            `${pathKey}/${ck}`
-                          )
-                        );
-                      };
-
-                      const getNodeAtPath = (
-                        path: string[]
-                      ): FolderNode | null => {
-                        if (!path || path.length === 0)
-                          return {
-                            name: "root",
-                            children: rootFolders,
-                            files: [],
-                          } as FolderNode;
-                        let children = rootFolders;
-                        let node: FolderNode | undefined;
-                        for (let i = 0; i < path.length; i++) {
-                          node = children[path[i]];
-                          if (!node) return null;
-                          children = node.children;
-                        }
-                        return node || null;
-                      };
-
-                      const node = getNodeAtPath(currentPath);
-                      if (!node) {
-                        elems.push(
-                          <TableRow key="no-node">
-                            <TableCell colSpan={5}>
-                              No templates found
-                            </TableCell>
-                          </TableRow>
-                        );
                         return elems;
-                      }
-
-                      // Breadcrumb/header with arrow + clickable parent label
-                      elems.push(
-                        <TableRow
-                          key={`breadcrumb-${currentPath.join("/")}`}
-                          className="bg-muted/10"
-                        >
-                          <TableCell colSpan={5} className="font-medium">
-                            {currentPath.length === 0 ? null : (
-                              <span
-                                role="button"
-                                onClick={() =>
-                                  setCurrentPath(currentPath.slice(0, -1))
-                                }
-                                className="inline-flex items-center cursor-pointer"
-                              >
-                                <ChevronLeft className="w-4 h-4 mr-2" />
-                                <span>{currentPath.join(" / ")}</span>
-                              </span>
-                            )}
-                          </TableCell>
-                        </TableRow>
-                      );
-
-                      // Child folders (clickable)
-                      const childKeys = Object.keys(node.children).sort(
-                        (a, b) => a.localeCompare(b)
-                      );
-                      childKeys.forEach((ck) => {
-                        const child = node.children[ck];
-                        elems.push(
-                          <TableRow
-                            key={`child-${ck}`}
-                            className="cursor-pointer"
-                            onClick={() => setCurrentPath([...currentPath, ck])}
-                          >
-                            <TableCell colSpan={5} className="font-semibold">
-                              <span style={{ paddingLeft: `16px` }}>{ck}</span>
-                              <span className="text-(--sidebar-section) ml-2">
-                                ({Object.keys(child.children).length} folders,{" "}
-                                {child.files.length} files)
-                              </span>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      });
-
-                      // Files in this folder (already added in renderFolderRecursive for deeper nodes)
-                      node.files.forEach((row: any, i: number) => {
-                        elems.push(
-                          <TableRow
-                            key={`file-${i}`}
-                            className={`bg-card cursor-pointer ${
-                              selectedTemplate?.id === row.id
-                                ? "border-[#9B9A30] bg-[#9B9A30]/5"
-                                : ""
-                            }`}
-                            onClick={() => handleDocumentSelect(row)}
-                          >
-                            <TableCell style={{ paddingLeft: `16px` }}>
-                              {row.fileName}
-                            </TableCell>
-                            <TableCell>{row.fileType || "docx"}</TableCell>
-                            <TableCell>{row.sizeFormatted}</TableCell>
-                            <TableCell>
-                              {row.lastModified
-                                ? new Date(
-                                    row.lastModified
-                                  ).toLocaleDateString()
-                                : "Unknown"}
-                            </TableCell>
-                            <TableCell>{row.language}</TableCell>
-                          </TableRow>
-                        );
-                      });
-
-                      return elems;
-                    })()}
-                  </TableBody>
-                </Table>
+                      })()}
+                    </TableBody>
+                  </Table>
+                </div>
               )}
             </div>
 
