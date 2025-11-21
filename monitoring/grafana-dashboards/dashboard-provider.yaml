@@ -1,7 +1,7 @@
 apiVersion: 1
 
 providers:
-  - name: 'Backend Dashboards'
+  - name: 'Dashboards'
     orgId: 1
     folder: ''
     type: file
@@ -11,3 +11,9 @@ providers:
     options:
       path: /etc/grafana/provisioning/dashboards
       foldersFromFilesStructure: true
+      # This was added to support the new input variables in the dashboards, if not I can add it under Variables in each dashboard
+      inputs:
+        - name: DS_PROMETHEUS
+          type: datasource
+          pluginId: prometheus
+          value: Prometheus

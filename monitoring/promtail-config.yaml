@@ -18,13 +18,21 @@ scrape_configs:
           job: varlogs
           __path__: /var/log/*log
 
-  - job_name: sda-logs
+  - job_name: data-fetching
     static_configs:
       - targets:
           - localhost
         labels:
-          job: sda-logs
-          __path__: /monitoring/logs/*log
+          job: data-fetching
+          __path__: /monitoring/logs/data-fetching/*.log
+
+  - job_name: document-creation
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: document-creation
+          __path__: /monitoring/logs/document-creation/*.log
 
   - job_name: backend
     static_configs:
