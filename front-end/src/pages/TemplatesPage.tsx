@@ -37,9 +37,15 @@ export default function TemplatePage() {
           tmpl.name.toLowerCase().includes(term.toLowerCase())
         );
       }
+      if (templateType && templateType !== "") {
+        list = list.filter((tmpl: Template) => {
+          const ft = (tmpl.file_type || "").toLowerCase();
+          return ft === templateType.toLowerCase();
+        });
+      }
       return list;
     },
-    [templates]
+    [templates, templateType]
   );
 
   const tabsStyling = (tabName: "all" | "favs") =>
@@ -233,130 +239,134 @@ export default function TemplatePage() {
             {templates.length} template files available
           </p>
           <div className="m-2 shadow-(--shadow-md) overflow-hidden  rounded-(--radius)">
-            <Table className="">
-              <TableHeader className="">
-                <TableRow>
-                  <TableHead className="w-[40%]">Name</TableHead>
-                  <TableHead className="w-[10%]">Type</TableHead>
-                  <TableHead className="w-[10%]">Size</TableHead>
-                  <TableHead className="w-[20%]">Last Modified</TableHead>
-                  <TableHead className="w-[20%]">Language</TableHead>
-                </TableRow>
-              </TableHeader>
-
-              <TableBody>
-                {Object.keys(rootFolders).length === 0 && (
+            <div className="max-h-[75vh] overflow-y-auto">
+              <Table className="">
+                <TableHeader className="">
                   <TableRow>
-                    <TableCell
-                      colSpan={5}
-                      className="text-center text-(--sidebar-section)"
-                    >
-                      No templates found
-                    </TableCell>
+                    <TableHead className="w-[40%]">Name</TableHead>
+                    <TableHead className="w-[10%]">Type</TableHead>
+                    <TableHead className="w-[10%]">Size</TableHead>
+                    <TableHead className="w-[20%]">Last Modified</TableHead>
+                    <TableHead className="w-[20%]">Language</TableHead>
                   </TableRow>
-                )}
+                </TableHeader>
 
-                {/** Navigable folder view */}
-                {(() => {
-                  const elems: any[] = [];
-
-                  const getNodeAtPath = (path: string[]): FolderNode | null => {
-                    if (!path || path.length === 0)
-                      return {
-                        name: "root",
-                        children: rootFolders,
-                        files: [],
-                      } as FolderNode;
-                    let children = rootFolders;
-                    let node: FolderNode | undefined;
-                    for (let i = 0; i < path.length; i++) {
-                      node = children[path[i]];
-                      if (!node) return null;
-                      children = node.children;
-                    }
-                    return node || null;
-                  };
-
-                  // always render navigable view (no showAll)
-
-                  // Navigable view: show current folder's immediate children and files
-                  const node = getNodeAtPath(currentPath);
-                  if (!node) {
-                    elems.push(
-                      <TableRow key="no-node">
-                        <TableCell colSpan={5}>No templates found</TableCell>
-                      </TableRow>
-                    );
-                    return elems;
-                  }
-
-                  // Breadcrumb/header with Up and Show all
-                  elems.push(
-                    <TableRow
-                      key={`breadcrumb-${currentPath.join("/")}`}
-                      className="bg-muted/10"
-                    >
-                      <TableCell colSpan={5} className="font-medium">
-                        {currentPath.length === 0 ? null : (
-                          <span
-                            role="button"
-                            onClick={() =>
-                              setCurrentPath(currentPath.slice(0, -1))
-                            }
-                            className="inline-flex items-center cursor-pointer"
-                          >
-                            <ChevronLeft className="w-4 h-4 mr-2" />
-                            <span>{currentPath.join(" / ")}</span>
-                          </span>
-                        )}
+                <TableBody>
+                  {Object.keys(rootFolders).length === 0 && (
+                    <TableRow>
+                      <TableCell
+                        colSpan={5}
+                        className="text-center text-(--sidebar-section)"
+                      >
+                        No templates found
                       </TableCell>
                     </TableRow>
-                  );
+                  )}
 
-                  // Child folders (clickable)
-                  const childKeys = Object.keys(node.children).sort((a, b) =>
-                    a.localeCompare(b)
-                  );
-                  childKeys.forEach((ck) => {
-                    const child = node.children[ck];
+                  {/** Navigable folder view */}
+                  {(() => {
+                    const elems: any[] = [];
+
+                    const getNodeAtPath = (
+                      path: string[]
+                    ): FolderNode | null => {
+                      if (!path || path.length === 0)
+                        return {
+                          name: "root",
+                          children: rootFolders,
+                          files: [],
+                        } as FolderNode;
+                      let children = rootFolders;
+                      let node: FolderNode | undefined;
+                      for (let i = 0; i < path.length; i++) {
+                        node = children[path[i]];
+                        if (!node) return null;
+                        children = node.children;
+                      }
+                      return node || null;
+                    };
+
+                    // always render navigable view (no showAll)
+
+                    // Navigable view: show current folder's immediate children and files
+                    const node = getNodeAtPath(currentPath);
+                    if (!node) {
+                      elems.push(
+                        <TableRow key="no-node">
+                          <TableCell colSpan={5}>No templates found</TableCell>
+                        </TableRow>
+                      );
+                      return elems;
+                    }
+
+                    // Breadcrumb/header with Up and Show all
                     elems.push(
                       <TableRow
-                        key={`child-${ck}`}
-                        className="cursor-pointer"
-                        onClick={() => setCurrentPath([...currentPath, ck])}
+                        key={`breadcrumb-${currentPath.join("/")}`}
+                        className="bg-muted/10"
                       >
-                        <TableCell colSpan={5} className="font-semibold">
-                          <span style={{ paddingLeft: `16px` }}>{ck}</span>
-                          <span className="text-(--sidebar-section) ml-2">
-                            ({Object.keys(child.children).length} folders,{" "}
-                            {child.files.length} files)
-                          </span>
+                        <TableCell colSpan={5} className="font-medium">
+                          {currentPath.length === 0 ? null : (
+                            <span
+                              role="button"
+                              onClick={() =>
+                                setCurrentPath(currentPath.slice(0, -1))
+                              }
+                              className="inline-flex items-center cursor-pointer"
+                            >
+                              <ChevronLeft className="w-4 h-4 mr-2" />
+                              <span>{currentPath.join(" / ")}</span>
+                            </span>
+                          )}
                         </TableCell>
                       </TableRow>
                     );
-                  });
 
-                  // Files in this folder
-                  node.files.forEach((row, i) => {
-                    elems.push(
-                      <TableRow key={`file-${i}`} className="bg-card">
-                        <TableCell style={{ paddingLeft: `16px` }}>
-                          {row.name}
-                        </TableCell>
-                        <TableCell>{row.file_type}</TableCell>
-                        <TableCell>{row.size_formatted}</TableCell>
-                        <TableCell>
-                          {formatLastOpenedDate(row.last_modified)}
-                        </TableCell>
-                        <TableCell>{row.language}</TableCell>
-                      </TableRow>
+                    // Child folders (clickable)
+                    const childKeys = Object.keys(node.children).sort((a, b) =>
+                      a.localeCompare(b)
                     );
-                  });
+                    childKeys.forEach((ck) => {
+                      const child = node.children[ck];
+                      elems.push(
+                        <TableRow
+                          key={`child-${ck}`}
+                          className="cursor-pointer"
+                          onClick={() => setCurrentPath([...currentPath, ck])}
+                        >
+                          <TableCell colSpan={5} className="font-semibold">
+                            <span style={{ paddingLeft: `16px` }}>{ck}</span>
+                            <span className="text-(--sidebar-section) ml-2">
+                              ({Object.keys(child.children).length} folders,{" "}
+                              {child.files.length} files)
+                            </span>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    });
 
-                  return elems;
-                })()}
-              </TableBody>
-            </Table>
+                    // Files in this folder
+                    node.files.forEach((row, i) => {
+                      elems.push(
+                        <TableRow key={`file-${i}`} className="bg-card">
+                          <TableCell style={{ paddingLeft: `16px` }}>
+                            {row.name}
+                          </TableCell>
+                          <TableCell>{row.file_type}</TableCell>
+                          <TableCell>{row.size_formatted}</TableCell>
+                          <TableCell>
+                            {formatLastOpenedDate(row.last_modified)}
+                          </TableCell>
+                          <TableCell>{row.language}</TableCell>
+                        </TableRow>
+                      );
+                    });
+
+                    return elems;
+                  })()}
+                </TableBody>
+              </Table>
+            </div>
           </div>
         </main>
       </div>
