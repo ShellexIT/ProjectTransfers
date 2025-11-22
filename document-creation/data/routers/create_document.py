@@ -1,17 +1,54 @@
-from fastapi import APIRouter, File, UploadFile, Form, HTTPException, status
+from fastapi import APIRouter, File, UploadFile, Form, HTTPException, status, Request
 from fastapi.responses import FileResponse, JSONResponse
 import json
 from services.populate_fields import populate_fields
 import os
 from fastapi import BackgroundTasks
-
+import httpx
+from typing import Optional
 from log.monitoring import write_log
 
 
 router = APIRouter(prefix="/document")
 
+async def send_document_to_backend(
+    file_path: str, 
+    document_name: str,
+    cookies: dict
+) -> bool:
+    """Send generated document to backend for storage"""
+    try:
+        backend_url = os.getenv("BACKEND_URL", "http://sda-back-end:3000")  # Use container name
+        
+        write_log("INFO", f"Sending document to backend: {backend_url}/api/documents/store")
+        
+        async with httpx.AsyncClient() as client:
+            with open(file_path, 'rb') as f:
+                files = {'file': (f'{document_name}.docx', f, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
+                data = {'documentName': document_name}
+                headers = {"X-Internal-Service": "document-creation-service"}
+                response = await client.post(
+                    f"{backend_url}/api/documents/store",
+                    files=files,
+                    data=data,
+                    cookies=cookies,  # Forward cookies for session
+                    headers=headers,
+                    timeout=30.0
+                )
+                
+                if response.status_code == 201:
+                    write_log("INFO", f"Document successfully stored in backend: {response.text}")
+                    return True
+                else:
+                    write_log("ERROR", f"Failed to store document in backend. Status: {response.status_code}, Response: {response.text}")
+                    return False
+                    
+    except Exception as e:
+        write_log("ERROR", f"Error sending document to backend: {str(e)}")
+        return False
+
 @router.post("/create")
-async def create_document(document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...)   ):
+async def create_document(request: Request,document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...)  ):
     """
     This endpoint accepts:
     - A document name (string) 
@@ -51,6 +88,16 @@ async def create_document(document_name: str = Form(...), file: UploadFile = Fil
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Temp file not found"
             )
+        
+         # Extract cookies from the request and send to backend
+        cookies = dict(request.cookies)
+        write_log("INFO", f"Forwarding cookies to backend: {list(cookies.keys())}")
+        
+        # Send document to backend for storage (don't fail if storage fails)
+        storage_success = await send_document_to_backend(tmp_file_path, document_name, cookies)
+        
+        if not storage_success:
+            write_log("WARNING", "Document generated but not saved to backend. User can still download it.")
 
         #The file will be deleted after sending it to the user
         background_tasks = BackgroundTasks()

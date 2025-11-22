@@ -6,6 +6,9 @@ import { EmailVerificationRepository } from "./repositories/emailVerificationRep
 import { PasswordResetRepository } from "./repositories/passwordResetRepository";
 import { AuthService } from "./services/authService";
 import { AuthController } from "./controllers/authController";
+import { DocumentRepository } from "./repositories/documentRepository";
+import { DocumentService } from "./services/documentService";
+import { DocumentController } from "./controllers/documentController";
 
 
 
@@ -15,6 +18,7 @@ const userRepository = new UserRepository(pool);
 const sessionRepository = new SessionRepository(pool);
 const emailVerificationRepository = new EmailVerificationRepository(pool);
 const passwordResetRepository = new PasswordResetRepository(pool);
+const documentRepository = new DocumentRepository(pool);
 
 // Service
 const authService = new AuthService(
@@ -23,9 +27,11 @@ const authService = new AuthService(
   emailVerificationRepository,
   passwordResetRepository 
 );
+const documentService = new DocumentService(documentRepository);
 
 // Controller
 const authController = new AuthController();
+const documentController = new DocumentController();
 
 // Export them so other files can import 'container'
 export const container = {
@@ -34,5 +40,8 @@ export const container = {
   emailVerificationRepository,
   passwordResetRepository,
   authService,
-  authController
+  authController,
+  documentRepository,
+  documentService,
+  documentController
 };
