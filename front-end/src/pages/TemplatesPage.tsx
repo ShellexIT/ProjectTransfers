@@ -3,25 +3,29 @@ import { Settings, LogOut, Plus, Search, X } from "lucide-react";
 import Sidebar from "../components/ui/Sidebar";
 import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "../components/ui/table";
 import { Button } from "../components/ui/button";
-import { tempApiService, Template } from "../services/dataFetchingApi";
+import { templateApiService, } from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { logoutUser } from "../api/authApi";
 import { useNavigate } from "react-router-dom";
+import { SourceDocument } from "../types/document";
 
 export default function TemplatePage() {
     const navigate = useNavigate();
-    const [templates, setTemplates] = useState<Template[]>([]);
+    const [templates, setTemplates] = useState<SourceDocument[]>([]);
+    const [availableCount, setAvailableCount] = useState<number>(0);
     const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
     const [searchTerm, setSearchTerm] = useState<string>("");
     const [templateType, setTemplateType] = useState<string>("");
     const [currentPage, setCurrentPage] = useState<number>(1);
-    const [paginatedTemplates, setPaginatedTemplates] = useState<Template[]>([]);
+    const [paginatedTemplates, setPaginatedTemplates] = useState<SourceDocument[]>([]);
     const itemsPerPage = 10;
 
-    const filteredTemplatesList = (term: string) => {
+    const filteredTemplatesList = (term: string)=> {
         var list = templates;
         if (term !== "") {
-            list = list.filter(name => name.name.toLowerCase().includes(term.toLowerCase()));
+            list = list.filter((template) =>
+                template.fileName.toLowerCase().includes(term.toLowerCase())
+            );
         }
         return list;
     }
@@ -57,10 +61,10 @@ export default function TemplatePage() {
         async function fetchTemplates() {
             try {
                 //const temp = await templateApiService.getTemplates();
-                const templateDocs = await tempApiService.getTemplates();;
+                const templateDocs = await templateApiService.getAllTemplates();;
                 console.log("Fetched templates:", templateDocs);
                 // Here you would typically set the fetched documents to state
-                setTemplates(templateDocs.templates);
+                setTemplates(templateDocs);
             } catch (error) {
                 console.error("Error fetching documents:", error);
             }
@@ -69,10 +73,17 @@ export default function TemplatePage() {
     }, [])
 
     useEffect(() => {
-        setPaginatedTemplates( filteredTemplatesList(searchTerm).slice(
+        const filtered = filteredTemplatesList(searchTerm);
+        setAvailableCount(filtered.length);
+        setPaginatedTemplates( filtered.slice(
             (currentPage - 1) * itemsPerPage,
             currentPage * itemsPerPage
         ));
+
+        if (currentPage > totalPages) {
+            setCurrentPage(1);
+        }
+       
     }, [templates, activeTab, searchTerm, currentPage]);
 
     return (
@@ -157,7 +168,7 @@ export default function TemplatePage() {
                     </div>
                     <p
                         className="m-2 text-(--sidebar-section) font-semibold">
-                        {templates.length} template files available
+                        {availableCount} Templates Found
                     </p>
                     <div className="m-2 shadow-(--shadow-md) overflow-hidden  rounded-(--radius)">
                         <Table className="">
@@ -173,12 +184,12 @@ export default function TemplatePage() {
                             </TableHeader>
                             
                             <TableBody>
-                                {paginatedTemplates.map((row: Template, i: number) => (
+                                {paginatedTemplates.map((row: SourceDocument, i: number) => (
                                     <TableRow className="bg-card" key={i}>
-                                        <TableCell>{row.name}</TableCell>
-                                        <TableCell>{row.file_type}</TableCell>
-                                        <TableCell>{row.size_formatted}</TableCell>
-                                        <TableCell>{formatLastOpenedDate(row.last_modified)}</TableCell>
+                                        <TableCell>{row.fileName}</TableCell>
+                                        <TableCell>{row.fileType}</TableCell>
+                                        <TableCell>{row.sizeFormatted}</TableCell>
+                                        <TableCell>{formatLastOpenedDate(row.lastModified)}</TableCell>
                                         <TableCell>{row.language}</TableCell>
                                     </TableRow>))}
                             </TableBody> 
