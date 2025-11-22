@@ -46,8 +46,6 @@ const DocumentSelectionForm: React.FC<
   const { user } = useAuthContext();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFolder, setSelectedFolder] = useState("all");
-  const [currentPage, setCurrentPage] = useState(1);
-  const documentsPerPage = 5;
   const [selectedTemplate, setSelectedTemplate] =
     useState<SourceDocument | null>(null);
   const { templates: documents, folders, isLoading, error } = useTemplates();
@@ -76,7 +74,7 @@ const DocumentSelectionForm: React.FC<
     }
   }, [currentFolderName]);
 
-  const filteredDocuments = documents.filter((document) => {
+  const filteredDocuments = documents.filter((document: SourceDocument) => {
     const matchesSearch =
       document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (document.description &&
@@ -87,22 +85,11 @@ const DocumentSelectionForm: React.FC<
     return matchesSearch && matchesFolder;
   });
 
-  // Calculate pagination
-  const totalPages = Math.ceil(filteredDocuments.length / documentsPerPage);
-  const startIndex = (currentPage - 1) * documentsPerPage;
-  const currentDocuments = filteredDocuments.slice(
-    startIndex,
-    startIndex + documentsPerPage
-  );
-
-  // Reset to first page when filters change
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, selectedFolder]);
+  // No pagination: list is presented in a scrollable container
 
   // Build a nested folder tree from template paths. If the first segment is `sharedFiles`, skip it
   useEffect(() => {
-    const list = documents.filter((d) => {
+    const list = documents.filter((d: SourceDocument) => {
       if (!searchTerm) return true;
       const s = searchTerm.toLowerCase();
       return (
@@ -309,64 +296,7 @@ const DocumentSelectionForm: React.FC<
     setSelectedFolder(folder);
   };
 
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  const handlePrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handlePageClick = (page: number) => {
-    setCurrentPage(page);
-  };
-
-  // Dynamic pagination display
-  const getVisiblePages = () => {
-    const pages = [];
-    const maxVisiblePages = 5;
-
-    if (totalPages <= maxVisiblePages) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      pages.push(1);
-
-      let start = Math.max(2, currentPage - 1);
-      let end = Math.min(totalPages - 1, currentPage + 1);
-
-      if (currentPage <= 2) {
-        end = 3;
-      }
-
-      if (currentPage >= totalPages - 1) {
-        start = totalPages - 2;
-      }
-
-      if (start > 2) {
-        pages.push("...");
-      }
-
-      for (let i = start; i <= end; i++) {
-        pages.push(i);
-      }
-
-      if (end < totalPages - 1) {
-        pages.push("...");
-      }
-
-      if (totalPages > 1) {
-        pages.push(totalPages);
-      }
-    }
-
-    return pages;
-  };
+  // Pagination helpers removed — using a scrollable container instead
 
   if (isLoading) {
     return (
@@ -413,9 +343,7 @@ const DocumentSelectionForm: React.FC<
           )}
         </div>
         <div className="text-sm text-gray-500">
-          Showing {startIndex + 1}-
-          {Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of{" "}
-          {filteredDocuments.length} templates
+          Showing {filteredDocuments.length} templates
         </div>
       </div>
 
@@ -527,71 +455,7 @@ const DocumentSelectionForm: React.FC<
 
                     <TableBody>
                       {(() => {
-                        const elems: JSX.Element[] = [];
-
-                        const renderFolderRecursive = (
-                          node: FolderNode,
-                          level: number,
-                          pathKey: string
-                        ) => {
-                          elems.push(
-                            <TableRow
-                              key={`folder-${pathKey}`}
-                              className="bg-muted/10"
-                            >
-                              <TableCell colSpan={5} className="font-semibold">
-                                <span
-                                  style={{ paddingLeft: `${level * 16}px` }}
-                                >
-                                  {node.name}
-                                </span>
-                              </TableCell>
-                            </TableRow>
-                          );
-
-                          node.files.forEach((row: any, i: number) =>
-                            elems.push(
-                              <TableRow
-                                key={`${pathKey}-file-${i}`}
-                                className={`bg-card cursor-pointer ${
-                                  selectedTemplate?.id === row.id
-                                    ? "border-[#9B9A30] bg-[#9B9A30]/5"
-                                    : ""
-                                }`}
-                                onClick={() => handleDocumentSelect(row)}
-                              >
-                                <TableCell
-                                  style={{
-                                    paddingLeft: `${(level + 1) * 16}px`,
-                                  }}
-                                >
-                                  {row.fileName}
-                                </TableCell>
-                                <TableCell>{row.fileType || "docx"}</TableCell>
-                                <TableCell>{row.sizeFormatted}</TableCell>
-                                <TableCell>
-                                  {row.lastModified
-                                    ? new Date(
-                                        row.lastModified
-                                      ).toLocaleDateString()
-                                    : "Unknown"}
-                                </TableCell>
-                                <TableCell>{row.language}</TableCell>
-                              </TableRow>
-                            )
-                          );
-
-                          const childKeys = Object.keys(node.children).sort(
-                            (a, b) => a.localeCompare(b)
-                          );
-                          childKeys.forEach((ck) =>
-                            renderFolderRecursive(
-                              node.children[ck],
-                              level + 1,
-                              `${pathKey}/${ck}`
-                            )
-                          );
-                        };
+                        const elems: any[] = [];
 
                         const getNodeAtPath = (
                           path: string[]

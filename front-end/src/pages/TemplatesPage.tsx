@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { Settings, LogOut, Plus, Search, X, ChevronLeft } from "lucide-react";
 import Sidebar from "../components/ui/Sidebar";
 import {
@@ -29,15 +29,18 @@ export default function TemplatePage() {
   );
   const [currentPath, setCurrentPath] = useState<string[]>([]);
 
-  const filteredTemplatesList = (term: string) => {
-    var list = templates;
-    if (term !== "") {
-      list = list.filter((tmpl: Template) =>
-        tmpl.name.toLowerCase().includes(term.toLowerCase())
-      );
-    }
-    return list;
-  };
+  const filteredTemplatesList = useCallback(
+    (term: string) => {
+      let list = templates;
+      if (term !== "") {
+        list = list.filter((tmpl: Template) =>
+          tmpl.name.toLowerCase().includes(term.toLowerCase())
+        );
+      }
+      return list;
+    },
+    [templates]
+  );
 
   const tabsStyling = (tabName: "all" | "favs") =>
     `flex px-4 py-1 border-b-3 ${
@@ -45,13 +48,6 @@ export default function TemplatePage() {
         ? "text-(--tab-highlight) border-(--tab-highlight)"
         : "border-(--sidebar-section)"
     }`;
-
-  useEffect(() => {
-    console.log(searchTerm);
-    console.log(templateType);
-    //SHOULD FILTER THE AVAILABLE TEMPLATES BASED ON THEIR NAMES
-    filteredTemplatesList(activeTab);
-  }, [searchTerm, templateType]);
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -140,7 +136,7 @@ export default function TemplatePage() {
     sortTree(root);
 
     setRootFolders(root);
-  }, [templates, activeTab, searchTerm]);
+  }, [filteredTemplatesList, activeTab, searchTerm]);
 
   return (
     <div className="flex flex-row">
@@ -262,58 +258,7 @@ export default function TemplatePage() {
 
                 {/** Navigable folder view */}
                 {(() => {
-                  const elems: JSX.Element[] = [];
-
-                  const renderFolderRecursive = (
-                    node: FolderNode,
-                    level: number,
-                    pathKey: string
-                  ) => {
-                    elems.push(
-                      <TableRow
-                        key={`folder-${pathKey}`}
-                        className="bg-muted/10"
-                      >
-                        <TableCell colSpan={5} className="font-semibold">
-                          <span style={{ paddingLeft: `${level * 16}px` }}>
-                            {node.name}
-                          </span>
-                        </TableCell>
-                      </TableRow>
-                    );
-
-                    node.files.forEach((row, i) =>
-                      elems.push(
-                        <TableRow
-                          key={`${pathKey}-file-${i}`}
-                          className="bg-card"
-                        >
-                          <TableCell
-                            style={{ paddingLeft: `${(level + 1) * 16}px` }}
-                          >
-                            {row.name}
-                          </TableCell>
-                          <TableCell>{row.file_type}</TableCell>
-                          <TableCell>{row.size_formatted}</TableCell>
-                          <TableCell>
-                            {formatLastOpenedDate(row.last_modified)}
-                          </TableCell>
-                          <TableCell>{row.language}</TableCell>
-                        </TableRow>
-                      )
-                    );
-
-                    const childKeys = Object.keys(node.children).sort((a, b) =>
-                      a.localeCompare(b)
-                    );
-                    childKeys.forEach((ck) =>
-                      renderFolderRecursive(
-                        node.children[ck],
-                        level + 1,
-                        `${pathKey}/${ck}`
-                      )
-                    );
-                  };
+                  const elems: any[] = [];
 
                   const getNodeAtPath = (path: string[]): FolderNode | null => {
                     if (!path || path.length === 0)
