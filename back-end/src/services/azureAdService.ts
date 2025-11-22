@@ -18,7 +18,7 @@ export interface AzureAdProfile {
 }
 
 /**
- * Azure AD group from Microsoft Graph
+ * azure AD group from Microsoft Graph
  */
 export interface AzureAdGroup {
   id: string;
@@ -53,7 +53,7 @@ export class AzureAdService {
     private readonly userRepo: UserRepository,
     private readonly sessionRepo: SessionRepository
   ) {
-    // Validate configuration before initializing MSAL
+    // validate configuration before initializing MSAL
     if (!azureAdConfig.isConfigured) {
       throw new Error('Azure AD is not configured. Please set required environment variables.');
     }
@@ -227,17 +227,17 @@ export class AzureAdService {
     } catch (error: any) {
       console.error('[Azure AD] Failed to fetch user groups:', error.message);
       
-      // If we can't fetch groups, return empty array
-      // This allows login but with no group-based permissions
+      // If we can't fetch groups return empty array
+      // This allows login but with no group based permissions
       console.warn('[Azure AD] Continuing with empty groups - user may have limited access');
       return [];
     }
   }
 
-  /**
-   * Get user's transitive group memberships (includes nested groups)
-   * This is more comprehensive but requires GroupMember.Read.All permission
-   */
+  // 
+  // Get user's transitive group memberships (includes nested groups)
+  // This is more comprehensive but requires GroupMember.Read.All permission
+  //  
   public async getUserTransitiveGroups(accessToken: string): Promise<AzureAdGroup[]> {
     const client = this.createGraphClient(accessToken);
 
@@ -287,10 +287,7 @@ export class AzureAdService {
     };
   }
 
-  // ============================================================================
-  // PRIVATE HELPER METHODS
-  // ============================================================================
-
+  
   /**
    * Create Microsoft Graph client with access token
    */
@@ -345,8 +342,6 @@ export class AzureAdService {
       throw new Error('User is not an Azure AD user');
     }
 
-    // Note: This requires a valid access token
-    // In practice, you'd need to implement token caching/refresh
     // For now, groups are refreshed on each login
     console.log(`[Azure AD] Group refresh for user ${userId} - groups are synced on each login`);
   }
