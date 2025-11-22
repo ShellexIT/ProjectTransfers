@@ -53,7 +53,6 @@ export class AuthService {
     });
     await sendVerificationEmail(user.email, verificationCode, user.username);
 
-    console.log(`🚀 [DEV] Verification code for ${user.email}: ${verificationCode}`);
 
     return this.buildUserResponse(user);
   }
@@ -115,7 +114,6 @@ export class AuthService {
 
     await sendPasswordResetEmail(email, code, user.username);
 
-    console.log(`[DEV] Password reset code for ${user.email}: ${code}`);
   }
 
   public async resetPassword(code: string, newPassword: string): Promise<void> {
@@ -144,7 +142,7 @@ export class AuthService {
 
   
   private async createSessionForUser(userId: number): Promise<string> {
-    const token = randomBytes(16).toString("hex"); 
+    const token = randomBytes(32).toString("hex"); 
     const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7; 
 
     await this.sessionRepo.createSession({
@@ -193,7 +191,6 @@ export class AuthService {
 
     await sendVerificationEmail(user.email, code, user.username);
 
-    console.log(`[DEV] New verification code for ${user.email}: ${code}`);
   }
 
 
