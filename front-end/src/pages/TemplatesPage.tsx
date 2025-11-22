@@ -5,9 +5,11 @@ import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from ".
 import { Button } from "../components/ui/button";
 import { tempApiService, Template } from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
-
+import { logoutUser } from "../api/authApi";
+import { useNavigate } from "react-router-dom";
 
 export default function TemplatePage() {
+    const navigate = useNavigate();
     const [templates, setTemplates] = useState<Template[]>([]);
     const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
     const [searchTerm, setSearchTerm] = useState<string>("");
@@ -34,6 +36,14 @@ export default function TemplatePage() {
     };
     const tabsStyling = (tabName: "all" | "favs") => `flex px-4 py-1 border-b-3 ${activeTab === tabName ? "text-(--tab-highlight) border-(--tab-highlight)" : "border-(--sidebar-section)"}`;
 
+    const handleLogout = async () => {
+        try {
+            await logoutUser();
+            navigate("/login");          
+        } catch (error) {
+            console.error("Logout failed:", error);
+        }
+    };
     useEffect(() => {
         console.log(searchTerm);
         console.log(templateType);
@@ -41,6 +51,7 @@ export default function TemplatePage() {
         filteredTemplatesList(activeTab);
     }, [searchTerm, templateType]);
 
+    
 
     useEffect(() => {
         async function fetchTemplates() {
@@ -82,11 +93,12 @@ export default function TemplatePage() {
                                 <Settings className="w-5 h-5 text-foreground" />
                             </button>
                             <button
-
+                                onClick={handleLogout}
                                 className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
                                 title="Logout"
                             >
-                                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
+                                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive"
+                                 />
                             </button>
                             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
                                 SA
