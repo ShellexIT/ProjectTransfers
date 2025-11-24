@@ -8,7 +8,7 @@ export class DocumentController {
   async storeDocument(req: Request, res: Response) {
     try {
       // Get user from session
-      let userId = req.body.userId ? parseInt(req.body.userId) : (req as any).session?.userId;
+      const userId = req.body.userId ? parseInt(req.body.userId) : (req as any).session?.userId;
 
       const isInternalService = req.headers['x-internal-service'] === 'document-creation-service';
 
