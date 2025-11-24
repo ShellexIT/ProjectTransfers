@@ -331,10 +331,10 @@ export class UserRepository {
     const row = result.rows[0];
     
     return {
-      total: parseInt(row.total, 10),
-      local: parseInt(row.local, 10),
-      azureAd: parseInt(row.azure_ad, 10),
-      verified: parseInt(row.verified, 10),
+      total: Number.parseInt(row.total, 10),
+      local: Number.parseInt(row.local, 10),
+      azureAd: Number.parseInt(row.azure_ad, 10),
+      verified: Number.parseInt(row.verified, 10),
     };
   }
 
@@ -350,12 +350,20 @@ export class UserRepository {
       authProvider: row.auth_provider,
       azureAdId: row.azure_ad_id || undefined,
       displayName: row.display_name || undefined,
-      azureGroups: row.azure_groups 
-        ? (typeof row.azure_groups === 'string' ? JSON.parse(row.azure_groups) : row.azure_groups)
-        : undefined,
+      azureGroups: row.azure_groups ? this.parseAzureGroups(row.azure_groups) : undefined,
       role: row.role || 'user',
       lastLoginAt: row.last_login_at || undefined,
       createdAt: row.created_at || undefined,
     };
+  }
+
+  /**
+   * Parse Azure groups from database value
+   */
+  private parseAzureGroups(azureGroups: any): string[] {
+    if (typeof azureGroups === 'string') {
+      return JSON.parse(azureGroups);
+    }
+    return azureGroups;
   }
 }

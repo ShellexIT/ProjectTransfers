@@ -154,9 +154,9 @@ export class AuthService {
     return token;
   }
 
-  
+  //Changed to use Crypto's randomInt, hotspot security risk
   private generateVerificationCode(): string {
-    return Math.floor(100000 + Math.random() * 900000).toString();
+    return randomInt(100000, 999999).toString();
   }
 
   

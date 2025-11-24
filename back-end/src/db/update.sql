@@ -39,8 +39,8 @@ ALTER TABLE "user"
 ALTER TABLE "user" 
   ADD CONSTRAINT user_auth_data_check 
   CHECK (
-    (auth_provider = 'local' AND password_hash IS NOT NULL AND password_hash != '') OR 
-    (auth_provider = 'azure_ad' AND azure_ad_id IS NOT NULL AND azure_ad_id != '')
+    (auth_provider = 'local' AND password_hash IS NOT NULL AND password_hash <> '') OR 
+    (auth_provider = 'azure_ad' AND azure_ad_id IS NOT NULL AND azure_ad_id <> '')
   );
 
 

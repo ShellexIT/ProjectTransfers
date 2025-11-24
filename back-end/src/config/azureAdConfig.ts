@@ -64,7 +64,7 @@ function buildAzureAdConfig(): AzureAdConfiguration {
   const adminGroups = parseCommaSeparatedEnv(process.env.AZURE_AD_ADMIN_GROUPS);
   const userGroups = parseCommaSeparatedEnv(process.env.AZURE_AD_USER_GROUPS);
   
-  const sessionDays = parseInt(process.env.AZURE_AD_SESSION_DAYS || '7', 10);
+  const sessionDays = Number.parseInt(process.env.AZURE_AD_SESSION_DAYS || '7', 10);
 
   return {
     auth: {
@@ -98,7 +98,7 @@ function buildAzureAdConfig(): AzureAdConfiguration {
     },
 
     session: {
-      expiresInDays: isNaN(sessionDays) ? 7 : sessionDays,
+      expiresInDays: Number.isNaN(sessionDays) ? 7 : sessionDays,
     },
 
     validation: {

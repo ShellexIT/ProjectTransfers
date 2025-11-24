@@ -3,7 +3,7 @@ import { Client } from "@microsoft/microsoft-graph-client";
 import { azureAdConfig, hasGroupAccess, mapGroupsToRole } from "../config/azureAdConfig";
 import { UserRepository, AzureAdUserData } from "../repositories/userRepository";
 import { SessionRepository } from "../repositories/sessionRepository";
-import { randomBytes } from "crypto";
+import { randomBytes } from "node:crypto";
 
 /**
  * Azure AD user profile from Microsoft Graph
@@ -47,7 +47,7 @@ export interface AzureAdLoginResult {
  * Handles OAuth flow, token exchange, and user provisioning
  */
 export class AzureAdService {
-  private msalClient: ConfidentialClientApplication;
+  private readonly msalClient: ConfidentialClientApplication;
 
   constructor(
     private readonly userRepo: UserRepository,
@@ -108,7 +108,7 @@ export class AzureAdService {
 
     const tokenResponse = await this.msalClient.acquireTokenByCode(tokenRequest);
 
-    if (!tokenResponse || !tokenResponse.accessToken) {
+    if (!tokenResponse?.accessToken) {
       throw new Error('Failed to acquire access token');
     }
 

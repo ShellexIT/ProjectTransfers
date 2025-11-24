@@ -76,7 +76,7 @@ setInterval(async () => {
 }, SESSION_CLEANUP_INTERVAL);
 
 // Run initial cleanup on startup
-(async () => {
+async function runInitialCleanup() {
   try {
     const deleted = await container.sessionRepository.deleteExpiredSessions();
     logger.info('Initial session cleanup completed', {
@@ -89,7 +89,9 @@ setInterval(async () => {
       stack: error.stack
     });
   }
-})();
+}
+
+runInitialCleanup();
 
 app.use('/api', routes);
 
