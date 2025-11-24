@@ -1,0 +1,21 @@
+name: Staging Deployment
+
+on:
+  push:
+    branches:
+      - staging
+
+jobs:
+  deploy:
+    runs-on: self-hosted
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # full history if needed
+          ref: staging     # explicitly check out staging
+
+      - name: Rebuild and restart containers
+        run: |
+          docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile staging up --build --force-recreate --no-deps --remove-orphans --detach
