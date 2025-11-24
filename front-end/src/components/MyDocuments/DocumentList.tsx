@@ -57,7 +57,6 @@ const DocumentList: React.FC<DocumentListProps> = ({
     }
 
     const shouldShow = matchesSearch && matchesFileType && matchesProject && matchesTab && matchesFolder;
-
     if (shouldShow) {
       console.log('SHOWING DOCUMENT:', doc.fileName, {
         projectId: doc.projectId,
@@ -76,7 +75,6 @@ const DocumentList: React.FC<DocumentListProps> = ({
         matchesFolder
       });
     }
-
     return shouldShow;
   });
 

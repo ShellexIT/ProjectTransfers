@@ -14,6 +14,7 @@ import type {
   DocumentSelectionFormProps,
   SourceDocument,
   Project,
+  DocumentFormData,
 } from "../../types/document";
 import {
   templateApiService,
@@ -31,12 +32,44 @@ interface DocumentSelectionFormPropsWithProjects
   getFolderIdForProject?: (projectId: string) => string | undefined;
 }
 
+// Interface for tracking individual document states
+interface DocumentProcessingState {
+  document: SourceDocument;
+  isSelected: boolean;
+  placeholders: string[];
+  placeholderData: Record<string, string>;
+  showForm: boolean;
+  isExtracting: boolean;
+  formData: DocumentFormData;
+  isCompleted: boolean;
+}
+
+// Extended onNext prop to handle multiple documents
+interface ExtendedDocumentSelectionFormProps
+  extends DocumentSelectionFormProps {
+  // eslint-disable-next-line no-unused-vars
+  onNextMultiple?: (
+    documents: Array<{
+      sourceDocument: SourceDocument;
+      formData: DocumentFormData;
+      placeholderData: Record<string, string>;
+    }>
+  ) => void;
+}
+
+type FolderNode = {
+  name: string;
+  children: Record<string, FolderNode>;
+  files: SourceDocument[];
+};
+
 const DocumentSelectionForm: React.FC<
-  DocumentSelectionFormPropsWithProjects
+  DocumentSelectionFormPropsWithProjects & ExtendedDocumentSelectionFormProps
 > = ({
   onNext,
+  onNextMultiple,
   onCancel,
-  formData,
+  formData: initialFormData,
   setFormData,
   projects,
   currentFolderId,
@@ -46,35 +79,80 @@ const DocumentSelectionForm: React.FC<
   const { user } = useAuthContext();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFolder, setSelectedFolder] = useState("all");
-  const [selectedTemplate, setSelectedTemplate] =
-    useState<SourceDocument | null>(null);
+
   const { templates: documents, folders, isLoading, error } = useTemplates();
 
-  type FolderNode = {
-    name: string;
-    children: Record<string, FolderNode>;
-    files: typeof documents;
-  };
+  const [documentsProcessingState, setDocumentsProcessingState] = useState<
+    DocumentProcessingState[]
+  >([]);
 
+  const [currentFormIndex, setCurrentFormIndex] = useState<number>(-1);
+  const [isProcessingCompletion, setIsProcessingCompletion] = useState(false);
+
+  // Folder navigation state (from HEAD)
   const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>(
     {}
   );
   const [currentPath, setCurrentPath] = useState<string[]>([]);
 
-  // New state for placeholder extraction
-  const [isExtractingPlaceholders, setIsExtractingPlaceholders] =
-    useState(false);
-  const [placeholders, setPlaceholders] = useState<string[]>([]);
-  const [showDynamicForm, setShowDynamicForm] = useState(false);
+  // Initialize documents state when documents are loaded
+  useEffect(() => {
+    if (documents.length > 0 && documentsProcessingState.length === 0) {
+      const initialDocumentsState: DocumentProcessingState[] = documents.map(
+        (doc) => ({
+          document: doc,
+          isSelected: false,
+          placeholders: [],
+          placeholderData: {},
+          showForm: false,
+          isExtracting: false,
+          isCompleted: false,
+          formData: {
+            ...initialFormData,
+            fileName: doc.fileName.replace(".docx", "_generated.docx"),
+            fileType: doc.fileType || initialFormData.fileType,
+            documentType: doc.documentType || initialFormData.documentType,
+          },
+        })
+      );
+      setDocumentsProcessingState(initialDocumentsState);
+    }
+  }, [documents, documentsProcessingState.length, initialFormData]);
 
-  // show folder context in project selection
+  // Show folder context in project selection
   useEffect(() => {
     if (currentFolderName) {
       console.log(`Creating document in folder: ${currentFolderName}`);
     }
   }, [currentFolderName]);
 
-  const filteredDocuments = documents.filter((document: SourceDocument) => {
+  // Helpers on document state
+  const getDocumentState = (
+    documentId: string
+  ): DocumentProcessingState | undefined =>
+    documentsProcessingState.find(
+      (docState) => docState.document.id === documentId
+    );
+
+  const updateDocumentState = (
+    documentId: string,
+    updates: Partial<DocumentProcessingState>
+  ) => {
+    setDocumentsProcessingState((prev) =>
+      prev.map((docState) =>
+        docState.document.id === documentId
+          ? { ...docState, ...updates }
+          : docState
+      )
+    );
+  };
+
+  const getSelectedDocuments = (): DocumentProcessingState[] =>
+    documentsProcessingState.filter((doc) => doc.isSelected);
+
+  // Build filtered list for header and folder tree
+  const filteredDocumentStates = documentsProcessingState.filter((docState) => {
+    const document = docState.document;
     const matchesSearch =
       document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
       (document.description &&
@@ -85,19 +163,10 @@ const DocumentSelectionForm: React.FC<
     return matchesSearch && matchesFolder;
   });
 
-  // No pagination: list is presented in a scrollable container
+  const selectedCount = getSelectedDocuments().length;
 
-  // Build a nested folder tree from template paths. If the first segment is `sharedFiles`, skip it
+  // Build a nested folder tree from template paths (from HEAD), but using the filtered documents
   useEffect(() => {
-    const list = documents.filter((d: SourceDocument) => {
-      if (!searchTerm) return true;
-      const s = searchTerm.toLowerCase();
-      return (
-        d.fileName.toLowerCase().includes(s) ||
-        (d.description && d.description.toLowerCase().includes(s))
-      );
-    });
-
     const makeNode = (name: string): FolderNode => ({
       name,
       children: {},
@@ -105,6 +174,8 @@ const DocumentSelectionForm: React.FC<
     });
 
     const root: Record<string, FolderNode> = {};
+
+    const list = filteredDocumentStates.map((d) => d.document);
 
     for (const t of list) {
       const rawPath = (t.filePath as string) || "";
@@ -136,7 +207,7 @@ const DocumentSelectionForm: React.FC<
         continue;
       }
 
-      let currentLevel = root as Record<string, FolderNode>;
+      let currentLevel: Record<string, FolderNode> = root;
       for (let i = 0; i < folderParts.length; i++) {
         const part = folderParts[i];
         if (!currentLevel[part]) currentLevel[part] = makeNode(part);
@@ -152,7 +223,7 @@ const DocumentSelectionForm: React.FC<
 
     const sortTree = (nodes: Record<string, FolderNode>) => {
       Object.values(nodes).forEach((node) => {
-        node.files.sort((a: any, b: any) =>
+        node.files.sort((a, b) =>
           (a.fileName || "").localeCompare(b.fileName || "")
         );
         if (Object.keys(node.children).length > 0) sortTree(node.children);
@@ -161,142 +232,197 @@ const DocumentSelectionForm: React.FC<
 
     sortTree(root);
     setRootFolders(root);
-  }, [documents, searchTerm]);
+  }, [filteredDocumentStates]);
 
   const handleDocumentSelect = (sourceDocument: SourceDocument): void => {
-    console.log("🔍 Selected source document details:", {
-      id: sourceDocument.id,
-      fileName: sourceDocument.fileName,
-      filePath: sourceDocument.filePath,
-      size: sourceDocument.size,
-      folder: sourceDocument.folder,
-      sizeFormatted: sourceDocument.sizeFormatted,
-    });
-
-    setSelectedTemplate(sourceDocument);
-
-    const newFormData = {
-      ...formData,
-      fileName: sourceDocument.fileName.replace(".docx", "_generated.docx"),
-      fileType: sourceDocument.fileType,
-      documentType: sourceDocument.documentType,
-    };
-    setFormData(newFormData);
-  };
-
-  // Handle Generate Form button click
-  const handleGenerateForm = async (e: React.FormEvent): Promise<void> => {
-    e.preventDefault();
-
-    if (!selectedTemplate) {
-      alert("Please select a template first");
-      return;
+    const currentState = getDocumentState(sourceDocument.id);
+    if (currentState) {
+      updateDocumentState(sourceDocument.id, {
+        isSelected: !currentState.isSelected,
+      });
     }
-
-    setIsExtractingPlaceholders(true);
-
-    try {
-      console.log("Extracting placeholders from:", selectedTemplate.fileName);
-
-      const result: PlaceholdersResponse =
-        await templateApiService.getPlaceholdersForTemplate(
-          selectedTemplate.fileName,
-          selectedTemplate.language
-        );
-
-      console.log("Placeholders extracted:", result);
-      setPlaceholders(result.placeholders);
-      setShowDynamicForm(true);
-    } catch (err) {
-      console.error("Failed to extract placeholders:", err);
-      alert("Failed to extract placeholders from template. Please try again.");
-    } finally {
-      setIsExtractingPlaceholders(false);
-    }
-  };
-
-  // Handle dynamic form submission
-  const handleDynamicFormSubmit = (data: Record<string, string>) => {
-    console.log("Dynamic form data submitted:", data);
-    console.log("Template:", selectedTemplate);
-
-    // Pass the placeholder data directly to the parent via onNext
-    if (selectedTemplate) {
-      // Also update local formData for consistency
-      const updatedFormData = {
-        ...formData,
-        placeholderData: data,
-      };
-      setFormData(updatedFormData);
-
-      // Pass the template AND the placeholder data to trigger document creation
-      onNext(selectedTemplate, data);
-    }
-  };
-
-  // Handle canceling the dynamic form
-  const handleDynamicFormCancel = () => {
-    setShowDynamicForm(false);
-    setPlaceholders([]);
-  };
-
-  const handleSubmit = (e: React.FormEvent): void => {
-    e.preventDefault();
-
-    if (
-      formData.fileName &&
-      formData.fileType &&
-      formData.documentType &&
-      selectedTemplate
-    ) {
-      // Ensure the output file name has .docx extension
-      let outputFileName = formData.fileName;
-      if (!outputFileName.toLowerCase().endsWith(".docx")) {
-        outputFileName += ".docx";
-      }
-
-      // Update formData with the corrected file name
-      const updatedFormData = {
-        ...formData,
-        fileName: outputFileName,
-      };
-      setFormData(updatedFormData);
-
-      console.log("Submitting with template:", selectedTemplate.fileName);
-      console.log("Output file name:", outputFileName);
-      console.log("Creating in folder:", currentFolderName || "Root");
-      onNext(selectedTemplate);
-    } else {
-      let errorMessage = "Please ";
-      if (!selectedTemplate) errorMessage += "select a source document, ";
-      if (!formData.fileName) errorMessage += "enter an output file name, ";
-      if (!formData.fileType) errorMessage += "select a file type, ";
-      if (!formData.documentType) errorMessage += "select a document type";
-
-      alert(errorMessage.replace(/, $/, ""));
-    }
-  };
-
-  const handleChange = (field: keyof typeof formData, value: string): void => {
-    const newFormData = {
-      ...formData,
-      [field]: value,
-    };
-
-    // ✅ WHEN PROJECT CHANGES: Update parentId to match selected project
-    if (field === "projectId" && getFolderIdForProject) {
-      const folderId = getFolderIdForProject(value);
-      newFormData.parentId = folderId;
-    }
-
-    setFormData(newFormData);
   };
 
   const handleFolderFilter = (folder: string) => {
     setSelectedFolder(folder);
+    // when changing filter, reset navigation to root
+    setCurrentPath([]);
   };
 
-  // Pagination helpers removed — using a scrollable container instead
+  // ---- MULTI-DOCUMENT PLACEHOLDER FLOW ----
+
+  // Extract placeholders for a specific document
+  const handleExtractPlaceholders = async (
+    document: SourceDocument
+  ): Promise<void> => {
+    const documentState = getDocumentState(document.id);
+    if (!documentState) return;
+
+    updateDocumentState(document.id, { isExtracting: true });
+
+    try {
+      const result: PlaceholdersResponse =
+        await templateApiService.getPlaceholdersForTemplate(
+          document.fileName,
+          document.language
+        );
+
+      updateDocumentState(document.id, {
+        placeholders: result.placeholders,
+        showForm: true,
+        isExtracting: false,
+        isCompleted: false,
+      });
+    } catch (err) {
+      console.error("Failed to extract placeholders:", err);
+      alert(
+        `Failed to extract placeholders from template "${document.fileName}". Please try again.`
+      );
+      updateDocumentState(document.id, { isExtracting: false });
+
+      const selectedDocuments = getSelectedDocuments();
+      const nextIndex = currentFormIndex + 1;
+
+      if (nextIndex < selectedDocuments.length) {
+        setCurrentFormIndex(nextIndex);
+        const nextDocument = selectedDocuments[nextIndex];
+        handleExtractPlaceholders(nextDocument.document);
+      } else {
+        console.log(
+          "Last document failed placeholder extraction - processing completed documents"
+        );
+        processCompletedDocuments(
+          selectedDocuments.filter((doc) => doc.isCompleted)
+        );
+      }
+    }
+  };
+
+  // Start generating forms for all selected documents
+  const handleGenerateForms = () => {
+    const selectedDocuments = getSelectedDocuments();
+    if (selectedDocuments.length === 0) {
+      alert("Please select at least one template first");
+      return;
+    }
+
+    setCurrentFormIndex(0);
+    setIsProcessingCompletion(false);
+  };
+
+  // Handle dynamic form submission for a specific document
+  const handleDynamicFormSubmit = (
+    documentId: string,
+    placeholderData: Record<string, string>
+  ) => {
+    updateDocumentState(documentId, {
+      placeholderData,
+      showForm: false,
+      isCompleted: true,
+    });
+
+    const selectedDocuments = getSelectedDocuments();
+    const currentIndex = selectedDocuments.findIndex(
+      (doc) => doc.document.id === documentId
+    );
+
+    if (currentIndex + 1 < selectedDocuments.length) {
+      setCurrentFormIndex(currentIndex + 1);
+    }
+  };
+
+  // Prevent duplicate completion processing
+  const processCompletedDocuments = (
+    selectedDocuments: DocumentProcessingState[]
+  ) => {
+    if (isProcessingCompletion) {
+      console.log("Already processing completion, skipping duplicate call");
+      return;
+    }
+
+    setIsProcessingCompletion(true);
+
+    try {
+      if (selectedDocuments.length === 0) {
+        return;
+      }
+
+      if (selectedDocuments.length === 1) {
+        const singleDoc = selectedDocuments[0];
+        setFormData(singleDoc.formData);
+        onNext(singleDoc.document, singleDoc.placeholderData);
+      } else if (onNextMultiple) {
+        const documentsToProcess = selectedDocuments.map((doc) => ({
+          sourceDocument: doc.document,
+          formData: doc.formData,
+          placeholderData: doc.placeholderData,
+        }));
+        onNextMultiple(documentsToProcess);
+      } else {
+        const firstDoc = selectedDocuments[0];
+        setFormData(firstDoc.formData);
+        onNext(firstDoc.document, firstDoc.placeholderData);
+      }
+    } finally {
+      setCurrentFormIndex(-1);
+      setIsProcessingCompletion(false);
+    }
+  };
+
+  const handleDynamicFormCancel = (documentId: string) => {
+    updateDocumentState(documentId, {
+      showForm: false,
+      placeholders: [],
+      isCompleted: false,
+    });
+    setCurrentFormIndex(-1);
+    setIsProcessingCompletion(false);
+  };
+
+  const getCurrentDocument = (): DocumentProcessingState | null => {
+    const selectedDocuments = getSelectedDocuments();
+    return selectedDocuments[currentFormIndex] || null;
+  };
+
+  const getFormProgress = (): { current: number; total: number } => {
+    const selectedDocuments = getSelectedDocuments();
+    return {
+      current: currentFormIndex + 1,
+      total: selectedDocuments.length,
+    };
+  };
+
+  // Watch for all selected documents being completed
+  useEffect(() => {
+    const selectedDocuments = getSelectedDocuments();
+    if (
+      selectedDocuments.length > 0 &&
+      selectedDocuments.every((doc) => doc.isCompleted)
+    ) {
+      if (!isProcessingCompletion) {
+        setIsProcessingCompletion(true);
+        processCompletedDocuments(selectedDocuments);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentsProcessingState]);
+
+  // Auto-start placeholder extraction when currentFormIndex/doc state changes
+  useEffect(() => {
+    const selectedDocuments = getSelectedDocuments();
+    if (currentFormIndex < 0 || currentFormIndex >= selectedDocuments.length)
+      return;
+
+    const docState = selectedDocuments[currentFormIndex];
+    if (!docState.showForm && !docState.isCompleted && !docState.isExtracting) {
+      handleExtractPlaceholders(docState.document);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentFormIndex, documentsProcessingState]);
+
+  const shouldShowFormSequence = currentFormIndex >= 0;
+  const currentDocument = getCurrentDocument();
+  const progress = getFormProgress();
 
   if (isLoading) {
     return (
@@ -331,358 +457,338 @@ const DocumentSelectionForm: React.FC<
       className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl"
       style={{ fontFamily: "Inter, sans-serif" }}
     >
-      {/* Header Section */}
+      {/* Header */}
       <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold">Select Template</h1>
-          {/*Show current folder context */}
-          {currentFolderName && (
+          <h1 className="text-xl font-bold">
+            {shouldShowFormSequence
+              ? `Fill Template Data (${progress.current} of ${progress.total})`
+              : `Select Template${
+                  selectedCount > 0 ? ` (${selectedCount} selected)` : ""
+                }`}
+          </h1>
+          {currentFolderName && !shouldShowFormSequence && (
             <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
               Creating in: {currentFolderName}
             </span>
           )}
         </div>
         <div className="text-sm text-gray-500">
-          Showing {filteredDocuments.length} templates
+          {shouldShowFormSequence ? (
+            <span className="font-medium">
+              Document {progress.current} of {progress.total}
+            </span>
+          ) : (
+            <>Showing {filteredDocumentStates.length} templates</>
+          )}
         </div>
       </div>
 
-      {/* Search and Filter Section */}
-      <div className="w-full py-6 px-6 border-b border-gray-200">
-        <div className="flex flex-col sm:flex-row gap-4 mb-4">
-          {/* Folder Filter */}
-          <div className="w-full sm:w-48">
-            <select
-              value={selectedFolder}
-              onChange={(e) => handleFolderFilter(e.target.value)}
-              className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            >
-              <option value="all">All Folders</option>
-              {folders.map((folder) => (
-                <option key={folder} value={folder}>
-                  {folder || "Root"}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          {/* Search Input */}
-          <div className="flex-1">
-            <input
-              type="text"
-              placeholder="Search templates by name or description..."
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-full h-10 rounded-lg border border-gray-300 bg-white px-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="p-6">
-        {/* Show dynamic form OR template selection form */}
-        {showDynamicForm && placeholders.length > 0 ? (
-          <DynamicPlaceholderForm
-            placeholders={placeholders}
-            onSubmit={handleDynamicFormSubmit}
-            onCancel={handleDynamicFormCancel}
-            templateName={selectedTemplate?.fileName || ""}
-            isSubmitting={isLoading}
-            currentUserName={user?.username || ""}
-          />
-        ) : (
-          <form onSubmit={handleSubmit}>
-            {/* Templates Grid (navigable folder view) */}
-            <div className="mb-8">
-              <h2 className="text-lg font-semibold text-gray-800 mb-4">
-                Available Templates
-              </h2>
-
-              {Object.keys(rootFolders).length === 0 ? (
-                <div className="text-center py-12 text-gray-500">
-                  No templates found. Try a different search or filter.
-                </div>
-              ) : selectedTemplate ? (
-                <div className="p-4 border rounded-lg bg-white">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="font-semibold text-gray-800">
-                        {selectedTemplate.fileName}
-                      </h3>
-                      <p className="text-sm text-gray-600">
-                        {selectedTemplate.description}
-                      </p>
-                      <div className="flex items-center gap-2 text-xs text-gray-500 mt-2">
-                        <span className="bg-gray-100 px-2 py-1 rounded">
-                          {selectedTemplate.folder}
-                        </span>
-                        <span>{selectedTemplate.sizeFormatted}</span>
-                      </div>
-                      <div className="text-xs text-gray-400 mt-2">
-                        Updated:{" "}
-                        {selectedTemplate.lastModified
-                          ? new Date(
-                              selectedTemplate.lastModified
-                            ).toLocaleDateString()
-                          : "Unknown date"}
-                      </div>
-                    </div>
-
-                    <div className="flex flex-col items-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setSelectedTemplate(null)}
-                        className="px-3 py-1 border border-gray-300 rounded-md bg-white text-gray-700 hover:bg-gray-50"
-                      >
-                        Change template
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div className="max-h-[48vh] overflow-y-auto">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead className="w-[40%]">Name</TableHead>
-                        <TableHead className="w-[10%]">Type</TableHead>
-                        <TableHead className="w-[10%]">Size</TableHead>
-                        <TableHead className="w-[20%]">Last Modified</TableHead>
-                        <TableHead className="w-[20%]">Language</TableHead>
-                      </TableRow>
-                    </TableHeader>
-
-                    <TableBody>
-                      {(() => {
-                        const elems: any[] = [];
-
-                        const getNodeAtPath = (
-                          path: string[]
-                        ): FolderNode | null => {
-                          if (!path || path.length === 0)
-                            return {
-                              name: "root",
-                              children: rootFolders,
-                              files: [],
-                            } as FolderNode;
-                          let children = rootFolders;
-                          let node: FolderNode | undefined;
-                          for (let i = 0; i < path.length; i++) {
-                            node = children[path[i]];
-                            if (!node) return null;
-                            children = node.children;
-                          }
-                          return node || null;
-                        };
-
-                        const node = getNodeAtPath(currentPath);
-                        if (!node) {
-                          elems.push(
-                            <TableRow key="no-node">
-                              <TableCell colSpan={5}>
-                                No templates found
-                              </TableCell>
-                            </TableRow>
-                          );
-                          return elems;
-                        }
-
-                        // Breadcrumb/header with arrow + clickable parent label
-                        elems.push(
-                          <TableRow
-                            key={`breadcrumb-${currentPath.join("/")}`}
-                            className="bg-muted/10"
-                          >
-                            <TableCell colSpan={5} className="font-medium">
-                              {currentPath.length === 0 ? null : (
-                                <span
-                                  role="button"
-                                  onClick={() =>
-                                    setCurrentPath(currentPath.slice(0, -1))
-                                  }
-                                  className="inline-flex items-center cursor-pointer"
-                                >
-                                  <ChevronLeft className="w-4 h-4 mr-2" />
-                                  <span>{currentPath.join(" / ")}</span>
-                                </span>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        );
-
-                        // Child folders (clickable)
-                        const childKeys = Object.keys(node.children).sort(
-                          (a, b) => a.localeCompare(b)
-                        );
-                        childKeys.forEach((ck) => {
-                          const child = node.children[ck];
-                          elems.push(
-                            <TableRow
-                              key={`child-${ck}`}
-                              className="cursor-pointer"
-                              onClick={() =>
-                                setCurrentPath([...currentPath, ck])
-                              }
-                            >
-                              <TableCell colSpan={5} className="font-semibold">
-                                <span style={{ paddingLeft: `16px` }}>
-                                  {ck}
-                                </span>
-                                <span className="text-(--sidebar-section) ml-2">
-                                  ({Object.keys(child.children).length} folders,{" "}
-                                  {child.files.length} files)
-                                </span>
-                              </TableCell>
-                            </TableRow>
-                          );
-                        });
-
-                        // Files in this folder (already added in renderFolderRecursive for deeper nodes)
-                        node.files.forEach((row: any, i: number) => {
-                          elems.push(
-                            <TableRow
-                              key={`file-${i}`}
-                              className={`bg-card cursor-pointer ${
-                                selectedTemplate?.id === row.id
-                                  ? "border-[#9B9A30] bg-[#9B9A30]/5"
-                                  : ""
-                              }`}
-                              onClick={() => handleDocumentSelect(row)}
-                            >
-                              <TableCell style={{ paddingLeft: `16px` }}>
-                                {row.fileName}
-                              </TableCell>
-                              <TableCell>{row.fileType || "docx"}</TableCell>
-                              <TableCell>{row.sizeFormatted}</TableCell>
-                              <TableCell>
-                                {row.lastModified
-                                  ? new Date(
-                                      row.lastModified
-                                    ).toLocaleDateString()
-                                  : "Unknown"}
-                              </TableCell>
-                              <TableCell>{row.language}</TableCell>
-                            </TableRow>
-                          );
-                        });
-
-                        return elems;
-                      })()}
-                    </TableBody>
-                  </Table>
-                </div>
-              )}
+      {/* If we're in the placeholder-filling sequence */}
+      {shouldShowFormSequence && currentDocument ? (
+        <div className="p-6">
+          <div className="mb-6 bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <div className="flex items-center justify-between mb-3">
+              <h3 className="font-semibold text-gray-900">
+                Processing: {currentDocument.document.fileName}
+              </h3>
+              <span className="text-sm bg-[#9B9A30] text-white px-3 py-1 rounded-full font-medium">
+                {progress.current} of {progress.total}
+              </span>
             </div>
 
-            {/* Form Fields */}
-            <div className="space-y-4 mb-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Project & Location *
-                </label>
+            <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+              <div
+                className="bg-[#9B9A30] h-2 rounded-full transition-all duration-300"
+                style={{
+                  width: `${
+                    (progress.total > 0
+                      ? progress.current / progress.total
+                      : 0) * 100
+                  }%`,
+                }}
+              ></div>
+            </div>
+
+            <p className="text-sm text-gray-600">
+              Please fill in the form data for this template. You'll proceed to
+              the next document after submitting.
+            </p>
+          </div>
+
+          {currentDocument.showForm &&
+          currentDocument.placeholders.length > 0 ? (
+            <DynamicPlaceholderForm
+              placeholders={currentDocument.placeholders}
+              onSubmit={(data) =>
+                handleDynamicFormSubmit(currentDocument.document.id, data)
+              }
+              onCancel={() =>
+                handleDynamicFormCancel(currentDocument.document.id)
+              }
+              templateName={currentDocument.document.fileName}
+              isSubmitting={isLoading}
+              currentUserName={user?.username || ""}
+            />
+          ) : (
+            <div className="text-center py-12">
+              <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30] mx-auto mb-4"></div>
+              <p className="text-gray-600">
+                Extracting placeholders from {currentDocument.document.fileName}
+                ...
+              </p>
+            </div>
+          )}
+        </div>
+      ) : (
+        <>
+          {/* Search & Filter */}
+          <div className="w-full py-6 px-6 border-b border-gray-200">
+            <div className="flex flex-col sm:flex-row gap-4 mb-4">
+              <div className="w-full sm:w-48">
                 <select
-                  value={formData.projectId}
-                  onChange={(e) => handleChange("projectId", e.target.value)}
-                  className="w-full max-w-[952px] h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  required
+                  value={selectedFolder}
+                  onChange={(e) => handleFolderFilter(e.target.value)}
+                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
-                  <option value="">Select project and location</option>
-
-                  {/* DEFAULT: "Root" */}
-                  {!currentFolderId && (
-                    <option value="default">Root (General)</option>
-                  )}
-
-                  {/* Project folders */}
-                  {projects
-                    .filter((project) => project.id !== "default")
-                    .map((project) => (
-                      <option key={project.id} value={project.id}>
-                        {project.name} (Folder)
-                      </option>
-                    ))}
+                  <option value="all">All Folders</option>
+                  {folders.map((folder) => (
+                    <option key={folder} value={folder}>
+                      {folder || "Root"}
+                    </option>
+                  ))}
                 </select>
-
-                <div className="text-xs text-gray-500 mt-1">
-                  {currentFolderName ? (
-                    <p>
-                      Creating in: <strong>{currentFolderName}</strong> folder
-                    </p>
-                  ) : formData.projectId === "default" ? (
-                    <p>Document will be created in Root level</p>
-                  ) : (
-                    <p>
-                      Document will be created in the selected project folder
-                    </p>
-                  )}
-                </div>
               </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Output File Name *
-                </label>
+
+              <div className="flex-1">
                 <input
                   type="text"
-                  value={formData.fileName.replace(".docx", "")}
-                  onChange={(e) => handleChange("fileName", e.target.value)}
-                  className="w-full max-w-[952px] h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  placeholder="Enter output file name"
-                  required
+                  placeholder="Search templates by name or description..."
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  File Type *
-                </label>
-                <select
-                  value={formData.fileType}
-                  onChange={(e) => handleChange("fileType", e.target.value)}
-                  className="w-full max-w-[952px] h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                  required
-                >
-                  <option value="">Select file type</option>
-                  <option value="quote">Quote</option>
-                  <option value="contract">Contract</option>
-                  <option value="proposal">Proposal</option>
-                  <option value="agreement">Agreement</option>
-                  <option value="report">Report</option>
-                  <option value="invoice">Invoice</option>
-                  <option value="nda">NDA</option>
-                </select>
-              </div>
             </div>
+          </div>
 
-            {/* Action Buttons */}
-            <div className="flex flex-col sm:flex-row gap-4 justify-end">
-              <button
-                type="button"
-                onClick={onCancel}
-                className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-              >
-                Cancel
-              </button>
+          {/* Folder tree + table (multi-select) */}
+          <div className="p-6">
+            <form onSubmit={(e) => e.preventDefault()}>
+              <div className="mb-8">
+                <h2 className="text-lg font-semibold text-gray-800 mb-4">
+                  Available Templates{" "}
+                  {selectedCount > 0 && `(${selectedCount} selected)`}
+                </h2>
 
-              <button
-                type="button"
-                onClick={handleGenerateForm}
-                disabled={!selectedTemplate || isExtractingPlaceholders}
-                className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-              >
-                {isExtractingPlaceholders ? (
-                  <>
-                    <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                    Extracting...
-                  </>
+                {Object.keys(rootFolders).length === 0 ? (
+                  <div className="text-center py-12 text-gray-500">
+                    No templates found. Try a different search or filter.
+                  </div>
                 ) : (
-                  "Generate Form"
+                  <div className="max-h-[48vh] overflow-y-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[40%]">Name</TableHead>
+                          <TableHead className="w-[10%]">Type</TableHead>
+                          <TableHead className="w-[10%]">Size</TableHead>
+                          <TableHead className="w-[20%]">
+                            Last Modified
+                          </TableHead>
+                          <TableHead className="w-[20%]">Language</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(() => {
+                          const elems: React.ReactNode[] = [];
+
+                          const getNodeAtPath = (
+                            path: string[]
+                          ): FolderNode | null => {
+                            if (!path || path.length === 0)
+                              return {
+                                name: "root",
+                                children: rootFolders,
+                                files: [],
+                              } as FolderNode;
+                            let children = rootFolders;
+                            let node: FolderNode | undefined;
+                            for (let i = 0; i < path.length; i++) {
+                              node = children[path[i]];
+                              if (!node) return null;
+                              children = node.children;
+                            }
+                            return node || null;
+                          };
+
+                          const node = getNodeAtPath(currentPath);
+                          if (!node) {
+                            elems.push(
+                              <TableRow key="no-node">
+                                <TableCell colSpan={5}>
+                                  No templates found
+                                </TableCell>
+                              </TableRow>
+                            );
+                            return elems;
+                          }
+
+                          // Breadcrumb row
+                          elems.push(
+                            <TableRow
+                              key={`breadcrumb-${currentPath.join("/")}`}
+                              className="bg-muted/10"
+                            >
+                              <TableCell colSpan={5} className="font-medium">
+                                {currentPath.length === 0 ? null : (
+                                  <span
+                                    role="button"
+                                    onClick={() =>
+                                      setCurrentPath(currentPath.slice(0, -1))
+                                    }
+                                    className="inline-flex items-center cursor-pointer"
+                                  >
+                                    <ChevronLeft className="w-4 h-4 mr-2" />
+                                    <span>{currentPath.join(" / ")}</span>
+                                  </span>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
+
+                          // Child folders
+                          const childKeys = Object.keys(node.children).sort(
+                            (a, b) => a.localeCompare(b)
+                          );
+                          childKeys.forEach((ck) => {
+                            const child = node.children[ck];
+                            elems.push(
+                              <TableRow
+                                key={`child-${ck}`}
+                                className="cursor-pointer"
+                                onClick={() =>
+                                  setCurrentPath([...currentPath, ck])
+                                }
+                              >
+                                <TableCell
+                                  colSpan={5}
+                                  className="font-semibold"
+                                >
+                                  <span style={{ paddingLeft: `16px` }}>
+                                    {ck}
+                                  </span>
+                                  <span className="text-(--sidebar-section) ml-2">
+                                    ({Object.keys(child.children).length}{" "}
+                                    folders, {child.files.length} files)
+                                  </span>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          });
+
+                          // Files in this folder
+                          node.files.forEach((row, i) => {
+                            const docState = getDocumentState(row.id);
+                            const isSelected = !!docState?.isSelected;
+
+                            elems.push(
+                              <TableRow
+                                key={`file-${row.id || i}`}
+                                className={`bg-card cursor-pointer ${
+                                  isSelected
+                                    ? "border-[#9B9A30] bg-[#9B9A30]/5"
+                                    : ""
+                                }`}
+                                onClick={() => handleDocumentSelect(row)}
+                              >
+                                <TableCell style={{ paddingLeft: `16px` }}>
+                                  <div className="flex items-center gap-2">
+                                    <div
+                                      className={`w-4 h-4 rounded border flex items-center justify-center ${
+                                        isSelected
+                                          ? "bg-[#9B9A30] border-[#9B9A30]"
+                                          : "bg-white border-gray-300"
+                                      }`}
+                                    >
+                                      {isSelected && (
+                                        <svg
+                                          className="w-3 h-3 text-white"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          viewBox="0 0 24 24"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={3}
+                                            d="M5 13l4 4L19 7"
+                                          />
+                                        </svg>
+                                      )}
+                                    </div>
+                                    <span>{row.fileName}</span>
+                                  </div>
+                                </TableCell>
+                                <TableCell>{row.fileType || "docx"}</TableCell>
+                                <TableCell>{row.sizeFormatted}</TableCell>
+                                <TableCell>
+                                  {row.lastModified
+                                    ? new Date(
+                                        row.lastModified
+                                      ).toLocaleDateString()
+                                    : "Unknown"}
+                                </TableCell>
+                                <TableCell>{row.language}</TableCell>
+                              </TableRow>
+                            );
+                          });
+
+                          return elems;
+                        })()}
+                      </TableBody>
+                    </Table>
+                  </div>
                 )}
-              </button>
-            </div>
-          </form>
-        )}
-      </div>
+              </div>
+
+              {/* Action Buttons */}
+              <div className="flex flex-col sm:flex-row gap-4 justify-end">
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+                >
+                  Cancel
+                </button>
+
+                {selectedCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={handleGenerateForms}
+                    className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2"
+                  >
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
+                    </svg>
+                    Generate Forms ({selectedCount})
+                  </button>
+                )}
+              </div>
+            </form>
+          </div>
+        </>
+      )}
     </div>
   );
 };
