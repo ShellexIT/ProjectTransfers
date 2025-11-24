@@ -433,6 +433,8 @@ describe("azureAdConfig", () => {
         "12345678-1234-1234-1234-123456789abc";
       process.env.AZURE_AD_ADMIN_GROUPS =
         "87654321-4321-4321-4321-cba987654321";
+      process.env.AZURE_AD_USER_GROUPS =
+        "11111111-2222-3333-4444-555555555555";
 
       const { azureAdConfig, getConfigurationStatus } = await import(
         "../../config/azureAdConfig.js"

@@ -225,4 +225,141 @@ describe("UserRepository", () => {
       expect(result).toBeNull();
     });
   });
+
+  describe("updateAzureAdUser", () => {
+    it("should update Azure AD user with all fields", async () => {
+      (pool.query as any).mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [
+          {
+            id: 1,
+            email: "updated@example.com",
+            username: "azureuser",
+            display_name: "Updated User",
+            azure_groups: JSON.stringify(["group1", "group2"]),
+            role: "admin",
+            auth_provider: "azure_ad",
+            azure_ad_id: "azure-123",
+          },
+        ],
+      });
+
+      const result = await userRepository.updateAzureAdUser("azure-123", {
+        email: "updated@example.com",
+        displayName: "Updated User",
+        groups: ["group1", "group2"],
+        role: "admin",
+      });
+
+      expect(result.email).toBe("updated@example.com");
+      expect(result.displayName).toBe("Updated User");
+      expect(result.role).toBe("admin");
+    });
+
+    it("should throw error if Azure AD user not found", async () => {
+      (pool.query as any).mockResolvedValueOnce({
+        rowCount: 0,
+        rows: [],
+      });
+
+      await expect(
+        userRepository.updateAzureAdUser("invalid-id", { email: "test@example.com" })
+      ).rejects.toThrow("Azure AD user not found");
+    });
+  });
+
+  describe("updateLastLogin", () => {
+    it("should update last login timestamp", async () => {
+      (pool.query as any).mockResolvedValueOnce({
+        rowCount: 1,
+      });
+
+      await userRepository.updateLastLogin(1);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE"),
+        [1]
+      );
+    });
+  });
+
+  describe("findByEmailAndProvider", () => {
+    it("should find user by email and provider", async () => {
+      (pool.query as any).mockResolvedValueOnce({
+        rowCount: 1,
+        rows: [
+          {
+            id: 1,
+            email: "test@example.com",
+            username: "testuser",
+            auth_provider: "local",
+          },
+        ],
+      });
+
+      const result = await userRepository.findByEmailAndProvider("test@example.com", "local");
+
+      expect(result).toMatchObject({
+        email: "test@example.com",
+        authProvider: "local",
+      });
+    });
+
+    it("should return null if user not found", async () => {
+      (pool.query as any).mockResolvedValueOnce({
+        rowCount: 0,
+        rows: [],
+      });
+
+      const result = await userRepository.findByEmailAndProvider("notfound@example.com", "local");
+
+      expect(result).toBeNull();
+    });
+  });
+
+  describe("emailExists", () => {
+    it("should return true if email exists", async () => {
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ exists: true }],
+      });
+
+      const result = await userRepository.emailExists("test@example.com");
+
+      expect(result).toBe(true);
+    });
+
+    it("should return false if email does not exist", async () => {
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ exists: false }],
+      });
+
+      const result = await userRepository.emailExists("notfound@example.com");
+
+      expect(result).toBe(false);
+    });
+  });
+
+  describe("getUserStats", () => {
+    it("should return user statistics", async () => {
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [
+          {
+            total: "100",
+            local: "70",
+            azure_ad: "30",
+            verified: "80",
+          },
+        ],
+      });
+
+      const result = await userRepository.getUserStats();
+
+      expect(result).toEqual({
+        total: 100,
+        local: 70,
+        azureAd: 30,
+        verified: 80,
+      });
+    });
+  });
 });

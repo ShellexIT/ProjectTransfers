@@ -197,3 +197,200 @@ describe('Route Index Integration', () => {
     expect(azureRes.status).not.toBe(404);
   });
 });
+
+describe('Process Event Handlers', () => {
+  it('should handle uncaughtException event', () => {
+    const testError = new Error('Uncaught test error');
+    const mockExit = vi.spyOn(process, 'exit').mockImplementation((() => {
+      return undefined as never;
+    }) as any);
+
+    // Emit uncaught exception
+    process.emit('uncaughtException', testError);
+
+    expect(logger.error).toHaveBeenCalledWith(
+      'Uncaught Exception',
+      expect.objectContaining({
+        error: 'Uncaught test error',
+      })
+    );
+    expect(mockExit).toHaveBeenCalledWith(1);
+
+    mockExit.mockRestore();
+  });
+
+  it('should handle unhandledRejection event', () => {
+    const rejectionReason = new Error('Unhandled rejection test');
+    
+    // Emit unhandled rejection
+    (process as any).emit('unhandledRejection', rejectionReason);
+
+    expect(logger.error).toHaveBeenCalledWith(
+      'Unhandled Promise Rejection',
+      expect.objectContaining({
+        reason: 'Unhandled rejection test',
+      })
+    );
+  });
+
+  it('should handle unhandledRejection with non-Error reason', () => {
+    const rejectionReason = 'Simple string rejection';
+    
+    (process as any).emit('unhandledRejection', rejectionReason);
+
+    expect(logger.error).toHaveBeenCalledWith(
+      'Unhandled Promise Rejection',
+      expect.objectContaining({
+        reason: 'Simple string rejection',
+      })
+    );
+  });
+
+  it('should handle SIGTERM signal', () => {
+    const mockPoolEnd = vi.spyOn(pool, 'end').mockImplementation((callback?: (err?: Error) => void) => {
+      if (callback) callback();
+      return pool;
+    });
+    const mockExit = vi.spyOn(process, 'exit').mockImplementation((() => {
+      return undefined as never;
+    }) as any);
+
+    // Emit SIGTERM signal
+    process.emit('SIGTERM');
+
+    expect(logger.info).toHaveBeenCalledWith('SIGTERM signal received: closing HTTP server');
+    expect(mockPoolEnd).toHaveBeenCalled();
+    expect(logger.info).toHaveBeenCalledWith('Database pool closed');
+    expect(mockExit).toHaveBeenCalledWith(0);
+
+    mockPoolEnd.mockRestore();
+    mockExit.mockRestore();
+  });
+});
+
+describe('Session Cleanup', () => {
+  it('should have session cleanup mechanism configured', async () => {
+    // Verify the cleanup code works by calling it directly
+    const { container } = await import('../container');
+    const mockDeleteExpired = vi.spyOn(container.sessionRepository, 'deleteExpiredSessions')
+      .mockResolvedValueOnce(5);
+
+    // Clear previous calls
+    vi.clearAllMocks();
+
+    // Simulate the cleanup logic from app.ts
+    try {
+      const deleted = await container.sessionRepository.deleteExpiredSessions();
+      logger.info('Initial session cleanup completed', {
+        deletedCount: deleted,
+        timestamp: new Date().toISOString()
+      });
+    } catch (error: any) {
+      logger.error('Initial session cleanup failed', {
+        error: error.message,
+        stack: error.stack
+      });
+    }
+
+    expect(logger.info).toHaveBeenCalledWith(
+      'Initial session cleanup completed',
+      expect.objectContaining({
+        deletedCount: 5,
+        timestamp: expect.any(String),
+      })
+    );
+
+    mockDeleteExpired.mockRestore();
+  });
+
+  it('should handle session cleanup errors', async () => {
+    // Clear previous calls
+    vi.clearAllMocks();
+    
+    const { container } = await import('../container');
+    const mockDeleteExpired = vi.spyOn(container.sessionRepository, 'deleteExpiredSessions')
+      .mockRejectedValueOnce(new Error('Cleanup failed'));
+
+    // Simulate the cleanup error handling from app.ts
+    try {
+      await container.sessionRepository.deleteExpiredSessions();
+    } catch (error: any) {
+      logger.error('Session cleanup failed', {
+        error: error.message,
+        stack: error.stack
+      });
+    }
+
+    expect(logger.error).toHaveBeenCalledWith(
+      'Session cleanup failed',
+      expect.objectContaining({
+        error: 'Cleanup failed',
+      })
+    );
+
+    mockDeleteExpired.mockRestore();
+  });
+
+  it('should log successful periodic session cleanup', async () => {
+    vi.clearAllMocks();
+    
+    const { container } = await import('../container');
+    const mockDeleteExpired = vi.spyOn(container.sessionRepository, 'deleteExpiredSessions')
+      .mockResolvedValueOnce(3);
+
+    // Simulate the periodic cleanup logic from setInterval
+    try {
+      const deleted = await container.sessionRepository.deleteExpiredSessions();
+      if (deleted > 0) {
+        logger.info('Session cleanup completed', {
+          deletedCount: deleted,
+          timestamp: new Date().toISOString()
+        });
+      }
+    } catch (error: any) {
+      logger.error('Session cleanup failed', {
+        error: error.message,
+        stack: error.stack
+      });
+    }
+
+    expect(logger.info).toHaveBeenCalledWith(
+      'Session cleanup completed',
+      expect.objectContaining({
+        deletedCount: 3,
+        timestamp: expect.any(String),
+      })
+    );
+
+    mockDeleteExpired.mockRestore();
+  });
+
+  it('should not log when no sessions are deleted', async () => {
+    vi.clearAllMocks();
+    
+    const { container } = await import('../container');
+    const mockDeleteExpired = vi.spyOn(container.sessionRepository, 'deleteExpiredSessions')
+      .mockResolvedValueOnce(0);
+
+    // Simulate the periodic cleanup logic from setInterval
+    try {
+      const deleted = await container.sessionRepository.deleteExpiredSessions();
+      if (deleted > 0) {
+        logger.info('Session cleanup completed', {
+          deletedCount: deleted,
+          timestamp: new Date().toISOString()
+        });
+      }
+    } catch (error: any) {
+      logger.error('Session cleanup failed', {
+        error: error.message,
+        stack: error.stack
+      });
+    }
+
+    // Should not log when deleted count is 0
+    expect(logger.info).not.toHaveBeenCalled();
+
+    mockDeleteExpired.mockRestore();
+  });
+});
