@@ -15,7 +15,7 @@ const ALLOWED_ORIGINS = [
   "https://shellex.sda-cloud.tech",
 
   // Staging domain
-  "https://staging.shellex.sda-cloud.tech",
+  "https://staging.sda-cloud.tech",
 
   //Alvaro's weird dev setup:
   "http://192.168.2.48:7000",
