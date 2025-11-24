@@ -1,4 +1,4 @@
-describe('Verify Email Page', () => {
+describe.skip('Verify Email Page - DISABLED (Azure AD only)', () => {
     beforeEach(() => {
       // Note: This page typically requires user context from registration
       // In a real scenario, we might need to register first or set up context
