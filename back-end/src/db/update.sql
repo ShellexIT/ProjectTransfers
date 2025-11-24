@@ -45,10 +45,7 @@ BEGIN
   );
 
   EXECUTE format(
-    'ALTER TABLE "user" ADD CONSTRAINT IF NOT EXISTS user_auth_data_check CHECK (
-      (auth_provider = %L AND password_hash IS NOT NULL AND password_hash <> '''') OR 
-      (auth_provider = %L AND azure_ad_id IS NOT NULL AND azure_ad_id <> '''')
-    )',
+    'ALTER TABLE "user" ADD CONSTRAINT IF NOT EXISTS user_auth_data_check CHECK ((auth_provider = %L AND password_hash IS NOT NULL AND password_hash <> '''''''') OR (auth_provider = %L AND azure_ad_id IS NOT NULL AND azure_ad_id <> ''''''''))',
     AUTH_PROVIDER_LOCAL, AUTH_PROVIDER_AZURE
   );
 

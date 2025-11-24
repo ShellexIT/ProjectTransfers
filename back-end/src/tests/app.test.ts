@@ -152,3 +152,48 @@ describe('Middleware Configuration', () => {
     expect(hasLogger).toBe(true);
   });
 });
+
+describe('Azure AD Route Integration', () => {
+  it('should have Azure AD routes mounted at /api/auth/azure', async () => {
+    // Test Azure AD health endpoint
+    const res = await request(app).get('/api/auth/azure/health');
+    expect(res.status).toBe(200);
+    expect(res.body).toHaveProperty('status');
+    expect(res.body).toHaveProperty('azureAdConfigured');
+  });
+
+  it('should respond to Azure AD login endpoint', async () => {
+    // This will redirect or return 503 depending on configuration
+    const res = await request(app).get('/api/auth/azure/login');
+    expect([302, 503]).toContain(res.status);
+  });
+
+  it('should respond to Azure AD callback endpoint', async () => {
+    // Callback without code should redirect with error or return error
+    const res = await request(app).get('/api/auth/azure/callback');
+    expect([302, 400, 503]).toContain(res.status);
+  });
+
+  it('should respond to Azure AD logout endpoint', async () => {
+    const res = await request(app).post('/api/auth/azure/logout');
+    expect([200, 403, 503]).toContain(res.status);
+  });
+
+  it('should respond to Azure AD profile endpoint', async () => {
+    // Without authentication should return 401 or 503
+    const res = await request(app).get('/api/auth/azure/me');
+    expect([401, 503]).toContain(res.status);
+  });
+});
+
+describe('Route Index Integration', () => {
+  it('should have both local auth and Azure AD routes under /api/auth', async () => {
+    // Test local auth route exists
+    const localAuthRes = await request(app).post('/api/auth/login').send({});
+    expect(localAuthRes.status).not.toBe(404);
+
+    // Test Azure AD route exists
+    const azureRes = await request(app).get('/api/auth/azure/health');
+    expect(azureRes.status).not.toBe(404);
+  });
+});
