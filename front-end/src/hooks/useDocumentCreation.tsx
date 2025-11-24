@@ -1,10 +1,12 @@
 import { useState } from 'react';
 import { documentApiService } from '../services/documentApi';
 import type { DocumentFormData, SourceDocument, GeneratedDocument } from '../types/document';
+import { useAuthContext } from '../context/authContext';
 
 export const useDocumentCreation = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { user } = useAuthContext(); 
 
   const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
     try {
@@ -72,9 +74,14 @@ export const useDocumentCreation = () => {
     setError(null);
 
     try {
+      if (!user?.id) {
+        throw new Error('User not authenticated');
+      }
+
       console.log('Starting document generation process...');
       console.log('Form Data:', formData);
       console.log('Source Document:', sourceDocument);
+      console.log('User ID:', user.id);
       
       // Get the actual source document based on user selection
       const sourceFile = await getSourceDocument(sourceDocument);
@@ -83,7 +90,8 @@ export const useDocumentCreation = () => {
       const requestData = {
         document_name: formData.fileName,
         file: sourceFile,
-        data: formData.placeholderData || {}
+        data: formData.placeholderData || {},
+        userId: user.id
       };
 
       console.log('Sending document generation request...');

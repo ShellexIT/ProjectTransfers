@@ -8,7 +8,7 @@ export class DocumentController {
   async storeDocument(req: Request, res: Response) {
     try {
       // Get user from session
-      const userId = (req as any).session?.userId;
+      let userId = req.body.userId ? parseInt(req.body.userId) : (req as any).session?.userId;
 
       const isInternalService = req.headers['x-internal-service'] === 'document-creation-service';
 
@@ -37,7 +37,7 @@ export class DocumentController {
           message: 'Document name is required'
         });
       }
-      const actualUserId = userId ?? 1; // Optional: assign a default system user ID for internal service
+      
       console.info(`Storing document for user ${userId}: ${documentName}`);
 
       const document = await container.documentService.storeGeneratedDocument(
@@ -46,7 +46,7 @@ export class DocumentController {
         file.buffer
       );
 
-      console.info(`✓ Document stored successfully: ${document.id}`);
+      console.info(` Document stored successfully: ${document.id}`);
 
       return res.status(201).json({
         success: true,
