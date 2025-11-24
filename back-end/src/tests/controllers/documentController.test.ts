@@ -1,0 +1,475 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { Request, Response } from "express";
+import { DocumentController } from "../../controllers/documentController";
+
+// Mock the container
+vi.mock("../../container", () => ({
+  container: {
+    documentService: {
+      storeGeneratedDocument: vi.fn(),
+      getUserDocuments: vi.fn(),
+      getDocument: vi.fn(),
+    },
+  },
+}));
+
+import { container } from "../../container";
+
+describe("DocumentController", () => {
+  let documentController: DocumentController;
+  let mockRequest: Partial<Request>;
+  let mockResponse: Partial<Response>;
+  let consoleInfoSpy: any;
+  let consoleWarnSpy: any;
+  let consoleErrorSpy: any;
+
+  beforeEach(() => {
+    documentController = new DocumentController();
+    
+    mockRequest = {
+      body: {},
+      headers: {},
+      params: {},
+      file: undefined,
+      session: undefined,
+    };
+
+    mockResponse = {
+      status: vi.fn().mockReturnThis(),
+      json: vi.fn().mockReturnThis(),
+      send: vi.fn().mockReturnThis(),
+      setHeader: vi.fn().mockReturnThis(),
+    };
+
+    // Spy on console methods
+    consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
+    consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
+    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    vi.clearAllMocks();
+  });
+
+  describe("storeDocument", () => {
+    it("should store a document successfully with session userId", async () => {
+      const userId = 1;
+      const documentName = "Test Document";
+      const fileBuffer = Buffer.from("test content");
+
+      mockRequest.body = { documentName };
+      mockRequest.file = {
+        buffer: fileBuffer,
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+      (mockRequest as any).session = { userId };
+
+      const mockDocument = {
+        id: 1,
+        documentName,
+      };
+
+      (container.documentService.storeGeneratedDocument as any).mockResolvedValueOnce(
+        mockDocument
+      );
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.storeGeneratedDocument).toHaveBeenCalledWith(
+        userId,
+        documentName,
+        fileBuffer
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Document stored successfully",
+        data: {
+          documentId: mockDocument.id,
+          documentName: mockDocument.documentName,
+        },
+      });
+    });
+
+    it("should store a document successfully with body userId", async () => {
+      const userId = 1;
+      const documentName = "Test Document";
+      const fileBuffer = Buffer.from("test content");
+
+      mockRequest.body = { userId: userId.toString(), documentName };
+      mockRequest.file = {
+        buffer: fileBuffer,
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+
+      const mockDocument = {
+        id: 1,
+        documentName,
+      };
+
+      (container.documentService.storeGeneratedDocument as any).mockResolvedValueOnce(
+        mockDocument
+      );
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.storeGeneratedDocument).toHaveBeenCalledWith(
+        userId,
+        documentName,
+        fileBuffer
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+    });
+
+    it("should allow internal service without userId", async () => {
+      const documentName = "Internal Service Document";
+      const fileBuffer = Buffer.from("test content");
+
+      mockRequest.body = { documentName };
+      mockRequest.headers = { "x-internal-service": "document-creation-service" };
+      mockRequest.file = {
+        buffer: fileBuffer,
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+
+      const mockDocument = {
+        id: 1,
+        documentName,
+      };
+
+      (container.documentService.storeGeneratedDocument as any).mockResolvedValueOnce(
+        mockDocument
+      );
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+    });
+
+    it("should return 401 when no session or internal service header", async () => {
+      mockRequest.body = { documentName: "Test" };
+      mockRequest.file = {
+        buffer: Buffer.from("test"),
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        "Unauthorized document storage attempt"
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized - no session found",
+      });
+    });
+
+    it("should return 400 when no file is uploaded", async () => {
+      mockRequest.body = { documentName: "Test Document" };
+      (mockRequest as any).session = { userId: 1 };
+      mockRequest.file = undefined;
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "No file uploaded",
+      });
+    });
+
+    it("should return 400 when documentName is missing", async () => {
+      mockRequest.body = {};
+      (mockRequest as any).session = { userId: 1 };
+      mockRequest.file = {
+        buffer: Buffer.from("test"),
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document name is required",
+      });
+    });
+
+    it("should handle service errors", async () => {
+      const userId = 1;
+      const documentName = "Test Document";
+      const fileBuffer = Buffer.from("test content");
+
+      mockRequest.body = { documentName };
+      mockRequest.file = {
+        buffer: fileBuffer,
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+      (mockRequest as any).session = { userId };
+
+      const error = new Error("Database error");
+      (container.documentService.storeGeneratedDocument as any).mockRejectedValueOnce(
+        error
+      );
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Document storage error:",
+        error
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to store document",
+        error: "Database error",
+      });
+    });
+  });
+
+  describe("getUserDocuments", () => {
+    it("should retrieve user documents successfully", async () => {
+      const userId = 1;
+      (mockRequest as any).session = { userId };
+
+      const mockDocuments = [
+        {
+          id: 1,
+          documentName: "Document 1",
+          fileSize: 1024,
+          createdAt: new Date(),
+        },
+        {
+          id: 2,
+          documentName: "Document 2",
+          fileSize: 2048,
+          createdAt: new Date(),
+        },
+      ];
+
+      (container.documentService.getUserDocuments as any).mockResolvedValueOnce(
+        mockDocuments
+      );
+
+      await documentController.getUserDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.getUserDocuments).toHaveBeenCalledWith(
+        userId
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockDocuments,
+      });
+    });
+
+    it("should return 401 when no session exists", async () => {
+      mockRequest.session = undefined;
+
+      await documentController.getUserDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized",
+      });
+    });
+
+    it("should handle service errors", async () => {
+      const userId = 1;
+      (mockRequest as any).session = { userId };
+
+      const error = new Error("Database error");
+      (container.documentService.getUserDocuments as any).mockRejectedValueOnce(
+        error
+      );
+
+      await documentController.getUserDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Get documents error:",
+        error
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to retrieve documents",
+        error: "Database error",
+      });
+    });
+  });
+
+  describe("downloadDocument", () => {
+    it("should download a document successfully", async () => {
+      const userId = 1;
+      const documentId = 1;
+      const fileContent = Buffer.from("test content");
+
+      (mockRequest as any).session = { userId };
+      mockRequest.params = { id: documentId.toString() };
+
+      const mockDocument = {
+        id: documentId,
+        documentName: "Test Document",
+        fileContent,
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        fileSize: fileContent.length,
+        createdAt: new Date(),
+      };
+
+      (container.documentService.getDocument as any).mockResolvedValueOnce(
+        mockDocument
+      );
+
+      await documentController.downloadDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.getDocument).toHaveBeenCalledWith(
+        documentId,
+        userId
+      );
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        "Content-Type",
+        mockDocument.mimeType
+      );
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        "Content-Disposition",
+        `attachment; filename="${mockDocument.documentName}.docx"`
+      );
+      expect(mockResponse.send).toHaveBeenCalledWith(fileContent);
+    });
+
+    it("should return 401 when no session exists", async () => {
+      mockRequest.session = undefined;
+      mockRequest.params = { id: "1" };
+
+      await documentController.downloadDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized",
+      });
+    });
+
+    it("should return 404 when document does not exist", async () => {
+      const userId = 1;
+      const documentId = 999;
+
+      (mockRequest as any).session = { userId };
+      mockRequest.params = { id: documentId.toString() };
+
+      (container.documentService.getDocument as any).mockResolvedValueOnce(null);
+
+      await documentController.downloadDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document not found",
+      });
+    });
+
+    it("should return 404 when document has no file content", async () => {
+      const userId = 1;
+      const documentId = 1;
+
+      (mockRequest as any).session = { userId };
+      mockRequest.params = { id: documentId.toString() };
+
+      const mockDocument = {
+        id: documentId,
+        documentName: "Test Document",
+        fileContent: null,
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        fileSize: 0,
+        createdAt: new Date(),
+      };
+
+      (container.documentService.getDocument as any).mockResolvedValueOnce(
+        mockDocument
+      );
+
+      await documentController.downloadDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document not found",
+      });
+    });
+
+    it("should handle service errors", async () => {
+      const userId = 1;
+      const documentId = 1;
+
+      (mockRequest as any).session = { userId };
+      mockRequest.params = { id: documentId.toString() };
+
+      const error = new Error("Database error");
+      (container.documentService.getDocument as any).mockRejectedValueOnce(error);
+
+      await documentController.downloadDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Download document error:",
+        error
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to download document",
+        error: "Database error",
+      });
+    });
+  });
+});
