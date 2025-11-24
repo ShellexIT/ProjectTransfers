@@ -337,8 +337,8 @@ export class AzureAdService {
    */
   public async refreshUserGroups(userId: number): Promise<void> {
     const user = await this.userRepo.findById(userId);
-    
-    if (!user || user.authProvider !== 'azure_ad' || !user.azureAdId) {
+    //Sonar issue optional chain expression fix
+    if (user?.authProvider !== 'azure_ad' || !user?.azureAdId) {
       throw new Error('User is not an Azure AD user');
     }
 

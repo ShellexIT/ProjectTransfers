@@ -75,8 +75,8 @@ setInterval(async () => {
   }
 }, SESSION_CLEANUP_INTERVAL);
 
-// Run initial cleanup on startup
-async function runInitialCleanup() {
+// Reverted, maintainability issue with async IIFE
+(async () => {
   try {
     const deleted = await container.sessionRepository.deleteExpiredSessions();
     logger.info('Initial session cleanup completed', {
@@ -89,9 +89,7 @@ async function runInitialCleanup() {
       stack: error.stack
     });
   }
-}
-
-runInitialCleanup();
+})();
 
 app.use('/api', routes);
 

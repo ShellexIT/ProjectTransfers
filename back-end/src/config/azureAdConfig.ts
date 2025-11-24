@@ -120,11 +120,10 @@ export interface ConfigValidationResult {
   warnings: string[];
 }
 
-export function validateAzureAdConfig(config: AzureAdConfiguration): ConfigValidationResult {
-  const errors: string[] = [];
-  const warnings: string[] = [];
-
-  // Required fields
+/**
+ * Validate required fields
+ */
+function validateRequiredFields(config: AzureAdConfiguration, errors: string[]): void {
   if (!config.auth.clientId) {
     errors.push('AZURE_AD_CLIENT_ID is required');
   }
@@ -137,39 +136,57 @@ export function validateAzureAdConfig(config: AzureAdConfiguration): ConfigValid
   if (!config.auth.redirectUri) {
     errors.push('AZURE_AD_REDIRECT_URI is required');
   }
+}
 
-  // Validate redirect URI format
-  if (config.auth.redirectUri) {
-    try {
-      const url = new URL(config.auth.redirectUri);
-      if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-        errors.push('AZURE_AD_REDIRECT_URI must use http:// or https://');
-      }
-    } catch {
-      errors.push('AZURE_AD_REDIRECT_URI is not a valid URL');
+/**
+ * Validate redirect URI format
+ */
+function validateRedirectUri(redirectUri: string, errors: string[]): void {
+  if (!redirectUri) return;
+
+  try {
+    const url = new URL(redirectUri);
+    if (url.protocol !== 'http:' && url.protocol !== 'https:') {
+      errors.push('AZURE_AD_REDIRECT_URI must use http:// or https://');
     }
+  } catch {
+    errors.push('AZURE_AD_REDIRECT_URI is not a valid URL');
   }
+}
 
-  // Production checks
-  if (process.env.NODE_ENV === 'production') {
-    if (config.auth.redirectUri.startsWith('http://')) {
-      warnings.push('AZURE_AD_REDIRECT_URI should use HTTPS in production');
-    }
-    if (!config.accessControl.requireGroupMembership) {
-      warnings.push('AZURE_AD_ALLOWED_GROUPS is not set - all authenticated users will be allowed');
-    }
+/**
+ * Add production-specific warnings
+ */
+function addProductionWarnings(config: AzureAdConfiguration, warnings: string[]): void {
+  if (process.env.NODE_ENV !== 'production') return;
+
+  if (config.auth.redirectUri.startsWith('http://')) {
+    warnings.push('AZURE_AD_REDIRECT_URI should use HTTPS in production');
   }
+  if (!config.accessControl.requireGroupMembership) {
+    warnings.push('AZURE_AD_ALLOWED_GROUPS is not set - all authenticated users will be allowed');
+  }
+}
 
-  // Warnings
+/**
+ * Add general configuration warnings
+ */
+function addGeneralWarnings(config: AzureAdConfiguration, warnings: string[]): void {
   if (!config.accessControl.requireGroupMembership) {
     warnings.push('No group restrictions configured - any Azure AD user can authenticate');
   }
   
-  if (config.roleMapping.adminGroups.length === 0 && config.roleMapping.userGroups.length === 0) {
+  const hasNoRoleMappings = config.roleMapping.adminGroups.length === 0 && 
+                            config.roleMapping.userGroups.length === 0;
+  if (hasNoRoleMappings) {
     warnings.push('No role mappings configured - all users will have default role');
   }
+}
 
-  // Validate group IDs format (should be GUIDs)
+/**
+ * Validate group ID format (should be GUIDs)
+ */
+function validateGroupIds(config: AzureAdConfiguration, warnings: string[]): void {
   const allGroups = [
     ...config.accessControl.allowedGroups,
     ...config.roleMapping.adminGroups,
@@ -182,6 +199,17 @@ export function validateAzureAdConfig(config: AzureAdConfiguration): ConfigValid
       warnings.push(`Group ID "${groupId}" does not appear to be a valid GUID`);
     }
   }
+}
+
+export function validateAzureAdConfig(config: AzureAdConfiguration): ConfigValidationResult {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+
+  validateRequiredFields(config, errors);
+  validateRedirectUri(config.auth.redirectUri, errors);
+  addProductionWarnings(config, warnings);
+  addGeneralWarnings(config, warnings);
+  validateGroupIds(config, warnings);
 
   return {
     valid: errors.length === 0,

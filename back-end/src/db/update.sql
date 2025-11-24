@@ -1,89 +1,96 @@
 -- Azure AD Integration Migration
 BEGIN;
 
-
-ALTER TABLE "user" 
-  ADD COLUMN IF NOT EXISTS auth_provider TEXT NOT NULL DEFAULT 'local';
-
-ALTER TABLE "user" 
-  ADD COLUMN IF NOT EXISTS azure_ad_id TEXT,
-  ADD COLUMN IF NOT EXISTS display_name TEXT,
-  ADD COLUMN IF NOT EXISTS azure_groups JSONB DEFAULT '[]'::jsonb,
-  ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'user',
-  ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP DEFAULT NOW(),
-  ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT NOW();
-
-
+-- Define constants for auth providers
 DO $$
+DECLARE
+  AUTH_PROVIDER_LOCAL CONSTANT TEXT := 'local';
+  AUTH_PROVIDER_AZURE CONSTANT TEXT := 'azure_ad';
 BEGIN
+  -- Auth provider column
+  IF NOT EXISTS (
+    SELECT 1 FROM information_schema.columns 
+    WHERE table_name = 'user' AND column_name = 'auth_provider'
+  ) THEN
+    EXECUTE format('ALTER TABLE "user" ADD COLUMN auth_provider TEXT NOT NULL DEFAULT %L', AUTH_PROVIDER_LOCAL);
+  END IF;
+
+  -- Additional columns
+  ALTER TABLE "user" 
+    ADD COLUMN IF NOT EXISTS azure_ad_id TEXT,
+    ADD COLUMN IF NOT EXISTS display_name TEXT,
+    ADD COLUMN IF NOT EXISTS azure_groups JSONB DEFAULT '[]'::jsonb,
+    ADD COLUMN IF NOT EXISTS role TEXT DEFAULT 'user',
+    ADD COLUMN IF NOT EXISTS last_login_at TIMESTAMP DEFAULT NOW(),
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMP DEFAULT NOW();
+
+  -- Data integrity check
   IF EXISTS (
     SELECT 1 FROM "user" WHERE password_hash IS NULL OR password_hash = ''
   ) THEN
     RAISE EXCEPTION 'Cannot migrate: Found users without password_hash. Please fix data integrity first.';
   END IF;
-END $$;
 
-ALTER TABLE "user" 
-  ALTER COLUMN password_hash DROP NOT NULL;
+  -- Make password_hash nullable
+  ALTER TABLE "user" ALTER COLUMN password_hash DROP NOT NULL;
 
+  -- Constraints
+  ALTER TABLE "user" 
+    ADD CONSTRAINT IF NOT EXISTS user_azure_ad_id_unique 
+    UNIQUE (azure_ad_id);
 
-ALTER TABLE "user" 
-  ADD CONSTRAINT user_azure_ad_id_unique 
-  UNIQUE (azure_ad_id);
-
-ALTER TABLE "user" 
-  ADD CONSTRAINT user_auth_provider_check 
-  CHECK (auth_provider IN ('local', 'azure_ad'));
-
-
-ALTER TABLE "user" 
-  ADD CONSTRAINT user_auth_data_check 
-  CHECK (
-    (auth_provider = 'local' AND password_hash IS NOT NULL AND password_hash <> '') OR 
-    (auth_provider = 'azure_ad' AND azure_ad_id IS NOT NULL AND azure_ad_id <> '')
+  EXECUTE format(
+    'ALTER TABLE "user" ADD CONSTRAINT IF NOT EXISTS user_auth_provider_check CHECK (auth_provider IN (%L, %L))',
+    AUTH_PROVIDER_LOCAL, AUTH_PROVIDER_AZURE
   );
 
+  EXECUTE format(
+    'ALTER TABLE "user" ADD CONSTRAINT IF NOT EXISTS user_auth_data_check CHECK (
+      (auth_provider = %L AND password_hash IS NOT NULL AND password_hash <> '''') OR 
+      (auth_provider = %L AND azure_ad_id IS NOT NULL AND azure_ad_id <> '''')
+    )',
+    AUTH_PROVIDER_LOCAL, AUTH_PROVIDER_AZURE
+  );
 
-CREATE UNIQUE INDEX IF NOT EXISTS user_email_provider_unique 
-  ON "user"(email, auth_provider);
+  -- Indexes
+  CREATE UNIQUE INDEX IF NOT EXISTS user_email_provider_unique 
+    ON "user"(email, auth_provider);
 
-DO $$
-BEGIN
   IF EXISTS (
     SELECT 1 FROM pg_constraint WHERE conname = 'user_email_key'
   ) THEN
     ALTER TABLE "user" DROP CONSTRAINT user_email_key;
   END IF;
+
+  CREATE INDEX IF NOT EXISTS user_azure_ad_id_idx 
+    ON "user"(azure_ad_id) 
+    WHERE azure_ad_id IS NOT NULL;
+
+  CREATE INDEX IF NOT EXISTS user_auth_provider_idx 
+    ON "user"(auth_provider);
+
+  CREATE INDEX IF NOT EXISTS user_role_idx 
+    ON "user"(role);
+
+  CREATE INDEX IF NOT EXISTS user_last_login_idx 
+    ON "user"(last_login_at DESC);
+
+  DROP INDEX IF EXISTS user_email_idx;
+  CREATE INDEX user_email_idx ON "user"(email);
+
+  -- Data migration
+  UPDATE "user" 
+  SET created_at = NOW() - (id || ' seconds')::INTERVAL 
+  WHERE created_at IS NULL;
+
+  EXECUTE format(
+    'UPDATE "user" SET display_name = username WHERE display_name IS NULL AND auth_provider = %L',
+    AUTH_PROVIDER_LOCAL
+  );
 END $$;
 
 
-CREATE INDEX IF NOT EXISTS user_azure_ad_id_idx 
-  ON "user"(azure_ad_id) 
-  WHERE azure_ad_id IS NOT NULL;
-
-CREATE INDEX IF NOT EXISTS user_auth_provider_idx 
-  ON "user"(auth_provider);
-
-CREATE INDEX IF NOT EXISTS user_role_idx 
-  ON "user"(role);
-
-
-CREATE INDEX IF NOT EXISTS user_last_login_idx 
-  ON "user"(last_login_at DESC);
-
-DROP INDEX IF EXISTS user_email_idx;
-CREATE INDEX user_email_idx ON "user"(email);
-
-
-UPDATE "user" 
-SET created_at = NOW() - (id || ' seconds')::INTERVAL 
-WHERE created_at IS NULL;
-
-UPDATE "user" 
-SET display_name = username 
-WHERE display_name IS NULL AND auth_provider = 'local';
-
-
+-- Column comments
 COMMENT ON COLUMN "user".auth_provider IS 'Authentication provider: local (username/password) or azure_ad (Microsoft SSO)';
 COMMENT ON COLUMN "user".azure_ad_id IS 'Azure AD Object ID (oid claim from token). Required for azure_ad provider.';
 COMMENT ON COLUMN "user".password_hash IS 'Argon2 password hash. Required for local provider, NULL for azure_ad provider.';
@@ -93,15 +100,14 @@ COMMENT ON COLUMN "user".role IS 'Application role mapped from Azure AD groups o
 COMMENT ON COLUMN "user".last_login_at IS 'Timestamp of last successful login.';
 
 
+-- Trigger function for login timestamp
 CREATE OR REPLACE FUNCTION update_last_login_timestamp()
 RETURNS TRIGGER AS $$
 BEGIN
-
   NEW.last_login_at = NOW();
   RETURN NEW;
 END;
 $$ LANGUAGE plpgsql;
-
 
 COMMIT;
 
