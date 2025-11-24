@@ -4,11 +4,6 @@ on:
   push:
     branches:
       - staging
-      # Also for now I will trigger on PR requests to staging (Just to test the actual deployment)
-  pull_request:
-    branches:
-      - staging
-
 jobs:
   deploy:
     runs-on: self-hosted
