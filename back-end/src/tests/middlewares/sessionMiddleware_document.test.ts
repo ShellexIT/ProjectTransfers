@@ -88,7 +88,7 @@ describe("sessionCookieMiddleware - Document Service Integration", () => {
       req.method = "POST";
       req.path = "/api/documents/store";
       req.headers = {
-        origin: "http://sda-front-end:7001",
+        origin: "http://sda-front-end:7000",
         host: "sda-back-end:7000",
       };
 
@@ -212,7 +212,7 @@ describe("sessionCookieMiddleware - Document Service Integration", () => {
       req.method = "POST";
       req.path = "/api/documents/store";
       req.headers = {
-        origin: "http://192.168.2.48:7001",
+        origin: "http://192.168.2.48:7000",
         host: "192.168.2.48:7000",
       };
 

@@ -8,7 +8,7 @@ export class DocumentController {
   async storeDocument(req: Request, res: Response) {
     try {
       // Get user from session
-      const userId = req.body.userId ? parseInt(req.body.userId) : (req as any).session?.userId;
+      const userId = req.body.userId ? Number.parseInt(req.body.userId) : (req as any).session?.userId;
 
       const isInternalService = req.headers['x-internal-service'] === 'document-creation-service';
 
@@ -96,7 +96,7 @@ export class DocumentController {
   async downloadDocument(req: Request, res: Response) {
     try {
       const userId = (req as any).session?.userId;
-      const documentId = parseInt(req.params.id);
+      const documentId = Number.parseInt(req.params.id);
       
       if (!userId) {
         return res.status(401).json({
@@ -107,7 +107,7 @@ export class DocumentController {
 
       const document = await container.documentService.getDocument(documentId, userId);
 
-      if (!document || !document.fileContent) {
+      if (!document?.fileContent) {
         return res.status(404).json({
           success: false,
           message: 'Document not found'

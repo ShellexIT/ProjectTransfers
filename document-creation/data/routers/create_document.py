@@ -7,6 +7,7 @@ from fastapi import BackgroundTasks
 import httpx
 from typing import Optional
 from log.monitoring import write_log
+import aiofiles
 
 
 router = APIRouter(prefix="/document")
@@ -14,7 +15,7 @@ router = APIRouter(prefix="/document")
 async def send_document_to_backend(
     file_path: str, 
     document_name: str,
-    user_id: int,
+    userId: int,
     cookies: dict
 ) -> bool:
     """Send generated document to backend for storage"""
@@ -22,15 +23,23 @@ async def send_document_to_backend(
         backend_url = os.getenv("BACKEND_URL", "http://sda-back-end:3000")  # Use container name
         
         write_log("INFO", f"Sending document to backend: {backend_url}/api/documents/store")
-        write_log("INFO", f"User ID: {user_id}")  
-        write_log("INFO", f"User ID type: {type(user_id)}")  
+        write_log("INFO", f"User ID: {userId}")  
+        write_log("INFO", f"User ID type: {type(userId)}")  
         write_log("INFO", f"Full cookies being forwarded: {cookies}")
         write_log("INFO", f"Session cookie value: {cookies.get('session', 'NOT FOUND')}")
         
         async with httpx.AsyncClient() as client:
-            with open(file_path, 'rb') as f:
-                files = {'file': (f'{document_name}.docx', f, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document')}
-                data = {'documentName': document_name,  'userId': str(user_id)  }
+            # Use aiofiles for async file reading
+            async with aiofiles.open(file_path, 'rb') as f:
+                file_content = await f.read()
+                files = {
+                    'file': (
+                        f'{document_name}.docx', 
+                        file_content, 
+                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    )
+                }
+                data = {'documentName': document_name, 'userId': str(userId)}
                 write_log("INFO", f"Data being sent to backend: {data}")
                 headers = {"X-Internal-Service": "document-creation-service"}
                 response = await client.post(
@@ -54,7 +63,7 @@ async def send_document_to_backend(
         return False
 
 @router.post("/create")
-async def create_document(request: Request,document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...), userId: int = Form(...)  ):
+async def create_document(request: Request, document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...), userId: int = Form(...)):
     """
     This endpoint accepts:
     - A document name (string) 
@@ -95,17 +104,17 @@ async def create_document(request: Request,document_name: str = Form(...), file:
                 detail="Temp file not found"
             )
         
-         # Extract cookies from the request and send to backend
+        # Extract cookies from the request and send to backend
         cookies = dict(request.cookies)
         write_log("INFO", f"Forwarding cookies to backend: {list(cookies.keys())}")
         
         # Send document to backend for storage (don't fail if storage fails)
-        storage_success = await send_document_to_backend(tmp_file_path, document_name,userId, cookies)
+        storage_success = await send_document_to_backend(tmp_file_path, document_name, userId, cookies)
         
         if not storage_success:
             write_log("WARNING", "Document generated but not saved to backend. User can still download it.")
 
-        #The file will be deleted after sending it to the user
+        # The file will be deleted after sending it to the user
         background_tasks = BackgroundTasks()
         background_tasks.add_task(os.remove, tmp_file_path)
         write_log("INFO", f"Document created successfully. Scheduling temporary file deletion: {tmp_file_path}")
