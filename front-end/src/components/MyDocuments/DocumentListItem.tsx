@@ -51,7 +51,6 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           title={document.fileName}
         >
           {document.fileName}
-
         </span>
       </div>
 
@@ -65,8 +64,6 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           {isFolder ? 'Folder' : (document.fileType || '—')}
         </span>
       </div>
-
-
 
       {/* File Size */}
       <div className="flex-1 min-w-0 text-center">

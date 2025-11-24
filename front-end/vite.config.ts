@@ -18,7 +18,8 @@ export default defineConfig({
       'sda-testing',
       'localhost',
       '.localhost',
-      'shellex.sda-cloud.tech'
+      'shellex.sda-cloud.tech',
+      'staging.sda-cloud.tech',
     ],
     // Define proxies for backend services (later these should be routed via the back-end service)
     proxy: {
