@@ -13,6 +13,18 @@ vi.mock("../../routes/authRoutes.js", () => {
   return { default: dummyRouter };
 });
 
+vi.mock("../../routes/azureAdRoutes.js", () => {
+  const express = require("express");
+  const azureRouter = express.Router();
+  azureRouter.get("/health", (req: Request, res: Response) => {
+    res.json({ status: "ok", azureAdConfigured: false });
+  });
+  azureRouter.get("/login", (req: Request, res: Response) => {
+    res.redirect("https://login.microsoftonline.com");
+  });
+  return { default: azureRouter };
+});
+
 
 import router from "../../routes/index.js";
 
@@ -38,6 +50,18 @@ describe("Main Router", () => {
     const response = await request(app).get("/auth/test");
     expect(response.status).toBe(200);
     expect(response.text).toBe("auth works");
+  });
+
+  test("should mount azureAdRoutes under /auth/azure", async () => {
+    const response = await request(app).get("/auth/azure/health");
+    expect(response.status).toBe(200);
+    expect(response.body).toHaveProperty("status", "ok");
+    expect(response.body).toHaveProperty("azureAdConfigured");
+  });
+
+  test("should handle Azure AD login route", async () => {
+    const response = await request(app).get("/auth/azure/login");
+    expect(response.status).toBe(302);
   });
 
   test("should handle error in /error-test endpoint", async () => {
