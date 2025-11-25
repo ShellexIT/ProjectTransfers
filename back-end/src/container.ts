@@ -98,11 +98,10 @@ export const container = {
   authController,
   documentRepository,
   documentService,
-  documentController
+  documentController,
   azureAdService,
   
   // Controllers
-  authController,
   azureAdController,
 };
 
