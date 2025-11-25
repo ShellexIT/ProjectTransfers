@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import React, { useState, useRef } from "react";
 import { Upload, FileText, X, CheckCircle, AlertCircle, Settings, LogOut, Plus } from "lucide-react";
 import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
