@@ -10,6 +10,7 @@ import ShellexDashboard from './pages/Dashboard';
 import TemplatePage from './pages/TemplatesPage';
 import MyDocumentsPage from './pages/MyDocumentsPage';
 import { Form } from './pages/Form';
+import UploadTemplatePage from './pages/UploadTemplatePage';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 
 export const router = createBrowserRouter([
@@ -40,6 +41,11 @@ export const router = createBrowserRouter([
         path: "/myDocuments",
         loader: requireAuthLoader,
         element: <MyDocumentsPage />,
+      },
+      {
+        path: "/upload-template",
+        loader: requireAuthLoader,
+        element: <UploadTemplatePage />,
       },
 
       {
