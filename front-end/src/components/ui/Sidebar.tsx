@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import logo from "../../assets/logo-black.png";
-import { PanelLeftClose, LayoutDashboard, CircleUser, PanelLeftOpen, FileText, PanelsTopLeft } from "lucide-react";
+import { PanelLeftClose, LayoutDashboard, CircleUser, PanelLeftOpen, FileText, PanelsTopLeft, Upload } from "lucide-react";
 
 
 export default function Sidebar() {
@@ -43,6 +43,11 @@ export default function Sidebar() {
                 <div className={`${linkStyling("/myDocuments")}`} onClick={()=> navigate("/myDocuments")}>
                     <FileText />
                     {isOpen && <span className="px-2">My Documents</span>}
+                </div>
+
+                <div className={`${linkStyling("/upload-template")}`} onClick={()=> navigate("/upload-template")}>
+                    <Upload />
+                    {isOpen && <span className="px-2">Upload Template</span>}
                 </div>
             </div>
             <div className="flex flex-row justify-between hover:bg-gray-100 p-1 rounded-md">
