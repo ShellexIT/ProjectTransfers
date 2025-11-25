@@ -2,6 +2,7 @@ export interface CreateDocumentRequest {
   document_name: string;
   file: File;
   data: Record<string, any>;
+  userId: number;
 }
 
 class DocumentApiService {
@@ -12,6 +13,7 @@ class DocumentApiService {
     formData.append('document_name', request.document_name);
     formData.append('file', request.file);
     formData.append('data', JSON.stringify(request.data || {}));
+    formData.append('userId', request.userId.toString()); 
 
     console.log('Sending document creation request to:', `${this.baseUrl}/document/create`);
     console.log('Request details:', {
@@ -19,7 +21,8 @@ class DocumentApiService {
       templateFileName: request.file.name,
       templateFileSize: request.file.size,
       dataKeys: Object.keys(request.data || {}),
-      data: request.data
+      data: request.data,
+      userId: request.userId
     });
     console.log('FormData "data" field (stringified):', JSON.stringify(request.data || {}));
 
@@ -29,7 +32,7 @@ class DocumentApiService {
         body: formData,
         // Add CORS mode
         mode: 'cors',
-        credentials: 'omit', // or 'include' if your backend uses credentials
+        credentials: 'include', // or 'include' if your backend uses credentials
       });
 
       console.log('Response status:', response.status);

@@ -5,6 +5,10 @@ import { EmailVerificationRepository } from "./repositories/emailVerificationRep
 import { PasswordResetRepository } from "./repositories/passwordResetRepository";
 import { AuthService } from "./services/authService";
 import { AuthController } from "./controllers/authController";
+import { DocumentRepository } from "./repositories/documentRepository";
+import { DocumentService } from "./services/documentService";
+import { DocumentController } from "./controllers/documentController";
+
 import { AzureAdService } from "./services/azureAdService";
 import { AzureAdController } from "./controllers/azureAdController";
 
@@ -15,6 +19,7 @@ const userRepository = new UserRepository(pool);
 const sessionRepository = new SessionRepository(pool);
 const emailVerificationRepository = new EmailVerificationRepository(pool);
 const passwordResetRepository = new PasswordResetRepository(pool);
+const documentRepository = new DocumentRepository(pool);
 
 // Service
 const authService = new AuthService(
@@ -23,6 +28,7 @@ const authService = new AuthService(
   emailVerificationRepository,
   passwordResetRepository 
 );
+const documentService = new DocumentService(documentRepository);
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -43,6 +49,7 @@ try {
 
 // Local Authentication Controller
 const authController = new AuthController();
+const documentController = new DocumentController();
 
 // Azure AD Controller
 let azureAdController: AzureAdController;
@@ -88,10 +95,13 @@ export const container = {
   
   // Services
   authService,
+  authController,
+  documentRepository,
+  documentService,
+  documentController,
   azureAdService,
   
   // Controllers
-  authController,
   azureAdController,
 };
 
