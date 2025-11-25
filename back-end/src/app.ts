@@ -8,6 +8,7 @@ import { sessionCookieMiddleware } from './middlewares/sessionMiddleware';
 import cookieParser from 'cookie-parser';
 import logger, { morganStream } from './config/logger.config';
 import { requestMonitoringMiddleware, logApplicationEvent } from './middlewares/monitoringMiddleware';
+import { container } from './container';
 
 const app: Application = express();
 
@@ -53,6 +54,43 @@ logApplicationEvent('Application starting', 'info', {
   port: process.env.PORT,
 });
 
+// SESSION CLEANUP SCHEDULER
+// Automatically clean up expired sessions every hour
+const SESSION_CLEANUP_INTERVAL = 60 * 60 * 1000; // 1 hour in milliseconds
+
+setInterval(async () => {
+  try {
+    const deleted = await container.sessionRepository.deleteExpiredSessions();
+    if (deleted > 0) {
+      logger.info('Session cleanup completed', {
+        deletedCount: deleted,
+        timestamp: new Date().toISOString()
+      });
+    }
+  } catch (error: any) {
+    logger.error('Session cleanup failed', {
+      error: error.message,
+      stack: error.stack
+    });
+  }
+}, SESSION_CLEANUP_INTERVAL);
+
+// Reverted, maintainability issue with async IIFE
+(async () => {
+  try {
+    const deleted = await container.sessionRepository.deleteExpiredSessions();
+    logger.info('Initial session cleanup completed', {
+      deletedCount: deleted,
+      timestamp: new Date().toISOString()
+    });
+  } catch (error: any) {
+    logger.error('Initial session cleanup failed', {
+      error: error.message,
+      stack: error.stack
+    });
+  }
+})();
+
 app.use('/api', routes);
 
 app.get('/health', (req, res) => {
@@ -84,14 +122,12 @@ process.on('uncaughtException', (error: Error) => {
   process.exit(1);
 });
 
-
 process.on('unhandledRejection', (reason: any) => {
   logger.error('Unhandled Promise Rejection', {
     reason: reason?.message || reason,
     stack: reason?.stack,
   });
 });
-
 
 process.on('SIGTERM', () => {
   logger.info('SIGTERM signal received: closing HTTP server');
@@ -102,6 +138,3 @@ process.on('SIGTERM', () => {
 });
 
 export default app;
-export function listen(PORT: string | number, arg1: () => void) {
-  throw new Error('Function not implemented.');
-}

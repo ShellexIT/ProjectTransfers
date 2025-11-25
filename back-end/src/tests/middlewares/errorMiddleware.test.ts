@@ -1,4 +1,4 @@
-import { errorMiddleware } from "../../middlewares/errorMiddleware";
+import { errorMiddleware, BadRequestError, UnauthorizedError, ForbiddenError, NotFoundError, ConflictError, InternalServerError } from "../../middlewares/errorMiddleware";
 import { Request, Response, NextFunction } from "express";
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import logger from "../../config/logger.config";
@@ -127,5 +127,43 @@ describe("errorMiddleware", () => {
     expect(jsonCall.error.details).toBeUndefined();
 
     process.env.NODE_ENV = originalEnv;
+  });
+});
+
+describe("Custom Error Classes", () => {
+  it("should create BadRequestError with correct status", () => {
+    const error = new BadRequestError("Invalid input");
+    expect(error.message).toBe("Invalid input");
+    expect(error.statusCode).toBe(400);
+  });
+
+  it("should create UnauthorizedError with correct status", () => {
+    const error = new UnauthorizedError("Not authenticated");
+    expect(error.message).toBe("Not authenticated");
+    expect(error.statusCode).toBe(401);
+  });
+
+  it("should create ForbiddenError with correct status", () => {
+    const error = new ForbiddenError("Access denied");
+    expect(error.message).toBe("Access denied");
+    expect(error.statusCode).toBe(403);
+  });
+
+  it("should create NotFoundError with correct status", () => {
+    const error = new NotFoundError("User not found");
+    expect(error.message).toBe("User not found");
+    expect(error.statusCode).toBe(404);
+  });
+
+  it("should create ConflictError with correct status", () => {
+    const error = new ConflictError("Email already exists");
+    expect(error.message).toBe("Email already exists");
+    expect(error.statusCode).toBe(409);
+  });
+
+  it("should create InternalServerError with correct status", () => {
+    const error = new InternalServerError("Something went wrong");
+    expect(error.message).toBe("Something went wrong");
+    expect(error.statusCode).toBe(500);
   });
 });

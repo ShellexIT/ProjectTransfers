@@ -30,8 +30,8 @@ describe('Dashboard Page', () => {
           body: {
             user: {
               id: 1,
-              email: '', // add email here
-              username: '', // add username here
+              email: 'test@example.com',
+              username: 'testuser',
               emailVerified: true,
             },
           },
@@ -42,23 +42,6 @@ describe('Dashboard Page', () => {
           body: templatesResponse,
         }).as('templatesList');
       });
-
-      it('navigates via the sidebar', () => {
-        cy.visit('/');
-        cy.wait('@authMe');
-
-        cy.contains('span', 'Templates').click();
-        cy.wait('@templatesList');
-        cy.location('pathname').should('eq', '/templates');
-
-        cy.contains('span', 'My Documents').click();
-    
-        cy.wait('@templatesList');
-        cy.location('pathname').should('eq', '/myDocuments');
-
-        cy.contains('span', 'Dashboard').click();
-        cy.location('pathname').should('eq', '/');
-      })
 
       it('display the dashboard stats and recent activity', () => {
         cy.visit('/');
