@@ -47,8 +47,9 @@ interface DocumentProcessingState {
 // Extended onNext prop to handle multiple documents
 interface ExtendedDocumentSelectionFormProps
   extends DocumentSelectionFormProps {
-  // eslint-disable-next-line no-unused-vars
+   
   onNextMultiple?: (
+    // eslint-disable-next-line no-unused-vars
     documents: Array<{
       sourceDocument: SourceDocument;
       formData: DocumentFormData;
@@ -71,9 +72,12 @@ const DocumentSelectionForm: React.FC<
   onCancel,
   formData: initialFormData,
   setFormData,
+  // eslint-disable-next-line no-unused-vars
   projects,
+  // eslint-disable-next-line no-unused-vars
   currentFolderId,
   currentFolderName,
+  // eslint-disable-next-line no-unused-vars
   getFolderIdForProject,
 }) => {
   const { user } = useAuthContext();
