@@ -4,18 +4,19 @@ on:
   push:
     branches:
       - staging
-
 jobs:
   deploy:
     runs-on: self-hosted
 
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0   # full history if needed
-          ref: staging     # explicitly check out staging
+    # Now this replicates what is done in prod.yml but for the staging branch
+        - name: Update repo on server
+          run: |
+            cd ~/actions-runner/_work/ShellexDocumentAutomation/ShellexDocumentAutomation
+            git fetch origin
+            git checkout staging
+            git pull origin staging
 
-      - name: Rebuild and restart containers
-        run: |
-          docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile staging up --build --force-recreate --no-deps --remove-orphans --detach
+        - name: Rebuild and restart containers
+          run: |
+            docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile staging up --build --force-recreate --no-deps --remove-orphans --detach
