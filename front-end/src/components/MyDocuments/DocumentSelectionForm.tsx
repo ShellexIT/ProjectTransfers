@@ -13,7 +13,6 @@ import {
 import type {
   DocumentSelectionFormProps,
   SourceDocument,
-  Project,
   DocumentFormData,
 } from "../../types/document";
 import {
@@ -25,11 +24,7 @@ import { useAuthContext } from "../../context/authContext";
 
 interface DocumentSelectionFormPropsWithProjects
   extends DocumentSelectionFormProps {
-  projects: Project[];
-  currentFolderId?: string | null;
   currentFolderName?: string | null;
-  // eslint-disable-next-line no-unused-vars
-  getFolderIdForProject?: (projectId: string) => string | undefined;
 }
 
 // Interface for tracking individual document states
@@ -72,13 +67,7 @@ const DocumentSelectionForm: React.FC<
   onCancel,
   formData: initialFormData,
   setFormData,
-  // eslint-disable-next-line no-unused-vars
-  projects,
-  // eslint-disable-next-line no-unused-vars
-  currentFolderId,
   currentFolderName,
-  // eslint-disable-next-line no-unused-vars
-  getFolderIdForProject,
 }) => {
   const { user } = useAuthContext();
   const [searchTerm, setSearchTerm] = useState("");

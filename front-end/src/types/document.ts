@@ -58,9 +58,6 @@ export interface DocumentSelectionFormProps {
   formData: DocumentFormData;
   // eslint-disable-next-line no-unused-vars
   setFormData: (formData: DocumentFormData) => void;
-  projects: Project[];
-  currentFolderId?: string | null;
-  currentFolderName?: string | null;
 }
 
 export interface DocumentListProps {

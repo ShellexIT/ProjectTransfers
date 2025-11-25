@@ -1,4 +1,3 @@
-import React from "react";
 import { FileText, Upload, Clock, CheckCircle, Users, Settings, LogOut } from 'lucide-react';
 import { logoutUser } from '../api/authApi';
 import { useNavigate } from 'react-router-dom';
