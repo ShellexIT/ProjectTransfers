@@ -1,11 +1,30 @@
-import React, { useState, useEffect } from 'react';
-import { useTemplates } from '../../hooks/useTemplates';
-import type { DocumentSelectionFormProps, SourceDocument, Project, DocumentFormData } from '../../types/document';
-import { templateApiService, type PlaceholdersResponse } from '../../services/dataFetchingApi';
-import DynamicPlaceholderForm from './DynamicPlaceholderForm';
-import { useAuthContext } from '../../context/authContext';
+import React, { useState, useEffect } from "react";
+import { useTemplates } from "../../hooks/useTemplates";
+import { ChevronLeft } from "lucide-react";
+import {
+  Table,
+  TableHeader,
+  TableHead,
+  TableRow,
+  TableBody,
+  TableCell,
+} from "../ui/table";
 
-interface DocumentSelectionFormPropsWithProjects extends DocumentSelectionFormProps {
+import type {
+  DocumentSelectionFormProps,
+  SourceDocument,
+  Project,
+  DocumentFormData,
+} from "../../types/document";
+import {
+  templateApiService,
+  type PlaceholdersResponse,
+} from "../../services/dataFetchingApi";
+import DynamicPlaceholderForm from "./DynamicPlaceholderForm";
+import { useAuthContext } from "../../context/authContext";
+
+interface DocumentSelectionFormPropsWithProjects
+  extends DocumentSelectionFormProps {
   projects: Project[];
   currentFolderId?: string | null;
   currentFolderName?: string | null;
@@ -13,7 +32,7 @@ interface DocumentSelectionFormPropsWithProjects extends DocumentSelectionFormPr
   getFolderIdForProject?: (projectId: string) => string | undefined;
 }
 
-// Interface for tracking individual document states 
+// Interface for tracking individual document states
 interface DocumentProcessingState {
   document: SourceDocument;
   isSelected: boolean;
@@ -26,57 +45,80 @@ interface DocumentProcessingState {
 }
 
 // Extended onNext prop to handle multiple documents
-interface ExtendedDocumentSelectionFormProps extends DocumentSelectionFormProps {
-  // eslint-disable-next-line no-unused-vars
-  onNextMultiple?: (documents: Array<{
-    sourceDocument: SourceDocument;
-    formData: DocumentFormData;
-    placeholderData: Record<string, string>;
-  }>) => void;
+interface ExtendedDocumentSelectionFormProps
+  extends DocumentSelectionFormProps {
+   
+  onNextMultiple?: (
+    // eslint-disable-next-line no-unused-vars
+    documents: Array<{
+      sourceDocument: SourceDocument;
+      formData: DocumentFormData;
+      placeholderData: Record<string, string>;
+    }>
+  ) => void;
 }
 
-const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & ExtendedDocumentSelectionFormProps> = ({
+type FolderNode = {
+  name: string;
+  children: Record<string, FolderNode>;
+  files: SourceDocument[];
+};
+
+const DocumentSelectionForm: React.FC<
+  DocumentSelectionFormPropsWithProjects & ExtendedDocumentSelectionFormProps
+> = ({
   onNext,
+  onNextMultiple,
   onCancel,
   formData: initialFormData,
   setFormData,
+  // eslint-disable-next-line no-unused-vars
   projects,
+  // eslint-disable-next-line no-unused-vars
   currentFolderId,
   currentFolderName,
+  // eslint-disable-next-line no-unused-vars
   getFolderIdForProject,
-  onNextMultiple
 }) => {
   const { user } = useAuthContext();
-  const [searchTerm, setSearchTerm] = useState('');
-  const [selectedFolder, setSelectedFolder] = useState('all');
-  const [currentPage, setCurrentPage] = useState(1);
-  const documentsPerPage = 5;
+  const [searchTerm, setSearchTerm] = useState("");
+  const [selectedFolder, setSelectedFolder] = useState("all");
+
   const { templates: documents, folders, isLoading, error } = useTemplates();
-  const [documentsProcessingState, setDocumentsProcessingState] = useState<DocumentProcessingState[]>([]);
+
+  const [documentsProcessingState, setDocumentsProcessingState] = useState<
+    DocumentProcessingState[]
+  >([]);
+
   const [currentFormIndex, setCurrentFormIndex] = useState<number>(-1);
   const [isProcessingCompletion, setIsProcessingCompletion] = useState(false);
 
-
-
+  // Folder navigation state (from HEAD)
+  const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>(
+    {}
+  );
+  const [currentPath, setCurrentPath] = useState<string[]>([]);
 
   // Initialize documents state when documents are loaded
   useEffect(() => {
     if (documents.length > 0 && documentsProcessingState.length === 0) {
-      const initialDocumentsState = documents.map(doc => ({
-        document: doc,
-        isSelected: false,
-        placeholders: [],
-        placeholderData: {},
-        showForm: false,
-        isExtracting: false,
-        isCompleted: false,
-        formData: {
-          ...initialFormData,
-          fileName: doc.fileName.replace('.docx', '_generated.docx'),
-          fileType: doc.fileType || initialFormData.fileType,
-          documentType: doc.documentType || initialFormData.documentType
-        }
-      }));
+      const initialDocumentsState: DocumentProcessingState[] = documents.map(
+        (doc) => ({
+          document: doc,
+          isSelected: false,
+          placeholders: [],
+          placeholderData: {},
+          showForm: false,
+          isExtracting: false,
+          isCompleted: false,
+          formData: {
+            ...initialFormData,
+            fileName: doc.fileName.replace(".docx", "_generated.docx"),
+            fileType: doc.fileType || initialFormData.fileType,
+            documentType: doc.documentType || initialFormData.documentType,
+          },
+        })
+      );
       setDocumentsProcessingState(initialDocumentsState);
     }
   }, [documents, documentsProcessingState.length, initialFormData]);
@@ -88,136 +130,160 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
     }
   }, [currentFolderName]);
 
-  // Watch for all selected documents being completed
-  useEffect(() => {
-    const selectedDocuments = getSelectedDocuments();
-    if (selectedDocuments.length > 0 && selectedDocuments.every(doc => doc.isCompleted)) {
-      if (!isProcessingCompletion) {
-        setIsProcessingCompletion(true);
-        processCompletedDocuments(selectedDocuments);
-      }
-    }
-  }, [documentsProcessingState]);
+  // Helpers on document state
+  const getDocumentState = (
+    documentId: string
+  ): DocumentProcessingState | undefined =>
+    documentsProcessingState.find(
+      (docState) => docState.document.id === documentId
+    );
 
+  const updateDocumentState = (
+    documentId: string,
+    updates: Partial<DocumentProcessingState>
+  ) => {
+    setDocumentsProcessingState((prev) =>
+      prev.map((docState) =>
+        docState.document.id === documentId
+          ? { ...docState, ...updates }
+          : docState
+      )
+    );
+  };
 
-  useEffect(() => {
-    const selectedDocuments = getSelectedDocuments();
-    if (currentFormIndex < 0 || currentFormIndex >= selectedDocuments.length) return;
+  const getSelectedDocuments = (): DocumentProcessingState[] =>
+    documentsProcessingState.filter((doc) => doc.isSelected);
 
-    const docState = selectedDocuments[currentFormIndex];
-    if (!docState.showForm && !docState.isCompleted && !docState.isExtracting) {
-      handleExtractPlaceholders(docState.document);
-    }
-  }, [currentFormIndex, documentsProcessingState]);
-
-  const filteredDocuments = documentsProcessingState.filter(docState => {
+  // Build filtered list for header and folder tree
+  const filteredDocumentStates = documentsProcessingState.filter((docState) => {
     const document = docState.document;
-    const matchesSearch = document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (document.description && document.description.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesFolder = selectedFolder === 'all' || document.folder === selectedFolder;
+    const matchesSearch =
+      document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+      (document.description &&
+        document.description.toLowerCase().includes(searchTerm.toLowerCase()));
+    const matchesFolder =
+      selectedFolder === "all" || document.folder === selectedFolder;
 
     return matchesSearch && matchesFolder;
   });
 
-  // Calculate pagination
-  const totalPages = Math.ceil(filteredDocuments.length / documentsPerPage);
-  const startIndex = (currentPage - 1) * documentsPerPage;
-  const currentDocuments = filteredDocuments.slice(startIndex, startIndex + documentsPerPage);
+  const selectedCount = getSelectedDocuments().length;
 
-  // Reset to first page when filters change
+  // Build a nested folder tree from template paths (from HEAD), but using the filtered documents
   useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, selectedFolder]);
-
-  // Get document state by document ID
-  const getDocumentState = (documentId: string): DocumentProcessingState | undefined => {
-    return documentsProcessingState.find(docState => docState.document.id === documentId);
-  };
-
-  // Update document state
-  const updateDocumentState = (documentId: string, updates: Partial<DocumentProcessingState>) => {
-    setDocumentsProcessingState(prev => {
-      const updated = prev.map(docState =>
-        docState.document.id === documentId
-          ? { ...docState, ...updates }
-          : docState
-      );
-      return updated;
+    const makeNode = (name: string): FolderNode => ({
+      name,
+      children: {},
+      files: [],
     });
-  };
 
-  // Get selected documents in order
-  const getSelectedDocuments = (): DocumentProcessingState[] => {
-    return documentsProcessingState.filter(doc => doc.isSelected);
-  };
+    const root: Record<string, FolderNode> = {};
+
+    const list = filteredDocumentStates.map((d) => d.document);
+
+    for (const t of list) {
+      const rawPath = (t.filePath as string) || "";
+      const parts = rawPath.split(/\\|\//).filter(Boolean);
+
+      const normalizedParts =
+        parts.length > 0 && parts[0].toLowerCase() === "sharedfiles"
+          ? parts.slice(1)
+          : parts;
+
+      let folderParts = normalizedParts.slice();
+      if (folderParts.length > 0) {
+        const lastPart = folderParts[folderParts.length - 1] || "";
+        const fileName = (t.fileName || "").toLowerCase();
+        const lastLower = lastPart.toLowerCase();
+        if (
+          fileName &&
+          (lastLower === fileName ||
+            lastLower.endsWith(fileName) ||
+            fileName.endsWith(lastLower))
+        ) {
+          folderParts = folderParts.slice(0, -1);
+        }
+      }
+
+      if (folderParts.length === 0) {
+        if (!root["root"]) root["root"] = makeNode("root");
+        root["root"].files.push(t);
+        continue;
+      }
+
+      let currentLevel: Record<string, FolderNode> = root;
+      for (let i = 0; i < folderParts.length; i++) {
+        const part = folderParts[i];
+        if (!currentLevel[part]) currentLevel[part] = makeNode(part);
+
+        if (i === folderParts.length - 1) {
+          currentLevel[part].files.push(t);
+        } else {
+          const node = currentLevel[part];
+          currentLevel = node.children;
+        }
+      }
+    }
+
+    const sortTree = (nodes: Record<string, FolderNode>) => {
+      Object.values(nodes).forEach((node) => {
+        node.files.sort((a, b) =>
+          (a.fileName || "").localeCompare(b.fileName || "")
+        );
+        if (Object.keys(node.children).length > 0) sortTree(node.children);
+      });
+    };
+
+    sortTree(root);
+    setRootFolders(root);
+  }, [filteredDocumentStates]);
 
   const handleDocumentSelect = (sourceDocument: SourceDocument): void => {
     const currentState = getDocumentState(sourceDocument.id);
     if (currentState) {
       updateDocumentState(sourceDocument.id, {
-        isSelected: !currentState.isSelected
+        isSelected: !currentState.isSelected,
       });
     }
   };
 
-  // Handle individual document settings change
-  const handleDocumentSettingChange = (documentId: string, field: keyof DocumentFormData, value: string) => {
-    const currentState = getDocumentState(documentId);
-    if (!currentState) return;
-
-    const updatedFormData = {
-      ...currentState.formData,
-      [field]: value
-    };
-
-    if (field === 'projectId' && getFolderIdForProject) {
-      const folderId = getFolderIdForProject(value);
-      updatedFormData.parentId = folderId;
-    }
-
-    updateDocumentState(documentId, { formData: updatedFormData });
+  const handleFolderFilter = (folder: string) => {
+    setSelectedFolder(folder);
+    // when changing filter, reset navigation to root
+    setCurrentPath([]);
   };
 
-  // Start generating forms
-  const handleGenerateForms = () => {
-    const selectedDocuments = getSelectedDocuments();
-    if (selectedDocuments.length === 0) {
-      alert('Please select at least one template first');
-      return;
-    }
-
-
-    setCurrentFormIndex(0);
-    setIsProcessingCompletion(false);
-  };
-
+  // ---- MULTI-DOCUMENT PLACEHOLDER FLOW ----
 
   // Extract placeholders for a specific document
-  const handleExtractPlaceholders = async (document: SourceDocument): Promise<void> => {
+  const handleExtractPlaceholders = async (
+    document: SourceDocument
+  ): Promise<void> => {
     const documentState = getDocumentState(document.id);
     if (!documentState) return;
 
     updateDocumentState(document.id, { isExtracting: true });
 
     try {
-      const result: PlaceholdersResponse = await templateApiService.getPlaceholdersForTemplate(
-        document.fileName,
-        document.language
-      );
+      const result: PlaceholdersResponse =
+        await templateApiService.getPlaceholdersForTemplate(
+          document.fileName,
+          document.language
+        );
 
       updateDocumentState(document.id, {
         placeholders: result.placeholders,
         showForm: true,
         isExtracting: false,
-        isCompleted: false
+        isCompleted: false,
       });
-
     } catch (err) {
-      console.error('Failed to extract placeholders:', err);
-      alert(`Failed to extract placeholders from template "${document.fileName}". Please try again.`);
+      console.error("Failed to extract placeholders:", err);
+      alert(
+        `Failed to extract placeholders from template "${document.fileName}". Please try again.`
+      );
       updateDocumentState(document.id, { isExtracting: false });
 
-      // Handle moving to next form on error
       const selectedDocuments = getSelectedDocuments();
       const nextIndex = currentFormIndex + 1;
 
@@ -226,51 +292,74 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
         const nextDocument = selectedDocuments[nextIndex];
         handleExtractPlaceholders(nextDocument.document);
       } else {
-
-        console.log('Last document failed placeholder extraction - processing completed documents');
-        processCompletedDocuments(selectedDocuments.filter(doc => doc.isCompleted));
+        console.log(
+          "Last document failed placeholder extraction - processing completed documents"
+        );
+        processCompletedDocuments(
+          selectedDocuments.filter((doc) => doc.isCompleted)
+        );
       }
     }
   };
 
+  // Start generating forms for all selected documents
+  const handleGenerateForms = () => {
+    const selectedDocuments = getSelectedDocuments();
+    if (selectedDocuments.length === 0) {
+      alert("Please select at least one template first");
+      return;
+    }
 
-  // Handle form submission
-  const handleDynamicFormSubmit = (documentId: string, placeholderData: Record<string, string>) => {
+    setCurrentFormIndex(0);
+    setIsProcessingCompletion(false);
+  };
 
+  // Handle dynamic form submission for a specific document
+  const handleDynamicFormSubmit = (
+    documentId: string,
+    placeholderData: Record<string, string>
+  ) => {
     updateDocumentState(documentId, {
       placeholderData,
       showForm: false,
-      isCompleted: true
+      isCompleted: true,
     });
 
-
     const selectedDocuments = getSelectedDocuments();
-    const currentIndex = selectedDocuments.findIndex(doc => doc.document.id === documentId);
+    const currentIndex = selectedDocuments.findIndex(
+      (doc) => doc.document.id === documentId
+    );
+
     if (currentIndex + 1 < selectedDocuments.length) {
       setCurrentFormIndex(currentIndex + 1);
     }
   };
 
-  // duplicate prevention
-  const processCompletedDocuments = (selectedDocuments: DocumentProcessingState[]) => {
-
+  // Prevent duplicate completion processing
+  const processCompletedDocuments = (
+    selectedDocuments: DocumentProcessingState[]
+  ) => {
     if (isProcessingCompletion) {
-      console.log('Already processing completion, skipping duplicate call');
+      console.log("Already processing completion, skipping duplicate call");
       return;
     }
 
     setIsProcessingCompletion(true);
 
     try {
+      if (selectedDocuments.length === 0) {
+        return;
+      }
+
       if (selectedDocuments.length === 1) {
         const singleDoc = selectedDocuments[0];
         setFormData(singleDoc.formData);
         onNext(singleDoc.document, singleDoc.placeholderData);
       } else if (onNextMultiple) {
-        const documentsToProcess = selectedDocuments.map(doc => ({
+        const documentsToProcess = selectedDocuments.map((doc) => ({
           sourceDocument: doc.document,
           formData: doc.formData,
-          placeholderData: doc.placeholderData
+          placeholderData: doc.placeholderData,
         }));
         onNextMultiple(documentsToProcess);
       } else {
@@ -279,104 +368,61 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
         onNext(firstDoc.document, firstDoc.placeholderData);
       }
     } finally {
-
       setCurrentFormIndex(-1);
       setIsProcessingCompletion(false);
     }
   };
 
-  // Handle canceling the dynamic form for a specific document
   const handleDynamicFormCancel = (documentId: string) => {
     updateDocumentState(documentId, {
       showForm: false,
       placeholders: [],
-      isCompleted: false
+      isCompleted: false,
     });
     setCurrentFormIndex(-1);
     setIsProcessingCompletion(false);
   };
-
 
   const getCurrentDocument = (): DocumentProcessingState | null => {
     const selectedDocuments = getSelectedDocuments();
     return selectedDocuments[currentFormIndex] || null;
   };
 
-
   const getFormProgress = (): { current: number; total: number } => {
     const selectedDocuments = getSelectedDocuments();
     return {
       current: currentFormIndex + 1,
-      total: selectedDocuments.length
+      total: selectedDocuments.length,
     };
   };
 
-  const handleFolderFilter = (folder: string) => {
-    setSelectedFolder(folder);
-  };
-
-  const handleNextPage = () => {
-    if (currentPage < totalPages) {
-      setCurrentPage(currentPage + 1);
-    }
-  };
-
-  const handlePrevPage = () => {
-    if (currentPage > 1) {
-      setCurrentPage(currentPage - 1);
-    }
-  };
-
-  const handlePageClick = (page: number) => {
-    setCurrentPage(page);
-  };
-
-  // Dynamic pagination display 
-  const getVisiblePages = () => {
-    const pages = [];
-    const maxVisiblePages = 5;
-
-    if (totalPages <= maxVisiblePages) {
-      for (let i = 1; i <= totalPages; i++) {
-        pages.push(i);
-      }
-    } else {
-      pages.push(1);
-
-      let start = Math.max(2, currentPage - 1);
-      let end = Math.min(totalPages - 1, currentPage + 1);
-
-      if (currentPage <= 2) {
-        end = 3;
-      }
-
-      if (currentPage >= totalPages - 1) {
-        start = totalPages - 2;
-      }
-
-      if (start > 2) {
-        pages.push('...');
-      }
-
-      for (let i = start; i <= end; i++) {
-        pages.push(i);
-      }
-
-      if (end < totalPages - 1) {
-        pages.push('...');
-      }
-
-      if (totalPages > 1) {
-        pages.push(totalPages);
+  // Watch for all selected documents being completed
+  useEffect(() => {
+    const selectedDocuments = getSelectedDocuments();
+    if (
+      selectedDocuments.length > 0 &&
+      selectedDocuments.every((doc) => doc.isCompleted)
+    ) {
+      if (!isProcessingCompletion) {
+        setIsProcessingCompletion(true);
+        processCompletedDocuments(selectedDocuments);
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [documentsProcessingState]);
 
-    return pages;
-  };
+  // Auto-start placeholder extraction when currentFormIndex/doc state changes
+  useEffect(() => {
+    const selectedDocuments = getSelectedDocuments();
+    if (currentFormIndex < 0 || currentFormIndex >= selectedDocuments.length)
+      return;
 
-  // Get selected documents count
-  const selectedCount = documentsProcessingState.filter(doc => doc.isSelected).length;
-
+    const docState = selectedDocuments[currentFormIndex];
+    if (!docState.showForm && !docState.isCompleted && !docState.isExtracting) {
+      handleExtractPlaceholders(docState.document);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentFormIndex, documentsProcessingState]);
 
   const shouldShowFormSequence = currentFormIndex >= 0;
   const currentDocument = getCurrentDocument();
@@ -411,15 +457,19 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl" style={{ fontFamily: 'Inter, sans-serif' }}>
-      {/* Header Section */}
+    <div
+      className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl"
+      style={{ fontFamily: "Inter, sans-serif" }}
+    >
+      {/* Header */}
       <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
           <h1 className="text-xl font-bold">
             {shouldShowFormSequence
               ? `Fill Template Data (${progress.current} of ${progress.total})`
-              : `Select Template${selectedCount > 0 ? ` (${selectedCount} selected)` : ''}`
-            }
+              : `Select Template${
+                  selectedCount > 0 ? ` (${selectedCount} selected)` : ""
+                }`}
           </h1>
           {currentFolderName && !shouldShowFormSequence && (
             <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
@@ -429,17 +479,18 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
         </div>
         <div className="text-sm text-gray-500">
           {shouldShowFormSequence ? (
-            <span className="font-medium">Document {progress.current} of {progress.total}</span>
+            <span className="font-medium">
+              Document {progress.current} of {progress.total}
+            </span>
           ) : (
-            `Showing ${startIndex + 1}-${Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of ${filteredDocuments.length} templates`
+            <>Showing {filteredDocumentStates.length} templates</>
           )}
         </div>
       </div>
 
-      {/* Show form sequence OR template selection */}
+      {/* If we're in the placeholder-filling sequence */}
       {shouldShowFormSequence && currentDocument ? (
         <div className="p-6">
-          {/* Progress indicator - Matched to your design system */}
           <div className="mb-6 bg-gray-50 border border-gray-200 rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-gray-900">
@@ -450,42 +501,54 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
               </span>
             </div>
 
-            {/* Progress bar */}
             <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
               <div
                 className="bg-[#9B9A30] h-2 rounded-full transition-all duration-300"
-                style={{ width: `${(progress.current / progress.total) * 100}%` }}
+                style={{
+                  width: `${
+                    (progress.total > 0
+                      ? progress.current / progress.total
+                      : 0) * 100
+                  }%`,
+                }}
               ></div>
             </div>
 
             <p className="text-sm text-gray-600">
-              Please fill in the form data for this template. You'll proceed to the next document after submitting.
+              Please fill in the form data for this template. You'll proceed to
+              the next document after submitting.
             </p>
           </div>
 
-          {/* Dynamic Form for current document */}
-          {currentDocument.showForm && currentDocument.placeholders.length > 0 ? (
+          {currentDocument.showForm &&
+          currentDocument.placeholders.length > 0 ? (
             <DynamicPlaceholderForm
               placeholders={currentDocument.placeholders}
-              onSubmit={(data) => handleDynamicFormSubmit(currentDocument.document.id, data)}
-              onCancel={() => handleDynamicFormCancel(currentDocument.document.id)}
+              onSubmit={(data) =>
+                handleDynamicFormSubmit(currentDocument.document.id, data)
+              }
+              onCancel={() =>
+                handleDynamicFormCancel(currentDocument.document.id)
+              }
               templateName={currentDocument.document.fileName}
               isSubmitting={isLoading}
-              currentUserName={user?.username || ''}
+              currentUserName={user?.username || ""}
             />
           ) : (
             <div className="text-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30] mx-auto mb-4"></div>
-              <p className="text-gray-600">Extracting placeholders from {currentDocument.document.fileName}...</p>
+              <p className="text-gray-600">
+                Extracting placeholders from {currentDocument.document.fileName}
+                ...
+              </p>
             </div>
           )}
         </div>
       ) : (
         <>
-          {/* Search and Filter Section */}
+          {/* Search & Filter */}
           <div className="w-full py-6 px-6 border-b border-gray-200">
             <div className="flex flex-col sm:flex-row gap-4 mb-4">
-              {/* Folder Filter */}
               <div className="w-full sm:w-48">
                 <select
                   value={selectedFolder}
@@ -493,15 +556,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
                   className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
                 >
                   <option value="all">All Folders</option>
-                  {folders.map(folder => (
+                  {folders.map((folder) => (
                     <option key={folder} value={folder}>
-                      {folder || 'Root'}
+                      {folder || "Root"}
                     </option>
                   ))}
                 </select>
               </div>
 
-              {/* Search Input */}
               <div className="flex-1">
                 <input
                   type="text"
@@ -514,201 +576,183 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
             </div>
           </div>
 
-          {/* Main Content - Template Selection */}
+          {/* Folder tree + table (multi-select) */}
           <div className="p-6">
             <form onSubmit={(e) => e.preventDefault()}>
-              {/* Templates Grid */}
               <div className="mb-8">
                 <h2 className="text-lg font-semibold text-gray-800 mb-4">
-                  Available Templates {selectedCount > 0 && `(${selectedCount} selected)`}
+                  Available Templates{" "}
+                  {selectedCount > 0 && `(${selectedCount} selected)`}
                 </h2>
 
-                {filteredDocuments.length === 0 ? (
+                {Object.keys(rootFolders).length === 0 ? (
                   <div className="text-center py-12 text-gray-500">
                     No templates found. Try a different search or filter.
                   </div>
                 ) : (
-                  <>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
-                      {currentDocuments.map(docState => {
-                        const template = docState.document;
-                        const isSelected = docState.isSelected;
+                  <div className="max-h-[48vh] overflow-y-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-[40%]">Name</TableHead>
+                          <TableHead className="w-[10%]">Type</TableHead>
+                          <TableHead className="w-[10%]">Size</TableHead>
+                          <TableHead className="w-[20%]">
+                            Last Modified
+                          </TableHead>
+                          <TableHead className="w-[20%]">Language</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {(() => {
+                          const elems: React.ReactNode[] = [];
 
-                        return (
-                          <div
-                            key={template.id}
-                            className={`border rounded-lg p-4 cursor-pointer transition-all hover:shadow-md ${isSelected
-                              ? 'border-[#9B9A30] bg-[#9B9A30]/5 ring-2 ring-[#9B9A30] ring-opacity-50'
-                              : 'border-gray-200'
-                              }`}
-                            onClick={() => handleDocumentSelect(template)}
-                          >
-                            {/* Selection indicator */}
-                            <div className="flex items-center justify-between mb-2">
-                              <div className="flex items-center gap-2">
-                                <div className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected
-                                  ? 'bg-[#9B9A30] border-[#9B9A30]'
-                                  : 'bg-white border-gray-300'
-                                  }`}>
-                                  {isSelected && (
-                                    <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
-                                    </svg>
-                                  )}
-                                </div>
-                                <h3 className="font-semibold text-gray-800">
-                                  {template.fileName}
-                                </h3>
-                              </div>
-                              <span className="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">
-                                .docx
-                              </span>
-                            </div>
+                          const getNodeAtPath = (
+                            path: string[]
+                          ): FolderNode | null => {
+                            if (!path || path.length === 0)
+                              return {
+                                name: "root",
+                                children: rootFolders,
+                                files: [],
+                              } as FolderNode;
+                            let children = rootFolders;
+                            let node: FolderNode | undefined;
+                            for (let i = 0; i < path.length; i++) {
+                              node = children[path[i]];
+                              if (!node) return null;
+                              children = node.children;
+                            }
+                            return node || null;
+                          };
 
-                            <p className="text-sm text-gray-600 mb-2">
-                              {template.description}
-                            </p>
+                          const node = getNodeAtPath(currentPath);
+                          if (!node) {
+                            elems.push(
+                              <TableRow key="no-node">
+                                <TableCell colSpan={5}>
+                                  No templates found
+                                </TableCell>
+                              </TableRow>
+                            );
+                            return elems;
+                          }
 
-                            {/* Individual settings for each selected document */}
-                            {isSelected && (
-                              <div className="mt-3 pt-3 border-t border-gray-200 space-y-2">
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                                    Output File Name *
-                                  </label>
-                                  <input
-                                    type="text"
-                                    value={docState.formData.fileName.replace('.docx', '')}
-                                    onChange={(e) => handleDocumentSettingChange(template.id, 'fileName', e.target.value + '.docx')}
-                                    className="w-full text-xs h-7 px-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                                    placeholder="File name"
-                                    onClick={(e) => e.stopPropagation()}
-                                    required
-                                  />
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                                    Project & Location *
-                                  </label>
-                                  <select
-                                    value={docState.formData.projectId}
-                                    onChange={(e) => handleDocumentSettingChange(template.id, 'projectId', e.target.value)}
-                                    className="w-full text-xs h-7 px-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                                    onClick={(e) => e.stopPropagation()}
-                                    required
-                                  >
-                                    <option value="">Select project</option>
-                                    {!currentFolderId && (
-                                      <option value="default">Root (General)</option>
-                                    )}
-                                    {projects
-                                      .filter(project => project.id !== 'default')
-                                      .map(project => (
-                                        <option key={project.id} value={project.id}>
-                                          {project.name}
-                                        </option>
-                                      ))
+                          // Breadcrumb row
+                          elems.push(
+                            <TableRow
+                              key={`breadcrumb-${currentPath.join("/")}`}
+                              className="bg-muted/10"
+                            >
+                              <TableCell colSpan={5} className="font-medium">
+                                {currentPath.length === 0 ? null : (
+                                  <span
+                                    role="button"
+                                    onClick={() =>
+                                      setCurrentPath(currentPath.slice(0, -1))
                                     }
-                                  </select>
-                                </div>
-                                <div>
-                                  <label className="block text-xs font-medium text-gray-700 mb-1">
-                                    File Type *
-                                  </label>
-                                  <select
-                                    value={docState.formData.fileType}
-                                    onChange={(e) => handleDocumentSettingChange(template.id, 'fileType', e.target.value)}
-                                    className="w-full text-xs h-7 px-2 border border-gray-300 rounded focus:outline-none focus:ring-1 focus:ring-blue-500 bg-white"
-                                    onClick={(e) => e.stopPropagation()}
-                                    required
+                                    className="inline-flex items-center cursor-pointer"
                                   >
-                                    <option value="">Select type</option>
-                                    <option value="quote">Quote</option>
-                                    <option value="contract">Contract</option>
-                                    <option value="proposal">Proposal</option>
-                                    <option value="agreement">Agreement</option>
-                                    <option value="report">Report</option>
-                                    <option value="invoice">Invoice</option>
-                                    <option value="nda">NDA</option>
-                                  </select>
-                                </div>
-                              </div>
-                            )}
+                                    <ChevronLeft className="w-4 h-4 mr-2" />
+                                    <span>{currentPath.join(" / ")}</span>
+                                  </span>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
 
-                            <div className="flex justify-between items-center text-xs text-gray-500 mb-2 mt-2">
-                              <span className="bg-gray-100 px-2 py-1 rounded">
-                                {template.folder}
-                              </span>
-                              <span>{template.sizeFormatted}</span>
-                            </div>
-                            <div className="text-xs text-gray-400">
-                              Updated: {template.lastModified ? new Date(template.lastModified).toLocaleDateString() : 'Unknown date'}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {/* Pagination Controls */}
-                    {filteredDocuments.length > documentsPerPage && (
-                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 px-4 py-3 bg-gray-50 rounded-lg">
-                        <div className="text-sm text-gray-600">
-                          Page {currentPage} of {totalPages}
-                        </div>
-
-                        <div className="flex items-center gap-4">
-                          <button
-                            type="button"
-                            onClick={handlePrevPage}
-                            disabled={currentPage === 1}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium ${currentPage === 1
-                              ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                              : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                              }`}
-                          >
-                            ← Previous
-                          </button>
-
-                          <div className="flex items-center gap-1">
-                            {getVisiblePages().map((page, index) => (
-                              page === '...' ? (
-                                <span
-                                  key={`ellipsis-${index}`}
-                                  className="w-8 h-8 flex items-center justify-center text-gray-500 text-sm"
+                          // Child folders
+                          const childKeys = Object.keys(node.children).sort(
+                            (a, b) => a.localeCompare(b)
+                          );
+                          childKeys.forEach((ck) => {
+                            const child = node.children[ck];
+                            elems.push(
+                              <TableRow
+                                key={`child-${ck}`}
+                                className="cursor-pointer"
+                                onClick={() =>
+                                  setCurrentPath([...currentPath, ck])
+                                }
+                              >
+                                <TableCell
+                                  colSpan={5}
+                                  className="font-semibold"
                                 >
-                                  ...
-                                </span>
-                              ) : (
-                                <button
-                                  type="button"
-                                  key={page}
-                                  onClick={() => handlePageClick(page as number)}
-                                  className={`w-8 h-8 rounded text-sm font-medium transition-colors ${currentPage === page
-                                    ? 'bg-[#9B9A30] text-white border border-[#9B9A30]'
-                                    : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                                    }`}
-                                >
-                                  {page}
-                                </button>
-                              )
-                            ))}
-                          </div>
+                                  <span style={{ paddingLeft: `16px` }}>
+                                    {ck}
+                                  </span>
+                                  <span className="text-(--sidebar-section) ml-2">
+                                    ({Object.keys(child.children).length}{" "}
+                                    folders, {child.files.length} files)
+                                  </span>
+                                </TableCell>
+                              </TableRow>
+                            );
+                          });
 
-                          <button
-                            type="button"
-                            onClick={handleNextPage}
-                            disabled={currentPage === totalPages}
-                            className={`px-4 py-2 rounded-lg text-sm font-medium ${currentPage === totalPages
-                              ? 'bg-gray-200 text-gray-400 cursor-not-allowed'
-                              : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
-                              }`}
-                          >
-                            Next →
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </>
+                          // Files in this folder
+                          node.files.forEach((row, i) => {
+                            const docState = getDocumentState(row.id);
+                            const isSelected = !!docState?.isSelected;
+
+                            elems.push(
+                              <TableRow
+                                key={`file-${row.id || i}`}
+                                className={`bg-card cursor-pointer ${
+                                  isSelected
+                                    ? "border-[#9B9A30] bg-[#9B9A30]/5"
+                                    : ""
+                                }`}
+                                onClick={() => handleDocumentSelect(row)}
+                              >
+                                <TableCell style={{ paddingLeft: `16px` }}>
+                                  <div className="flex items-center gap-2">
+                                    <div
+                                      className={`w-4 h-4 rounded border flex items-center justify-center ${
+                                        isSelected
+                                          ? "bg-[#9B9A30] border-[#9B9A30]"
+                                          : "bg-white border-gray-300"
+                                      }`}
+                                    >
+                                      {isSelected && (
+                                        <svg
+                                          className="w-3 h-3 text-white"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          viewBox="0 0 24 24"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={3}
+                                            d="M5 13l4 4L19 7"
+                                          />
+                                        </svg>
+                                      )}
+                                    </div>
+                                    <span>{row.fileName}</span>
+                                  </div>
+                                </TableCell>
+                                <TableCell>{row.fileType || "docx"}</TableCell>
+                                <TableCell>{row.sizeFormatted}</TableCell>
+                                <TableCell>
+                                  {row.lastModified
+                                    ? new Date(
+                                        row.lastModified
+                                      ).toLocaleDateString()
+                                    : "Unknown"}
+                                </TableCell>
+                                <TableCell>{row.language}</TableCell>
+                              </TableRow>
+                            );
+                          });
+
+                          return elems;
+                        })()}
+                      </TableBody>
+                    </Table>
+                  </div>
                 )}
               </div>
 
@@ -722,15 +766,24 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
                   Cancel
                 </button>
 
-                {/* Generate Forms button for multiple documents */}
                 {selectedCount > 0 && (
                   <button
                     type="button"
                     onClick={handleGenerateForms}
                     className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2"
                   >
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                    <svg
+                      className="w-4 h-4"
+                      fill="none"
+                      stroke="currentColor"
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        strokeWidth={2}
+                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                      />
                     </svg>
                     Generate Forms ({selectedCount})
                   </button>
@@ -744,4 +797,4 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsWithProjects & E
   );
 };
 
-export default DocumentSelectionForm; 
+export default DocumentSelectionForm;
