@@ -29,6 +29,7 @@
     cy.get('#root', { timeout: 20000 }).should('not.be.empty');
 
     // AC: Login form elements are visible
+    cy.contains('button', /sign in with microsoft/i, { timeout: 2000 }).should('be.visible');
     cy.get('#email', { timeout: 2000 }).should('be.visible');
     cy.get('#password', { timeout: 2000 }).should('be.visible');
     cy.contains('button', /sign in/i, { timeout: 2000 }).should('be.visible');
@@ -42,8 +43,8 @@
     // Wait for root to have content
     cy.get('#root', { timeout: 20000 }).should('not.be.empty');
     
-    // AC: Navigation links are present (be more flexible with search)
-    cy.get('body', { timeout: 20000 }).should('contain', 'Sign up');
+    // AC: Forgot password link is present (Sign up link removed with Azure AD)
+    cy.get('body', { timeout: 20000 }).should('contain', 'Forgot password');
     
     cy.log('✅ Navigation links are present');
   });

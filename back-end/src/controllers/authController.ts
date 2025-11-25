@@ -1,4 +1,3 @@
-
 import { Request, Response } from "express";
 import { container } from "../container"; 
 import { RegisterDTO } from "../dto/registerDTO";
@@ -12,7 +11,6 @@ export class AuthController {
       const dto: RegisterDTO = req.body;
       const user = await container.authService.register(dto);
 
-      
       res.status(201).json({
         message: "Registration successful. Check console for verification code.",
         user
@@ -23,7 +21,6 @@ export class AuthController {
     }
   }
 
-  
   public async login(req: Request, res: Response): Promise<void> {
     try {
       const dto: LoginDTO = req.body;
@@ -41,7 +38,6 @@ export class AuthController {
     }
   }
 
- 
   public async logout(req: Request, res: Response): Promise<void> {
     try {
       const token = req.cookies["session"];
@@ -57,7 +53,6 @@ export class AuthController {
     }
   }
 
-  
   public async verifyEmail(req: Request, res: Response): Promise<void> {
     try {
       const { userId, code } = req.body;
@@ -73,6 +68,7 @@ export class AuthController {
       res.status(400).json({ error: message });
     }
   }
+
   public async requestPasswordReset(req: Request, res: Response): Promise<void> {
     try {
       const { email } = req.body;
@@ -88,7 +84,6 @@ export class AuthController {
     }
   }
 
-  
   public async resetPassword(req: Request, res: Response): Promise<void> {
     try {
       const { code, newPassword } = req.body;
@@ -103,6 +98,7 @@ export class AuthController {
       res.status(400).json({ error: message });
     }
   }
+
   public async resendVerification(req: Request, res: Response): Promise<void> {
     try {
       const { userId } = req.body;
@@ -117,51 +113,63 @@ export class AuthController {
       res.status(400).json({ error: message });
     }
   }
+  
+  public async me(req: Request, res: Response): Promise<void> {
+    try {
+      const token = req.cookies["session"];
+      
+      // No token provided - just return 401 (no cookie to clear)
+      if (!token) {
+        console.log("No session token provided");
+        res.status(401).json({ error: "No session token provided" });
+        return;
+      }
 
-public async me(req: Request, res: Response): Promise<void> {
+      // Look up session in database
+      const session = await container.sessionRepository.findById(token);
+      
+      if (!session) {
+        console.log("Invalid session token - clearing cookie");
+        clearSessionCookie(res); 
+        res.status(401).json({ error: "Invalid session token" });
+        return;
+      }
 
-  try {
-    const token = req.cookies["session"];
-    if (!token) {
-      console.log("No session token provided");
-      res.status(401).json({ error: "No session token provided" });
-      return;
+      // Check if session is expired
+      const nowSec = Math.floor(Date.now() / 1000);
+      if (session.expiresAt < nowSec) {
+        // Delete expired session from database
+        await container.sessionRepository.deleteById(token);
+        
+        console.log("Session expired - clearing cookie");
+        clearSessionCookie(res); // ← ADDED THIS LINE
+        res.status(401).json({ error: "Session expired" });
+        return;
+      }
+
+      // Get user from database
+      const user = await container.userRepository.findById(session.userId);
+      
+      // User not found - clean up orphaned session
+      if (!user) {
+        console.log("User not found - cleaning up session");
+        await container.sessionRepository.deleteById(token);
+        clearSessionCookie(res); 
+        res.status(404).json({ error: "User not found" });
+        return;
+      }
+
+      // Everything is valid - return user data
+      console.log("User authenticated:", user.email);
+      res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+      res.setHeader('Pragma', 'no-cache');
+      res.setHeader('Expires', '0');
+      res.status(200).json({ user });
+      
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      console.error("Error in /me endpoint:", message);
+      res.status(500).json({ error: message });
     }
-
-    const session = await container.sessionRepository.findById(token);
-    if (!session) {
-      console.log("Invalid session token");
-      res.status(401).json({ error: "Invalid session token" });
-      return;
-    }
-
-    const nowSec = Math.floor(Date.now() / 1000);
-    if (session.expiresAt < nowSec) {
-      await container.sessionRepository.deleteById(token);
-      console.log("Session expired");
-      res.status(401).json({ error: "Session expired" });
-      return;
-    }
-
-    const user = await container.userRepository.findById(session.userId);
-    if (!user) {
-      console.log("User not found");
-      res.status(404).json({ error: "User not found" });
-      return;
-    }
-
-    console.log("User found:", user);
-    res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-    res.setHeader('Pragma', 'no-cache');
-    res.setHeader('Expires', '0');
-    res.status(200).json({ user });
-  } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : "Unknown error";
-    console.error("Error in /me endpoint:", message);
-    res.status(500).json({ error: message });
   }
-}
-
-
-
 }
