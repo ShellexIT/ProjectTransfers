@@ -1,11 +1,20 @@
-import React from "react";
 import { FileText, Upload, Clock, CheckCircle, Users, Settings, LogOut } from 'lucide-react';
 import { logoutUser } from '../api/authApi';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLoaderData } from 'react-router-dom';
+import { useEffect } from 'react';
 import Sidebar from '../components/ui/Sidebar';
+import { useAuthContext, type User } from '../context/authContext';
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
+  const userData = useLoaderData() as User;
+  const { setUser } = useAuthContext();
+
+  useEffect(() => {
+    if (userData) {
+      setUser(userData);
+    }
+  }, [userData, setUser]);
 
   const handleLogout = async () => {
     try {

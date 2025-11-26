@@ -57,12 +57,6 @@ const DocumentCreationWizard: React.FC = () => {
     setDocuments(prev => [folderItem, ...prev]);
   };
 
-  const getFolderIdForProject = (projectId: string): string | undefined => {
-    if (projectId === 'default') return undefined;
-    const folder = documents.find(doc => doc.type === 'folder' && doc.projectId === projectId);
-    return folder?.id;
-  };
-
   // Handle breadcrumb clicks
   const handleBreadcrumbClick = (breadcrumbIndex: number) => {
     const newBreadcrumbs = folderNavigation.breadcrumbs.slice(0, breadcrumbIndex + 1);
@@ -126,14 +120,20 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   // Handle single document creation 
-  const handleDocumentSelect = async (sourceDocument: SourceDocument, placeholderData?: Record<string, string>): Promise<void> => {
+  const handleDocumentSelect = async (
+    sourceDocument: SourceDocument, 
+    placeholderData?: Record<string, string>,
+    passedFormData?: DocumentFormData
+  ): Promise<void> => {
     try {
-      const targetProjectId = formData.projectId;
-      const targetParentId = formData.parentId;
+      // Use passed formData if available, otherwise fall back to wizard's formData
+      const effectiveFormData = passedFormData || formData;
+      const targetProjectId = effectiveFormData.projectId;
+      const targetParentId = effectiveFormData.parentId;
 
       // Create formData with placeholder data 
       const documentFormData: DocumentFormData = {
-        ...formData,
+        ...effectiveFormData,
         placeholderData: placeholderData
       };
 
@@ -320,13 +320,10 @@ const DocumentCreationWizard: React.FC = () => {
             onCancel={handleCancel}
             formData={formData}
             setFormData={setFormData}
-            projects={projects}
-            currentFolderId={folderNavigation.currentFolderId}
             currentFolderName={folderNavigation.breadcrumbs.length > 1 ?
               folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name :
               null
             }
-            getFolderIdForProject={getFolderIdForProject}
             onNextMultiple={handleMultipleDocumentsSelect}
           />
         )}

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { useTemplates } from "../../hooks/useTemplates";
 import { ChevronLeft } from "lucide-react";
 import {
@@ -13,7 +13,6 @@ import {
 import type {
   DocumentSelectionFormProps,
   SourceDocument,
-  Project,
   DocumentFormData,
 } from "../../types/document";
 import {
@@ -25,11 +24,7 @@ import { useAuthContext } from "../../context/authContext";
 
 interface DocumentSelectionFormPropsWithProjects
   extends DocumentSelectionFormProps {
-  projects: Project[];
-  currentFolderId?: string | null;
   currentFolderName?: string | null;
-  // eslint-disable-next-line no-unused-vars
-  getFolderIdForProject?: (projectId: string) => string | undefined;
 }
 
 // Interface for tracking individual document states
@@ -55,7 +50,7 @@ interface ExtendedDocumentSelectionFormProps
       formData: DocumentFormData;
       placeholderData: Record<string, string>;
     }>
-  ) => void;
+  ) => Promise<void>;
 }
 
 type FolderNode = {
@@ -72,13 +67,7 @@ const DocumentSelectionForm: React.FC<
   onCancel,
   formData: initialFormData,
   setFormData,
-  // eslint-disable-next-line no-unused-vars
-  projects,
-  // eslint-disable-next-line no-unused-vars
-  currentFolderId,
   currentFolderName,
-  // eslint-disable-next-line no-unused-vars
-  getFolderIdForProject,
 }) => {
   const { user } = useAuthContext();
   const [searchTerm, setSearchTerm] = useState("");
@@ -92,16 +81,18 @@ const DocumentSelectionForm: React.FC<
 
   const [currentFormIndex, setCurrentFormIndex] = useState<number>(-1);
   const [isProcessingCompletion, setIsProcessingCompletion] = useState(false);
+  
+  // Refs to prevent infinite loops
+  const isInitializedRef = useRef(false);
+  const isExtractingRef = useRef(false);
 
-  // Folder navigation state (from HEAD)
-  const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>(
-    {}
-  );
+  // Folder navigation state
   const [currentPath, setCurrentPath] = useState<string[]>([]);
 
   // Initialize documents state when documents are loaded
   useEffect(() => {
-    if (documents.length > 0 && documentsProcessingState.length === 0) {
+    if (documents.length > 0 && !isInitializedRef.current) {
+      isInitializedRef.current = true;
       const initialDocumentsState: DocumentProcessingState[] = documents.map(
         (doc) => ({
           document: doc,
@@ -121,7 +112,7 @@ const DocumentSelectionForm: React.FC<
       );
       setDocumentsProcessingState(initialDocumentsState);
     }
-  }, [documents, documentsProcessingState.length, initialFormData]);
+  }, [documents, initialFormData]);
 
   // Show folder context in project selection
   useEffect(() => {
@@ -154,23 +145,25 @@ const DocumentSelectionForm: React.FC<
   const getSelectedDocuments = (): DocumentProcessingState[] =>
     documentsProcessingState.filter((doc) => doc.isSelected);
 
-  // Build filtered list for header and folder tree
-  const filteredDocumentStates = documentsProcessingState.filter((docState) => {
-    const document = docState.document;
-    const matchesSearch =
-      document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-      (document.description &&
-        document.description.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesFolder =
-      selectedFolder === "all" || document.folder === selectedFolder;
+  // Build filtered list for header and folder tree - use useMemo to prevent recalculation
+  const filteredDocumentStates = useMemo(() => {
+    return documentsProcessingState.filter((docState) => {
+      const document = docState.document;
+      const matchesSearch =
+        document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
+        (document.description &&
+          document.description.toLowerCase().includes(searchTerm.toLowerCase()));
+      const matchesFolder =
+        selectedFolder === "all" || document.folder === selectedFolder;
 
-    return matchesSearch && matchesFolder;
-  });
+      return matchesSearch && matchesFolder;
+    });
+  }, [documentsProcessingState, searchTerm, selectedFolder]);
 
   const selectedCount = getSelectedDocuments().length;
 
-  // Build a nested folder tree from template paths (from HEAD), but using the filtered documents
-  useEffect(() => {
+  // Build a nested folder tree from template paths - use useMemo instead of useEffect
+  const rootFolders = useMemo(() => {
     const makeNode = (name: string): FolderNode => ({
       name,
       children: {},
@@ -235,7 +228,7 @@ const DocumentSelectionForm: React.FC<
     };
 
     sortTree(root);
-    setRootFolders(root);
+    return root;
   }, [filteredDocumentStates]);
 
   const handleDocumentSelect = (sourceDocument: SourceDocument): void => {
@@ -262,6 +255,7 @@ const DocumentSelectionForm: React.FC<
     const documentState = getDocumentState(document.id);
     if (!documentState) return;
 
+    console.log('Starting placeholder extraction for:', document.fileName);
     updateDocumentState(document.id, { isExtracting: true });
 
     try {
@@ -271,12 +265,20 @@ const DocumentSelectionForm: React.FC<
           document.language
         );
 
+      console.log('Placeholders extracted, updating state:', {
+        fileName: document.fileName,
+        placeholderCount: result.placeholders.length,
+        placeholders: result.placeholders
+      });
+
       updateDocumentState(document.id, {
         placeholders: result.placeholders,
         showForm: true,
         isExtracting: false,
         isCompleted: false,
       });
+      
+      console.log('State updated, showForm should be true now');
     } catch (err) {
       console.error("Failed to extract placeholders:", err);
       alert(
@@ -310,6 +312,17 @@ const DocumentSelectionForm: React.FC<
       return;
     }
 
+    // Reset all selected documents' states before starting
+    selectedDocuments.forEach((doc) => {
+      updateDocumentState(doc.document.id, {
+        placeholders: [],
+        placeholderData: {},
+        showForm: false,
+        isExtracting: false,
+        isCompleted: false,
+      });
+    });
+
     setCurrentFormIndex(0);
     setIsProcessingCompletion(false);
   };
@@ -336,7 +349,7 @@ const DocumentSelectionForm: React.FC<
   };
 
   // Prevent duplicate completion processing
-  const processCompletedDocuments = (
+  const processCompletedDocuments = async (
     selectedDocuments: DocumentProcessingState[]
   ) => {
     if (isProcessingCompletion) {
@@ -353,20 +366,40 @@ const DocumentSelectionForm: React.FC<
 
       if (selectedDocuments.length === 1) {
         const singleDoc = selectedDocuments[0];
+        console.log('Processing single document:', {
+          fileName: singleDoc.formData.fileName,
+          documentName: singleDoc.document.fileName,
+          formData: singleDoc.formData
+        });
         setFormData(singleDoc.formData);
-        onNext(singleDoc.document, singleDoc.placeholderData);
+        // Pass formData directly to avoid async state issues
+        await onNext(singleDoc.document, singleDoc.placeholderData, singleDoc.formData);
       } else if (onNextMultiple) {
         const documentsToProcess = selectedDocuments.map((doc) => ({
           sourceDocument: doc.document,
           formData: doc.formData,
           placeholderData: doc.placeholderData,
         }));
-        onNextMultiple(documentsToProcess);
+        await onNextMultiple(documentsToProcess);
       } else {
         const firstDoc = selectedDocuments[0];
         setFormData(firstDoc.formData);
-        onNext(firstDoc.document, firstDoc.placeholderData);
+        await onNext(firstDoc.document, firstDoc.placeholderData);
       }
+      
+      // Reset document states after successful processing to prevent re-triggering
+      for (const doc of selectedDocuments) {
+        updateDocumentState(doc.document.id, {
+          isSelected: false,
+          placeholders: [],
+          placeholderData: {},
+          showForm: false,
+          isExtracting: false,
+          isCompleted: false,
+        });
+      }
+    } catch (error) {
+      console.error('Error processing completed documents:', error);
     } finally {
       setCurrentFormIndex(-1);
       setIsProcessingCompletion(false);
@@ -398,28 +431,55 @@ const DocumentSelectionForm: React.FC<
 
   // Watch for all selected documents being completed
   useEffect(() => {
+    // Only check if we're in the middle of processing (currentFormIndex >= 0)
+    if (currentFormIndex < 0 || isProcessingCompletion) return;
+    
     const selectedDocuments = getSelectedDocuments();
+    
+    console.log('Completion check effect:', {
+      currentFormIndex,
+      isProcessingCompletion,
+      selectedDocsCount: selectedDocuments.length,
+      completedDocs: selectedDocuments.filter(d => d.isCompleted).length,
+      allCompleted: selectedDocuments.every((doc) => doc.isCompleted)
+    });
+    
     if (
       selectedDocuments.length > 0 &&
-      selectedDocuments.every((doc) => doc.isCompleted)
+      selectedDocuments.every((doc) => doc.isCompleted) &&
+      !isProcessingCompletion
     ) {
-      if (!isProcessingCompletion) {
-        setIsProcessingCompletion(true);
-        processCompletedDocuments(selectedDocuments);
-      }
+      console.log('All documents completed, processing...');
+      processCompletedDocuments(selectedDocuments);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [documentsProcessingState]);
+  }, [currentFormIndex, isProcessingCompletion, documentsProcessingState]);
 
-  // Auto-start placeholder extraction when currentFormIndex/doc state changes
+  // Auto-start placeholder extraction when currentFormIndex changes
   useEffect(() => {
+    if (currentFormIndex < 0 || isExtractingRef.current) return;
+    
     const selectedDocuments = getSelectedDocuments();
-    if (currentFormIndex < 0 || currentFormIndex >= selectedDocuments.length)
-      return;
+    if (currentFormIndex >= selectedDocuments.length) return;
 
     const docState = selectedDocuments[currentFormIndex];
+    
+    // Log current state for debugging
+    console.log('Auto-extraction effect triggered:', {
+      currentFormIndex,
+      docId: docState.document.id,
+      showForm: docState.showForm,
+      isCompleted: docState.isCompleted,
+      isExtracting: docState.isExtracting,
+      hasPlaceholders: docState.placeholders.length > 0
+    });
+    
     if (!docState.showForm && !docState.isCompleted && !docState.isExtracting) {
-      handleExtractPlaceholders(docState.document);
+      isExtractingRef.current = true;
+      handleExtractPlaceholders(docState.document).finally(() => {
+        isExtractingRef.current = false;
+        console.log('Extraction completed, ref reset');
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentFormIndex, documentsProcessingState]);
