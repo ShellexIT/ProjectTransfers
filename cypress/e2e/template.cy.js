@@ -164,23 +164,5 @@ describe('Template page test', () => {
       it('display the total number of templates', () => {
         cy.contains('p', '13 template files available').should('be.visible');
       });
-      /*
-      it('renders the templates on the table', () => {
-        cy.get('tbody tr').should('have.length', 10);
-        cy.contains('td', '01-XXXXX 00 00 00 RévX - Page couverture.docx').should('be.visible');
-        cy.contains('td', '01-XXXXX 01 74 00 RévX - Nettoyage.docx').should('be.visible');
-      });
 
-
-      it('should browse through the templates with next and previous buttons', () => {
-        cy.contains('button', 'Next').should('not.be.disabled').click();
-
-        cy.get('tbody tr').should('have.length', stubbedTemplates.length % 10 || 10);
-        cy.contains('td', '01-XXXXX 01 77 00 RévX - Achèvement des travaux.docx').should('be.visible');
-        cy.contains('td', '01-XXXXX 00 00 00 RévX - Page couverture.docx').should('not.exist');
-
-        cy.contains('button', 'Previous').should('not.be.disabled').click();
-        cy.contains('td', '01-XXXXX 00 00 00 RévX - Page couverture.docx').should('be.visible');
-      });
-      */
 });

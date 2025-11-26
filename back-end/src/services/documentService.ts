@@ -1,0 +1,29 @@
+// services/documentService.ts
+import { DocumentRepository } from "../repositories/documentRepository";
+
+export class DocumentService {
+  constructor(private readonly documentRepository: DocumentRepository) {}
+
+  public async storeGeneratedDocument(
+    userId: number,
+    documentName: string,
+    fileBuffer: Buffer
+  ) {
+    const fileSize = fileBuffer.length;
+    return await this.documentRepository.saveDocument(
+      userId,
+      documentName,
+      fileBuffer,
+      fileSize
+    );
+  }
+
+  public async getUserDocuments(userId: number) {
+    return await this.documentRepository.getUserDocuments(userId);
+  }
+
+  public async getDocument(documentId: number, userId: number) {
+    return await this.documentRepository.getDocument(documentId, userId);
+  }
+  
+}

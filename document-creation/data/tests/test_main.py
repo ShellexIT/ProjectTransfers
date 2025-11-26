@@ -156,7 +156,8 @@ def test_global_exception_handler_on_create_document_route(client):
             "/document/create",
             data={
                 "document_name": "test",
-                "data": "{invalid json}",  # This will cause a JSON decode error
+                "data": "{invalid json}",
+                "userId": "1",  # This will cause a JSON decode error
             },
             files={"file": ("test.docx", b"dummy content", "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
         )
@@ -186,6 +187,7 @@ def test_router_included():
             data={
                 "document_name": "test",
                 "data": "{}",
+                "userId": "1"
             },
             files={"file": ("test.txt", b"content", "text/plain")}
         )
