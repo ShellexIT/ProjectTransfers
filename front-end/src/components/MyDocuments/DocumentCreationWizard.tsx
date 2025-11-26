@@ -120,14 +120,20 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   // Handle single document creation 
-  const handleDocumentSelect = async (sourceDocument: SourceDocument, placeholderData?: Record<string, string>): Promise<void> => {
+  const handleDocumentSelect = async (
+    sourceDocument: SourceDocument, 
+    placeholderData?: Record<string, string>,
+    passedFormData?: DocumentFormData
+  ): Promise<void> => {
     try {
-      const targetProjectId = formData.projectId;
-      const targetParentId = formData.parentId;
+      // Use passed formData if available, otherwise fall back to wizard's formData
+      const effectiveFormData = passedFormData || formData;
+      const targetProjectId = effectiveFormData.projectId;
+      const targetParentId = effectiveFormData.parentId;
 
       // Create formData with placeholder data 
       const documentFormData: DocumentFormData = {
-        ...formData,
+        ...effectiveFormData,
         placeholderData: placeholderData
       };
 

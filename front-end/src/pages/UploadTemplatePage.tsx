@@ -1,7 +1,9 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import { Upload, FileText, X, CheckCircle, AlertCircle, Settings, LogOut, Plus } from "lucide-react";
+import { useLoaderData } from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
+import { useAuthContext, type User } from "../context/authContext";
 
 interface FileWithStatus {
   file: File;
@@ -10,6 +12,15 @@ interface FileWithStatus {
 }
 
 export default function UploadTemplatePage() {
+  const userData = useLoaderData() as User;
+  const { setUser } = useAuthContext();
+
+  useEffect(() => {
+    if (userData) {
+      setUser(userData);
+    }
+  }, [userData, setUser]);
+
   const [selectedFiles, setSelectedFiles] = useState<FileWithStatus[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);

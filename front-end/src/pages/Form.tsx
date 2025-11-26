@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { useLoaderData } from 'react-router-dom';
+import { useAuthContext, type User } from '../context/authContext';
 
 const containerStyle = {
   minHeight: '100vh',
@@ -77,6 +79,15 @@ const buttonStyle = {
 };
 
 export function Form() {
+  const userData = useLoaderData() as User;
+  const { setUser } = useAuthContext();
+
+  useEffect(() => {
+    if (userData) {
+      setUser(userData);
+    }
+  }, [userData, setUser]);
+
   const [activeMenu, setActiveMenu] = useState('my-documents');
   
   const [formData, setFormData] = useState({

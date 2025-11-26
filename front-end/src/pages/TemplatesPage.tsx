@@ -1,6 +1,8 @@
 import { useEffect, useState, useCallback } from "react";
 import { Settings, LogOut, Plus, Search, X, ChevronLeft } from "lucide-react";
+import { useLoaderData } from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
+import { useAuthContext, type User } from "../context/authContext";
 import {
   Table,
   TableHeader,
@@ -14,6 +16,15 @@ import { tempApiService, Template } from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 
 export default function TemplatePage() {
+  const userData = useLoaderData() as User;
+  const { setUser } = useAuthContext();
+
+  useEffect(() => {
+    if (userData) {
+      setUser(userData);
+    }
+  }, [userData, setUser]);
+
   const [templates, setTemplates] = useState<Template[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
