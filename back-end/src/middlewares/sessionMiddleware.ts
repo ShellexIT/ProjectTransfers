@@ -5,7 +5,7 @@ const ALLOWED_ORIGINS = [
   "http://localhost:5173",   // Vite dev on host
   "http://localhost:7000",   // Docker frontend exposed port
   "http://127.0.0.1:7000",   // sometimes used by browsers
-  "http://localhost:7000",   // Some people use this port
+  "http://localhost:7001",   // Some people use this port
   "http://127.0.0.1:7000",   // sometimes used by browsers
 
   // Docker internal 
