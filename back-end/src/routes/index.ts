@@ -5,17 +5,22 @@ import azureAdRoutes from "./azureAdRoutes";
 import {dataFetchingProxy} from "../middlewares/dataFetchingMiddleware";
 
 import type { Router as ExpressRouter } from "express";
+import { documentCreationProxy } from "../middlewares/documentCreationMiddleware";
 const router: ExpressRouter = Router();
 
 router.use("/auth", authRoutes);
 router.use("/documents", documentRoutes);
 router.use('/auth/azure', azureAdRoutes);
+
 router.use("/data-fetching", (req, res, next) => {
   console.log(`Proxying request to data-fetching service: ${req.method} ${req.originalUrl}`);
   next();
 }, dataFetchingProxy);
 
-
+router.use("/document-creation", (req, res, next) => {
+  console.log(`Proxying request to document-creation service: ${req.method} ${req.originalUrl}`);
+  next();
+}, documentCreationProxy)
 
 router.use("/health", (_req, res) => {
   res.status(200).send("OK");
