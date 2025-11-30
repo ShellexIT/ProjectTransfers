@@ -25,7 +25,42 @@ vi.mock("../../routes/azureAdRoutes.js", () => {
   return { default: azureRouter };
 });
 
+// mock documentRoutes
+vi.mock("../../routes/documentRoutes.js", () => {
+  const express = require("express");
+  const documentRouter = express.Router();
 
+  documentRouter.get("/test", (req: Request, res: Response) => {
+    res.send("documents work");
+  });
+
+  return { default: documentRouter };
+});
+
+
+// 👇 mock dataFetchingProxy 
+vi.mock("../../middlewares/dataFetchingMiddleware.js", () => {
+  return {
+    dataFetchingProxy: (req: Request, res: Response, next: NextFunction) => {
+      next();
+    },
+  };
+});
+
+// 👇 mock documentCreationProxy 
+vi.mock("../../middlewares/documentCreationMiddleware.js", () => {
+  return {
+    documentCreationProxy: (
+      req: Request,
+      res: Response,
+      next: NextFunction
+    ) => {
+      next();
+    },
+  };
+});
+
+// Import router AFTER mocks
 import router from "../../routes/index.js";
 
 const createApp = () => {
@@ -46,7 +81,6 @@ describe("Main Router", () => {
   const app = createApp();
 
   test("should mount authRoutes under /auth", async () => {
-
     const response = await request(app).get("/auth/test");
     expect(response.status).toBe(200);
     expect(response.text).toBe("auth works");
@@ -64,12 +98,23 @@ describe("Main Router", () => {
     expect(response.status).toBe(302);
   });
 
-  test("should handle error in /error-test endpoint", async () => {
+  // test for /documents route 
+  test("should mount documentRoutes under /documents", async () => {
+    const response = await request(app).get("/documents/test");
+    expect(response.status).toBe(200);
+    expect(response.text).toBe("documents work");
+  });
 
+  // test /health route
+  test("should respond to /health", async () => {
+    const response = await request(app).get("/health");
+    expect(response.status).toBe(200);
+    expect(response.text).toBe("OK");
+  });
+
+  test("should handle error in /error-test endpoint", async () => {
     const response = await request(app).get("/error-test");
     expect(response.status).toBe(500);
     expect(response.text).toBe("Test error from route");
   });
-
- 
 });
