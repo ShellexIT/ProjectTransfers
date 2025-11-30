@@ -1,6 +1,8 @@
-export function formatLastOpenedDate(dateString: string): string {
+export function formatLastOpenedDate(date: Date | undefined): string {
     const todaysDate = new Date();
-    const date = new Date(dateString);
+    if (!date) {
+        return "Unknown";
+    }
     if (date < todaysDate){
         // if the document was last modifed less than a week ago, write "X days ago" 
         const diffTime = Math.abs(todaysDate.getTime() - date.getTime());
