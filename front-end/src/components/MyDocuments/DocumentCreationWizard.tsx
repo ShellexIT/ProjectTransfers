@@ -6,8 +6,11 @@ import { useDocumentCreation } from '../../hooks/useDocumentCreation';
 import { useProjects } from '../../hooks/useProjects';
 import NewProjectModal from '../ProjectCreation/NewProjectModal';
 import { Settings, LogOut } from 'lucide-react';
+import { logoutUser } from '../../api/authApi';
+import { useNavigate } from 'react-router-dom';
 
 const DocumentCreationWizard: React.FC = () => {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<'idle' | 'initial'>('idle');
   const [formData, setFormData] = useState<DocumentFormData>({
     fileName: '',
@@ -264,6 +267,15 @@ const DocumentCreationWizard: React.FC = () => {
     setCurrentStep('idle');
   };
 
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
+
   return (
     <div className="w-full min-h-screen bg-white">
       {/* Header */}
@@ -279,6 +291,7 @@ const DocumentCreationWizard: React.FC = () => {
             <button
               className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
               title="Logout"
+              onClick={handleLogout}
             >
               <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
             </button>

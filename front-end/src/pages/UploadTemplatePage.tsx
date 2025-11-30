@@ -1,9 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Upload, FileText, X, CheckCircle, AlertCircle, Settings, LogOut, Plus } from "lucide-react";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData, useNavigate } from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
+import { logoutUser } from "../api/authApi";
 
 interface FileWithStatus {
   file: File;
@@ -14,13 +15,13 @@ interface FileWithStatus {
 export default function UploadTemplatePage() {
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (userData) {
       setUser(userData);
     }
   }, [userData, setUser]);
-
   const [selectedFiles, setSelectedFiles] = useState<FileWithStatus[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
@@ -182,6 +183,15 @@ export default function UploadTemplatePage() {
     }
   };
 
+  const handleLogout = async() => {
+     try {
+          await logoutUser();
+          navigate('/login');
+        } catch (error) {
+          console.error('Logout failed:', error);
+        }
+  };
+
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return "0 B";
     if (bytes < 0) return "0 B";
@@ -208,7 +218,7 @@ export default function UploadTemplatePage() {
               <button className="p-2 hover:bg-muted rounded-lg transition-colors">
                 <Settings className="w-5 h-5 text-foreground" />
               </button>
-              <button className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group" title="Logout">
+              <button  onClick={handleLogout} className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group" title="Logout">
                 <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
               </button>
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
