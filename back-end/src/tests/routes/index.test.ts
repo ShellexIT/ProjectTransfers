@@ -38,7 +38,7 @@ vi.mock("../../routes/documentRoutes.js", () => {
 });
 
 
-// 👇 mock dataFetchingProxy 
+// mock dataFetchingProxy 
 vi.mock("../../middlewares/dataFetchingMiddleware.js", () => {
   return {
     dataFetchingProxy: (req: Request, res: Response, next: NextFunction) => {
@@ -47,7 +47,7 @@ vi.mock("../../middlewares/dataFetchingMiddleware.js", () => {
   };
 });
 
-// 👇 mock documentCreationProxy 
+// mock documentCreationProxy 
 vi.mock("../../middlewares/documentCreationMiddleware.js", () => {
   return {
     documentCreationProxy: (
@@ -117,4 +117,30 @@ describe("Main Router", () => {
     expect(response.status).toBe(500);
     expect(response.text).toBe("Test error from route");
   });
+
+  test("logs and forwards /data-fetching requests", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    const response = await request(app).get("/data-fetching/example");
+
+    // We don't care that it's a 404; we only care the middleware ran
+    expect(logSpy).toHaveBeenCalledWith(
+      "Proxying request to data-fetching service: GET /data-fetching/example"
+    );
+
+    logSpy.mockRestore();
+  });
+
+  test("logs and forwards /document-creation requests", async () => {
+    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+
+    const response = await request(app).get("/document-creation/example");
+
+    expect(logSpy).toHaveBeenCalledWith(
+      "Proxying request to document-creation service: GET /document-creation/example"
+    );
+
+    logSpy.mockRestore();
+  });
+
 });
