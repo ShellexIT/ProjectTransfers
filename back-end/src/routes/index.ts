@@ -6,18 +6,23 @@ import {dataFetchingProxy} from "../middlewares/dataFetchingMiddleware";
 
 import type { Router as ExpressRouter } from "express";
 import { documentCreationProxy } from "../middlewares/documentCreationMiddleware";
+import { authMiddleware } from "../middlewares/authMiddleware";
 const router: ExpressRouter = Router();
 
 router.use("/auth", authRoutes);
 router.use("/documents", documentRoutes);
 router.use('/auth/azure', azureAdRoutes);
 
-router.use("/data-fetching", (req, res, next) => {
+router.use("/data-fetching", 
+  authMiddleware,
+  (req, res, next) => {
   console.log(`Proxying request to data-fetching service: ${req.method} ${req.originalUrl}`);
   next();
 }, dataFetchingProxy);
 
-router.use("/document-creation", (req, res, next) => {
+router.use("/document-creation",
+  authMiddleware,
+   (req, res, next) => {
   console.log(`Proxying request to document-creation service: ${req.method} ${req.originalUrl}`);
   next();
 }, documentCreationProxy)
