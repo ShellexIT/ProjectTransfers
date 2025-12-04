@@ -94,6 +94,12 @@ const DocumentCreationWizard: React.FC = () => {
     });
   };
 
+  const getFolderIdForProject = (projectId: string): string | undefined => {
+    if (projectId === 'default') return undefined;
+    const folder = documents.find(doc => doc.type === 'folder' && doc.projectId === projectId);
+    return folder?.id;
+  };
+
   // Handle folder click from DocumentList
   const handleFolderClick = (folder: GeneratedDocument) => {
     if (folder.type === 'folder') {
@@ -124,7 +130,7 @@ const DocumentCreationWizard: React.FC = () => {
 
   // Handle single document creation 
   const handleDocumentSelect = async (
-    sourceDocument: SourceDocument, 
+    sourceDocument: SourceDocument,
     placeholderData?: Record<string, string>,
     passedFormData?: DocumentFormData
   ): Promise<void> => {
@@ -331,6 +337,9 @@ const DocumentCreationWizard: React.FC = () => {
           <DocumentSelectionForm
             onNext={handleDocumentSelect}
             onCancel={handleCancel}
+            projects={projects}
+            currentFolderId={folderNavigation.currentFolderId}
+            getFolderIdForProject={getFolderIdForProject}
             formData={formData}
             setFormData={setFormData}
             currentFolderName={folderNavigation.breadcrumbs.length > 1 ?

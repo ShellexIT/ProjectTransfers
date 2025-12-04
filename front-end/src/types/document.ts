@@ -111,3 +111,16 @@ export interface FilterBarProps {
   onNewProject?: () => void;
   currentFolderId?: string | null;
 }
+
+export interface RepeatedField {
+  placeholder: string;
+  templates: string[]; // template names that share this field
+  commonValue?: string;
+}
+
+export interface RepeatedFieldsState {
+  hasRepeatedFields: boolean;
+  fields: RepeatedField[];
+  showCommonForm: boolean;
+  commonData: Record<string, string>;
+  userChoice: 'consolidate' | 'separate' | null;
