@@ -6,7 +6,6 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
 
     //check the 
     try {
-
         //get the token
         const token = req.cookies["session"];
         console.log(`[Auth Middleware] Session token from cookie: ${token}`);
