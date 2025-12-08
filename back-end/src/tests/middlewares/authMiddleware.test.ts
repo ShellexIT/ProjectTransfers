@@ -1,16 +1,33 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, Mock} from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 
 
+type FindByIdFn = (id: string) => Promise<SessionEntity | null>;
+type findByIdMock = Mock<FindByIdFn>;
+
 vi.mock('../../container', () => ({
   container: {
-    sessionRepository: { findById: vi.fn() },
-    clearSessionCookie: vi.fn(),
-  },
+    sessionRepository: { findById: vi.fn() as findByIdMock },
+  }
+}));
+
+vi.mock('../../services/sessionService', () => ({
+  clearSessionCookie: vi.fn(),
 }));
 
 import { authMiddleware } from '../../middlewares/authMiddleware';
 import { container } from '../../container';
+import { clearSessionCookie } from '../../services/sessionService'; 
+
+// type for the mocked functions
+type SessionEntity = {
+  id: string;
+  userId: string;
+  expiresAt: number;
+};
+
+
+
 
 describe('authMiddleware', () => {
   let req: Partial<Request>;
@@ -41,7 +58,7 @@ describe('authMiddleware', () => {
 
   it('returns 401 when session is invalid', async () => {
     req.cookies = { session: 'invalid-token' };
-    container.sessionRepository.findById.mockResolvedValue(null);
+    (container.sessionRepository.findById as findByIdMock).mockResolvedValue(null);
 
     await authMiddleware(req as Request, res as Response, next);
 
@@ -53,7 +70,7 @@ describe('authMiddleware', () => {
   it('returns 401 when session is expired', async () => {
     const now = Math.floor(Date.now() / 1000);
     req.cookies = { session: 'token' };
-    container.sessionRepository.findById.mockResolvedValue({
+    (container.sessionRepository.findById as findByIdMock).mockResolvedValue({
       id: 'session-id',
       userId: 'user-id',
       expiresAt: now - 3600,
@@ -63,14 +80,14 @@ describe('authMiddleware', () => {
 
     expect(statusMock).toHaveBeenCalledWith(401);
     expect(jsonMock).toHaveBeenCalledWith({ error: 'Session expired' });
-    expect(container.clearSessionCookie).toHaveBeenCalledWith(res);
+    expect(clearSessionCookie).toHaveBeenCalledWith(res);
     expect(next).not.toHaveBeenCalled();
   });
 
   it('calls next() and attaches session data when session is valid', async () => {
     const now = Math.floor(Date.now() / 1000);
     req.cookies = { session: 'valid-token' };
-    container.sessionRepository.findById.mockResolvedValue({
+    (container.sessionRepository.findById as findByIdMock).mockResolvedValue({
       id: 'session-123',
       userId: 'user-456',
       expiresAt: now + 3600,
@@ -87,7 +104,7 @@ describe('authMiddleware', () => {
   it('returns 500 on repository error', async () => {
     req.cookies = { session: 'token' };
     const error = new Error('Database error');
-    container.sessionRepository.findById.mockRejectedValue(error);
+    (container.sessionRepository.findById as findByIdMock).mockRejectedValue(error);
 
     await authMiddleware(req as Request, res as Response, next);
 

@@ -1,9 +1,8 @@
 import { Request, Response, NextFunction } from "express";
-
 import { container } from "../container";
+import { clearSessionCookie } from "../services/sessionService";
 
 export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
-
 
     //check the 
     try {
@@ -32,7 +31,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
             console.log('[Azure AD Auth] Session expired - clearing cookie');
             res.status(401).json({ error: "Session expired" });
             
-            container.clearSessionCookie(res); 
+            clearSessionCookie(res);
             return;
             
         }
