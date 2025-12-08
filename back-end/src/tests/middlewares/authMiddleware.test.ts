@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
-import { authMiddleware } from '../../middlewares/authMiddleware';
+
 
 vi.mock('../../container', () => ({
   container: {
@@ -9,7 +9,8 @@ vi.mock('../../container', () => ({
   },
 }));
 
-const { container } = require('../../container');
+import { authMiddleware } from '../../middlewares/authMiddleware';
+import { container } from '../../container';
 
 describe('authMiddleware', () => {
   let req: Partial<Request>;
