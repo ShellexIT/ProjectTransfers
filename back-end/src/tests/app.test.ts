@@ -17,6 +17,25 @@ vi.mock('../config/logger.config', () => ({
   },
 }));
 
+vi.mock('../container', () => ({
+  container: {
+    sessionRepository: {
+      deleteExpiredSessions: vi.fn().mockResolvedValue(0),
+    },
+    resolve: vi.fn((service: string) => {
+      if (service === "SessionService") {
+        return {
+          validateSession: vi.fn().mockResolvedValue({ 
+            userId: "test-user-id",
+            valid: true 
+          }),
+        };
+      }
+      return {};
+    }),
+  },
+}));
+
 let app: any;
 
 beforeAll(async () => {

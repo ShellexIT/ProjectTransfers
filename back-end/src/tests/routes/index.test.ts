@@ -35,6 +35,7 @@ vi.mock("../../routes/documentRoutes.js", () => {
   return { default: documentRouter };
 });
 
+// mock authMiddleware
 vi.mock("../../middlewares/authMiddleware.js", () => {
   return {
     authMiddleware: (req: Request, res: Response, next: NextFunction) => {
@@ -43,14 +44,18 @@ vi.mock("../../middlewares/authMiddleware.js", () => {
     },
   };
 });
+
+// mock dataFetchingProxy
 vi.mock("../../middlewares/dataFetchingMiddleware.js", () => {
   return {
     dataFetchingProxy: (req: Request, res: Response, next: NextFunction) => {
-      next();
+      // Simulate successful proxy
+      res.status(200).json({ proxied: true, service: "data-fetching" });
     },
   };
 });
 
+// mock documentCreationProxy
 vi.mock("../../middlewares/documentCreationMiddleware.js", () => {
   return {
     documentCreationProxy: (
@@ -58,7 +63,8 @@ vi.mock("../../middlewares/documentCreationMiddleware.js", () => {
       res: Response,
       next: NextFunction
     ) => {
-      next();
+      // Simulate successful proxy
+      res.status(200).json({ proxied: true, service: "document-creation" });
     },
   };
 });
@@ -106,7 +112,6 @@ describe("Main Router", () => {
     expect(response.text).toBe("documents work");
   });
 
-  // test /health route
   test("should respond to /health", async () => {
     const response = await request(app).get("/health");
     expect(response.status).toBe(200);
@@ -119,28 +124,19 @@ describe("Main Router", () => {
     expect(response.text).toBe("Test error from route");
   });
 
-  test("logs and forwards /data-fetching requests with authMiddleware", async () => {
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-
+  test("should forward /data-fetching requests through authMiddleware and proxy", async () => {
     const response = await request(app).get("/data-fetching/example");
 
-    expect(logSpy).toHaveBeenCalledWith(
-      "Proxying request to data-fetching service: GET /data-fetching/example"
-    );
-
-    logSpy.mockRestore();
+    // Verify the request went through successfully
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ proxied: true, service: "data-fetching" });
   });
 
-  test("logs and forwards /document-creation requests with authMiddleware", async () => {
-    const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
-
+  test("should forward /document-creation requests through authMiddleware and proxy", async () => {
     const response = await request(app).get("/document-creation/example");
 
-    // Verify the middleware chain executed (authMiddleware -> documentCreationProxy)
-    expect(logSpy).toHaveBeenCalledWith(
-      "Proxying request to document-creation service: GET /document-creation/example"
-    );
-
-    logSpy.mockRestore();
+    // Verify the request went through successfully
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ proxied: true, service: "document-creation" });
   });
 });

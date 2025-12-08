@@ -1,31 +1,30 @@
-import { describe, expect, test, vi, beforeEach } from "vitest";
-import { createProxyMiddleware } from "http-proxy-middleware";
+import { describe, expect, test, vi, beforeEach, afterEach } from "vitest";
 
-// Mock http-proxy-middleware
+// Create a hoisted state to capture the config
+const proxyState = vi.hoisted(() => ({
+  capturedConfig: null as any,
+}));
+
+// Mock http-proxy-middleware BEFORE any imports
 vi.mock("http-proxy-middleware", () => ({
   createProxyMiddleware: vi.fn((config) => {
-    // Return a mock middleware function
+    proxyState.capturedConfig = config;
     return (req: any, res: any, next: any) => {
-      // Store config for testing
-      (mockMiddleware as any).config = config;
       next();
     };
   }),
 }));
 
-const mockMiddleware = vi.fn();
+// Import AFTER mocking
+import { dataFetchingProxy } from "../../middlewares/dataFetchingMiddleware.js";
+import { createProxyMiddleware } from "http-proxy-middleware";
 
 describe("dataFetchingMiddleware", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
+  test("should export dataFetchingProxy", () => {
+    expect(dataFetchingProxy).toBeDefined();
   });
 
-  test("should create proxy middleware with correct target URL", async () => {
-    // Import after mocking
-    const { dataFetchingProxy } = await import(
-      "../../middlewares/dataFetchingMiddleware.js"
-    );
-
+  test("should create proxy with correct target URL", () => {
     expect(createProxyMiddleware).toHaveBeenCalledWith({
       target: "http://sda-data-fetching:5000",
       changeOrigin: true,
@@ -35,53 +34,33 @@ describe("dataFetchingMiddleware", () => {
     });
   });
 
-  test("should configure changeOrigin as true", async () => {
-    const { dataFetchingProxy } = await import(
-      "../../middlewares/dataFetchingMiddleware.js"
-    );
-
-    const callArgs = vi.mocked(createProxyMiddleware).mock.calls[0][0];
-    expect(callArgs.changeOrigin).toBe(true);
+  test("should configure changeOrigin as true", () => {
+    expect(proxyState.capturedConfig.changeOrigin).toBe(true);
   });
 
-  test("should configure pathRewrite to remove /data-fetching prefix", async () => {
-    const { dataFetchingProxy } = await import(
-      "../../middlewares/dataFetchingMiddleware.js"
-    );
-
-    const callArgs = vi.mocked(createProxyMiddleware).mock.calls[0][0];
-    expect(callArgs.pathRewrite).toEqual({
+  test("should configure pathRewrite to remove /data-fetching prefix", () => {
+    expect(proxyState.capturedConfig.pathRewrite).toEqual({
       "^/data-fetching": "",
     });
   });
 
-  test("should export dataFetchingProxy as a function", async () => {
-    const { dataFetchingProxy } = await import(
-      "../../middlewares/dataFetchingMiddleware.js"
-    );
-
-    expect(dataFetchingProxy).toBeDefined();
-    expect(typeof dataFetchingProxy).toBe("function");
+  test("should use correct DATA_FETCHING_SERVICE_URL", () => {
+    expect(proxyState.capturedConfig.target).toBe("http://sda-data-fetching:5000");
   });
 
-  test("should use correct DATA_FETCHING_SERVICE_URL", async () => {
-    const { dataFetchingProxy } = await import(
-      "../../middlewares/dataFetchingMiddleware.js"
-    );
-
-    const callArgs = vi.mocked(createProxyMiddleware).mock.calls[0][0];
-    expect(callArgs.target).toBe("http://sda-data-fetching:5000");
+  test("should have all required configuration properties", () => {
+    expect(proxyState.capturedConfig).toHaveProperty("target");
+    expect(proxyState.capturedConfig).toHaveProperty("changeOrigin");
+    expect(proxyState.capturedConfig).toHaveProperty("pathRewrite");
   });
 
-  test("should have all required configuration properties", async () => {
-    const { dataFetchingProxy } = await import(
-      "../../middlewares/dataFetchingMiddleware.js"
-    );
+  test("should create middleware function that can be called", () => {
+    const mockReq = {} as any;
+    const mockRes = {} as any;
+    const mockNext = vi.fn();
 
-    const callArgs = vi.mocked(createProxyMiddleware).mock.calls[0][0];
-    
-    expect(callArgs).toHaveProperty("target");
-    expect(callArgs).toHaveProperty("changeOrigin");
-    expect(callArgs).toHaveProperty("pathRewrite");
+    dataFetchingProxy(mockReq, mockRes, mockNext);
+
+    expect(mockNext).toHaveBeenCalled();
   });
 });

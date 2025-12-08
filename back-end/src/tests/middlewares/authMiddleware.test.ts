@@ -2,14 +2,14 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 import { authMiddleware } from '../../middlewares/authMiddleware';
 
-vi.mock('../container', () => ({
+vi.mock('../../container', () => ({
   container: {
     sessionRepository: { findById: vi.fn() },
     clearSessionCookie: vi.fn(),
   },
 }));
 
-const { container } = require('../container');
+const { container } = require('../../container');
 
 describe('authMiddleware', () => {
   let req: Partial<Request>;

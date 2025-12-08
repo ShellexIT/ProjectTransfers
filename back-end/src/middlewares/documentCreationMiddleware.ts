@@ -1,4 +1,3 @@
-import { on } from "events";
 import {createProxyMiddleware} from "http-proxy-middleware";
 
 const DOCUMENT_CREATION_SERVICE_URL = "http://sda-document-creation:6000";
