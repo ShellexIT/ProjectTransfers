@@ -1,5 +1,5 @@
 import { Request, Response, NextFunction } from "express";
-const { container } = require('../container')
+const { container } = require('../../src/container')
 
 
 export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
