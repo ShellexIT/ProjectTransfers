@@ -36,6 +36,25 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
 
   const isFolder = document.type === 'folder';
 
+  const formatBytes = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const getDisplaySize = (): string => {
+    // Prefer already formatted size if provided
+    if (document.sizeFormatted) return document.sizeFormatted;
+    // Otherwise, try to infer size from blob if present
+    if (document.blob && typeof document.blob.size === 'number') {
+      return formatBytes(document.blob.size);
+    }
+    // Fallback
+    return 'N/A';
+  };
+
   return (
     <div
       className={`w-full min-h-[72px] border-b border-[#00000014] px-6 sm:px-7 flex items-center ${isFolder ? 'cursor-pointer hover:bg-gray-50' : ''
@@ -70,9 +89,9 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         <span
           className="font-normal text-base text-[#303030] block truncate"
           style={{ fontFamily: 'Inter, sans-serif' }}
-          title={isFolder ? '' : document.sizeFormatted}
+          title={isFolder ? '' : (document.sizeFormatted || (document.blob ? `${document.blob.size} bytes` : ''))}
         >
-          {isFolder ? '—' : (document.sizeFormatted || 'N/A')}
+          {isFolder ? '—' : getDisplaySize()}
         </span>
       </div>
 
