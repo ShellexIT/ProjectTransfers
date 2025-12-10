@@ -133,7 +133,7 @@ describe('Template page test', () => {
           },
         }).as('authMe');
     
-        cy.intercept('GET', '**/data-fetching-api/templates*', {
+        cy.intercept('GET', '**/data-fetching/templates*', {
           statusCode: 200,
           body: {
             templates: stubbedTemplates,
