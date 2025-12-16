@@ -1,9 +1,10 @@
 import { FileText, Upload, Clock, CheckCircle, Users, Settings, LogOut } from 'lucide-react';
 import { logoutUser } from '../api/authApi';
 import { useNavigate, useLoaderData } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Sidebar from '../components/ui/Sidebar';
 import { useAuthContext, type User } from '../context/authContext';
+import { getUserDocuments, type Document } from '../api/documentApi';
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
@@ -32,12 +33,25 @@ export default function ShellexDashboard() {
     { label: 'Active Users', value: '48', icon: Users, color: 'text-chart-2' }
   ];
 
-  const recentActivity = [
-    { doc: 'Contract-2024-001.pdf', status: 'Completed', time: '5 min ago' },
-    { doc: 'Invoice-INV-2024-789.pdf', status: 'Processing', time: '12 min ago' },
-    { doc: 'Report-Q4-2024.docx', status: 'Completed', time: '23 min ago' },
-    { doc: 'Agreement-NDA-2024.pdf', status: 'Pending', time: '1 hour ago' }
-  ];
+  const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
+  const [isLoadingActivity, setIsLoadingActivity] = useState(true);
+
+  useEffect(() => {
+    const fetchDocs = async () => {
+      try {
+        const docs = await getUserDocuments(5);
+        setRecentDocuments(docs);
+      } catch (error) {
+        console.error('Failed to fetch recent activity:', error);
+      } finally {
+        setIsLoadingActivity(false);
+      }
+    };
+
+    if (userData) {
+      fetchDocs();
+    }
+  }, [userData]);
 
   return (
     <div className="flex flex-row">
@@ -126,25 +140,28 @@ export default function ShellexDashboard() {
               <button className="text-sm text-primary font-medium hover:underline">View All</button>
             </div>
             <div className="space-y-4">
-              {recentActivity.map((item, idx) => (
-                <div key={idx} className="flex items-center justify-between py-3 border-b border-border last:border-0">
-                  <div className="flex items-center gap-3">
-                    <FileText className="w-5 h-5 text-muted-foreground" />
-                    <div>
-                      <p className="text-sm font-medium text-foreground">{item.doc}</p>
-                      <p className="text-xs text-muted-foreground">{item.time}</p>
+              {isLoadingActivity ? (
+                <p className="text-sm text-muted-foreground">Loading activity...</p>
+              ) : recentDocuments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">No recent activity found.</p>
+              ) : (
+                recentDocuments.map((doc) => (
+                  <div key={doc.id} className="flex items-center justify-between py-3 border-b border-border last:border-0">
+                    <div className="flex items-center gap-3">
+                      <FileText className="w-5 h-5 text-muted-foreground" />
+                      <div>
+                        <p className="text-sm font-medium text-foreground">{doc.documentName}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {new Date(doc.createdAt).toLocaleDateString()} {new Date(doc.createdAt).toLocaleTimeString()}
+                        </p>
+                      </div>
                     </div>
+                    <span className="text-xs font-medium px-3 py-1 rounded-full bg-chart-3/10 text-chart-3">
+                      Stored
+                    </span>
                   </div>
-                  <span className={`text-xs font-medium px-3 py-1 rounded-full ${item.status === 'Completed'
-                      ? 'bg-chart-3/10 text-chart-3'
-                      : item.status === 'Processing'
-                        ? 'bg-chart-4/10 text-chart-4'
-                        : 'bg-chart-2/10 text-chart-2'
-                    }`}>
-                    {item.status}
-                  </span>
-                </div>
-              ))}
+                ))
+              )}
             </div>
           </div>
         </main>
