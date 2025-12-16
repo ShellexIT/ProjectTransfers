@@ -59,7 +59,7 @@ export default function ShellexDashboard() {
         <Sidebar />
       </div>
 
-      <div className="min-h-screen bg-white font-sans">
+      <div className="flex-1 min-h-screen bg-white font-sans">
         {/* Header */}
         <header className="border-b border-border bg-card">
           <div className="w-full px-6 py-4 flex items-center justify-between">
@@ -106,62 +106,84 @@ export default function ShellexDashboard() {
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Upload Section */}
-            <div className="lg:col-span-2 bg-card border border-border rounded-lg p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-foreground mb-4">Quick Upload</h2>
-              <div className="border-2 border-dashed border-border rounded-lg p-12 text-center hover:border-primary transition-colors cursor-pointer">
-                <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                <p className="text-foreground font-medium mb-2">Drop documents here or click to browse</p>
-                <p className="text-sm text-muted-foreground">Supports PDF, DOCX, and TXT files up to 50MB</p>
+            {/* Recent Activity - Now takes up more space */}
+            <div className="lg:col-span-2 bg-card border border-border rounded-xl p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-2">
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <Clock className="w-5 h-5 text-primary" />
+                  </div>
+                  <h2 className="text-lg font-semibold text-foreground">Recent Activity</h2>
+                </div>
+                <button className="text-sm text-primary font-medium hover:bg-primary/5 px-3 py-1.5 rounded-md transition-colors">
+                  View All
+                </button>
+              </div>
+
+              <div className="space-y-3">
+                {isLoadingActivity ? (
+                  <div className="flex flex-col gap-3">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="h-16 bg-muted/50 rounded-lg animate-pulse" />
+                    ))}
+                  </div>
+                ) : recentDocuments.length === 0 ? (
+                  <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed border-border">
+                    <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                    <p className="text-muted-foreground">No recent documents found</p>
+                  </div>
+                ) : (
+                  recentDocuments.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg hover:border-primary/50 hover:shadow-md transition-all duration-200 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                          <FileText className="w-5 h-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground group-hover:text-primary transition-colors">
+                            {doc.documentName}
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                            <span>PDF Document</span>
+                            <span>•</span>
+                            <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                          Stored
+                        </span>
+                        <button className="opacity-0 group-hover:opacity-100 p-2 hover:bg-muted rounded-full transition-all">
+                          <Settings className="w-4 h-4 text-muted-foreground" />
+                        </button>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
             {/* Quick Actions */}
-            <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
+            <div className="bg-card border border-border rounded-xl p-6 shadow-sm h-fit">
               <h2 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h2>
               <div className="space-y-3">
-                <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity disabled:opacity-50" disabled>
+                <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2">
+                  <Upload className="w-4 h-4" />
                   New Document
                 </button>
-                <button className="w-full bg-secondary text-secondary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity disabled:opacity-50" disabled>
+                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                  <FileText className="w-4 h-4" />
                   View Reports
                 </button>
-                <button className="w-full border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors disabled:opacity-50" disabled>
+                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                  <Settings className="w-4 h-4" />
                   Manage Templates
                 </button>
               </div>
-            </div>
-          </div>
-
-          {/* Recent Activity */}
-          <div className="mt-6 bg-card border border-border rounded-lg p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold text-foreground">Recent Activity</h2>
-              <button className="text-sm text-primary font-medium hover:underline">View All</button>
-            </div>
-            <div className="space-y-4">
-              {isLoadingActivity ? (
-                <p className="text-sm text-muted-foreground">Loading activity...</p>
-              ) : recentDocuments.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No recent activity found.</p>
-              ) : (
-                recentDocuments.map((doc) => (
-                  <div key={doc.id} className="flex items-center justify-between py-3 border-b border-border last:border-0">
-                    <div className="flex items-center gap-3">
-                      <FileText className="w-5 h-5 text-muted-foreground" />
-                      <div>
-                        <p className="text-sm font-medium text-foreground">{doc.documentName}</p>
-                        <p className="text-xs text-muted-foreground">
-                          {new Date(doc.createdAt).toLocaleDateString()} {new Date(doc.createdAt).toLocaleTimeString()}
-                        </p>
-                      </div>
-                    </div>
-                    <span className="text-xs font-medium px-3 py-1 rounded-full bg-chart-3/10 text-chart-3">
-                      Stored
-                    </span>
-                  </div>
-                ))
-              )}
             </div>
           </div>
         </main>
