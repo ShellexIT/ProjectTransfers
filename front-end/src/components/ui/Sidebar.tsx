@@ -50,8 +50,10 @@ export default function Sidebar() {
                     {isOpen && <span className="px-2">Upload Template</span>}
                 </div>
             </div>
-            <div className="flex flex-row justify-between hover:bg-gray-100 p-1 rounded-md">
-                <p>Profile</p>
+            <div className={`flex items-center justify-between p-1 rounded-md cursor-pointer hover:bg-gray-100 ${location.pathname === "/profile" ? "bg-gray-300 text-black" : ""}`}
+            onClick={() => navigate("/profile")}
+            >
+                {isOpen ? <p>Profile</p> : null}
                 <CircleUser />
             </div>
         </div>
