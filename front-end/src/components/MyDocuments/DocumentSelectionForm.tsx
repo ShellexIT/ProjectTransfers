@@ -25,6 +25,7 @@ import {
 import DynamicPlaceholderForm from "./DynamicPlaceholderForm";
 import { useAuthContext } from "../../context/authContext";
 import CommonFieldsForm from "./CommonFieldsForm";
+import ConsolidatedPlaceholderForm from './ConsolidatedPlaceholderForm';
 
 interface DocumentSelectionFormPropsWithProjects
   extends DocumentSelectionFormProps {
@@ -401,38 +402,37 @@ const DocumentSelectionForm: React.FC<
     // Start generating forms for all selected documents
 
     // Handler for common form submission
-    const handleCommonFormSubmit = (commonData: Record<string, string>) => {
-      console.log('Common form submitted with data:', commonData);
+    // Handler for consolidated form submission (replaces handleCommonFormSubmit)
+    const handleConsolidatedFormSubmit = (allData: Record<string, Record<string, string>>) => {
+      console.log('Consolidated form submitted with data:', allData);
 
-      setRepeatedFieldsState(prev => ({
-        ...prev,
-        showCommonForm: false,
-        commonData,
-        userChoice: 'consolidate'
-      }));
-
-      // Apply common data to all documents 
       const selectedDocuments = getSelectedDocuments();
+      
+      // Apply data to each document and mark as completed
       selectedDocuments.forEach(docState => {
-        // Store common data
-        const currentPlaceholderData = docState.placeholderData || {};
-        const updatedPlaceholderData = { ...currentPlaceholderData };
-
-        // Only apply common data for fields that exist in this document
-        docState.placeholders.forEach(placeholder => {
-          if (commonData[placeholder]) {
-            updatedPlaceholderData[placeholder] = commonData[placeholder];
-          }
-        });
-
+        const documentData = allData[docState.document.id] || {};
+        
+        console.log(`Applying data to document ${docState.document.fileName}:`, documentData);
+        
         updateDocumentState(docState.document.id, {
-          placeholderData: updatedPlaceholderData
+          placeholderData: documentData,
+          showForm: false,
+          isCompleted: true
         });
       });
 
-      console.log('Common data applied to all documents, starting individual forms');
-      setCurrentFormIndex(0);
-      setIsProcessingCompletion(false);
+      // Reset the repeated fields state
+      setRepeatedFieldsState({
+        hasRepeatedFields: false,
+        fields: [],
+        showCommonForm: false,
+        commonData: {},
+        userChoice: null,
+      });
+
+      // Process all completed documents immediately
+      console.log('All documents filled via consolidated form, processing...');
+      processCompletedDocuments(selectedDocuments);
     };
 
     // Handler for when user chooses to fill separately
@@ -451,7 +451,9 @@ const DocumentSelectionForm: React.FC<
 
     // Handler for when user cancels common fields
     const handleCommonFormCancel = () => {
-      console.log('User cancelled common fields form');
+      console.log('User cancelled consolidated form');
+      
+      // Reset repeated fields state
       setRepeatedFieldsState({
         hasRepeatedFields: false,
         fields: [],
@@ -459,8 +461,25 @@ const DocumentSelectionForm: React.FC<
         commonData: {},
         userChoice: null,
       });
+      
+      // Reset form index
       setCurrentFormIndex(-1);
+      setIsCheckingRepeatedFields(false);
+      
+      // Optionally, deselect all documents if user cancels
+      const selectedDocuments = getSelectedDocuments();
+      selectedDocuments.forEach(doc => {
+        updateDocumentState(doc.document.id, {
+          isSelected: false,
+          placeholders: [],
+          placeholderData: {},
+          showForm: false,
+          isExtracting: false,
+          isCompleted: false,
+        });
+      });
     };
+   
 
     // Handle dynamic form submission for a specific document
     const handleDynamicFormSubmit = (
@@ -797,8 +816,37 @@ const DocumentSelectionForm: React.FC<
         )}
 
         {/* COMMON FIELDS SECTION */}
+        {/* Show consolidated form when "Fill Once For All" is clicked */}
+        {!isCheckingRepeatedFields && 
+          repeatedFieldsState.hasRepeatedFields &&
+          repeatedFieldsState.showCommonForm &&
+          !shouldShowFormSequence && (
+            <div className="p-6">
+              <ConsolidatedPlaceholderForm
+                commonFields={repeatedFieldsState.fields}
+                documents={getSelectedDocuments().map(docState => {
+                  const commonPlaceholderSet = new Set(repeatedFieldsState.fields.map(f => f.placeholder));
+                  const uniquePlaceholders = docState.placeholders.filter(
+                    p => !commonPlaceholderSet.has(p)
+                  );
+
+                  return {
+                    documentId: docState.document.id,
+                    documentName: docState.document.fileName,
+                    placeholders: docState.placeholders,
+                    uniquePlaceholders
+                  };
+                })}
+                onSubmit={handleConsolidatedFormSubmit}
+                onCancel={handleCommonFormCancel}
+                currentUserName={user?.username || ""}
+              />
+            </div>
+          )}
+
         {/* Show choice modal when we have repeated fields but user hasn't made a choice */}
-        {!isCheckingRepeatedFields && repeatedFieldsState.hasRepeatedFields &&
+        {!isCheckingRepeatedFields && 
+          repeatedFieldsState.hasRepeatedFields &&
           repeatedFieldsState.userChoice === null &&
           !repeatedFieldsState.showCommonForm &&
           !shouldShowFormSequence && (
@@ -832,13 +880,28 @@ const DocumentSelectionForm: React.FC<
                     Cancel
                   </button>
                   <button
-                    onClick={handleFillSeparately}
+                    onClick={() => {
+                      console.log('User chose to fill all fields separately');
+                      setRepeatedFieldsState(prev => ({
+                        ...prev,
+                        showCommonForm: false,
+                        userChoice: 'separate'
+                      }));
+                      setCurrentFormIndex(0);
+                      setIsProcessingCompletion(false);
+                    }}
                     className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
                   >
                     Fill All Separately
                   </button>
                   <button
-                    onClick={() => setRepeatedFieldsState(prev => ({ ...prev, showCommonForm: true }))}
+                    onClick={() => {
+                      console.log('User chose consolidated form');
+                      setRepeatedFieldsState(prev => ({ 
+                        ...prev, 
+                        showCommonForm: true 
+                      }));
+                    }}
                     className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
                   >
                     Fill Once For All
@@ -847,19 +910,6 @@ const DocumentSelectionForm: React.FC<
               </div>
             </div>
           )}
-
-        {/* Common Fields Form */}
-        {repeatedFieldsState.showCommonForm && (
-          <div className="p-6">
-            <CommonFieldsForm
-              repeatedFields={repeatedFieldsState.fields}
-              onSubmit={handleCommonFormSubmit}
-              onCancel={handleCommonFormCancel}
-              templateNames={Array.from(new Set(repeatedFieldsState.fields.flatMap(f => f.templates)))}
-              currentUserName={user?.username || ""}
-            />
-          </div>
-        )}
 
         {/* If we're in the placeholder-filling sequence */}
         {!isCheckingRepeatedFields && shouldShowFormSequence && currentDocument ? (
