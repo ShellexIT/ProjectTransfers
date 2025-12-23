@@ -77,7 +77,7 @@ export class DocumentController {
         });
       }
 
-      const limit = req.query.limit ? Number.parseInt(req.query.limit as string) : undefined;
+      const limit = req.query?.limit ? Number.parseInt(req.query.limit as string) : undefined;
       const documents = await container.documentService.getUserDocuments(userId, limit);
 
       return res.status(200).json({
