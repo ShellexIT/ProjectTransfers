@@ -151,7 +151,10 @@ export default function ShellexDashboard() {
                     Recent Activity
                   </h2>
                 </div>
-                <button className="text-sm text-primary font-medium hover:bg-primary/5 px-3 py-1.5 rounded-md transition-colors">
+                <button
+                  onClick={() => navigate("/myDocuments")}
+                  className="text-sm text-primary font-medium hover:bg-primary/5 px-3 py-1.5 rounded-md transition-colors"
+                >
                   View All
                 </button>
               </div>
@@ -200,9 +203,6 @@ export default function ShellexDashboard() {
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
                           Stored
                         </span>
-                        <button className="opacity-0 group-hover:opacity-100 p-2 hover:bg-muted rounded-full transition-all">
-                          <Settings className="w-4 h-4 text-muted-foreground" />
-                        </button>
                       </div>
                     </div>
                   ))
