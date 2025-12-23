@@ -1,10 +1,18 @@
-import { FileText, Upload, Clock, CheckCircle, Users, Settings, LogOut } from 'lucide-react';
-import { logoutUser } from '../api/authApi';
-import { useNavigate, useLoaderData } from 'react-router-dom';
-import { useEffect, useState } from 'react';
-import Sidebar from '../components/ui/Sidebar';
-import { useAuthContext, type User } from '../context/authContext';
-import { getUserDocuments, type Document } from '../api/documentApi';
+import {
+  FileText,
+  Upload,
+  Clock,
+  CheckCircle,
+  Users,
+  Settings,
+  LogOut,
+} from "lucide-react";
+import { logoutUser } from "../api/authApi";
+import { useNavigate, useLoaderData } from "react-router-dom";
+import { useEffect, useState } from "react";
+import Sidebar from "../components/ui/Sidebar";
+import { useAuthContext, type User } from "../context/authContext";
+import { getUserDocuments, type Document } from "../api/documentApi";
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
@@ -20,17 +28,32 @@ export default function ShellexDashboard() {
   const handleLogout = async () => {
     try {
       await logoutUser();
-      navigate('/login');
+      navigate("/login");
     } catch (error) {
-      console.error('Logout failed:', error);
+      console.error("Logout failed:", error);
     }
   };
 
   const stats = [
-    { label: 'Documents Processed', value: '1,234', icon: FileText, color: 'text-chart-1' },
-    { label: 'Pending Review', value: '23', icon: Clock, color: 'text-chart-4' },
-    { label: 'Completed Today', value: '156', icon: CheckCircle, color: 'text-chart-3' },
-    { label: 'Active Users', value: '48', icon: Users, color: 'text-chart-2' }
+    {
+      label: "Documents Processed",
+      value: "1,234",
+      icon: FileText,
+      color: "text-chart-1",
+    },
+    {
+      label: "Pending Review",
+      value: "23",
+      icon: Clock,
+      color: "text-chart-4",
+    },
+    {
+      label: "Completed Today",
+      value: "156",
+      icon: CheckCircle,
+      color: "text-chart-3",
+    },
+    { label: "Active Users", value: "48", icon: Users, color: "text-chart-2" },
   ];
 
   const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
@@ -42,7 +65,7 @@ export default function ShellexDashboard() {
         const docs = await getUserDocuments(5);
         setRecentDocuments(docs);
       } catch (error) {
-        console.error('Failed to fetch recent activity:', error);
+        console.error("Failed to fetch recent activity:", error);
       } finally {
         setIsLoadingActivity(false);
       }
@@ -68,8 +91,12 @@ export default function ShellexDashboard() {
                 <FileText className="w-6 h-6 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-foreground">Shellex</h1>
-                <p className="text-sm text-muted-foreground">Document Automation (Placeholder Dashboard)</p>
+                <h1 className="text-xl font-semibold text-foreground">
+                  Shellex
+                </h1>
+                <p className="text-sm text-muted-foreground">
+                  Document Automation (Placeholder Dashboard)
+                </p>
               </div>
             </div>
             <div className="flex items-center gap-4">
@@ -95,12 +122,19 @@ export default function ShellexDashboard() {
           {/* Stats Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {stats.map((stat, idx) => (
-              <div key={idx} className="bg-card border border-border rounded-lg p-6 shadow-sm">
+              <div
+                key={idx}
+                className="bg-card border border-border rounded-lg p-6 shadow-sm"
+              >
                 <div className="flex items-center justify-between mb-4">
                   <stat.icon className={`w-8 h-8 ${stat.color}`} />
                 </div>
-                <div className="text-3xl font-semibold text-foreground mb-1">{stat.value}</div>
-                <div className="text-sm text-muted-foreground">{stat.label}</div>
+                <div className="text-3xl font-semibold text-foreground mb-1">
+                  {stat.value}
+                </div>
+                <div className="text-sm text-muted-foreground">
+                  {stat.label}
+                </div>
               </div>
             ))}
           </div>
@@ -113,7 +147,9 @@ export default function ShellexDashboard() {
                   <div className="p-2 bg-primary/10 rounded-lg">
                     <Clock className="w-5 h-5 text-primary" />
                   </div>
-                  <h2 className="text-lg font-semibold text-foreground">Recent Activity</h2>
+                  <h2 className="text-lg font-semibold text-foreground">
+                    Recent Activity
+                  </h2>
                 </div>
                 <button className="text-sm text-primary font-medium hover:bg-primary/5 px-3 py-1.5 rounded-md transition-colors">
                   View All
@@ -124,13 +160,18 @@ export default function ShellexDashboard() {
                 {isLoadingActivity ? (
                   <div className="flex flex-col gap-3">
                     {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-16 bg-muted/50 rounded-lg animate-pulse" />
+                      <div
+                        key={i}
+                        className="h-16 bg-muted/50 rounded-lg animate-pulse"
+                      />
                     ))}
                   </div>
                 ) : recentDocuments.length === 0 ? (
                   <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed border-border">
                     <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                    <p className="text-muted-foreground">No recent documents found</p>
+                    <p className="text-muted-foreground">
+                      No recent documents found
+                    </p>
                   </div>
                 ) : (
                   recentDocuments.map((doc) => (
@@ -149,7 +190,9 @@ export default function ShellexDashboard() {
                           <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
                             <span>PDF Document</span>
                             <span>•</span>
-                            <span>{new Date(doc.createdAt).toLocaleDateString()}</span>
+                            <span>
+                              {new Date(doc.createdAt).toLocaleString()}
+                            </span>
                           </div>
                         </div>
                       </div>
@@ -169,7 +212,9 @@ export default function ShellexDashboard() {
 
             {/* Quick Actions */}
             <div className="bg-card border border-border rounded-xl p-6 shadow-sm h-fit">
-              <h2 className="text-lg font-semibold text-foreground mb-4">Quick Actions</h2>
+              <h2 className="text-lg font-semibold text-foreground mb-4">
+                Quick Actions
+              </h2>
               <div className="space-y-3">
                 <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2">
                   <Upload className="w-4 h-4" />
