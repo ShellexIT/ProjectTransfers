@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import DocumentSelectionForm from './DocumentSelectionForm';
 import DocumentList from './DocumentList';
 import type { DocumentFormData, SourceDocument, GeneratedDocument, FolderNavigation } from '../../types/document';
@@ -8,6 +8,7 @@ import NewProjectModal from '../ProjectCreation/NewProjectModal';
 import { Settings, LogOut } from 'lucide-react';
 import { logoutUser } from '../../api/authApi';
 import { useNavigate } from 'react-router-dom';
+import { documentApiService } from '../../services/documentApi';
 
 const DocumentCreationWizard: React.FC = () => {
   const navigate = useNavigate();
@@ -34,6 +35,35 @@ const DocumentCreationWizard: React.FC = () => {
 
   const { projects, createProject, deleteProject, incrementProjectDocumentCount } = useProjects();
   const { createDocument, downloadDocument, isLoading } = useDocumentCreation();
+
+  // Fetch documents from backend on component mount
+  useEffect(() => {
+    const fetchUserDocuments = async () => {
+      try {
+        const storedDocuments = await documentApiService.getUserDocuments();
+        
+        // Transform backend documents to frontend GeneratedDocument format
+        const transformedDocuments: GeneratedDocument[] = storedDocuments.map((doc: any) => ({
+          id: doc.id.toString(),
+          fileName: doc.documentName,
+          fileType: 'docx',
+          documentType: 'document',
+          projectId: 'default',
+          projectName: 'General',
+          createdAt: new Date(doc.createdAt),
+          type: 'document',
+          parentId: undefined,
+          backendId: doc.id // Store backend ID for downloads
+        }));
+        
+        setDocuments(transformedDocuments);
+      } catch (error) {
+        console.error('Failed to fetch documents:', error);
+      }
+    };
+
+    fetchUserDocuments();
+  }, []);
 
   const handleCreateProject = () => {
     setShowNewProjectModal(true);
@@ -241,7 +271,15 @@ const DocumentCreationWizard: React.FC = () => {
 
   const handleDownload = async (document: GeneratedDocument): Promise<void> => {
     try {
-      await downloadDocument(document);
+      // Check if this is a backend document (has backendId)
+      if ((document as any).backendId) {
+        await documentApiService.downloadDocumentFromBackend((document as any).backendId);
+      } else if (document.blob) {
+        // Fallback to blob download for newly created documents
+        await downloadDocument(document);
+      } else {
+        throw new Error('No document content available for download');
+      }
     } catch (err) {
       console.error('Download failed:', err);
       alert('Failed to download document. Please try again.');
