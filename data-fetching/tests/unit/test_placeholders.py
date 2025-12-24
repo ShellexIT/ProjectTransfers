@@ -135,3 +135,32 @@ def test_extract_placeholders_parse_error_returns_500():
     response = client.post("/extract-placeholders", files=files)
     # Depending on parsing error, service should return 500
     assert response.status_code == 500
+
+
+def test_extract_placeholders_rejects_temporary_files_starting_with_tilde():
+    """Test that temporary files starting with ~ are rejected"""
+    client = TestClient(app)
+
+    # Create a valid docx file
+    doc_bytes = _build_docx_bytes(paragraphs=["Hello ${name}"])
+
+    # Try to upload a temporary file starting with ~ (Microsoft Office temporary file pattern)
+    files = {"file": ("~$template.docx", doc_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+    response = client.post("/extract-placeholders", files=files)
+    
+    # Should return 400 Bad Request
+    assert response.status_code == 400
+    data = response.json()
+    # The app.py HTTPException handler returns error in "error" field, not "detail"
+    error_message = data.get("error", data.get("detail", ""))
+    assert "temporary file" in error_message.lower() or "~" in error_message
+    
+    # Try another pattern - file starting with ~
+    files2 = {"file": ("~temp.docx", doc_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+    response2 = client.post("/extract-placeholders", files=files2)
+    
+    # Should also return 400 Bad Request
+    assert response2.status_code == 400
+    data2 = response2.json()
+    error_message2 = data2.get("error", data2.get("detail", ""))
+    assert "temporary file" in error_message2.lower() or "~" in error_message2
