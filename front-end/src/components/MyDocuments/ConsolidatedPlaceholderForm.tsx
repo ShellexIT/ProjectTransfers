@@ -544,25 +544,22 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
         })}
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-gray-200 pt-6">
-          <button
+        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-gray-200 pt-6 mt-6">
+        <button
             type="button"
             onClick={onCancel}
             className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-          >
+        >
             Cancel
-          </button>
+        </button>
 
-          <button
+        <button
             type="submit"
-            className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2"
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-            </svg>
+            className="w-full sm:w-auto px-6 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
+        >
             Generate All Documents ({documents.length})
-          </button>
-        </div>
+        </button>
+        </div>       
       </form>
     </div>
   );
