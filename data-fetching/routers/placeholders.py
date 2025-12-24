@@ -133,6 +133,14 @@ async def extract_placeholders(file: UploadFile = File(...)):
             detail=f"Unsupported file type '{filename}'. Only .doc/.docx accepted."
         )
     
+    # Reject temporary files that start with ~ (e.g., ~$filename.docx created by Microsoft Office)
+    if filename.startswith('~'):
+        write_log("ERROR", f"Temporary file '{filename}' rejected (starts with ~). These are temporary files created by Microsoft Office and cannot be processed.")
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Temporary file '{filename}' cannot be processed. Files starting with '~' are temporary files created by Microsoft Office and should not be uploaded."
+        )
+    
     # Note: .doc files (old format) may not be fully supported by python-docx
     # This service primarily supports .docx files
     if filename.lower().endswith('.doc'):
