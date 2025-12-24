@@ -17,6 +17,52 @@ vi.mock('../config/logger.config', () => ({
   },
 }));
 
+const mockAuthController = {
+  register: vi.fn((req, res) => res.status(201).send({ message: 'User registered' })),
+  login: vi.fn((req, res) => res.status(200).send({ message: 'User logged in' })),
+  logout: vi.fn((req, res) => res.status(200).send({ message: 'User logged out' })),
+  verifyEmail: vi.fn((req, res) => res.status(200).send({ message: 'Email verified' })),
+  requestPasswordReset: vi.fn((req, res) => res.status(200).send({ message: 'Reset requested' })),
+  resetPassword: vi.fn((req, res) => res.status(200).send({ message: 'Password reset' })),
+  resendVerification: vi.fn((req, res) => res.status(200).send({ message: 'Verification email sent' })),
+  me: vi.fn((req, res) => res.status(200).send({ userId: 'test-user-id' })),
+};
+const mockAzureAdController = {
+  login: vi.fn((req, res) => res.status(302).send()),
+  callback: vi.fn((req, res) => res.status(400).send()),
+  logout: vi.fn((req, res) => res.status(200).send()),
+  getProfile: vi.fn((req, res) => res.status(401).send()),
+  health: vi.fn((req, res) => res.status(200).send({ status: 'ok', azureAdConfigured: true })),
+};
+
+const mockDocumentController = {
+  storeDocument: vi.fn((req, res) => res.status(201).send({ id: 'doc-1' })),
+  getUserDocuments: vi.fn((req, res) => res.status(200).send([])),
+  downloadDocument: vi.fn((req, res) => res.status(200).send('File Content')),
+};
+
+vi.mock('../container', () => ({
+  container: {
+    sessionRepository: {
+      deleteExpiredSessions: vi.fn().mockResolvedValue(0),
+    },
+    authController: mockAuthController,
+      azureAdController: mockAzureAdController,
+      documentController: mockDocumentController,
+    resolve: vi.fn((service: string) => {
+      if (service === "SessionService") {
+        return {
+          validateSession: vi.fn().mockResolvedValue({ 
+            userId: "test-user-id",
+            valid: true 
+          }),
+        };
+      }
+      return {};
+    }),
+  },
+}));
+
 let app: any;
 
 beforeAll(async () => {
