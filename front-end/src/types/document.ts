@@ -124,3 +124,4 @@ export interface RepeatedFieldsState {
   showCommonForm: boolean;
   commonData: Record<string, string>;
   userChoice: 'consolidate' | 'separate' | null;
+}
