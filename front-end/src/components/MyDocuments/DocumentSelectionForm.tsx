@@ -31,6 +31,7 @@ interface DocumentSelectionFormPropsWithProjects
   projects: Project[];
   currentFolderId?: string | null;
   currentFolderName?: string | null;
+  // eslint-disable-next-line no-unused-vars
   getFolderIdForProject?: (projectId: string) => string | undefined;
 }
 
@@ -432,20 +433,6 @@ const DocumentSelectionForm: React.FC<
       // Process all completed documents immediately
       console.log('All documents filled via consolidated form, processing...');
       processCompletedDocuments(selectedDocuments);
-    };
-
-    // Handler for when user chooses to fill separately
-    const handleFillSeparately = () => {
-      console.log('User chose to fill all fields separately');
-      setRepeatedFieldsState(prev => ({
-        ...prev,
-        showCommonForm: false,
-        userChoice: 'separate'
-      }));
-
-      // Start individual forms without pre-filled data
-      setCurrentFormIndex(0);
-      setIsProcessingCompletion(false);
     };
 
     // Handler for when user cancels common fields
