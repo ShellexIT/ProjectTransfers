@@ -11,6 +11,7 @@ interface DocumentPlaceholders {
 interface ConsolidatedPlaceholderFormProps {
   commonFields: RepeatedField[];
   documents: DocumentPlaceholders[];
+  // eslint-disable-next-line no-unused-vars
   onSubmit: (allData: Record<string, Record<string, string>>) => void;
   onCancel: () => void;
   currentUserName?: string;

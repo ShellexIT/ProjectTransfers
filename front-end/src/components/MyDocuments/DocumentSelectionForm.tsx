@@ -24,7 +24,6 @@ import {
 } from "../../services/dataFetchingApi";
 import DynamicPlaceholderForm from "./DynamicPlaceholderForm";
 import { useAuthContext } from "../../context/authContext";
-import CommonFieldsForm from "./CommonFieldsForm";
 import ConsolidatedPlaceholderForm from './ConsolidatedPlaceholderForm';
 
 interface DocumentSelectionFormPropsWithProjects

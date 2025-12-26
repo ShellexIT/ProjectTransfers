@@ -3,6 +3,7 @@ import type { RepeatedField } from '../../types/document';
 
 interface CommonFieldsFormProps {
   repeatedFields: RepeatedField[];
+  // eslint-disable-next-line no-unused-vars
   onSubmit: (data: Record<string, string>) => void;
   onCancel: () => void;
   templateNames: string[];
