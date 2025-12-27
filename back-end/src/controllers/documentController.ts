@@ -7,7 +7,7 @@ import type { MulterFile } from '../types/express-multer';
 export class DocumentController {
   async storeDocument(req: Request, res: Response) {
     try {
-      // Get user from session
+      // Get user from session -> Changed from req.session?.userId to req.userId
       const userId = req.body.userId ? Number.parseInt(req.body.userId) : (req as any).userId;
 
       const isInternalService = req.headers['x-internal-service'] === 'document-creation-service';
@@ -68,8 +68,9 @@ export class DocumentController {
 
   async getUserDocuments(req: Request, res: Response) {
     try {
+      // Changed from req.session?.userId to req.userId
       const userId = (req as any).userId;
-
+      
       if (!userId) {
         return res.status(401).json({
           success: false,
@@ -96,6 +97,7 @@ export class DocumentController {
 
   async downloadDocument(req: Request, res: Response) {
     try {
+      // Changed from req.session?.userId to req.userId
       const userId = (req as any).userId;
       const documentId = Number.parseInt(req.params.id);
 

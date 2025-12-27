@@ -10,6 +10,7 @@ import { authMiddleware } from "../middlewares/authMiddleware";
 const router: ExpressRouter = Router();
 
 router.use("/auth", authRoutes);
+router.use("/documents", authMiddleware, documentRoutes);  // ← ADD authMiddleware HERE
 router.use('/auth/azure', azureAdRoutes);
 router.use("/data-fetching", authMiddleware, dataFetchingProxy);
 router.use("/document-creation", authMiddleware, documentCreationProxy)

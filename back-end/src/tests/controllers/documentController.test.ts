@@ -99,7 +99,7 @@ describe("DocumentController", () => {
       const documentName = "Test Document";
       const fileBuffer = Buffer.from("test content");
 
-      mockRequest.body = { userId: userId.toString(), documentName };
+      mockRequest.body = { documentName, userId };
       mockRequest.file = {
         buffer: fileBuffer,
         originalname: "test.docx",
