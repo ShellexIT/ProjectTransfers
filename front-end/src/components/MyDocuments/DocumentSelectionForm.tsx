@@ -407,13 +407,13 @@ const DocumentSelectionForm: React.FC<
       console.log('Consolidated form submitted with data:', allData);
 
       const selectedDocuments = getSelectedDocuments();
-      
+
       // Apply data to each document and mark as completed
       selectedDocuments.forEach(docState => {
         const documentData = allData[docState.document.id] || {};
-        
+
         console.log(`Applying data to document ${docState.document.fileName}:`, documentData);
-        
+
         updateDocumentState(docState.document.id, {
           placeholderData: documentData,
           showForm: false,
@@ -432,13 +432,50 @@ const DocumentSelectionForm: React.FC<
 
       // Process all completed documents immediately
       console.log('All documents filled via consolidated form, processing...');
-      processCompletedDocuments(selectedDocuments);
+
+      // create the data from allData
+      const documentsToProcess = selectedDocuments.map(docState => {
+        const documentData = allData[docState.document.id] || {};
+
+        return {
+          ...docState,
+          placeholderData: documentData,
+          isCompleted: true
+        };
+      });
+
+      console.log('Processing documents with direct data:',
+        documentsToProcess.map(d => ({
+          fileName: d.document.fileName,
+          placeholderDataCount: Object.keys(d.placeholderData).length
+        }))
+      );
+
+      // Call onNextMultiple if available, if not processCompletedDocuments
+      if (onNextMultiple) {
+        const documentsForOnNextMultiple = documentsToProcess.map(doc => ({
+          sourceDocument: doc.document,
+          formData: doc.formData,
+          placeholderData: doc.placeholderData,
+        }));
+
+        console.log('Calling onNextMultiple with:',
+          documentsForOnNextMultiple.map(d => ({
+            fileName: d.sourceDocument.fileName,
+            placeholderData: d.placeholderData
+          }))
+        );
+
+        onNextMultiple(documentsForOnNextMultiple);
+      } else {
+        processCompletedDocuments(documentsToProcess);
+      }
     };
 
     // Handler for when user cancels common fields
     const handleCommonFormCancel = () => {
       console.log('User cancelled consolidated form');
-      
+
       // Reset repeated fields state
       setRepeatedFieldsState({
         hasRepeatedFields: false,
@@ -447,11 +484,11 @@ const DocumentSelectionForm: React.FC<
         commonData: {},
         userChoice: null,
       });
-      
+
       // Reset form index
       setCurrentFormIndex(-1);
       setIsCheckingRepeatedFields(false);
-      
+
       // Optionally, deselect all documents if user cancels
       const selectedDocuments = getSelectedDocuments();
       selectedDocuments.forEach(doc => {
@@ -465,7 +502,7 @@ const DocumentSelectionForm: React.FC<
         });
       });
     };
-   
+
 
     // Handle dynamic form submission for a specific document
     const handleDynamicFormSubmit = (
@@ -803,7 +840,7 @@ const DocumentSelectionForm: React.FC<
 
         {/* COMMON FIELDS SECTION */}
         {/* Show consolidated form when "Fill Once For All" is clicked */}
-        {!isCheckingRepeatedFields && 
+        {!isCheckingRepeatedFields &&
           repeatedFieldsState.hasRepeatedFields &&
           repeatedFieldsState.showCommonForm &&
           !shouldShowFormSequence && (
@@ -831,7 +868,7 @@ const DocumentSelectionForm: React.FC<
           )}
 
         {/* Show choice modal when we have repeated fields but user hasn't made a choice */}
-        {!isCheckingRepeatedFields && 
+        {!isCheckingRepeatedFields &&
           repeatedFieldsState.hasRepeatedFields &&
           repeatedFieldsState.userChoice === null &&
           !repeatedFieldsState.showCommonForm &&
@@ -883,9 +920,9 @@ const DocumentSelectionForm: React.FC<
                   <button
                     onClick={() => {
                       console.log('User chose consolidated form');
-                      setRepeatedFieldsState(prev => ({ 
-                        ...prev, 
-                        showCommonForm: true 
+                      setRepeatedFieldsState(prev => ({
+                        ...prev,
+                        showCommonForm: true
                       }));
                     }}
                     className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
