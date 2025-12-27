@@ -36,6 +36,15 @@ const DocumentCreationWizard: React.FC = () => {
   const { projects, createProject, deleteProject, incrementProjectDocumentCount } = useProjects();
   const { createDocument, downloadDocument, isLoading } = useDocumentCreation();
 
+  // for file size display
+  const formatBytes = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
   // Fetch documents from backend on component mount
   useEffect(() => {
     const fetchUserDocuments = async () => {
@@ -43,6 +52,7 @@ const DocumentCreationWizard: React.FC = () => {
         const storedDocuments = await documentApiService.getUserDocuments();
         
         // Transform backend documents to frontend GeneratedDocument format
+        //if size not available show N/A
         const transformedDocuments: GeneratedDocument[] = storedDocuments.map((doc: any) => ({
           id: doc.id.toString(),
           fileName: doc.documentName,
@@ -53,7 +63,8 @@ const DocumentCreationWizard: React.FC = () => {
           createdAt: new Date(doc.createdAt),
           type: 'document',
           parentId: undefined,
-          backendId: doc.id // Store backend ID for downloads
+          backendId: doc.id,
+          sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : 'N/A' 
         }));
         
         setDocuments(transformedDocuments);
