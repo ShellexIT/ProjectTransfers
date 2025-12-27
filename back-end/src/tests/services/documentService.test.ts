@@ -157,7 +157,8 @@ describe("DocumentService", () => {
       const result = await documentService.getUserDocuments(userId);
 
       expect(mockDocumentRepository.getUserDocuments).toHaveBeenCalledWith(
-        userId
+        userId,
+        undefined
       );
       expect(result).toEqual(mockDocuments);
       expect(result).toHaveLength(2);
@@ -171,7 +172,8 @@ describe("DocumentService", () => {
       const result = await documentService.getUserDocuments(userId);
 
       expect(mockDocumentRepository.getUserDocuments).toHaveBeenCalledWith(
-        userId
+        userId,
+        undefined
       );
       expect(result).toEqual([]);
     });
