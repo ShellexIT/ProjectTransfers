@@ -7,6 +7,8 @@ const ALLOWED_ORIGINS = [
   // Document creation service origins
   "http://document-creation-service:8000",
   "http://localhost:8000",
+  // Front-end dev server
+  "http://localhost:5173",
 
   // Production/Staging
   "https://shellex.sda-cloud.tech",
@@ -51,8 +53,10 @@ function validateOrigin(
   }
 
   // Allow ANY private LAN / localhost origins (any port, http/https)
+  // In production we still require host validation, so only short  docker compose -f docker-compose.test.yml run --rm sda-back-end-testduction environments.
   if (isLocalOrPrivateLanOrigin(originHeader)) {
-    return true;
+    if (process.env.NODE_ENV !== "production") return true;
+    // otherwise fall through so host validation below will run
   }
 
   // Otherwise require allowlist
@@ -65,7 +69,7 @@ function validateOrigin(
   if (process.env.NODE_ENV === "production") {
     try {
       const url = new URL(originHeader);
-      if (hostHeader && url.host !== hostHeader) {
+      if (url.host !== hostHeader) {
         res.status(403).json({ error: "Forbidden: Host mismatch" });
         return false;
       }
