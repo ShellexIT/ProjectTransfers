@@ -101,8 +101,7 @@ export function sessionCookieMiddleware(
         maxAge: 60 * 60 * 24 * 30 * 1000, // 30 days
       });
     }
-  } else {
-    if (!validateOrigin(req.headers.origin, req.headers.host, res)) return;
+  } else if (!validateOrigin(req.headers.origin, req.headers.host, res)) {  return;
   }
 
   next();
