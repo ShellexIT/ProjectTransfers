@@ -1,15 +1,33 @@
-import {ChangeEvent, useEffect, useState } from 'react';
+import {ChangeEvent, FormEvent, useEffect, useState } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import Sidebar from '../components/ui/Sidebar';
 import { useAuthContext, type User } from '../context/authContext';
+
+type ProfileFormState = {
+    phone: string;
+    jobTitle: string;
+    department: string;
+}
 
 export default function ProfilePage() {
     const loadUser = useLoaderData() as User;
     const { user, setUser, logout } = useAuthContext();
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    const [profileForm, setProfileForm] = useState<ProfileFormState>({
+        phone: '',
+        jobTitle: '',
+        department: '',
+    });
 
     useEffect(() => {
-        if (loadUser && !user) setUser(loadUser);
+        if(loadUser) {
+            if(!user) setUser(loadUser);
+            setProfileForm({
+                phone: loadUser.phone || '',
+                jobTitle: loadUser.jobTitle || '',
+                department: loadUser.department || '',
+            });
+        };
     }, [loadUser, setUser, user]);
 
     const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
@@ -19,6 +37,18 @@ export default function ProfilePage() {
         setAvatarPreview(previewUrl);
     };
 
+    const handleFieldChange = 
+        (field: keyof ProfileFormState) => (event: ChangeEvent<HTMLInputElement>) => {
+        setProfileForm((prev) => ({
+            ...prev,
+            [field]: event.target.value,
+        }));
+        };
+
+        const handleSave = (event: FormEvent) => {
+            event.preventDefault();
+            console.log('Saving profile:', profileForm);
+        }
     return (
         <div className='flex min-h-screen bg-white'>
             <Sidebar />
@@ -77,13 +107,48 @@ export default function ProfilePage() {
                         </span>
                     </div>
                 </section>
+                
+                <form onSubmit={handleSave} className='bg-card border border-border rounded-lg shadow-sm p-6 space-y-4'>
+                    <h2 className='text-lg font-semibold text-foreground'>Profile Details</h2>
+                    <div className='space-y-3'>
+                        <label className='block'>
+                            <span className='text-sm text-muted-foreground'>Phone</span>
+                            <input type="tel" 
+                            value={profileForm.phone}
+                            onChange={handleFieldChange('phone')}
+                            className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground'
+                            placeholder='Add your phone'
+                            />
+                        </label>
+                        <label className='block'>
+                            <span className='text-sm text-muted-foreground'> Job Title</span>
+                            <input type="text" 
+                            value={profileForm.jobTitle}
+                            onChange={handleFieldChange('jobTitle')}
+                            className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground'
+                            placeholder='Add your job title'
+                            />
+                        </label>
+                          <label className="block">
+                            <span className="text-sm text-muted-foreground">Department</span>
+                            <input
+                            type="text"
+                            value={profileForm.department}
+                            onChange={handleFieldChange("department")}
+                            className="mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground"
+                            placeholder="Add your department"
+                            />
+                        </label>  
+                    </div>
+                
+
                 <div className='flex gap-3'>
                     <button 
-                        type='button'
+                        type='submit'
                         className='bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium shadow-sm hover:opacity-90 transition-opacity'
-                        disabled
+                        
                     >
-                        Edit your profile
+                        Save Changes
                     </button>
                     <button 
                         type='button'
@@ -95,6 +160,7 @@ export default function ProfilePage() {
                     </button>
 
                 </div>
+                </form>
             </div>
 
         </main>
