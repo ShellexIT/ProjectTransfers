@@ -107,6 +107,37 @@ class TestTemplateService:
             assert len(result) == 1
             assert result[0].name == "template.docx"
     
+    def test_scan_templates_filters_temporary_files_starting_with_tilde(self):
+        """Test that temporary files starting with ~ are filtered out"""
+        with tempfile.TemporaryDirectory() as temp_dir:
+            shared_files = Path(temp_dir) / "sharedFiles"
+            shared_files.mkdir()
+            
+            # Create a normal template file
+            normal_file = shared_files / "template.docx"
+            normal_file.write_bytes(b"normal content")
+            
+            # Create temporary files starting with ~ (Microsoft Office temporary files)
+            temp_file1 = shared_files / "~$template.docx"
+            temp_file1.write_bytes(b"temp content 1")
+            
+            temp_file2 = shared_files / "~$another.docx"
+            temp_file2.write_bytes(b"temp content 2")
+            
+            # Create a file that starts with ~ but is not a temp file pattern
+            unusual_file = shared_files / "~unusual.docx"
+            unusual_file.write_bytes(b"unusual content")
+            
+            service = TemplateService(base_path=shared_files)
+            
+            result = service.get_templates_by_language('french')
+            
+            # Should only return the normal file, not the temporary files
+            assert len(result) == 1
+            assert result[0].name == "template.docx"
+            # Verify temporary files are not in results
+            assert not any(t.name.startswith('~') for t in result)
+    
     def test_template_info_model(self):
         """Test TemplateInfo model validation"""
         template = TemplateInfo(
