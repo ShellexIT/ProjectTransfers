@@ -14,6 +14,7 @@ router.use("/documents", authMiddleware, documentRoutes);  // ← ADD authMiddle
 router.use('/auth/azure', azureAdRoutes);
 router.use("/data-fetching", authMiddleware, dataFetchingProxy);
 router.use("/document-creation", authMiddleware, documentCreationProxy)
+router.use("/documents", authMiddleware, documentRoutes);
 
 router.use("/health", (_req, res) => {
   res.status(200).send("OK");

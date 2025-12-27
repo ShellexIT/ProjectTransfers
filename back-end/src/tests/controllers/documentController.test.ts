@@ -30,6 +30,7 @@ describe("DocumentController", () => {
       body: {},
       headers: {},
       params: {},
+      query: {},
       file: undefined,
       session: undefined,
     };
@@ -283,7 +284,8 @@ describe("DocumentController", () => {
       );
 
       expect(container.documentService.getUserDocuments).toHaveBeenCalledWith(
-        userId
+        userId,
+        undefined
       );
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith({
