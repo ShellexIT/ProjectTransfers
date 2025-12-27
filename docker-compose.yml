@@ -37,6 +37,7 @@ services:
       - dev
       - prod
       - staging
+      - win
     networks:
       - loki 
 
@@ -59,6 +60,7 @@ services:
       - dev
       - prod
       - staging
+      - win
     networks:
       - loki
 
@@ -81,6 +83,7 @@ services:
       - dev
       - prod
       - staging
+      - win
     networks:
       - loki
 
@@ -103,6 +106,7 @@ services:
       - dev
       - prod
       - staging
+      - win
     networks:
       - loki
 
