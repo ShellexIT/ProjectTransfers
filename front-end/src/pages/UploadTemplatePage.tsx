@@ -1,10 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
-import { Upload, FileText, X, CheckCircle, AlertCircle, Settings, LogOut, Plus } from "lucide-react";
+import { Upload, FileText, X, CheckCircle, AlertCircle, Plus } from "lucide-react";
 import { useLoaderData, useNavigate } from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
-import { logoutUser } from "../api/authApi";
+import Header from "../components/ui/Header";
 
 interface FileWithStatus {
   file: File;
@@ -182,16 +182,6 @@ export default function UploadTemplatePage() {
       fileInputRef.current.value = "";
     }
   };
-
-  const handleLogout = async() => {
-     try {
-          await logoutUser();
-          navigate('/login');
-        } catch (error) {
-          console.error('Logout failed:', error);
-        }
-  };
-
   const formatFileSize = (bytes: number): string => {
     if (bytes === 0) return "0 B";
     if (bytes < 0) return "0 B";
@@ -209,24 +199,7 @@ export default function UploadTemplatePage() {
 
       <div className="w-full min-h-screen bg-white font-sans">
         {/* Header */}
-        <header className="border-b border-border bg-white">
-          <div className="w-full px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <p className="text-xl font-semibold text-foreground">Upload Template</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <Settings className="w-5 h-5 text-foreground" />
-              </button>
-              <button  onClick={handleLogout} className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group" title="Logout">
-                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
-              </button>
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-                SA
-              </div>
-            </div>
-          </div>
-        </header>
+        <Header location="Upload Template" />
 
         {/* Main Content */}
         <main className="w-full px-6 py-8">

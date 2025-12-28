@@ -5,7 +5,7 @@ import type { DocumentFormData, SourceDocument, GeneratedDocument, FolderNavigat
 import { useDocumentCreation } from '../../hooks/useDocumentCreation';
 import { useProjects } from '../../hooks/useProjects';
 import NewProjectModal from '../ProjectCreation/NewProjectModal';
-import { Settings, LogOut } from 'lucide-react';
+import Header from '../ui/Header';
 import { logoutUser } from '../../api/authApi';
 import { useNavigate } from 'react-router-dom';
 import { documentApiService } from '../../services/documentApi';
@@ -322,40 +322,10 @@ const DocumentCreationWizard: React.FC = () => {
     setCurrentStep('idle');
   };
 
-  const handleLogout = async () => {
-    try {
-      await logoutUser();
-      navigate("/login");
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
-  };
-
   return (
     <div className="w-full min-h-screen bg-white">
       {/* Header */}
-      <header className="border-b border-border bg-white">
-        <div className="w-full px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <p className="text-xl font-semibold text-foreground">My Documents</p>
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-              <Settings className="w-5 h-5 text-foreground" />
-            </button>
-            <button
-              className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
-              title="Logout"
-              onClick={handleLogout}
-            >
-              <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
-            </button>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-              SA
-            </div>
-          </div>
-        </div>
-      </header>
+      <Header location="My Documents" />
 
       {/* Main Content */}
       <main className="w-full h-full px-6 py-4">

@@ -16,28 +16,17 @@ import { logoutUser } from '../api/authApi';
 import { templateApiService} from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
+import Header from "../components/ui/Header";
 
 export default function TemplatePage() {
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (userData) {
       setUser(userData);
     }
   }, [userData, setUser]);
-
-
-  const handleLogout = async () => {
-    console.log("Logging out user...");
-    try {
-      await logoutUser();
-      navigate('/login');
-    } catch (error) {
-      console.error('Logout failed:', error);
-    }
-  };
 
   const [templates, setTemplates] = useState<SourceDocument[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
@@ -177,28 +166,7 @@ export default function TemplatePage() {
 
       <div className="w-full min-h-screen bg-white font-sans">
         {/* Header */}
-        <header className="border-b border-border bg-white">
-          <div className="w-full px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <p className="text-xl font-semibold text-foreground">Templates</p>
-            </div>
-            <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <Settings className="w-5 h-5 text-foreground" />
-              </button>
-              <button
-                className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
-                title="Logout"
-                onClick={handleLogout}
-              >
-                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
-              </button>
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-                SA
-              </div>
-            </div>
-          </div>
-        </header>
+        <Header location="Templates" />
 
         {/* Main Content */}
         <main className="w-full h-screen px-6">
