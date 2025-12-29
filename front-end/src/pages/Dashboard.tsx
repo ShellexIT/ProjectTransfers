@@ -20,9 +20,7 @@ export default function ShellexDashboard() {
   const { setUser } = useAuthContext();
 
   useEffect(() => {
-    if (userData) {
-      setUser(userData);
-    }
+    if (userData) setUser(userData);
   }, [userData, setUser]);
 
   const handleLogout = async () => {
@@ -77,12 +75,12 @@ export default function ShellexDashboard() {
   }, [userData]);
 
   return (
-    <div className="flex flex-row">
-      <div className="flex min-h-screen">
-        <Sidebar />
-      </div>
+    <div className="flex flex-row min-h-screen bg-background text-foreground">
+      {/* Sidebar */}
+      <Sidebar />
 
-      <div className="flex-1 min-h-screen bg-white font-sans">
+      {/* Main Area */}
+      <div className="flex-1 flex flex-col min-h-screen bg-background">
         {/* Header */}
         <header className="border-b border-border bg-card">
           <div className="w-full px-6 py-4 flex items-center justify-between">
@@ -91,18 +89,18 @@ export default function ShellexDashboard() {
                 <FileText className="w-6 h-6 text-primary-foreground" />
               </div>
               <div>
-                <h1 className="text-xl font-semibold text-foreground">
-                  Shellex
-                </h1>
+                <h1 className="text-xl font-semibold text-foreground">Shellex</h1>
                 <p className="text-sm text-muted-foreground">
-                  Document Automation (Placeholder Dashboard)
+                  Document Automation Dashboard
                 </p>
               </div>
             </div>
+
             <div className="flex items-center gap-4">
               <button className="p-2 hover:bg-muted rounded-lg transition-colors">
                 <Settings className="w-5 h-5 text-foreground" />
               </button>
+
               <button
                 onClick={handleLogout}
                 className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
@@ -110,6 +108,7 @@ export default function ShellexDashboard() {
               >
                 <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
               </button>
+
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
                 SA
               </div>
@@ -117,10 +116,10 @@ export default function ShellexDashboard() {
           </div>
         </header>
 
-        {/* Main Content */}
+        {/* Content */}
         <main className="w-full px-6 py-8">
           {/* Stats Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+          <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
             {stats.map((stat, idx) => (
               <div
                 key={idx}
@@ -129,15 +128,11 @@ export default function ShellexDashboard() {
                 <div className="flex items-center justify-between mb-4">
                   <stat.icon className={`w-8 h-8 ${stat.color}`} />
                 </div>
-                <div className="text-3xl font-semibold text-foreground mb-1">
-                  {stat.value}
-                </div>
-                <div className="text-sm text-muted-foreground">
-                  {stat.label}
-                </div>
+                <div className="text-3xl font-semibold text-foreground">{stat.value}</div>
+                <div className="text-sm text-muted-foreground">{stat.label}</div>
               </div>
             ))}
-          </div>
+          </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Recent Activity - Now takes up more space */}
@@ -183,8 +178,8 @@ export default function ShellexDashboard() {
                       className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg hover:border-primary/50 hover:shadow-md transition-all duration-200 cursor-pointer"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
-                          <FileText className="w-5 h-5 text-blue-600" />
+                        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                          <FileText className="w-5 h-5 text-primary" />
                         </div>
                         <div>
                           <p className="font-medium text-foreground group-hover:text-primary transition-colors">
@@ -200,7 +195,7 @@ export default function ShellexDashboard() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
                           Stored
                         </span>
                       </div>
@@ -220,11 +215,11 @@ export default function ShellexDashboard() {
                   <Upload className="w-4 h-4" />
                   New Document
                 </button>
-                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                <button className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2">
                   <FileText className="w-4 h-4" />
                   View Reports
                 </button>
-                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                <button className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2">
                   <Settings className="w-4 h-4" />
                   Manage Templates
                 </button>
