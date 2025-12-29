@@ -9,9 +9,10 @@ import {
 } from "lucide-react";
 import { logoutUser } from "../api/authApi";
 import { useNavigate, useLoaderData } from "react-router-dom";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
+import { getUserDocuments, type Document } from "../api/documentApi";
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
@@ -32,18 +33,46 @@ export default function ShellexDashboard() {
   };
 
   const stats = [
-    { label: "Documents Processed", value: "1,234", icon: FileText, color: "text-chart-1" },
-    { label: "Pending Review", value: "23", icon: Clock, color: "text-chart-4" },
-    { label: "Completed Today", value: "156", icon: CheckCircle, color: "text-chart-3" },
+    {
+      label: "Documents Processed",
+      value: "1,234",
+      icon: FileText,
+      color: "text-chart-1",
+    },
+    {
+      label: "Pending Review",
+      value: "23",
+      icon: Clock,
+      color: "text-chart-4",
+    },
+    {
+      label: "Completed Today",
+      value: "156",
+      icon: CheckCircle,
+      color: "text-chart-3",
+    },
     { label: "Active Users", value: "48", icon: Users, color: "text-chart-2" },
   ];
 
-  const recentActivity = [
-    { doc: "Contract-2024-001.pdf", status: "Completed", time: "5 min ago" },
-    { doc: "Invoice-INV-2024-789.pdf", status: "Processing", time: "12 min ago" },
-    { doc: "Report-Q4-2024.docx", status: "Completed", time: "23 min ago" },
-    { doc: "Agreement-NDA-2024.pdf", status: "Pending", time: "1 hour ago" },
-  ];
+  const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
+  const [isLoadingActivity, setIsLoadingActivity] = useState(true);
+
+  useEffect(() => {
+    const fetchDocs = async () => {
+      try {
+        const docs = await getUserDocuments(5);
+        setRecentDocuments(docs);
+      } catch (error) {
+        console.error("Failed to fetch recent activity:", error);
+      } finally {
+        setIsLoadingActivity(false);
+      }
+    };
+
+    if (userData) {
+      fetchDocs();
+    }
+  }, [userData]);
 
   return (
     <div className="flex flex-row min-h-screen bg-background text-foreground">
@@ -105,88 +134,98 @@ export default function ShellexDashboard() {
             ))}
           </section>
 
-          {/* Upload + Actions */}
-          <section className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Quick Upload */}
-            <div className="lg:col-span-2 bg-card border border-border rounded-lg p-6 shadow-sm">
-              <h2 className="text-lg font-semibold mb-4">Quick Upload</h2>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            {/* Recent Activity - Now takes up more space */}
+            <div className="lg:col-span-2 bg-card border border-border rounded-xl p-6 shadow-sm">
+              <div className="flex items-center justify-between mb-6">
+                <div className="flex items-center gap-2">
+                  <div className="p-2 bg-primary/10 rounded-lg">
+                    <Clock className="w-5 h-5 text-primary" />
+                  </div>
+                  <h2 className="text-lg font-semibold text-foreground">
+                    Recent Activity
+                  </h2>
+                </div>
+                <button
+                  onClick={() => navigate("/myDocuments")}
+                  className="text-sm text-primary font-medium hover:bg-primary/5 px-3 py-1.5 rounded-md transition-colors"
+                >
+                  View All
+                </button>
+              </div>
 
-              <div className="border-2 border-dashed border-border rounded-lg p-12 text-center hover:border-primary transition-colors cursor-pointer">
-                <Upload className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                <p className="font-medium mb-2">Drop documents here or click to browse</p>
-                <p className="text-sm text-muted-foreground">
-                  Supports PDF, DOCX, and TXT files up to 50MB
-                </p>
+              <div className="space-y-3">
+                {isLoadingActivity ? (
+                  <div className="flex flex-col gap-3">
+                    {[1, 2, 3].map((i) => (
+                      <div
+                        key={i}
+                        className="h-16 bg-muted/50 rounded-lg animate-pulse"
+                      />
+                    ))}
+                  </div>
+                ) : recentDocuments.length === 0 ? (
+                  <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed border-border">
+                    <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                    <p className="text-muted-foreground">
+                      No recent documents found
+                    </p>
+                  </div>
+                ) : (
+                  recentDocuments.map((doc) => (
+                    <div
+                      key={doc.id}
+                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg hover:border-primary/50 hover:shadow-md transition-all duration-200 cursor-pointer"
+                    >
+                      <div className="flex items-center gap-4">
+                        <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
+                          <FileText className="w-5 h-5 text-blue-600" />
+                        </div>
+                        <div>
+                          <p className="font-medium text-foreground group-hover:text-primary transition-colors">
+                            {doc.documentName}
+                          </p>
+                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                            <span>PDF Document</span>
+                            <span>•</span>
+                            <span>
+                              {new Date(doc.createdAt).toLocaleString()}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                          Stored
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
               </div>
             </div>
 
             {/* Quick Actions */}
-            <div className="bg-card border border-border rounded-lg p-6 shadow-sm">
-              <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
-
+            <div className="bg-card border border-border rounded-xl p-6 shadow-sm h-fit">
+              <h2 className="text-lg font-semibold text-foreground mb-4">
+                Quick Actions
+              </h2>
               <div className="space-y-3">
-                <button
-                  className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-                  disabled
-                >
+                <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2">
+                  <Upload className="w-4 h-4" />
                   New Document
                 </button>
-
-                <button
-                  className="w-full bg-secondary text-secondary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity disabled:opacity-50"
-                  disabled
-                >
+                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                  <FileText className="w-4 h-4" />
                   View Reports
                 </button>
-
-                <button
-                  className="w-full border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors disabled:opacity-50"
-                  disabled
-                >
+                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                  <Settings className="w-4 h-4" />
                   Manage Templates
                 </button>
               </div>
             </div>
-          </section>
-
-          {/* Recent Activity */}
-          <section className="mt-6 bg-card border border-border rounded-lg p-6 shadow-sm">
-            <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-semibold">Recent Activity</h2>
-              <button className="text-sm text-primary font-medium hover:underline">
-                View All
-              </button>
-            </div>
-
-            <div className="space-y-4">
-              {recentActivity.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="flex items-center justify-between py-3 border-b border-border last:border-0"
-                >
-                  <div className="flex items-center gap-3">
-                    <FileText className="w-5 h-5 text-muted-foreground" />
-                    <div>
-                      <p className="text-sm font-medium">{item.doc}</p>
-                      <p className="text-xs text-muted-foreground">{item.time}</p>
-                    </div>
-                  </div>
-
-                  <span
-                    className={`text-xs font-medium px-3 py-1 rounded-full ${
-                      item.status === "Completed"
-                        ? "bg-chart-3/10 text-chart-3"
-                        : item.status === "Processing"
-                        ? "bg-chart-4/10 text-chart-4"
-                        : "bg-chart-2/10 text-chart-2"
-                    }`}
-                  >
-                    {item.status}
-                  </span>
-                </div>
-              ))}
-            </div>
-          </section>
+          </div>
         </main>
       </div>
     </div>

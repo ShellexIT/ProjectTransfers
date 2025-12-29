@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { Settings, LogOut, Plus, Search, X, ChevronLeft } from "lucide-react";
-import { useLoaderData } from "react-router-dom";
+import { useLoaderData , useNavigate} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
@@ -12,12 +12,15 @@ import {
   TableCell,
 } from "../components/ui/table";
 import { Button } from "../components/ui/button";
-import { tempApiService, Template } from "../services/dataFetchingApi";
+import { logoutUser } from '../api/authApi';
+import { templateApiService} from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
+import { SourceDocument } from "../types/document";
 
 export default function TemplatePage() {
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (userData) {
@@ -25,7 +28,18 @@ export default function TemplatePage() {
     }
   }, [userData, setUser]);
 
-  const [templates, setTemplates] = useState<Template[]>([]);
+
+  const handleLogout = async () => {
+    console.log("Logging out user...");
+    try {
+      await logoutUser();
+      navigate('/login');
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
+  };
+
+  const [templates, setTemplates] = useState<SourceDocument[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [templateType, setTemplateType] = useState<string>("");
@@ -33,7 +47,7 @@ export default function TemplatePage() {
   type FolderNode = {
     name: string;
     children: Record<string, FolderNode>;
-    files: Template[];
+    files: SourceDocument[];
   };
 
   const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>({});
@@ -43,13 +57,13 @@ export default function TemplatePage() {
     (term: string) => {
       let list = templates;
       if (term !== "") {
-        list = list.filter((tmpl: Template) =>
-          tmpl.name.toLowerCase().includes(term.toLowerCase())
+        list = list.filter((tmpl: SourceDocument) =>
+          tmpl.fileName.toLowerCase().includes(term.toLowerCase())
         );
       }
       if (templateType && templateType !== "") {
-        list = list.filter((tmpl: Template) => {
-          const ft = (tmpl.file_type || "").toLowerCase();
+        list = list.filter((tmpl: SourceDocument) => {
+          const ft = (tmpl.fileType || "").toLowerCase();
           return ft === templateType.toLowerCase();
         });
       }
@@ -71,9 +85,11 @@ export default function TemplatePage() {
   useEffect(() => {
     async function fetchTemplates() {
       try {
-        const templateDocs = await tempApiService.getTemplates();
+        //const temp = await templateApiService.getTemplates();
+        const templateDocs = await templateApiService.getAllTemplates();
         console.log("Fetched templates:", templateDocs);
-        setTemplates(templateDocs.templates);
+        // Here you would typically set the fetched documents to state
+        setTemplates(templateDocs);
       } catch (error) {
         console.error("Error fetching documents:", error);
       }
@@ -93,7 +109,7 @@ export default function TemplatePage() {
     const root: Record<string, FolderNode> = {};
 
     for (const t of list) {
-      const rawPath = t.path || "";
+      const rawPath = t.filePath || "";
       const parts = rawPath.split(/\\|\//).filter(Boolean);
 
       const normalizedParts =
@@ -104,7 +120,7 @@ export default function TemplatePage() {
       let folderParts = normalizedParts.slice();
       if (folderParts.length > 0) {
         const lastPart = folderParts[folderParts.length - 1] || "";
-        const fileName = (t.name || "").toLowerCase();
+        const fileName = (t.fileName|| "").toLowerCase();
         const lastLower = lastPart.toLowerCase();
         if (
           fileName &&
@@ -137,7 +153,7 @@ export default function TemplatePage() {
 
     const sortTree = (nodes: Record<string, FolderNode>) => {
       Object.values(nodes).forEach((node) => {
-        node.files.sort((a, b) => a.name.localeCompare(b.name));
+        node.files.sort((a, b) => a.fileName.localeCompare(b.fileName));
         if (Object.keys(node.children).length > 0) sortTree(node.children);
       });
     };
@@ -183,6 +199,7 @@ export default function TemplatePage() {
                 style={{ color: "var(--foreground)" }}
                 className="p-2 hover:bg-destructive/10 rounded-lg transition-colors"
                 title="Logout"
+                onClick={handleLogout}
               >
                 <LogOut size={20} />
               </button>
@@ -362,11 +379,15 @@ export default function TemplatePage() {
 
                     node.files.forEach((row, i) => {
                       elems.push(
-                        <TableRow key={`file-${i}`} style={{ backgroundColor: "var(--card)", color: "var(--card-foreground)" }}>
-                          <TableCell style={{ paddingLeft: `16px` }}>{row.name}</TableCell>
-                          <TableCell>{row.file_type}</TableCell>
-                          <TableCell>{row.size_formatted}</TableCell>
-                          <TableCell>{formatLastOpenedDate(row.last_modified)}</TableCell>
+                        <TableRow key={`file-${i}`} className="bg-card">
+                          <TableCell style={{ paddingLeft: `16px` }}>
+                            {row.fileName}
+                          </TableCell>
+                          <TableCell>{row.fileType}</TableCell>
+                          <TableCell>{row.sizeFormatted}</TableCell>
+                          <TableCell>
+                            {formatLastOpenedDate(row.lastModified)}
+                          </TableCell>
                           <TableCell>{row.language}</TableCell>
                         </TableRow>
                       );

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import DocumentSelectionForm from './DocumentSelectionForm';
 import DocumentList from './DocumentList';
 import type { DocumentFormData, SourceDocument, GeneratedDocument, FolderNavigation } from '../../types/document';
@@ -6,8 +6,12 @@ import { useDocumentCreation } from '../../hooks/useDocumentCreation';
 import { useProjects } from '../../hooks/useProjects';
 import NewProjectModal from '../ProjectCreation/NewProjectModal';
 import { Settings, LogOut } from 'lucide-react';
+import { logoutUser } from '../../api/authApi';
+import { useNavigate } from 'react-router-dom';
+import { documentApiService } from '../../services/documentApi';
 
 const DocumentCreationWizard: React.FC = () => {
+  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<'idle' | 'initial'>('idle');
   const [formData, setFormData] = useState<DocumentFormData>({
     fileName: '',
@@ -31,7 +35,49 @@ const DocumentCreationWizard: React.FC = () => {
   const { projects, createProject, deleteProject, incrementProjectDocumentCount } = useProjects();
   const { createDocument, downloadDocument, isLoading } = useDocumentCreation();
 
-  const handleCreateProject = () => setShowNewProjectModal(true);
+  // for file size display
+  const formatBytes = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  // Fetch documents from backend on component mount
+  useEffect(() => {
+    const fetchUserDocuments = async () => {
+      try {
+        const storedDocuments = await documentApiService.getUserDocuments();
+        
+        // Transform backend documents to frontend GeneratedDocument format
+        //if size not available show N/A
+        const transformedDocuments: GeneratedDocument[] = storedDocuments.map((doc: any) => ({
+          id: doc.id.toString(),
+          fileName: doc.documentName,
+          fileType: 'docx',
+          documentType: 'document',
+          projectId: 'default',
+          projectName: 'General',
+          createdAt: new Date(doc.createdAt),
+          type: 'document',
+          parentId: undefined,
+          backendId: doc.id,
+          sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : 'N/A' 
+        }));
+        
+        setDocuments(transformedDocuments);
+      } catch (error) {
+        console.error('Failed to fetch documents:', error);
+      }
+    };
+
+    fetchUserDocuments();
+  }, []);
+
+  const handleCreateProject = () => {
+    setShowNewProjectModal(true);
+  };
 
   const handleSaveNewProject = (projectName: string) => {
     const newProject = createProject(projectName);
@@ -83,6 +129,13 @@ const DocumentCreationWizard: React.FC = () => {
     });
   };
 
+  const getFolderIdForProject = (projectId: string): string | undefined => {
+    if (projectId === 'default') return undefined;
+    const folder = documents.find(doc => doc.type === 'folder' && doc.projectId === projectId);
+    return folder?.id;
+  };
+
+  // Handle folder click from DocumentList
   const handleFolderClick = (folder: GeneratedDocument) => {
     if (folder.type === 'folder') {
       setFolderNavigation(prev => ({
@@ -107,7 +160,7 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   const handleDocumentSelect = async (
-    sourceDocument: SourceDocument, 
+    sourceDocument: SourceDocument,
     placeholderData?: Record<string, string>,
     passedFormData?: DocumentFormData
   ): Promise<void> => {
@@ -192,7 +245,15 @@ const DocumentCreationWizard: React.FC = () => {
 
   const handleDownload = async (document: GeneratedDocument) => {
     try {
-      await downloadDocument(document);
+      // Check if this is a backend document (has backendId)
+      if ((document as any).backendId) {
+        await documentApiService.downloadDocumentFromBackend((document as any).backendId);
+      } else if (document.blob) {
+        // Fallback to blob download for newly created documents
+        await downloadDocument(document);
+      } else {
+        throw new Error('No document content available for download');
+      }
     } catch (err) {
       console.error('Download failed:', err);
       alert('Failed to download document. Please try again.');
@@ -211,6 +272,15 @@ const DocumentCreationWizard: React.FC = () => {
 
   const handleCancel = (): void => setCurrentStep('idle');
 
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
+
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
       {/* Header */}
@@ -226,6 +296,7 @@ const DocumentCreationWizard: React.FC = () => {
             <button
               className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
               title="Logout"
+              onClick={handleLogout}
             >
               <LogOut className="w-5 h-5 group-hover:text-destructive" />
             </button>
@@ -265,6 +336,9 @@ const DocumentCreationWizard: React.FC = () => {
           <DocumentSelectionForm
             onNext={handleDocumentSelect}
             onCancel={handleCancel}
+            projects={projects}
+            currentFolderId={folderNavigation.currentFolderId}
+            getFolderIdForProject={getFolderIdForProject}
             formData={formData}
             setFormData={setFormData}
             currentFolderName={folderNavigation.breadcrumbs.length > 1 ? folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name : null}

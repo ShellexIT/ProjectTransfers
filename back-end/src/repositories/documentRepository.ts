@@ -12,7 +12,7 @@ export interface Document {
 }
 
 export class DocumentRepository {
-  constructor(private readonly pool: Pool) {}
+  constructor(private readonly pool: Pool) { }
 
   public async saveDocument(
     userId: number,
@@ -25,14 +25,14 @@ export class DocumentRepository {
       VALUES ($1, $2, $3, $4)
       RETURNING id, user_id, document_name, mime_type, file_size, created_at
     `;
-    
+
     const result = await this.pool.query(query, [
       userId,
       documentName,
       fileContent,
       fileSize
     ]);
-    
+
     return {
       id: result.rows[0].id,
       userId: result.rows[0].user_id,
@@ -43,15 +43,22 @@ export class DocumentRepository {
     };
   }
 
-  public async getUserDocuments(userId: number): Promise<Document[]> {
-    const query = `
+  public async getUserDocuments(userId: number, limit?: number): Promise<Document[]> {
+    let query = `
       SELECT id, user_id, document_name, mime_type, file_size, created_at
       FROM "document"
       WHERE user_id = $1
       ORDER BY created_at DESC
     `;
-    
-    const result = await this.pool.query(query, [userId]);
+
+    const params = [userId];
+
+    if (limit) {
+      query += ` LIMIT $2`;
+      params.push(limit);
+    }
+
+    const result = await this.pool.query(query, params);
     return result.rows.map(row => ({
       id: row.id,
       userId: row.user_id,
@@ -68,10 +75,10 @@ export class DocumentRepository {
       FROM "document"
       WHERE id = $1 AND user_id = $2
     `;
-    
+
     const result = await this.pool.query(query, [id, userId]);
     if (result.rows.length === 0) return null;
-    
+
     const row = result.rows[0];
     return {
       id: row.id,

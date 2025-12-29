@@ -1,7 +1,7 @@
 import type { SourceDocument } from '../types/document';
 
 // const DATA_FETCHING_BASE_URL = 'http://localhost:5000';
-const DATA_FETCHING_BASE_URL = '/data-fetching-api'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to data-fetching
+const DATA_FETCHING_BASE_URL = '/api/data-fetching'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to data-fetching
 
 // Interface for template response
 export interface ApiTemplate {
@@ -309,39 +309,5 @@ export interface TemplateSummaryResponse {
   message: string;
 }
 
-class TempApiService {
-  private baseUrl = DATA_FETCHING_BASE_URL;
-
-  async getHealth(): Promise<HealthResponse> {
-    try {
-      const response = await fetch(`${this.baseUrl}/health`);
-      if (!response.ok) {
-        throw new Error(`Health check failed: ${response.statusText}`);
-      }
-      return response.json();
-    } catch (error) {
-      console.error('Error in health check:', error);
-      throw error;
-    }
-  }
-
-  async getTemplates(language?: string): Promise<TemplatesListResponse> {
-    const lang = language ? `?language=${language}` : '';
-    const response = await fetch(`${this.baseUrl}/templates${lang}`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch templates: ${response.statusText}`);
-    }
-    return response.json();
-  }
-
-  async getTemplateSummary() : Promise<TemplateSummaryResponse> {
-    const response = await fetch(`${this.baseUrl}/templates/summary`);
-    if (!response.ok) {
-      throw new Error(`Failed to fetch template summary: ${response.statusText}`);
-    }
-    return response.json();
-  }
-}
 
 export const templateApiService = new TemplateApiService();
-export const tempApiService = new TempApiService();

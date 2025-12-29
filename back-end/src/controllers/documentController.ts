@@ -7,18 +7,18 @@ import type { MulterFile } from '../types/express-multer';
 export class DocumentController {
   async storeDocument(req: Request, res: Response) {
     try {
-      // Get user from session
-      const userId = req.body.userId ? Number.parseInt(req.body.userId) : (req as any).session?.userId;
+      // Get user from session -> Changed from req.session?.userId to req.userId
+      const userId = req.body.userId ? Number.parseInt(req.body.userId) : (req as any).userId;
 
       const isInternalService = req.headers['x-internal-service'] === 'document-creation-service';
 
-      
+
       if (!userId && !isInternalService) {
-      console.warn('Unauthorized document storage attempt');
-      return res.status(401).json({
-        success: false,
-        message: 'Unauthorized - no session found'
-      });
+        console.warn('Unauthorized document storage attempt');
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized - no session found'
+        });
       }
 
       const file = req.file as MulterFile;
@@ -30,14 +30,14 @@ export class DocumentController {
       }
 
       const { documentName } = req.body;
-      
+
       if (!documentName) {
         return res.status(400).json({
           success: false,
           message: 'Document name is required'
         });
       }
-      
+
       console.info(`Storing document for user ${userId}: ${documentName}`);
 
       const document = await container.documentService.storeGeneratedDocument(
@@ -68,7 +68,8 @@ export class DocumentController {
 
   async getUserDocuments(req: Request, res: Response) {
     try {
-      const userId = (req as any).session?.userId;
+      // Changed from req.session?.userId to req.userId
+      const userId = (req as any).userId;
       
       if (!userId) {
         return res.status(401).json({
@@ -77,7 +78,8 @@ export class DocumentController {
         });
       }
 
-      const documents = await container.documentService.getUserDocuments(userId);
+      const limit = req.query?.limit ? Number.parseInt(req.query.limit as string) : undefined;
+      const documents = await container.documentService.getUserDocuments(userId, limit);
 
       return res.status(200).json({
         success: true,
@@ -95,9 +97,10 @@ export class DocumentController {
 
   async downloadDocument(req: Request, res: Response) {
     try {
-      const userId = (req as any).session?.userId;
+      // Changed from req.session?.userId to req.userId
+      const userId = (req as any).userId;
       const documentId = Number.parseInt(req.params.id);
-      
+
       if (!userId) {
         return res.status(401).json({
           success: false,
