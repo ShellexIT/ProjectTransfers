@@ -128,7 +128,7 @@ export default function ShellexDashboard() {
                 <div className="flex items-center justify-between mb-4">
                   <stat.icon className={`w-8 h-8 ${stat.color}`} />
                 </div>
-                <div className="text-3xl font-semibold">{stat.value}</div>
+                <div className="text-3xl font-semibold text-foreground">{stat.value}</div>
                 <div className="text-sm text-muted-foreground">{stat.label}</div>
               </div>
             ))}
@@ -178,8 +178,8 @@ export default function ShellexDashboard() {
                       className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg hover:border-primary/50 hover:shadow-md transition-all duration-200 cursor-pointer"
                     >
                       <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
-                          <FileText className="w-5 h-5 text-blue-600" />
+                        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                          <FileText className="w-5 h-5 text-primary" />
                         </div>
                         <div>
                           <p className="font-medium text-foreground group-hover:text-primary transition-colors">
@@ -195,7 +195,7 @@ export default function ShellexDashboard() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                        <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
                           Stored
                         </span>
                       </div>
@@ -215,11 +215,11 @@ export default function ShellexDashboard() {
                   <Upload className="w-4 h-4" />
                   New Document
                 </button>
-                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                <button className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2">
                   <FileText className="w-4 h-4" />
                   View Reports
                 </button>
-                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+                <button className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2">
                   <Settings className="w-4 h-4" />
                   Manage Templates
                 </button>
