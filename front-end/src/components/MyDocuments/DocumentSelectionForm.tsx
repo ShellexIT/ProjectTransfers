@@ -490,10 +490,10 @@ const DocumentSelectionForm: React.FC<
 
   if (isLoading) {
     return (
-      <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl p-6">
+      <div className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl p-6">
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30]"></div>
-          <span className="ml-4 text-gray-600">Loading templates...</span>
+          <span className="ml-4 text-muted-foreground">Loading templates...</span>
         </div>
       </div>
     );
@@ -501,8 +501,8 @@ const DocumentSelectionForm: React.FC<
 
   if (error) {
     return (
-      <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl p-6">
-        <div className="text-center text-red-500 py-12">
+      <div className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl p-6">
+        <div className="text-center text-destructive py-12">
           <p className="text-lg font-semibold">Error loading templates</p>
           <p className="mt-2">{error}</p>
           <button
@@ -518,13 +518,13 @@ const DocumentSelectionForm: React.FC<
 
   return (
     <div
-      className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl"
+      className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl"
       style={{ fontFamily: "Inter, sans-serif" }}
     >
       {/* Header */}
-      <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 flex items-center justify-between">
+      <div className="w-full h-[54px] border-b border-border px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold">
+          <h1 className="text-xl font-bold text-foreground">
             {shouldShowFormSequence
               ? `Fill Template Data (${progress.current} of ${progress.total})`
               : `Select Template${
@@ -532,12 +532,12 @@ const DocumentSelectionForm: React.FC<
                 }`}
           </h1>
           {currentFolderName && !shouldShowFormSequence && (
-            <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+            <span className="text-sm text-muted-foreground bg-muted px-3 py-1 rounded-full">
               Creating in: {currentFolderName}
             </span>
           )}
         </div>
-        <div className="text-sm text-gray-500">
+        <div className="text-sm text-muted-foreground">
           {shouldShowFormSequence ? (
             <span className="font-medium">
               Document {progress.current} of {progress.total}
@@ -551,9 +551,9 @@ const DocumentSelectionForm: React.FC<
       {/* If we're in the placeholder-filling sequence */}
       {shouldShowFormSequence && currentDocument ? (
         <div className="p-6">
-          <div className="mb-6 bg-gray-50 border border-gray-200 rounded-lg p-4">
+          <div className="mb-6 bg-muted/50 border border-border rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-gray-900">
+              <h3 className="font-semibold text-foreground">
                 Processing: {currentDocument.document.fileName}
               </h3>
               <span className="text-sm bg-[#9B9A30] text-white px-3 py-1 rounded-full font-medium">
@@ -561,7 +561,7 @@ const DocumentSelectionForm: React.FC<
               </span>
             </div>
 
-            <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+            <div className="w-full bg-muted rounded-full h-2 mb-3">
               <div
                 className="bg-[#9B9A30] h-2 rounded-full transition-all duration-300"
                 style={{
@@ -574,7 +574,7 @@ const DocumentSelectionForm: React.FC<
               ></div>
             </div>
 
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               Please fill in the form data for this template. You'll proceed to
               the next document after submitting.
             </p>
@@ -597,7 +597,7 @@ const DocumentSelectionForm: React.FC<
           ) : (
             <div className="text-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30] mx-auto mb-4"></div>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 Extracting placeholders from {currentDocument.document.fileName}
                 ...
               </p>
@@ -607,13 +607,13 @@ const DocumentSelectionForm: React.FC<
       ) : (
         <>
           {/* Search & Filter */}
-          <div className="w-full py-6 px-6 border-b border-gray-200">
+          <div className="w-full py-6 px-6 border-b border-border">
             <div className="flex flex-col sm:flex-row gap-4 mb-4">
               <div className="w-full sm:w-48">
                 <select
                   value={selectedFolder}
                   onChange={(e) => handleFolderFilter(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full h-10 rounded-lg border border-border bg-card px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 >
                   <option value="all">All Folders</option>
                   {folders.map((folder) => (
@@ -630,7 +630,7 @@ const DocumentSelectionForm: React.FC<
                   placeholder="Search templates by name or description..."
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                  className="w-full h-10 rounded-lg border border-border bg-card px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                 />
               </div>
             </div>
@@ -640,13 +640,13 @@ const DocumentSelectionForm: React.FC<
           <div className="p-6">
             <form onSubmit={(e) => e.preventDefault()}>
               <div className="mb-8">
-                <h2 className="text-lg font-semibold text-gray-800 mb-4">
+                <h2 className="text-lg font-semibold text-foreground mb-4">
                   Available Templates{" "}
                   {selectedCount > 0 && `(${selectedCount} selected)`}
                 </h2>
 
                 {Object.keys(rootFolders).length === 0 ? (
-                  <div className="text-center py-12 text-gray-500">
+                  <div className="text-center py-12 text-muted-foreground">
                     No templates found. Try a different search or filter.
                   </div>
                 ) : (
@@ -772,7 +772,7 @@ const DocumentSelectionForm: React.FC<
                                       className={`w-4 h-4 rounded border flex items-center justify-center ${
                                         isSelected
                                           ? "bg-[#9B9A30] border-[#9B9A30]"
-                                          : "bg-white border-gray-300"
+                                          : "bg-card border-border"
                                       }`}
                                     >
                                       {isSelected && (
@@ -821,7 +821,7 @@ const DocumentSelectionForm: React.FC<
                 <button
                   type="button"
                   onClick={onCancel}
-                  className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+                  className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
                 >
                   Cancel
                 </button>
