@@ -3,7 +3,6 @@ import {
   Upload,
   Clock,
   CheckCircle,
-  Users,
   Settings,
   LogOut,
 } from "lucide-react";
@@ -42,18 +41,11 @@ export default function ShellexDashboard() {
       color: "text-chart-1",
     },
     {
-      label: "Pending Review",
-      value: "23",
-      icon: Clock,
-      color: "text-chart-4",
-    },
-    {
       label: "Completed Today",
       value: "156",
       icon: CheckCircle,
       color: "text-chart-3",
     },
-    { label: "Active Users", value: "48", icon: Users, color: "text-chart-2" },
   ];
 
   const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
