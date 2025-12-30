@@ -28,10 +28,8 @@ router.post(
 );
 
 // Upload template: proxy multipart upload to data-fetching service `/upload-doc`
-// This route is mounted under `/documents` in the main router, so the
-// proxy is configured to rewrite `^/upload` -> `/upload-doc`.
 router.post(
-  "/upload",
+  "/upload-doc",
   dataFetchingUploadProxy
   // asyncHandler(documentController.uploadTemplate.bind(documentController)) Maybe we can use this later if we want to store uploads PER users
 

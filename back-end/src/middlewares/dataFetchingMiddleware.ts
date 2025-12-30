@@ -13,13 +13,10 @@ const config = {
 
 export const dataFetchingProxy = createProxyMiddleware(config);
 
-// Proxy for upload endpoint: forwards `/upload` -> `/upload-doc` on data-fetching
+// Proxy for upload endpoint: handles multipart/form-data
 const uploadConfig: any = {
     target: DATA_FETCHING_SERVICE_URL,
     changeOrigin: true,
-    pathRewrite: {
-        '^/upload': '/upload-doc'
-    },
     onProxyReq: (proxyReq: any, _req: any) => {
         proxyReq.setHeader('x-internal-service', 'sda-back-end');
     },

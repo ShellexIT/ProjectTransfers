@@ -139,7 +139,7 @@ export default function UploadTemplatePage() {
           form.append("file", fileWithStatus.file, fileWithStatus.file.name);
           if (relativePath) form.append("relative_path", relativePath);
 
-          const url = (import.meta.env.VITE_API_BASE_URL || "") + "/api/documents/upload";
+          const url = (import.meta.env.VITE_API_BASE_URL || "") + "/api/documents/upload-doc";
           const response = await fetch(url, {
             method: "POST",
             body: form,
