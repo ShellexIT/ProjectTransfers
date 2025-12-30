@@ -20,12 +20,12 @@ export async function getUserDocuments(limit?: number) {
     }
 }
 
-export async function getDocumentCount() {
+export async function getDashboardStats() {
     try {
-        const response = await api.get("/api/documents/count");
-        return response.data.data.count as number;
+        const response = await api.get("/api/documents/stats");
+        return response.data.data as { totalDocuments: number; completedToday: number };
     } catch (error: unknown) {
-        const message = extractErrorMessage(error, "Failed to fetch document count.");
+        const message = extractErrorMessage(error, "Failed to fetch dashboard stats.");
         throw new Error(message);
     }
 }

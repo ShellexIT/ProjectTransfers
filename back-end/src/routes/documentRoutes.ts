@@ -38,10 +38,10 @@ router.get(
   asyncHandler(documentController.downloadDocument.bind(documentController))
 );
 
-// Get total document count
+// Get dashboard stats
 router.get(
-  "/count",
-  asyncHandler(documentController.getUserDocumentCount.bind(documentController))
+  "/stats",
+  asyncHandler(documentController.getDashboardStats.bind(documentController))
 );
 
 export default router;
