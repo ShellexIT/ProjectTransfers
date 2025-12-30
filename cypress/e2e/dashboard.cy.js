@@ -47,33 +47,39 @@ describe("Dashboard Page", () => {
         data: mockDocuments,
       },
     }).as("getDocuments");
+
+    cy.intercept("GET", "**/api/documents/stats", {
+      statusCode: 200,
+      body: {
+        success: true,
+        data: {
+          totalDocuments: 800,
+          completedToday: 156
+        },
+      },
+    }).as("getStats");
   });
 
   it("display the dashboard stats and recent activity", () => {
     cy.visit("/dashboard");
     cy.wait("@authMe");
     cy.wait("@getDocuments");
+    cy.wait("@getStats");
+
+    // Ensure loading is done
+    cy.contains("...").should("not.exist");
 
     // Check dashboard stats
     cy.contains("Documents Processed")
       .parent()
       .within(() => {
-        cy.contains("1,234").should("be.visible");
+        cy.contains("800").should("be.visible");
       });
-    cy.contains("Pending Review")
-      .parent()
-      .within(() => {
-        cy.contains("23").should("be.visible");
-      });
+
     cy.contains("Completed Today")
       .parent()
       .within(() => {
         cy.contains("156").should("be.visible");
-      });
-    cy.contains("Active Users")
-      .parent()
-      .within(() => {
-        cy.contains("48").should("be.visible");
       });
 
     // Check Recent Activity section

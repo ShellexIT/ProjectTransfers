@@ -3,7 +3,6 @@ import {
   Upload,
   Clock,
   CheckCircle,
-  Users,
   Settings,
   LogOut,
 } from "lucide-react";
@@ -12,7 +11,11 @@ import { useNavigate, useLoaderData } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
-import { getUserDocuments, type Document } from "../api/documentApi";
+import {
+  getUserDocuments,
+  getDashboardStats,
+  type Document,
+} from "../api/documentApi";
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
@@ -32,47 +35,45 @@ export default function ShellexDashboard() {
     }
   };
 
-  const stats = [
-    {
-      label: "Documents Processed",
-      value: "1,234",
-      icon: FileText,
-      color: "text-chart-1",
-    },
-    {
-      label: "Pending Review",
-      value: "23",
-      icon: Clock,
-      color: "text-chart-4",
-    },
-    {
-      label: "Completed Today",
-      value: "156",
-      icon: CheckCircle,
-      color: "text-chart-3",
-    },
-    { label: "Active Users", value: "48", icon: Users, color: "text-chart-2" },
-  ];
-
   const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
-  const [isLoadingActivity, setIsLoadingActivity] = useState(true);
+  const [stats, setStats] = useState({ totalDocuments: 0, completedToday: 0 });
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    const fetchDocs = async () => {
+    const fetchData = async () => {
       try {
-        const docs = await getUserDocuments(5);
+        const [docs, fetchedStats] = await Promise.all([
+          getUserDocuments(5),
+          getDashboardStats(),
+        ]);
         setRecentDocuments(docs);
+        setStats(fetchedStats);
       } catch (error) {
-        console.error("Failed to fetch recent activity:", error);
+        console.error("Failed to fetch dashboard data:", error);
       } finally {
-        setIsLoadingActivity(false);
+        setIsLoading(false);
       }
     };
 
     if (userData) {
-      fetchDocs();
+      fetchData();
     }
   }, [userData]);
+
+  const statsList = [
+    {
+      label: "Documents Processed",
+      value: isLoading ? "..." : stats.totalDocuments.toLocaleString(),
+      icon: FileText,
+      color: "text-chart-1",
+    },
+    {
+      label: "Completed Today",
+      value: isLoading ? "..." : stats.completedToday.toLocaleString(),
+      icon: CheckCircle,
+      color: "text-chart-3",
+    },
+  ];
 
   return (
     <div className="flex flex-row min-h-screen bg-background text-foreground">
@@ -120,7 +121,7 @@ export default function ShellexDashboard() {
         <main className="w-full px-6 py-8">
           {/* Stats Grid */}
           <section className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {stats.map((stat, idx) => (
+            {statsList.map((stat, idx) => (
               <div
                 key={idx}
                 className="bg-card border border-border rounded-lg p-6 shadow-sm"
@@ -148,14 +149,14 @@ export default function ShellexDashboard() {
                 </div>
                 <button
                   onClick={() => navigate("/myDocuments")}
-                  className="text-sm text-primary font-medium hover:bg-primary/5 px-3 py-1.5 rounded-md transition-colors"
+                  className="text-sm text-primary font-medium px-3 py-1.5 rounded-md btn-hover-base btn-hover-gray"
                 >
                   View All
                 </button>
               </div>
 
               <div className="space-y-3">
-                {isLoadingActivity ? (
+                {isLoading ? (
                   <div className="flex flex-col gap-3">
                     {[1, 2, 3].map((i) => (
                       <div
@@ -175,7 +176,7 @@ export default function ShellexDashboard() {
                   recentDocuments.map((doc) => (
                     <div
                       key={doc.id}
-                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg hover:border-primary/50 hover:shadow-md transition-all duration-200 cursor-pointer"
+                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg"
                     >
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
@@ -211,17 +212,44 @@ export default function ShellexDashboard() {
                 Quick Actions
               </h2>
               <div className="space-y-3">
-                <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2">
+                <button
+                  onClick={() =>
+                    navigate("/myDocuments", {
+                      state: { startAction: "newDocument" },
+                    })
+                  }
+                  className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-primary"
+                >
                   <Upload className="w-4 h-4" />
                   New Document
                 </button>
-                <button className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2">
+
+                <button
+                  onClick={() =>
+                    navigate("/myDocuments", {
+                      state: { startAction: "newProject" },
+                    })
+                  }
+                  className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
+                >
                   <FileText className="w-4 h-4" />
-                  View Reports
+                  New Project
                 </button>
-                <button className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-muted transition-colors flex items-center justify-center gap-2">
+
+                <button
+                  onClick={() => navigate("/myDocuments")}
+                  className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
+                >
+                  <FileText className="w-4 h-4" />
+                  View Documents
+                </button>
+
+                <button
+                  onClick={() => navigate("/templates")}
+                  className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
+                >
                   <Settings className="w-4 h-4" />
-                  Manage Templates
+                  View Templates
                 </button>
               </div>
             </div>
