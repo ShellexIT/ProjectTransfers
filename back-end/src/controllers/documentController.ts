@@ -70,7 +70,7 @@ export class DocumentController {
     try {
       // Changed from req.session?.userId to req.userId
       const userId = (req as any).userId;
-      
+
       if (!userId) {
         return res.status(401).json({
           success: false,
@@ -125,6 +125,33 @@ export class DocumentController {
       return res.status(500).json({
         success: false,
         message: 'Failed to download document',
+        error: error.message
+      });
+    }
+  }
+
+  async getUserDocumentCount(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      const count = await container.documentService.getDocumentCount(userId);
+
+      return res.status(200).json({
+        success: true,
+        data: { count }
+      });
+    } catch (error: any) {
+      console.error('Get document count error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to retrieve document count',
         error: error.message
       });
     }

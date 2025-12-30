@@ -11,7 +11,7 @@ import { useNavigate, useLoaderData } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
-import { getUserDocuments, type Document } from "../api/documentApi";
+import { getUserDocuments, getDocumentCount, type Document } from "../api/documentApi";
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
@@ -33,10 +33,35 @@ export default function ShellexDashboard() {
     }
   };
 
+  const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
+  const [documentCount, setDocumentCount] = useState<number>(0);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [docs, count] = await Promise.all([
+          getUserDocuments(5),
+          getDocumentCount()
+        ]);
+        setRecentDocuments(docs);
+        setDocumentCount(count);
+      } catch (error) {
+        console.error("Failed to fetch dashboard data:", error);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (userData) {
+      fetchData();
+    }
+  }, [userData]);
+
   const stats = [
     {
       label: "Documents Processed",
-      value: "1,234",
+      value: isLoading ? "..." : documentCount.toLocaleString(),
       icon: FileText,
       color: "text-chart-1",
     },
@@ -47,26 +72,6 @@ export default function ShellexDashboard() {
       color: "text-chart-3",
     },
   ];
-
-  const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
-  const [isLoadingActivity, setIsLoadingActivity] = useState(true);
-
-  useEffect(() => {
-    const fetchDocs = async () => {
-      try {
-        const docs = await getUserDocuments(5);
-        setRecentDocuments(docs);
-      } catch (error) {
-        console.error("Failed to fetch recent activity:", error);
-      } finally {
-        setIsLoadingActivity(false);
-      }
-    };
-
-    if (userData) {
-      fetchDocs();
-    }
-  }, [userData]);
 
   return (
     <div className="flex flex-row">
@@ -152,7 +157,7 @@ export default function ShellexDashboard() {
               </div>
 
               <div className="space-y-3">
-                {isLoadingActivity ? (
+                {isLoading ? (
                   <div className="flex flex-col gap-3">
                     {[1, 2, 3].map((i) => (
                       <div

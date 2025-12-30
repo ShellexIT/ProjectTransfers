@@ -4,7 +4,7 @@ import multer from "multer";
 import { container } from "../container";
 
 const router: Router = Router();
-const upload = multer({ 
+const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
     fileSize: 10 * 1024 * 1024 // 10MB limit
@@ -36,6 +36,12 @@ router.get(
 router.get(
   "/download/:id",
   asyncHandler(documentController.downloadDocument.bind(documentController))
+);
+
+// Get total document count
+router.get(
+  "/count",
+  asyncHandler(documentController.getUserDocumentCount.bind(documentController))
 );
 
 export default router;

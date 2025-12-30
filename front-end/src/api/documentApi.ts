@@ -19,3 +19,13 @@ export async function getUserDocuments(limit?: number) {
         throw new Error(message);
     }
 }
+
+export async function getDocumentCount() {
+    try {
+        const response = await api.get("/api/documents/count");
+        return response.data.data.count as number;
+    } catch (error: unknown) {
+        const message = extractErrorMessage(error, "Failed to fetch document count.");
+        throw new Error(message);
+    }
+}

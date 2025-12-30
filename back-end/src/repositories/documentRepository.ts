@@ -90,4 +90,14 @@ export class DocumentRepository {
       createdAt: row.created_at
     };
   }
+
+  public async getDocumentCount(userId: number): Promise<number> {
+    const query = `
+      SELECT COUNT(*)
+      FROM "document"
+      WHERE user_id = $1
+    `;
+    const result = await this.pool.query(query, [userId]);
+    return Number.parseInt(result.rows[0].count, 10);
+  }
 }

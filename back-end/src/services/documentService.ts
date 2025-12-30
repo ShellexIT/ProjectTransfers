@@ -26,4 +26,8 @@ export class DocumentService {
     return await this.documentRepository.getDocument(documentId, userId);
   }
 
+  public async getDocumentCount(userId: number) {
+    return await this.documentRepository.getDocumentCount(userId);
+  }
+
 }
