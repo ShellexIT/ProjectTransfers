@@ -154,7 +154,7 @@ export default function ShellexDashboard() {
                 </div>
                 <button
                   onClick={() => navigate("/myDocuments")}
-                  className="text-sm text-primary font-medium hover:bg-primary/5 px-3 py-1.5 rounded-md transition-colors"
+                  className="text-sm text-primary font-medium px-3 py-1.5 rounded-md btn-hover-base btn-hover-gray"
                 >
                   View All
                 </button>
@@ -181,7 +181,7 @@ export default function ShellexDashboard() {
                   recentDocuments.map((doc) => (
                     <div
                       key={doc.id}
-                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg hover:border-primary/50 hover:shadow-md transition-all duration-200 cursor-pointer"
+                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg transition-all duration-200 cursor-pointer btn-hover-base hover:border-primary/50 hover:shadow-md"
                     >
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
@@ -223,7 +223,7 @@ export default function ShellexDashboard() {
                       state: { startAction: "newDocument" },
                     })
                   }
-                  className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2"
+                  className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-primary"
                 >
                   <Upload className="w-4 h-4" />
                   New Document
@@ -235,7 +235,7 @@ export default function ShellexDashboard() {
                       state: { startAction: "newProject" },
                     })
                   }
-                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
                 >
                   <FileText className="w-4 h-4" />
                   New Project
@@ -243,7 +243,7 @@ export default function ShellexDashboard() {
 
                 <button
                   onClick={() => navigate("/myDocuments")}
-                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
                 >
                   <FileText className="w-4 h-4" />
                   View Documents
@@ -251,7 +251,7 @@ export default function ShellexDashboard() {
 
                 <button
                   onClick={() => navigate("/templates")}
-                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
                 >
                   <Settings className="w-4 h-4" />
                   View Templates
