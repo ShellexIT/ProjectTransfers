@@ -8,7 +8,7 @@ const router: Router = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 10 * 1024 * 1024 // 10MB limit
+    fileSize: 50 * 1024 * 1024 // 50MB limit
   }
 });
 
@@ -33,6 +33,8 @@ router.post(
 router.post(
   "/upload",
   dataFetchingUploadProxy
+  // asyncHandler(documentController.uploadTemplate.bind(documentController)) Maybe we can use this later if we want to store uploads PER users
+
 );
 
 // Get user's documents

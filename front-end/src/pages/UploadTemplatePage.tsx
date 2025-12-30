@@ -4,7 +4,7 @@ import { useLoaderData, useNavigate } from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
-import { logoutUser, api } from "../api/authApi";
+import { logoutUser } from "../api/authApi";
 
 interface FileWithStatus {
   file: File;
