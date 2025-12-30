@@ -166,7 +166,7 @@ const DocumentCreationWizard: React.FC = () => {
     try {
       window.history.replaceState({}, document.title);
     } catch (err) {
-      // ignore
+      console.error("Failed to clear navigation state:", err);
     }
   }, [location]);
 
