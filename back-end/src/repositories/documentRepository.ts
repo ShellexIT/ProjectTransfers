@@ -91,13 +91,18 @@ export class DocumentRepository {
     };
   }
 
-  public async getDocumentCount(userId: number): Promise<number> {
+  public async getDashboardStats(userId: number): Promise<{ totalDocuments: number; completedToday: number }> {
     const query = `
-      SELECT COUNT(*)
+      SELECT 
+        COUNT(*) as total_count,
+        COUNT(*) FILTER (WHERE created_at::date = CURRENT_DATE) as today_count
       FROM "document"
       WHERE user_id = $1
     `;
     const result = await this.pool.query(query, [userId]);
-    return Number.parseInt(result.rows[0].count, 10);
+    return {
+      totalDocuments: Number.parseInt(result.rows[0].total_count, 10),
+      completedToday: Number.parseInt(result.rows[0].today_count, 10)
+    };
   }
 }

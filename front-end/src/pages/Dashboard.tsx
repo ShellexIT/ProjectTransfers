@@ -13,7 +13,7 @@ import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
   getUserDocuments,
-  getDocumentCount,
+  getDashboardStats,
   type Document,
 } from "../api/documentApi";
 
@@ -38,18 +38,18 @@ export default function ShellexDashboard() {
   };
 
   const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
-  const [documentCount, setDocumentCount] = useState<number>(0);
+  const [stats, setStats] = useState({ totalDocuments: 0, completedToday: 0 });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [docs, count] = await Promise.all([
+        const [docs, fetchedStats] = await Promise.all([
           getUserDocuments(5),
-          getDocumentCount(),
+          getDashboardStats(),
         ]);
         setRecentDocuments(docs);
-        setDocumentCount(count);
+        setStats(fetchedStats);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
       } finally {
@@ -62,16 +62,16 @@ export default function ShellexDashboard() {
     }
   }, [userData]);
 
-  const stats = [
+  const statsList = [
     {
       label: "Documents Processed",
-      value: isLoading ? "..." : documentCount.toLocaleString(),
+      value: isLoading ? "..." : stats.totalDocuments.toLocaleString(),
       icon: FileText,
       color: "text-chart-1",
     },
     {
       label: "Completed Today",
-      value: "156",
+      value: isLoading ? "..." : stats.completedToday.toLocaleString(),
       icon: CheckCircle,
       color: "text-chart-3",
     },
@@ -122,7 +122,7 @@ export default function ShellexDashboard() {
         <main className="w-full px-6 py-8">
           {/* Stats Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-            {stats.map((stat, idx) => (
+            {statsList.map((stat, idx) => (
               <div
                 key={idx}
                 className="bg-card border border-border rounded-lg p-6 shadow-sm"

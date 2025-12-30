@@ -130,7 +130,7 @@ export class DocumentController {
     }
   }
 
-  async getUserDocumentCount(req: Request, res: Response) {
+  async getDashboardStats(req: Request, res: Response) {
     try {
       const userId = (req as any).userId;
 
@@ -141,17 +141,17 @@ export class DocumentController {
         });
       }
 
-      const count = await container.documentService.getDocumentCount(userId);
+      const stats = await container.documentService.getDashboardStats(userId);
 
       return res.status(200).json({
         success: true,
-        data: { count }
+        data: stats
       });
     } catch (error: any) {
-      console.error('Get document count error:', error);
+      console.error('Get dashboard stats error:', error);
       return res.status(500).json({
         success: false,
-        message: 'Failed to retrieve document count',
+        message: 'Failed to retrieve dashboard stats',
         error: error.message
       });
     }
