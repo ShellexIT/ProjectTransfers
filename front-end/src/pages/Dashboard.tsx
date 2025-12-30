@@ -11,7 +11,11 @@ import { useNavigate, useLoaderData } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
-import { getUserDocuments, getDocumentCount, type Document } from "../api/documentApi";
+import {
+  getUserDocuments,
+  getDocumentCount,
+  type Document,
+} from "../api/documentApi";
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
@@ -42,7 +46,7 @@ export default function ShellexDashboard() {
       try {
         const [docs, count] = await Promise.all([
           getUserDocuments(5),
-          getDocumentCount()
+          getDocumentCount(),
         ]);
         setRecentDocuments(docs);
         setDocumentCount(count);
@@ -213,17 +217,44 @@ export default function ShellexDashboard() {
                 Quick Actions
               </h2>
               <div className="space-y-3">
-                <button className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2">
+                <button
+                  onClick={() =>
+                    navigate("/myDocuments", {
+                      state: { startAction: "newDocument" },
+                    })
+                  }
+                  className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium hover:opacity-90 transition-opacity shadow-sm flex items-center justify-center gap-2"
+                >
                   <Upload className="w-4 h-4" />
                   New Document
                 </button>
-                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+
+                <button
+                  onClick={() =>
+                    navigate("/myDocuments", {
+                      state: { startAction: "newProject" },
+                    })
+                  }
+                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                >
                   <FileText className="w-4 h-4" />
-                  View Reports
+                  New Project
                 </button>
-                <button className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2">
+
+                <button
+                  onClick={() => navigate("/myDocuments")}
+                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                >
+                  <FileText className="w-4 h-4" />
+                  View Documents
+                </button>
+
+                <button
+                  onClick={() => navigate("/templates")}
+                  className="w-full bg-white border border-border text-foreground rounded-lg px-4 py-3 font-medium hover:bg-gray-50 transition-colors flex items-center justify-center gap-2"
+                >
                   <Settings className="w-4 h-4" />
-                  Manage Templates
+                  View Templates
                 </button>
               </div>
             </div>
