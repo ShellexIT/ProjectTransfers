@@ -4,7 +4,7 @@ import { useLoaderData, useNavigate } from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
-import { logoutUser } from "../api/authApi";
+import { logoutUser, api } from "../api/authApi";
 
 interface FileWithStatus {
   file: File;
@@ -134,18 +134,53 @@ export default function UploadTemplatePage() {
         )
       );
 
-      // In here I have to upload the file to the back-end
+        try {
+          const form = new FormData();
+          form.append("file", fileWithStatus.file, fileWithStatus.file.name);
+          if (relativePath) form.append("relative_path", relativePath);
 
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+          const url = (import.meta.env.VITE_API_BASE_URL || "") + "/api/documents/upload";
+          const response = await fetch(url, {
+            method: "POST",
+            body: form,
+            credentials: "include",
+          });
 
+          const data = await response.json().catch(() => ({}));
 
-      
-      setSelectedFiles((prev) =>
-        prev.map((f) =>
-          f.file === fileWithStatus.file ? { ...f, status: "success" } : f
-        )
-      );
-      results.success++;
+          if (response.ok && data.success !== false) {
+            setSelectedFiles((prev) =>
+              prev.map((f) =>
+                f.file === fileWithStatus.file ? { ...f, status: "success" } : f
+              )
+            );
+            results.success++;
+          } else {
+            const raw = data?.message ?? data ?? "Upload failed";
+            const errMsg = typeof raw === 'string' ? raw : (raw?.message ?? JSON.stringify(raw));
+            setSelectedFiles((prev) =>
+              prev.map((f) =>
+                f.file === fileWithStatus.file
+                  ? { ...f, status: "error", error: errMsg }
+                  : f
+              )
+            );
+            results.failed++;
+            results.errors.push(`${fileWithStatus.file.name}: ${errMsg}`);
+          }
+        } catch (err: any) {
+          const raw = err?.response?.data?.message ?? err?.response?.data ?? err?.message ?? "Upload failed";
+          const errMsg = typeof raw === 'string' ? raw : (raw?.message ?? JSON.stringify(raw));
+          setSelectedFiles((prev) =>
+            prev.map((f) =>
+              f.file === fileWithStatus.file
+                ? { ...f, status: "error", error: errMsg }
+                : f
+            )
+          );
+          results.failed++;
+          results.errors.push(`${fileWithStatus.file.name}: ${errMsg}`);
+        }
     }
 
     if (results.failed === 0) {

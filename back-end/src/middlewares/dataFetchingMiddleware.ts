@@ -12,3 +12,19 @@ const config = {
 };
 
 export const dataFetchingProxy = createProxyMiddleware(config);
+
+// Proxy for upload endpoint: forwards `/upload` -> `/upload-doc` on data-fetching
+export const dataFetchingUploadProxy = createProxyMiddleware({
+    target: DATA_FETCHING_SERVICE_URL,
+    changeOrigin: true,
+    pathRewrite: {
+        '^/upload': '/upload-doc'
+    },
+    onProxyReq: (proxyReq, _req) => {
+        proxyReq.setHeader('x-internal-service', 'sda-back-end');
+    },
+    onError: (err, _req, res) => {
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, message: 'Proxy error', error: err?.message }));
+    }
+});
