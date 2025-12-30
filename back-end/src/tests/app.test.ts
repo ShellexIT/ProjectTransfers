@@ -39,6 +39,7 @@ const mockDocumentController = {
   storeDocument: vi.fn((req, res) => res.status(201).send({ id: 'doc-1' })),
   getUserDocuments: vi.fn((req, res) => res.status(200).send([])),
   downloadDocument: vi.fn((req, res) => res.status(200).send('File Content')),
+  getDashboardStats: vi.fn((req, res) => res.status(200).send({ totalDocuments: 0, completedToday: 0 })),
 };
 
 vi.mock('../container', () => ({
@@ -47,14 +48,14 @@ vi.mock('../container', () => ({
       deleteExpiredSessions: vi.fn().mockResolvedValue(0),
     },
     authController: mockAuthController,
-      azureAdController: mockAzureAdController,
-      documentController: mockDocumentController,
+    azureAdController: mockAzureAdController,
+    documentController: mockDocumentController,
     resolve: vi.fn((service: string) => {
       if (service === "SessionService") {
         return {
-          validateSession: vi.fn().mockResolvedValue({ 
+          validateSession: vi.fn().mockResolvedValue({
             userId: "test-user-id",
-            valid: true 
+            valid: true
           }),
         };
       }
@@ -67,12 +68,12 @@ let app: any;
 
 beforeAll(async () => {
   vi.spyOn(pool, "connect").mockImplementation((callback: (err: any, client: any, release: () => void) => void) => {
-    callback(null, {}, () => {});
+    callback(null, {}, () => { });
   });
 
-  vi.spyOn(console, 'log').mockImplementation(() => {});
-  vi.spyOn(console, 'error').mockImplementation(() => {});
-  
+  vi.spyOn(console, 'log').mockImplementation(() => { });
+  vi.spyOn(console, 'error').mockImplementation(() => { });
+
   const appModule = await import('../app');
   app = appModule.default;
 });
@@ -90,20 +91,20 @@ describe('Express App', () => {
   });
 
   it('should have CORS configuration with correct options', () => {
-    const corsMiddleware = app._router.stack.find((layer: any) => 
-      layer.name === 'corsMiddleware' || 
+    const corsMiddleware = app._router.stack.find((layer: any) =>
+      layer.name === 'corsMiddleware' ||
       (layer.handle && layer.handle.name === 'cors')
     );
     expect(corsMiddleware).toBeDefined();
   });
-  
+
   it('should have disabled x-powered-by header', () => {
     expect(app.disabled('x-powered-by')).toBe(true);
   });
 
   it('should have API routes mounted at /api', () => {
-    const apiRouter = app._router.stack.find((layer: any) => 
-      layer.name === 'router' && 
+    const apiRouter = app._router.stack.find((layer: any) =>
+      layer.name === 'router' &&
       layer.regexp.toString().includes('/api')
     );
     expect(apiRouter).toBeDefined();
@@ -114,7 +115,7 @@ describe('Express App', () => {
     app.get('/test-error', (req: any, res: any, next: any) => {
       next(new Error('Test error'));
     });
-    
+
     const res = await request(app).get('/test-error');
     expect(res.status).toBe(500);
   });
@@ -132,16 +133,16 @@ describe('Database Connection', () => {
   it('should handle database connection errors', () => {
     // Reset mocks
     vi.clearAllMocks();
-    
+
     // Create a test error
     const testError = new Error('Database connection failed');
     testError.stack = 'Stack trace';
-    
+
     // Mock the database connection method to trigger an error
     vi.spyOn(pool, "connect").mockImplementation((callback: (err: any, client: any, release: () => void) => void) => {
-      callback(testError, null, () => {});
+      callback(testError, null, () => { });
     });
-    
+
     // Simulate the DB connection code from app.js
     function simulateAppDbConnection() {
       pool.connect((err, client, release) => {
@@ -158,10 +159,10 @@ describe('Database Connection', () => {
         release();
       });
     }
-    
+
     // Call our simulation function to trigger the error path
     simulateAppDbConnection();
-    
+
     // Verify logger.error was called with the error message
     expect(logger.error).toHaveBeenCalled();
     expect(logger.error).toHaveBeenCalledWith(
@@ -178,21 +179,21 @@ describe('Middleware Configuration', () => {
   it('should have essential middleware configured', () => {
     // Check for essential middleware in the stack
     const middlewareNames = app._router.stack.map((layer: any) => layer.name);
-    
+
     // Check for important middleware by pattern matching names
-    const hasJsonMiddleware = middlewareNames.some((name: string | string[]) => 
+    const hasJsonMiddleware = middlewareNames.some((name: string | string[]) =>
       name === 'jsonParser' || name.includes('json')
     );
     expect(hasJsonMiddleware).toBe(true);
-    
+
     // Check for cookie parser
-    const hasCookieParser = middlewareNames.some((name: string | string[]) => 
+    const hasCookieParser = middlewareNames.some((name: string | string[]) =>
       name === 'cookieParser' || name.includes('cookie')
     );
     expect(hasCookieParser).toBe(true);
-    
+
     // Check for morgan logger
-    const hasLogger = middlewareNames.some((name: string | string[]) => 
+    const hasLogger = middlewareNames.some((name: string | string[]) =>
       name === 'logger' || name.includes('morgan')
     );
     expect(hasLogger).toBe(true);
@@ -267,7 +268,7 @@ describe('Process Event Handlers', () => {
 
   it('should handle unhandledRejection event', () => {
     const rejectionReason = new Error('Unhandled rejection test');
-    
+
     // Emit unhandled rejection
     (process as any).emit('unhandledRejection', rejectionReason);
 
@@ -281,7 +282,7 @@ describe('Process Event Handlers', () => {
 
   it('should handle unhandledRejection with non-Error reason', () => {
     const rejectionReason = 'Simple string rejection';
-    
+
     (process as any).emit('unhandledRejection', rejectionReason);
 
     expect(logger.error).toHaveBeenCalledWith(
@@ -352,7 +353,7 @@ describe('Session Cleanup', () => {
   it('should handle session cleanup errors', async () => {
     // Clear previous calls
     vi.clearAllMocks();
-    
+
     const { container } = await import('../container');
     const mockDeleteExpired = vi.spyOn(container.sessionRepository, 'deleteExpiredSessions')
       .mockRejectedValueOnce(new Error('Cleanup failed'));
@@ -379,7 +380,7 @@ describe('Session Cleanup', () => {
 
   it('should log successful periodic session cleanup', async () => {
     vi.clearAllMocks();
-    
+
     const { container } = await import('../container');
     const mockDeleteExpired = vi.spyOn(container.sessionRepository, 'deleteExpiredSessions')
       .mockResolvedValueOnce(3);
@@ -413,7 +414,7 @@ describe('Session Cleanup', () => {
 
   it('should not log when no sessions are deleted', async () => {
     vi.clearAllMocks();
-    
+
     const { container } = await import('../container');
     const mockDeleteExpired = vi.spyOn(container.sessionRepository, 'deleteExpiredSessions')
       .mockResolvedValueOnce(0);
