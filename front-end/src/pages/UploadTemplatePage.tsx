@@ -134,8 +134,12 @@ export default function UploadTemplatePage() {
         )
       );
 
+      // In here I have to upload the file to the back-end
+
       await new Promise((resolve) => setTimeout(resolve, 1000));
 
+
+      
       setSelectedFiles((prev) =>
         prev.map((f) =>
           f.file === fileWithStatus.file ? { ...f, status: "success" } : f

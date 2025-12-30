@@ -274,7 +274,8 @@ export default function TemplatePage() {
               </select>
             </div>
 
-            <Button variant={"secondary"} onClick={() => navigate('/upload-template')}>
+            <Button  className="text-left hover:bg-muted flex items-center gap-3"
+            style={{ fontFamily: 'Inter, sans-serif' }} onClick={() => navigate('/upload-template')}>
               <div>
                 <Plus size={16} strokeWidth={2} />
               </div>
