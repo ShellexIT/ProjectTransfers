@@ -92,8 +92,8 @@ export default function Sidebar() {
                 )}
 
                 <div
-                    className={linkStyling("/")}
-                    onClick={() => navigate("/")}
+                    className={linkStyling("/dashboard")}
+                    onClick={() => navigate("/dashboard")}
                 >
                     <LayoutDashboard className="w-5 h-5" />
                     {isOpen && <span className="px-2">Dashboard</span>}
