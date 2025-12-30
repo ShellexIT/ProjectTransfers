@@ -35,12 +35,12 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   return (
     <div className="w-full py-0.25 px-3 gap-3.25 flex flex-col sm:flex-row items-start sm:items-center justify-start mb-8">
       {/* Filter Tabs Container */}
-      <div className="w-full sm:w-64 h-9 border-b border-[#1D1B2029] mb-2 sm:mb-0 sm:mr-6">
+      <div className="w-full sm:w-64 h-9 border-b border-border mb-2 sm:mb-0 sm:mr-6">
         <div className="flex items-center h-full">
           <button
-            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center ${activeTab === 'all'
-              ? 'text-[#303030] bg-white'
-              : 'text-[#303030] hover:bg-white'
+            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'all'
+              ? 'text-foreground bg-card'
+              : 'text-foreground hover:bg-card'
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('all')}
@@ -48,9 +48,9 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
             All
           </button>
           <button
-            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center ${activeTab === 'active'
-              ? 'text-[#303030] bg-white'
-              : 'text-[#303030] hover:bg-white'
+            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'active'
+              ? 'text-foreground bg-card'
+              : 'text-foreground hover:bg-card'
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('active')}
@@ -58,9 +58,9 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
             Active
           </button>
           <button
-            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center ${activeTab === 'archived'
-              ? 'text-[#303030] bg-white'
-              : 'text-[#303030] hover:bg-white'
+            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'archived'
+              ? 'text-foreground bg-card'
+              : 'text-foreground hover:bg-card'
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('archived')}
@@ -77,7 +77,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
           placeholder="Search through your projects"
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full h-9 rounded-lg border border-gray-300 bg-white px-4 py-3 text-gray-900 text-base opacity-90 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+          className="w-full h-9 rounded-lg border border-border bg-card px-4 py-3 text-foreground text-base opacity-90 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent placeholder:text-muted-foreground"
           style={{ fontFamily: 'Inter, sans-serif' }}
         />
       </div>
@@ -86,7 +86,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
       <select
         value={selectedFileType}
         onChange={(e) => setSelectedFileType(e.target.value)}
-        className="w-full sm:w-40 h-9 rounded-lg border border-[#1D1B2029] bg-white py-1.25 px-4 font-normal text-base text-black focus:outline-none focus:ring-2 focus:ring-blue-500 mr-6"
+        className="w-full sm:w-40 h-9 rounded-lg border border-border bg-card py-1.25 px-4 font-normal text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring mr-6"
         style={{ fontFamily: 'Inter, sans-serif' }}
       >
         <option value="">All types</option>
@@ -101,15 +101,15 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
 
       {/* Create New Project and Document Buttons Container */}
       {showNewButtons && (
-        <div className="bg-white rounded-lg border border-gray-200 shadow-sm flex flex-col w-[192px]">
+        <div className="bg-card rounded-lg border border-border shadow-sm flex flex-col w-[192px]">
           {/* Create New Project Button */}
           <button
             onClick={handleNewProject}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center gap-3 border-b border-gray-200"
+            className="w-full px-4 py-3 text-left hover:bg-muted flex items-center gap-3 border-b border-border"
             style={{ fontFamily: 'Inter, sans-serif' }}
           >
             <FolderPlusIcon />
-            <span className="text-black font-medium text-xs">
+            <span className="text-foreground font-medium text-xs">
               Create New Project
             </span>
           </button>
@@ -117,11 +117,11 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
           {/* Create New Document Button */}
           <button
             onClick={handleNewDocument}
-            className="w-full px-4 py-3 text-left hover:bg-gray-50 flex items-center gap-3"
+            className="w-full px-4 py-3 text-left hover:bg-muted flex items-center gap-3"
             style={{ fontFamily: 'Inter, sans-serif' }}
           >
             <DocumentPlusIcon />
-            <span className="text-black font-medium text-xs">
+            <span className="text-foreground font-medium text-xs">
               Create New Document
             </span>
           </button>
@@ -133,13 +133,13 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
 
 // Icons
 const FolderPlusIcon: React.FC = () => (
-  <svg className="w-4 h-4 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
   </svg>
 );
 
 const DocumentPlusIcon: React.FC = () => (
-  <svg className="w-4 h-4 text-black" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
   </svg>
 );

@@ -34,7 +34,6 @@ const DocumentCreationWizard: React.FC = () => {
   );
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
 
-  // Folder navigation state
   const [folderNavigation, setFolderNavigation] = useState<FolderNavigation>({
     currentFolderId: null,
     breadcrumbs: [{ id: null, name: "All Documents" }],
@@ -101,14 +100,13 @@ const DocumentCreationWizard: React.FC = () => {
     setSelectedProject(newProject.id);
     setFormData((prev) => ({ ...prev, projectId: newProject.id }));
 
-    // Create a folder item in the documents list
     const folderItem: GeneratedDocument = {
       id: `folder-${Date.now()}`,
       fileName: projectName,
       fileType: "folder",
       documentType: "folder",
       projectId: newProject.id,
-      projectName: projectName,
+      projectName,
       createdAt: new Date(),
       type: "folder",
       parentId: undefined,
@@ -117,7 +115,6 @@ const DocumentCreationWizard: React.FC = () => {
     setDocuments((prev) => [folderItem, ...prev]);
   };
 
-  // Handle breadcrumb clicks
   const handleBreadcrumbClick = (breadcrumbIndex: number) => {
     const newBreadcrumbs = folderNavigation.breadcrumbs.slice(
       0,
@@ -131,7 +128,6 @@ const DocumentCreationWizard: React.FC = () => {
     });
   };
 
-  // Handle new document creation with folder context
   const handleNewDocument = (): void => {
     setCurrentStep("initial");
 
@@ -139,20 +135,16 @@ const DocumentCreationWizard: React.FC = () => {
     let parentId = folderNavigation.currentFolderId || undefined;
 
     if (folderNavigation.currentFolderId) {
-      const currentFolder = documents.find(
-        (doc) => doc.id === folderNavigation.currentFolderId
-      );
-      if (currentFolder) {
-        projectId = currentFolder.projectId;
-      }
+      const currentFolder = documents.find(doc => doc.id === folderNavigation.currentFolderId);
+      if (currentFolder) projectId = currentFolder.projectId;
     }
 
     setFormData({
-      fileName: "",
-      fileType: "",
-      documentType: "",
-      projectId: projectId,
-      parentId: parentId,
+      fileName: '',
+      fileType: '',
+      documentType: '',
+      projectId,
+      parentId
     });
   };
 
@@ -199,15 +191,11 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
-  // Handle folder deletion
   const handleDeleteFolder = (folder: GeneratedDocument) => {
     try {
-      if (folder.projectId && folder.projectId !== "default") {
-        deleteProject(folder.projectId);
-      }
+      if (folder.projectId && folder.projectId !== 'default') deleteProject(folder.projectId);
 
-      setDocuments((prev) => prev.filter((doc) => doc.id !== folder.id));
-      setDocuments((prev) => prev.filter((doc) => doc.parentId !== folder.id));
+      setDocuments(prev => prev.filter(doc => doc.id !== folder.id && doc.parentId !== folder.id));
 
       if (folderNavigation.currentFolderId === folder.id) {
         handleBreadcrumbClick(folderNavigation.breadcrumbs.length - 2);
@@ -224,7 +212,6 @@ const DocumentCreationWizard: React.FC = () => {
     passedFormData?: DocumentFormData
   ): Promise<void> => {
     try {
-      // Use passed formData if available, otherwise fall back to wizard's formData
       const effectiveFormData = passedFormData || formData;
       const targetProjectId = effectiveFormData.projectId;
       const targetParentId = effectiveFormData.parentId;
@@ -277,7 +264,6 @@ const DocumentCreationWizard: React.FC = () => {
 
       const createdDocuments: GeneratedDocument[] = [];
 
-      // Create each document individually
       for (const docData of documentsToCreate) {
         console.log("Creating document:", docData.sourceDocument.fileName);
 
@@ -295,47 +281,25 @@ const DocumentCreationWizard: React.FC = () => {
           (p) => p.id === docData.formData.projectId
         );
 
-        const documentWithProject: GeneratedDocument = {
+        createdDocuments.push({
           ...createdDocument,
           projectId: docData.formData.projectId,
           projectName: project?.name || "General",
           parentId: docData.formData.parentId,
           type: "document",
           id: createdDocument.id,
-          createdAt: new Date(),
-        };
-
-        createdDocuments.push(documentWithProject);
+          createdAt: new Date()
+        });
       }
 
-      // Add all created documents to the documents list
-      setDocuments((prev) => {
+      setDocuments(prev => {
         const existingDocs = new Map();
-        prev.forEach((doc) => {
-          const key = `${doc.id}-${doc.fileName}-${doc.projectId}`;
-          existingDocs.set(key, true);
-        });
+        prev.forEach(doc => existingDocs.set(`${doc.id}-${doc.fileName}-${doc.projectId}`, true));
 
-        // Filter out any documents that already exist
-        const newDocuments = createdDocuments.filter((doc) => {
-          const key = `${doc.id}-${doc.fileName}-${doc.projectId}`;
-          return !existingDocs.has(key);
-        });
-
-        if (newDocuments.length !== createdDocuments.length) {
-          console.warn(
-            `Filtered out ${
-              createdDocuments.length - newDocuments.length
-            } duplicate documents`
-          );
-          console.log(
-            "Duplicates filtered:",
-            createdDocuments.length - newDocuments.length
-          );
-        }
-
-        console.log(`Adding ${newDocuments.length} new documents to the list`);
-        return [...newDocuments, ...prev];
+        return [
+          ...createdDocuments.filter(doc => !existingDocs.has(`${doc.id}-${doc.fileName}-${doc.projectId}`)),
+          ...prev
+        ];
       });
 
       setCurrentStep("idle");
@@ -347,7 +311,7 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
-  const handleDownload = async (document: GeneratedDocument): Promise<void> => {
+  const handleDownload = async (document: GeneratedDocument) => {
     try {
       // Check if this is a backend document (has backendId)
       if ((document as any).backendId) {
@@ -369,21 +333,14 @@ const DocumentCreationWizard: React.FC = () => {
   const handleDeleteProject = (projectId: string) => {
     try {
       deleteProject(projectId);
-      if (selectedProject === projectId) {
-        setSelectedProject("default");
-      }
-
-      if (formData.projectId === projectId) {
-        setFormData((prev) => ({ ...prev, projectId: "default" }));
-      }
+      if (selectedProject === projectId) setSelectedProject('default');
+      if (formData.projectId === projectId) setFormData(prev => ({ ...prev, projectId: 'default' }));
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to delete project");
     }
   };
 
-  const handleCancel = (): void => {
-    setCurrentStep("idle");
-  };
+  const handleCancel = (): void => setCurrentStep('idle');
 
   const handleLogout = async () => {
     try {
@@ -395,9 +352,9 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   return (
-    <div className="w-full min-h-screen bg-white">
+    <div className="w-full min-h-screen bg-background text-foreground">
       {/* Header */}
-      <header className="border-b border-border bg-white">
+      <header className="border-b border-border bg-card">
         <div className="w-full px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <p className="text-xl font-semibold text-foreground">
@@ -406,14 +363,14 @@ const DocumentCreationWizard: React.FC = () => {
           </div>
           <div className="flex items-center gap-4">
             <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-              <Settings className="w-5 h-5 text-foreground" />
+              <Settings className="w-5 h-5" />
             </button>
             <button
               className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
               title="Logout"
               onClick={handleLogout}
             >
-              <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
+              <LogOut className="w-5 h-5 group-hover:text-destructive" />
             </button>
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
               SA
@@ -456,29 +413,21 @@ const DocumentCreationWizard: React.FC = () => {
             getFolderIdForProject={getFolderIdForProject}
             formData={formData}
             setFormData={setFormData}
-            currentFolderName={
-              folderNavigation.breadcrumbs.length > 1
-                ? folderNavigation.breadcrumbs[
-                    folderNavigation.breadcrumbs.length - 1
-                  ].name
-                : null
-            }
+            currentFolderName={folderNavigation.breadcrumbs.length > 1 ? folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name : null}
             onNextMultiple={handleMultipleDocumentsSelect}
           />
         )}
 
         {isLoading && (
           <div className="fixed inset-0 flex items-center justify-center z-50">
-            <div className="absolute inset-0 bg-gray-500 bg-opacity-20 backdrop-blur-sm"></div>
-            <div className="bg-white rounded-lg shadow-xl p-8 max-w-md w-full mx-4 relative z-10 border border-gray-200">
+            <div
+              className="absolute inset-0 backdrop-blur-sm"
+              style={{ backgroundColor: 'rgba(var(--foreground), 0.1)' }}
+            ></div>
+            <div className="bg-card rounded-lg shadow-xl p-8 max-w-md w-full mx-4 relative z-10 border border-border">
               <div className="flex flex-col items-center text-center">
-                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-[#9B9A30] mb-4"></div>
-                <h3
-                  className="text-lg font-semibold text-gray-900 mb-2"
-                  style={{ fontFamily: "Inter, sans-serif" }}
-                >
-                  Creating Document
-                </h3>
+                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary mb-4"></div>
+                <h3 className="text-lg font-semibold mb-2">Creating Document</h3>
               </div>
             </div>
           </div>

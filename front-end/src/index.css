@@ -31,9 +31,9 @@
 @custom-variant dark (&:is(.dark *));
 
 :root {
-  /* --background: oklch(0.9797 0.0026 286.3509); */
+  --background: oklch(0.9797 0.0026 286.3509);
   --background: #F6F6F6;
-  /* --background: white; */
+  --background: white;
   --foreground: oklch(0.2785 0.0396 220.0656);
   --table-header: rgba(0, 0, 0, 0.19);
   --tab-highlight: #1B5AE3;

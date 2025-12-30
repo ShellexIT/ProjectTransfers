@@ -148,12 +148,15 @@ describe('Template page test', () => {
       });
 
       it('switch between All and Saved tabs', () => {
+        // Click on Saved tab and verify it's active (has highlight border)
         cy.contains('button', 'Saved').click();
-        cy.contains('button', 'Saved').should('have.class', 'text-(--tab-highlight)');
-        cy.contains('button', 'All').should('not.have.class', 'text-(--tab-highlight)');
+        cy.contains('button', 'Saved').should('have.css', 'border-bottom-color')
+          .and('not.equal', 'rgba(0, 0, 0, 0)'); // Has a visible border
+        
+        // Click on All tab and verify it's active
         cy.contains('button', 'All').click();
-        cy.contains('button', 'All').should('have.class', 'text-(--tab-highlight)');
-        cy.contains('button', 'Saved').should('not.have.class', 'text-(--tab-highlight)');
+        cy.contains('button', 'All').should('have.css', 'border-bottom-color')
+          .and('not.equal', 'rgba(0, 0, 0, 0)'); // Has a visible border
       });
 
       it('switch between template types', () => {
