@@ -181,7 +181,7 @@ export default function ShellexDashboard() {
                   recentDocuments.map((doc) => (
                     <div
                       key={doc.id}
-                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg transition-all duration-200 cursor-pointer btn-hover-base hover:border-primary/50 hover:shadow-md"
+                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg"
                     >
                       <div className="flex items-center gap-4">
                         <div className="w-10 h-10 rounded-lg bg-blue-50 flex items-center justify-center group-hover:bg-blue-100 transition-colors">
