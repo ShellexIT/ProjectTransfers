@@ -12,8 +12,9 @@ export const useDocumentCreation = () => {
     try {
       console.log('Downloading source document:', sourceDocument.fileName);
       
+      
       const response = await fetch(
-        `/data-fetching-api/templates/${encodeURIComponent(sourceDocument.fileName)}`,
+        `/api/data-fetching/templates/${encodeURIComponent(sourceDocument.fileName)}`,
         {
           method: 'GET',
           headers: {
@@ -43,7 +44,6 @@ export const useDocumentCreation = () => {
         size: blob.size,
         type: blob.type
       });
-
       if (blob.size < 1024) { 
         console.warn('File size is suspiciously small for a Word document:', blob.size);
         const text = await blob.text();
