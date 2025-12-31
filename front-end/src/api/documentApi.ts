@@ -19,3 +19,13 @@ export async function getUserDocuments(limit?: number) {
         throw new Error(message);
     }
 }
+
+export async function getDashboardStats() {
+    try {
+        const response = await api.get("/api/documents/stats");
+        return response.data.data as { totalDocuments: number; completedToday: number };
+    } catch (error: unknown) {
+        const message = extractErrorMessage(error, "Failed to fetch dashboard stats.");
+        throw new Error(message);
+    }
+}

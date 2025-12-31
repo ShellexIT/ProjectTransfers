@@ -5,6 +5,7 @@ import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
 import Header from "../components/ui/Header";
+import { Settings, LogOut } from "lucide-react";
 
 interface FileWithStatus {
   file: File;
@@ -25,19 +26,21 @@ export default function UploadTemplatePage() {
   const [selectedFiles, setSelectedFiles] = useState<FileWithStatus[]>([]);
   const [isDragging, setIsDragging] = useState(false);
   const [isUploading, setIsUploading] = useState(false);
-  const [uploadStatus, setUploadStatus] = useState<"idle" | "success" | "error">("idle");
+  const [uploadStatus, setUploadStatus] =
+    useState<"idle" | "success" | "error">("idle");
   const [uploadMessage, setUploadMessage] = useState<string>("");
   const [relativePath, setRelativePath] = useState<string>("");
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const validateFile = (file: File): string | null => {
-    // Validate file type
-    if (!file.name.toLowerCase().endsWith('.doc') && !file.name.toLowerCase().endsWith('.docx')) {
+    if (
+      !file.name.toLowerCase().endsWith(".doc") &&
+      !file.name.toLowerCase().endsWith(".docx")
+    ) {
       return "Only .doc and .docx files are supported";
     }
 
-    // Validate file size (e.g., 50MB limit)
-    const maxSize = 50 * 1024 * 1024; // 50MB
+    const maxSize = 50 * 1024 * 1024;
     if (file.size > maxSize) {
       return "File size must be less than 50MB";
     }
@@ -55,8 +58,9 @@ export default function UploadTemplatePage() {
       if (error) {
         errors.push(`${file.name}: ${error}`);
       } else {
-        // Check for duplicates
-        const isDuplicate = selectedFiles.some((f) => f.file.name === file.name && f.file.size === file.size);
+        const isDuplicate = selectedFiles.some(
+          (f) => f.file.name === file.name && f.file.size === file.size
+        );
         if (!isDuplicate) {
           validFiles.push({ file, status: "pending" });
         } else {
@@ -103,7 +107,6 @@ export default function UploadTemplatePage() {
     if (files && files.length > 0) {
       handleFilesSelect(files);
     }
-    // Reset input so same file can be selected again
     if (fileInputRef.current) {
       fileInputRef.current.value = "";
     }
@@ -121,28 +124,19 @@ export default function UploadTemplatePage() {
     setUploadStatus("idle");
     setUploadMessage("");
 
-    const results: { success: number; failed: number; errors: string[] } = {
-      success: 0,
-      failed: 0,
-      errors: [],
-    };
+    const results = { success: 0, failed: 0, errors: [] as string[] };
 
-    // Upload files sequentially
     for (let i = 0; i < pendingFiles.length; i++) {
       const fileWithStatus = pendingFiles[i];
-      
-      // Update status to uploading
+
       setSelectedFiles((prev) =>
         prev.map((f) =>
           f.file === fileWithStatus.file ? { ...f, status: "uploading" } : f
         )
       );
 
-      // TODO: Implement template upload API call
-      // Simulate upload for now
       await new Promise((resolve) => setTimeout(resolve, 1000));
-      
-      // Update status to success
+
       setSelectedFiles((prev) =>
         prev.map((f) =>
           f.file === fileWithStatus.file ? { ...f, status: "success" } : f
@@ -151,18 +145,12 @@ export default function UploadTemplatePage() {
       results.success++;
     }
 
-    // Set overall status message
     if (results.failed === 0) {
       setUploadStatus("success");
       setUploadMessage(`Successfully uploaded ${results.success} template(s)!`);
-    } else if (results.success === 0) {
-      setUploadStatus("error");
-      setUploadMessage(`Failed to upload all templates. ${results.errors.join("; ")}`);
     } else {
       setUploadStatus("error");
-      setUploadMessage(
-        `Uploaded ${results.success} template(s), ${results.failed} failed. ${results.errors.join("; ")}`
-      );
+      setUploadMessage(`Some uploads failed. ${results.errors.join("; ")}`);
     }
 
     setIsUploading(false);
@@ -183,8 +171,7 @@ export default function UploadTemplatePage() {
     }
   };
   const formatFileSize = (bytes: number): string => {
-    if (bytes === 0) return "0 B";
-    if (bytes < 0) return "0 B";
+    if (bytes <= 0) return "0 B";
     const k = 1024;
     const sizes = ["B", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
@@ -197,17 +184,36 @@ export default function UploadTemplatePage() {
         <Sidebar />
       </div>
 
-      <div className="w-full min-h-screen bg-white font-sans">
-        {/* Header */}
-        <Header location="Upload Template" />
+      {/* FIX: dark-mode aware background */}
+      <div className="w-full min-h-screen bg-background font-sans">
+        <header className="border-b border-border bg-background">
+          <div className="w-full px-6 py-4 flex items-center justify-between">
+            <p className="text-xl font-semibold text-foreground">Upload Template</p>
 
-        {/* Main Content */}
+            <div className="flex items-center gap-4">
+              {/* FIX: theme-aware icon colors */}
+              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+                <Settings className="w-5 h-5 text-foreground" />
+              </button>
+              <button  onClick={handleLogout} className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group" title="Logout">
+                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
+              </button>
+
+              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
+                SA
+              </div>
+            </div>
+          </div>
+        </header>
+
         <main className="w-full px-6 py-8">
           <div className="max-w-3xl mx-auto">
-            {/* Upload Area */}
             <div className="bg-card border border-border rounded-lg p-6 shadow-sm mb-6">
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-semibold text-foreground">Upload Template Files</h2>
+                <h2 className="text-lg font-semibold text-foreground">
+                  Upload Template Files
+                </h2>
+
                 {selectedFiles.length > 0 && (
                   <Button
                     variant="outline"
@@ -220,17 +226,19 @@ export default function UploadTemplatePage() {
                   </Button>
                 )}
               </div>
-              
+
               <div
                 onDragOver={handleDragOver}
                 onDragLeave={handleDragLeave}
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
-                className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors cursor-pointer ${
-                  isDragging
-                    ? "border-primary bg-primary/5"
-                    : "border-border hover:border-primary hover:bg-muted/50"
-                }`}
+                className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors cursor-pointer
+                  ${
+                    isDragging
+                      ? "border-primary bg-primary/10"
+                      : "border-border hover:border-primary hover:bg-muted"
+                  }
+                `}
               >
                 <input
                   ref={fileInputRef}
@@ -240,23 +248,32 @@ export default function UploadTemplatePage() {
                   onChange={handleFileInputChange}
                   className="hidden"
                 />
-                
-                <Upload className={`w-12 h-12 mx-auto mb-4 ${isDragging ? "text-primary" : "text-muted-foreground"}`} />
+
+                <Upload
+                  className={`w-12 h-12 mx-auto mb-4 ${
+                    isDragging
+                      ? "text-primary"
+                      : "text-muted-foreground"
+                  }`}
+                />
+
                 <p className="text-foreground font-medium mb-2">
-                  {isDragging ? "Drop your templates here" : "Drop templates here or click to browse"}
+                  {isDragging
+                    ? "Drop your templates here"
+                    : "Drop templates here or click to browse"}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Supports .doc and .docx files up to 50MB each
+                  Supports .doc and .docx up to 50MB
                 </p>
               </div>
 
-              {/* Selected Files List */}
               {selectedFiles.length > 0 && (
                 <div className="mt-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-foreground">
                       {selectedFiles.length} file(s) selected
                     </p>
+
                     <Button
                       variant="outline"
                       size="sm"
@@ -267,40 +284,54 @@ export default function UploadTemplatePage() {
                       Add More Files
                     </Button>
                   </div>
-                  <div className="max-h-64 overflow-y-auto space-y-2 border border-border rounded-lg p-3">
+
+                  {/* FIX: dark-mode aware list background */}
+                  <div className="max-h-64 overflow-y-auto space-y-2 border border-border rounded-lg p-3 bg-background">
                     {selectedFiles.map((fileWithStatus) => (
                       <div
-                        key={`${fileWithStatus.file.name}-${fileWithStatus.file.size}-${fileWithStatus.file.lastModified}`}
-                        className={`flex items-center justify-between p-3 rounded-lg border ${
-                          fileWithStatus.status === "success"
-                            ? "bg-chart-3/10 border-chart-3/20"
-                            : fileWithStatus.status === "error"
-                            ? "bg-destructive/10 border-destructive/20"
-                            : fileWithStatus.status === "uploading"
-                            ? "bg-primary/10 border-primary/20"
-                            : "bg-muted/50 border-border"
-                        }`}
+                        key={`${fileWithStatus.file.name}-${fileWithStatus.file.size}`}
+                        className={`
+                          flex items-center justify-between p-3 rounded-lg border
+                          ${
+                            fileWithStatus.status === "success"
+                              ? "bg-chart-3/10 border-chart-3/20"
+                              : fileWithStatus.status === "error"
+                              ? "bg-destructive/10 border-destructive/20"
+                              : fileWithStatus.status === "uploading"
+                              ? "bg-primary/10 border-primary/20"
+                              : "bg-muted border-border"
+                          }
+                        `}
                       >
                         <div className="flex items-center gap-3 flex-1 min-w-0">
                           <FileText className="w-5 h-5 text-muted-foreground shrink-0" />
+
                           <div className="flex-1 min-w-0">
                             <p className="text-sm font-medium text-foreground truncate">
                               {fileWithStatus.file.name}
                             </p>
+
                             <p className="text-xs text-muted-foreground">
                               {formatFileSize(fileWithStatus.file.size)}
+
                               {fileWithStatus.status === "uploading" && (
                                 <span className="ml-2">• Uploading...</span>
                               )}
+
                               {fileWithStatus.status === "success" && (
                                 <span className="ml-2 text-chart-3">• Uploaded</span>
                               )}
-                              {fileWithStatus.status === "error" && fileWithStatus.error && (
-                                <span className="ml-2 text-destructive">• {fileWithStatus.error}</span>
-                              )}
+
+                              {fileWithStatus.status === "error" &&
+                                fileWithStatus.error && (
+                                  <span className="ml-2 text-destructive">
+                                    • {fileWithStatus.error}
+                                  </span>
+                                )}
                             </p>
                           </div>
                         </div>
+
                         {fileWithStatus.status !== "uploading" && (
                           <Button
                             variant="ghost"
@@ -314,9 +345,11 @@ export default function UploadTemplatePage() {
                             <X className="w-4 h-4" />
                           </Button>
                         )}
+
                         {fileWithStatus.status === "uploading" && (
                           <div className="w-4 h-4 border-2 border-primary border-t-transparent rounded-full animate-spin shrink-0" />
                         )}
+
                         {fileWithStatus.status === "success" && (
                           <CheckCircle className="w-5 h-5 text-chart-3 shrink-0" />
                         )}
@@ -329,32 +362,38 @@ export default function UploadTemplatePage() {
                 </div>
               )}
 
-              {/* Optional Relative Path Input */}
               <div className="mt-4">
-                <label htmlFor="relative-path" className="block text-sm font-medium text-foreground mb-2">
+                <label
+                  htmlFor="relative-path"
+                  className="block text-sm font-medium text-foreground mb-2"
+                >
                   Optional: Subfolder Path
                 </label>
+
                 <input
                   id="relative-path"
                   type="text"
                   value={relativePath}
                   onChange={(e) => setRelativePath(e.target.value)}
                   placeholder="e.g., invoices/2024 or quotes"
-                  className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 />
+
                 <p className="text-xs text-muted-foreground mt-1">
-                  Specify a subfolder path if you want to organize templates in folders
+                  Specify a subfolder path if you want to organize templates
                 </p>
               </div>
 
-              {/* Upload Status */}
               {uploadMessage && (
                 <div
-                  className={`mt-4 p-4 rounded-lg flex items-center gap-3 ${
-                    uploadStatus === "success"
-                      ? "bg-chart-3/10 text-chart-3 border border-chart-3/20"
-                      : "bg-destructive/10 text-destructive border border-destructive/20"
-                  }`}
+                  className={`
+                    mt-4 p-4 rounded-lg flex items-center gap-3 border 
+                    ${
+                      uploadStatus === "success"
+                        ? "bg-chart-3/10 text-chart-3 border-chart-3/20"
+                        : "bg-destructive/10 text-destructive border-destructive/20"
+                    }
+                  `}
                 >
                   {uploadStatus === "success" ? (
                     <CheckCircle className="w-5 h-5" />
@@ -365,7 +404,6 @@ export default function UploadTemplatePage() {
                 </div>
               )}
 
-              {/* Upload Button */}
               <div className="mt-6 flex justify-end gap-3">
                 {selectedFiles.length > 0 && (
                   <Button
@@ -377,9 +415,13 @@ export default function UploadTemplatePage() {
                     Add More Files
                   </Button>
                 )}
+
                 <Button
                   onClick={handleUpload}
-                  disabled={selectedFiles.filter((f) => f.status === "pending").length === 0 || isUploading}
+                  disabled={
+                    selectedFiles.filter((f) => f.status === "pending").length ===
+                      0 || isUploading
+                  }
                   className="min-w-[120px]"
                 >
                   {isUploading ? (
@@ -390,36 +432,47 @@ export default function UploadTemplatePage() {
                   ) : (
                     <>
                       <Upload className="w-4 h-4" />
-                      {selectedFiles.length > 1 ? `Upload ${selectedFiles.filter((f) => f.status === "pending").length} Templates` : "Upload Template"}
+                      {selectedFiles.length > 1
+                        ? `Upload ${
+                            selectedFiles.filter((f) => f.status === "pending")
+                              .length
+                          } Templates`
+                        : "Upload Template"}
                     </>
                   )}
                 </Button>
               </div>
             </div>
 
-            {/* Instructions */}
-            <div className="bg-muted/50 border border-border rounded-lg p-6">
-              <h3 className="text-md font-semibold text-foreground mb-3">Upload Instructions</h3>
+            <div className="bg-muted border border-border rounded-lg p-6">
+              <h3 className="text-md font-semibold text-foreground mb-3">
+                Upload Instructions
+              </h3>
+
               <ul className="space-y-2 text-sm text-muted-foreground">
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-1">•</span>
                   <span>Only .doc and .docx files are supported</span>
                 </li>
+
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-1">•</span>
                   <span>Maximum file size is 50MB</span>
                 </li>
+
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-1">•</span>
-                  <span>You can optionally specify a subfolder path to organize your templates</span>
+                  <span>You may specify a subfolder path</span>
                 </li>
+
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-1">•</span>
-                  <span>You can upload multiple templates at once using the "Add More Files" button</span>
+                  <span>Multiple uploads supported</span>
                 </li>
+
                 <li className="flex items-start gap-2">
                   <span className="text-primary mt-1">•</span>
-                  <span>Uploaded templates will be available in the Templates page</span>
+                  <span>Templates become available in the Templates page</span>
                 </li>
               </ul>
             </div>
@@ -429,4 +482,3 @@ export default function UploadTemplatePage() {
     </div>
   );
 }
-

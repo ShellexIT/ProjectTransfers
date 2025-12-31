@@ -99,30 +99,30 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const isEmptyFolder = isInFolder && filteredDocuments.length === 0;
 
   return (
-    <div className="bg-white rounded-lg shadow-sm p-6">
+    <div className="bg-card rounded-lg shadow-sm p-6">
       {/* Header */}
-      <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 flex items-center justify-between mb-8">
+      <div className="w-full h-[54px] border-b border-border px-5 py-4 flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold" style={{ fontFamily: 'Inter, sans-serif' }}>
+          <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
             My Documents
           </h1>
 
           {/* Breadcrumbs */}
           {folderNavigation.breadcrumbs.length > 1 && (
-            <div className="flex items-center gap-2 text-sm text-gray-600">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
               {folderNavigation.breadcrumbs.map((breadcrumb, index) => (
                 <React.Fragment key={breadcrumb.id}>
                   <button
                     onClick={() => onBreadcrumbClick(index)}
-                    className={`hover:text-gray-900 ${index === folderNavigation.breadcrumbs.length - 1
-                      ? 'font-semibold text-gray-900'
+                    className={`hover:text-foreground transition-colors ${index === folderNavigation.breadcrumbs.length - 1
+                      ? 'font-semibold text-foreground'
                       : ''
                       }`}
                   >
                     {breadcrumb.name}
                   </button>
                   {index < folderNavigation.breadcrumbs.length - 1 && (
-                    <span className="text-gray-400">/</span>
+                    <span className="text-muted-foreground/60">/</span>
                   )}
                 </React.Fragment>
               ))}
@@ -168,7 +168,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
         <>
           <DocumentListHeader />
 
-          <div className="w-full bg-white rounded-lg shadow-sm mb-6">
+          <div className="w-full bg-card rounded-lg shadow-sm mb-6">
             {filteredDocuments.length === 0 && !isInFolder ? (
               <EmptyDocumentState
                 documentsCount={documents.length}
@@ -190,8 +190,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
 
           {/* Pagination */}
           {!isEmptyFolder && filteredDocuments.length > documentsPerPage && (
-            <div className="flex items-center justify-between px-4 py-3 bg-white border-t border-gray-200">
-              <div className="text-sm text-gray-700">
+            <div className="flex items-center justify-between px-4 py-3 bg-card border-t border-border">
+              <div className="text-sm text-muted-foreground">
                 Showing {startIndex + 1}-
                 {Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of{' '}
                 {filteredDocuments.length} documents
@@ -201,9 +201,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
                 <button
                   onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
                   disabled={currentPage === 1}
-                  className={`px-3 py-1 rounded border ${currentPage === 1
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-300'
+                  className={`px-3 py-1 rounded border transition-colors ${currentPage === 1
+                    ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                    : 'bg-card text-foreground hover:bg-muted border-border'
                     }`}
                 >
                   Previous
@@ -214,9 +214,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     <button
                       key={page}
                       onClick={() => setCurrentPage(page)}
-                      className={`w-8 h-8 rounded text-sm ${currentPage === page
+                      className={`w-8 h-8 rounded text-sm transition-colors ${currentPage === page
                         ? 'bg-[#9B9A30] text-white'
-                        : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'
+                        : 'bg-card text-foreground hover:bg-muted border border-border'
                         }`}
                     >
                       {page}
@@ -227,9 +227,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
                 <button
                   onClick={() => setCurrentPage((prev) => Math.min(prev + 1, totalPages))}
                   disabled={currentPage === totalPages}
-                  className={`px-3 py-1 rounded border ${currentPage === totalPages
-                    ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
-                    : 'bg-white text-gray-700 hover:bg-gray-50 border-gray-300'
+                  className={`px-3 py-1 rounded border transition-colors ${currentPage === totalPages
+                    ? 'bg-muted text-muted-foreground cursor-not-allowed'
+                    : 'bg-card text-foreground hover:bg-muted border-border'
                     }`}
                 >
                   Next

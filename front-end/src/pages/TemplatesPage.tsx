@@ -32,15 +32,14 @@ export default function TemplatePage() {
   const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [templateType, setTemplateType] = useState<string>("");
+
   type FolderNode = {
     name: string;
     children: Record<string, FolderNode>;
     files: SourceDocument[];
   };
 
-  const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>(
-    {}
-  );
+  const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>({});
   const [currentPath, setCurrentPath] = useState<string[]>([]);
 
   const filteredTemplatesList = useCallback(
@@ -62,12 +61,15 @@ export default function TemplatePage() {
     [templates, templateType]
   );
 
-  const tabsStyling = (tabName: "all" | "favs") =>
-    `flex px-4 py-1 border-b-3 ${
-      activeTab === tabName
-        ? "text-(--tab-highlight) border-(--tab-highlight)"
-        : "border-(--sidebar-section)"
-    }`;
+  const tabsStyling = (tabName: "all" | "favs") => ({
+    display: "flex",
+    padding: "0.25rem 1rem",
+    borderBottom: `3px solid ${
+      activeTab === tabName ? "var(--tab-highlight)" : "var(--sidebar-section)"
+    }`,
+    color: activeTab === tabName ? "var(--tab-highlight)" : "var(--foreground)",
+    cursor: "pointer",
+  });
 
   useEffect(() => {
     async function fetchTemplates() {
@@ -84,7 +86,6 @@ export default function TemplatePage() {
     fetchTemplates();
   }, []);
 
-  // Build a nested folder tree from template paths. If the first segment is `sharedFiles`, skip it
   useEffect(() => {
     const list = filteredTemplatesList(searchTerm);
 
@@ -100,13 +101,11 @@ export default function TemplatePage() {
       const rawPath = t.filePath || "";
       const parts = rawPath.split(/\\|\//).filter(Boolean);
 
-      // If the first part is sharedFiles, drop it
       const normalizedParts =
         parts.length > 0 && parts[0].toLowerCase() === "sharedfiles"
           ? parts.slice(1)
           : parts;
 
-      // Remove trailing segment when it appears to be the filename
       let folderParts = normalizedParts.slice();
       if (folderParts.length > 0) {
         const lastPart = folderParts[folderParts.length - 1] || "";
@@ -122,30 +121,25 @@ export default function TemplatePage() {
         }
       }
 
-      // If there are no folder parts, place under 'root'
       if (folderParts.length === 0) {
         if (!root["root"]) root["root"] = makeNode("root");
         root["root"].files.push(t);
         continue;
       }
 
-      // Walk/create nodes for folderParts
       let currentLevel = root;
       for (let i = 0; i < folderParts.length; i++) {
         const part = folderParts[i];
         if (!currentLevel[part]) currentLevel[part] = makeNode(part);
 
         if (i === folderParts.length - 1) {
-          // File belongs to this folder
           currentLevel[part].files.push(t);
         } else {
-          const node = currentLevel[part];
-          currentLevel = node.children;
+          currentLevel = currentLevel[part].children;
         }
       }
     }
 
-    // Optionally sort files and folder keys
     const sortTree = (nodes: Record<string, FolderNode>) => {
       Object.values(nodes).forEach((node) => {
         node.files.sort((a, b) => a.fileName.localeCompare(b.fileName));
@@ -154,67 +148,114 @@ export default function TemplatePage() {
     };
 
     sortTree(root);
-
     setRootFolders(root);
   }, [filteredTemplatesList, activeTab, searchTerm]);
 
   return (
-    <div className="flex flex-row">
+    <div
+      className="flex flex-row min-h-screen"
+      style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
+    >
       <div className="flex min-h-screen">
         <Sidebar />
       </div>
 
-      <div className="w-full min-h-screen bg-white font-sans">
+      <div
+        className="w-full min-h-screen font-sans"
+        style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
+      >
         {/* Header */}
-        <Header location="Templates" />
+        <header
+          style={{
+            borderBottom: "1px solid var(--border)",
+            backgroundColor: "var(--background)",
+          }}
+        >
+          <div className="w-full px-6 py-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <p style={{ color: "var(--foreground)", fontWeight: 600, fontSize: "1.25rem" }}>
+                Templates
+              </p>
+            </div>
+            <div className="flex items-center gap-4">
+              <button
+                style={{ color: "var(--foreground)" }}
+                className="p-2 hover:bg-muted/10 rounded-lg transition-colors"
+              >
+                <Settings size={20} />
+              </button>
+              <button
+                style={{ color: "var(--foreground)" }}
+                className="p-2 hover:bg-destructive/10 rounded-lg transition-colors"
+                title="Logout"
+                onClick={handleLogout}
+              >
+                <LogOut size={20} />
+              </button>
+              <div
+                style={{
+                  backgroundColor: "var(--primary)",
+                  color: "var(--primary-foreground)",
+                }}
+                className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium"
+              >
+                SA
+              </div>
+            </div>
+          </div>
+        </header>
 
         {/* Main Content */}
         <main className="w-full h-screen px-6">
-          {/*Tabs, search bar and new template button container */}
+          {/* Tabs, search bar, and new template button */}
           <div className="flex justify-between items-center m-2 gap-3">
-            <div className="flex ">
-              <button
-                className={`${tabsStyling("all")}`}
-                onClick={() => {
-                  setActiveTab("all");
-                }}
-              >
+            <div className="flex">
+              <button style={tabsStyling("all")} onClick={() => setActiveTab("all")}>
                 All
               </button>
-              <button
-                className={tabsStyling("favs")}
-                onClick={() => {
-                  setActiveTab("favs");
-                }}
-              >
+              <button style={tabsStyling("favs")} onClick={() => setActiveTab("favs")}>
                 Saved
               </button>
             </div>
+
             <div className="flex w-full gap-2">
-              <div className="basis-2/3 flex  border border-(--muted) p-1 rounded-(--radius)">
-                <Search />
+              <div
+                style={{
+                  border: "1px solid var(--muted)",
+                  borderRadius: "var(--radius)",
+                  padding: "0.25rem",
+                  display: "flex",
+                  alignItems: "center",
+                  flex: 2,
+                }}
+              >
+                <Search style={{ color: "var(--muted-foreground)" }} />
                 <input
                   className="w-full bg-transparent outline-none px-2"
                   id="template-search"
                   value={searchTerm}
-                  onChange={(e) => {
-                    e.preventDefault();
-                    setSearchTerm(e.target.value.trimStart());
-                  }}
-                  placeholder="Search Templates ... "
-                ></input>
+                  onChange={(e) => setSearchTerm(e.target.value.trimStart())}
+                  placeholder="Search Templates ..."
+                  style={{ color: "var(--foreground)" }}
+                />
                 {searchTerm.length > 0 && (
                   <X
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setSearchTerm("");
-                    }}
+                    style={{ cursor: "pointer", color: "var(--muted-foreground)" }}
+                    onClick={() => setSearchTerm("")}
                   />
                 )}
               </div>
+
               <select
                 onChange={(e) => setTemplateType(e.target.value)}
-                className="basis-1/3 border  border-(--muted) p-1 rounded-(--radius)"
+                style={{
+                  flex: 1,
+                  border: "1px solid var(--muted)",
+                  borderRadius: "var(--radius)",
+                  backgroundColor: "var(--background)",
+                  color: "var(--foreground)",
+                  padding: "0.25rem",
+                }}
               >
                 <option value="">Template Type</option>
                 <option value="quotes">Quotes</option>
@@ -229,47 +270,46 @@ export default function TemplatePage() {
               <span>Add New Template</span>
             </Button>
           </div>
-          <p className="m-2 text-(--sidebar-section) font-semibold">
+
+          <p style={{ margin: "0.5rem", color: "var(--sidebar-section)", fontWeight: 600 }}>
             {templates.length} template files available
           </p>
-          <div className="m-2 shadow-(--shadow-md) overflow-hidden  rounded-(--radius)">
-            <div className="max-h-[75vh] overflow-y-auto">
-              <Table className="">
-                <TableHeader className="">
+
+          <div
+            style={{
+              margin: "0.5rem",
+              overflow: "hidden",
+              borderRadius: "var(--radius)",
+              boxShadow: "var(--shadow-md)",
+            }}
+          >
+            <div style={{ maxHeight: "75vh", overflowY: "auto" }}>
+              <Table style={{ backgroundColor: "var(--card)", color: "var(--card-foreground)" }}>
+                <TableHeader>
                   <TableRow>
-                    <TableHead className="w-[40%]">Name</TableHead>
-                    <TableHead className="w-[10%]">Type</TableHead>
-                    <TableHead className="w-[10%]">Size</TableHead>
-                    <TableHead className="w-[20%]">Last Modified</TableHead>
-                    <TableHead className="w-[20%]">Language</TableHead>
+                    <TableHead style={{ width: "40%" }}>Name</TableHead>
+                    <TableHead style={{ width: "10%" }}>Type</TableHead>
+                    <TableHead style={{ width: "10%" }}>Size</TableHead>
+                    <TableHead style={{ width: "20%" }}>Last Modified</TableHead>
+                    <TableHead style={{ width: "20%" }}>Language</TableHead>
                   </TableRow>
                 </TableHeader>
 
                 <TableBody>
                   {Object.keys(rootFolders).length === 0 && (
                     <TableRow>
-                      <TableCell
-                        colSpan={5}
-                        className="text-center text-(--sidebar-section)"
-                      >
+                      <TableCell colSpan={5} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
                         No templates found
                       </TableCell>
                     </TableRow>
                   )}
 
-                  {/** Navigable folder view */}
                   {(() => {
                     const elems: any[] = [];
 
-                    const getNodeAtPath = (
-                      path: string[]
-                    ): FolderNode | null => {
+                    const getNodeAtPath = (path: string[]): FolderNode | null => {
                       if (!path || path.length === 0)
-                        return {
-                          name: "root",
-                          children: rootFolders,
-                          files: [],
-                        } as FolderNode;
+                        return { name: "root", children: rootFolders, files: [] } as FolderNode;
                       let children = rootFolders;
                       let node: FolderNode | undefined;
                       for (let i = 0; i < path.length; i++) {
@@ -280,9 +320,6 @@ export default function TemplatePage() {
                       return node || null;
                     };
 
-                    // always render navigable view (no showAll)
-
-                    // Navigable view: show current folder's immediate children and files
                     const node = getNodeAtPath(currentPath);
                     if (!node) {
                       elems.push(
@@ -293,53 +330,42 @@ export default function TemplatePage() {
                       return elems;
                     }
 
-                    // Breadcrumb/header with Up and Show all
                     elems.push(
-                      <TableRow
-                        key={`breadcrumb-${currentPath.join("/")}`}
-                        className="bg-muted/10"
-                      >
-                        <TableCell colSpan={5} className="font-medium">
+                      <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
+                        <TableCell colSpan={5} style={{ fontWeight: 500 }}>
                           {currentPath.length === 0 ? null : (
                             <span
                               role="button"
-                              onClick={() =>
-                                setCurrentPath(currentPath.slice(0, -1))
-                              }
-                              className="inline-flex items-center cursor-pointer"
+                              onClick={() => setCurrentPath(currentPath.slice(0, -1))}
+                              style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                             >
-                              <ChevronLeft className="w-4 h-4 mr-2" />
-                              <span>{currentPath.join(" / ")}</span>
+                              <ChevronLeft size={16} style={{ marginRight: "0.5rem" }} />
+                              {currentPath.join(" / ")}
                             </span>
                           )}
                         </TableCell>
                       </TableRow>
                     );
 
-                    // Child folders (clickable)
-                    const childKeys = Object.keys(node.children).sort((a, b) =>
-                      a.localeCompare(b)
-                    );
+                    const childKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b));
                     childKeys.forEach((ck) => {
                       const child = node.children[ck];
                       elems.push(
                         <TableRow
                           key={`child-${ck}`}
-                          className="cursor-pointer"
+                          style={{ cursor: "pointer", fontWeight: 600, color: "var(--foreground)" }}
                           onClick={() => setCurrentPath([...currentPath, ck])}
                         >
-                          <TableCell colSpan={5} className="font-semibold">
+                          <TableCell colSpan={5}>
                             <span style={{ paddingLeft: `16px` }}>{ck}</span>
-                            <span className="text-(--sidebar-section) ml-2">
-                              ({Object.keys(child.children).length} folders,{" "}
-                              {child.files.length} files)
+                            <span style={{ color: "var(--sidebar-section)", marginLeft: "0.5rem" }}>
+                              ({Object.keys(child.children).length} folders, {child.files.length} files)
                             </span>
                           </TableCell>
                         </TableRow>
                       );
                     });
 
-                    // Files in this folder
                     node.files.forEach((row, i) => {
                       elems.push(
                         <TableRow key={`file-${i}`} className="bg-card">

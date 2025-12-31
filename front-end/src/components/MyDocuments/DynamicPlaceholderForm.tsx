@@ -200,14 +200,14 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   };
 
   return (
-    <div className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6" style={{ fontFamily: 'Inter, sans-serif' }}>
+    <div className="w-full bg-card rounded-lg shadow-lg border border-border p-6" style={{ fontFamily: 'Inter, sans-serif' }}>
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Fill Template Data</h2>
-        <p className="text-sm text-gray-600">
-          Template: <span className="font-medium text-gray-900">{templateName}</span>
+        <h2 className="text-2xl font-bold text-foreground mb-2">Fill Template Data</h2>
+        <p className="text-sm text-muted-foreground">
+          Template: <span className="font-medium text-foreground">{templateName}</span>
         </p>
-        <p className="text-sm text-gray-500 mt-1">
+        <p className="text-sm text-muted-foreground mt-1">
           Please fill in all {placeholders.length} field{placeholders.length !== 1 ? 's' : ''} to generate your document
         </p>
       </div>
@@ -225,9 +225,9 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                 {/* Render date picker if we have date fields */}
                 {hasDateFields && (
                   <div className="form-group">
-                    <label htmlFor="date-picker" className="block text-sm font-medium text-gray-700 mb-1">
+                    <label htmlFor="date-picker" className="block text-sm font-medium text-foreground mb-1">
                       Date
-                      <span className="text-red-500 ml-1">*</span>
+                      <span className="text-destructive ml-1">*</span>
                     </label>
                     
                     {/* If we have all three date fields, use full date picker */}
@@ -237,7 +237,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         type="date"
                         value={dateValue}
                         onChange={(e) => handleDateChange(e.target.value, dateFields)}
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
                         required
                       />
                     ) : dateFields.year && dateFields.month ? (
@@ -247,7 +247,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         type="month"
                         value={dateValue}
                         onChange={(e) => handleDateChange(e.target.value, dateFields)}
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
                         required
                       />
                     ) : dateFields.year ? (
@@ -259,17 +259,17 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         max="2100"
                         value={dateValue}
                         onChange={(e) => handleDateChange(e.target.value, dateFields)}
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
                         placeholder="YYYY"
                         required
                       />
                     ) : null}
                     
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-muted-foreground mt-1">
                         Placeholders: {[
-                          dateFields.year && <code key="year" className="bg-gray-100 px-1 py-0.5 rounded mr-1">${'{' + dateFields.year + '}'}</code>,
-                          dateFields.month && <code key="month" className="bg-gray-100 px-1 py-0.5 rounded mr-1">${'{' + dateFields.month + '}'}</code>,
-                          dateFields.day && <code key="day" className="bg-gray-100 px-1 py-0.5 rounded">${'{' + dateFields.day + '}'}</code>
+                          dateFields.year && <code key="year" className="bg-muted px-1 py-0.5 rounded mr-1 text-foreground">${'{' + dateFields.year + '}'}</code>,
+                          dateFields.month && <code key="month" className="bg-muted px-1 py-0.5 rounded mr-1 text-foreground">${'{' + dateFields.month + '}'}</code>,
+                          dateFields.day && <code key="day" className="bg-muted px-1 py-0.5 rounded text-foreground">${'{' + dateFields.day + '}'}</code>
                         ].filter(Boolean)}
                       </p>
                   </div>
@@ -280,10 +280,10 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                   <div key={placeholder} className="form-group">
                     <label 
                       htmlFor={`field-${placeholder}`}
-                      className="block text-sm font-medium text-gray-700 mb-1"
+                      className="block text-sm font-medium text-foreground mb-1"
                     >
                       {formatPlaceholderLabel(placeholder)}
-                      <span className="text-red-500 ml-1">*</span>
+                      <span className="text-destructive ml-1">*</span>
                     </label>
                     
                     {shouldUseTextarea(placeholder) ? (
@@ -291,7 +291,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         id={`field-${placeholder}`}
                         value={formData[placeholder]}
                         onChange={(e) => handleChange(placeholder, e.target.value)}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white resize-y min-h-[80px]"
+                        className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground resize-y min-h-[80px] placeholder:text-muted-foreground"
                         placeholder={`Enter ${formatPlaceholderLabel(placeholder).toLowerCase()}`}
                         required
                       />
@@ -301,15 +301,15 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         type={getInputType(placeholder)}
                         value={formData[placeholder]}
                         onChange={(e) => handleChange(placeholder, e.target.value)}
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
+                        className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground placeholder:text-muted-foreground"
                         placeholder={`Enter ${formatPlaceholderLabel(placeholder).toLowerCase()}`}
                         required
                       />
                     )}
                     
                     {/* Show placeholder name as helper text */}
-                    <p className="text-xs text-gray-500 mt-1">
-                      Placeholder: <code className="bg-gray-100 px-1 py-0.5 rounded">${'{' + placeholder + '}'}</code>
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Placeholder: <code className="bg-muted px-1 py-0.5 rounded text-foreground">${'{' + placeholder + '}'}</code>
                     </p>
                   </div>
                 ))}
@@ -319,12 +319,12 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
         </div>
 
         {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-gray-200 pt-6">
+        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-border pt-6">
           <button
             type="button"
             onClick={onCancel}
             disabled={isSubmitting}
-            className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             Cancel
           </button>
