@@ -14,6 +14,7 @@ import {
   getDashboardStats,
   type Document,
 } from "../api/documentApi";
+import Header from "../components/ui/Header";
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
@@ -23,15 +24,6 @@ export default function ShellexDashboard() {
   useEffect(() => {
     if (userData) setUser(userData);
   }, [userData, setUser]);
-
-  const handleLogout = async () => {
-    try {
-      await logoutUser();
-      navigate("/login");
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
-  };
 
   const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
   const [stats, setStats] = useState({ totalDocuments: 0, completedToday: 0 });
@@ -81,39 +73,7 @@ export default function ShellexDashboard() {
       {/* Main Area */}
       <div className="flex-1 flex flex-col min-h-screen bg-background">
         {/* Header */}
-        <header className="border-b border-border bg-card">
-          <div className="w-full px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-                <FileText className="w-6 h-6 text-primary-foreground" />
-              </div>
-              <div>
-                <h1 className="text-xl font-semibold text-foreground">Shellex</h1>
-                <p className="text-sm text-muted-foreground">
-                  Document Automation Dashboard
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <Settings className="w-5 h-5 text-foreground" />
-              </button>
-
-              <button
-                onClick={handleLogout}
-                className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
-                title="Logout"
-              >
-                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
-              </button>
-
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-                SA
-              </div>
-            </div>
-          </div>
-        </header>
+        <Header />
 
         {/* Content */}
         <main className="w-full px-6 py-8">

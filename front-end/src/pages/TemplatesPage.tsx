@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { Settings, LogOut, Plus, Search, X, ChevronLeft } from "lucide-react";
-import { useLoaderData , useNavigate} from "react-router-dom";
+import { useLoaderData} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
@@ -12,7 +12,6 @@ import {
   TableCell,
 } from "../components/ui/table";
 import { Button } from "../components/ui/button";
-import { logoutUser } from '../api/authApi';
 import { templateApiService} from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
@@ -165,6 +164,7 @@ export default function TemplatePage() {
         style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
       >
         {/* Header */}
+        <Header location="Templates" />
         <header
           style={{
             borderBottom: "1px solid var(--border)",
@@ -188,7 +188,7 @@ export default function TemplatePage() {
                 style={{ color: "var(--foreground)" }}
                 className="p-2 hover:bg-destructive/10 rounded-lg transition-colors"
                 title="Logout"
-                onClick={handleLogout}
+                // onClick={handleLogout}
               >
                 <LogOut size={20} />
               </button>

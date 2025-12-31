@@ -1,11 +1,10 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Upload, FileText, X, CheckCircle, AlertCircle, Plus } from "lucide-react";
-import { useLoaderData, useNavigate } from "react-router-dom";
+import { useLoaderData} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
 import Header from "../components/ui/Header";
-import { Settings, LogOut } from "lucide-react";
 
 interface FileWithStatus {
   file: File;
@@ -16,7 +15,6 @@ interface FileWithStatus {
 export default function UploadTemplatePage() {
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (userData) {
@@ -186,25 +184,7 @@ export default function UploadTemplatePage() {
 
       {/* FIX: dark-mode aware background */}
       <div className="w-full min-h-screen bg-background font-sans">
-        <header className="border-b border-border bg-background">
-          <div className="w-full px-6 py-4 flex items-center justify-between">
-            <p className="text-xl font-semibold text-foreground">Upload Template</p>
-
-            <div className="flex items-center gap-4">
-              {/* FIX: theme-aware icon colors */}
-              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <Settings className="w-5 h-5 text-foreground" />
-              </button>
-              <button  onClick={handleLogout} className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group" title="Logout">
-                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
-              </button>
-
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-                SA
-              </div>
-            </div>
-          </div>
-        </header>
+        <Header location="Upload Templates" />
 
         <main className="w-full px-6 py-8">
           <div className="max-w-3xl mx-auto">
