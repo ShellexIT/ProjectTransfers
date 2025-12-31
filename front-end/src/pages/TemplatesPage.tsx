@@ -165,45 +165,6 @@ export default function TemplatePage() {
       >
         {/* Header */}
         <Header location="Templates" />
-        <header
-          style={{
-            borderBottom: "1px solid var(--border)",
-            backgroundColor: "var(--background)",
-          }}
-        >
-          <div className="w-full px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <p style={{ color: "var(--foreground)", fontWeight: 600, fontSize: "1.25rem" }}>
-                Templates
-              </p>
-            </div>
-            <div className="flex items-center gap-4">
-              <button
-                style={{ color: "var(--foreground)" }}
-                className="p-2 hover:bg-muted/10 rounded-lg transition-colors"
-              >
-                <Settings size={20} />
-              </button>
-              <button
-                style={{ color: "var(--foreground)" }}
-                className="p-2 hover:bg-destructive/10 rounded-lg transition-colors"
-                title="Logout"
-                // onClick={handleLogout}
-              >
-                <LogOut size={20} />
-              </button>
-              <div
-                style={{
-                  backgroundColor: "var(--primary)",
-                  color: "var(--primary-foreground)",
-                }}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium"
-              >
-                SA
-              </div>
-            </div>
-          </div>
-        </header>
 
         {/* Main Content */}
         <main className="w-full h-screen px-6">
@@ -271,7 +232,7 @@ export default function TemplatePage() {
             </Button>
           </div>
 
-          <p style={{ margin: "0.5rem", color: "var(--sidebar-section)", fontWeight: 600 }}>
+          <p style={{ margin: "0.5rem", color: "var(--muted-foreground)", fontWeight: 600 }}>
             {templates.length} template files available
           </p>
 
@@ -358,7 +319,7 @@ export default function TemplatePage() {
                         >
                           <TableCell colSpan={5}>
                             <span style={{ paddingLeft: `16px` }}>{ck}</span>
-                            <span style={{ color: "var(--sidebar-section)", marginLeft: "0.5rem" }}>
+                            <span style={{ color: "var(--muted-foreground)", marginLeft: "0.5rem" }}>
                               ({Object.keys(child.children).length} folders, {child.files.length} files)
                             </span>
                           </TableCell>
