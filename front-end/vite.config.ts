@@ -21,30 +21,6 @@ export default defineConfig({
       'shellex.sda-cloud.tech',
       'staging.sda-cloud.tech',
     ],
-    // Define proxies for backend services (later these should be routed via the back-end service)
-    proxy: {
-      '/api': {
-        target: 'http://sda-back-end:3000',
-        changeOrigin: true,
-        secure: false,
-        ws: true, // Enable websocket proxy if needed
-      },
-    '/document-creation-api': {
-      target: 'http://sda-document-creation:6000',
-      changeOrigin: true,
-      secure: false,
-      rewrite: (path) => path.replace(/^\/document-creation-api/, ''),
-    },
-    '/data-fetching-api': {
-      target: 'http://sda-data-fetching:5000',
-      changeOrigin: true,
-      secure: false,
-      ws: true, // Enable websocket proxy if needed
-      rewrite: (path) => path.replace(/^\/data-fetching-api/, ''),
-    },
-    }
-
-    
   },
   preview: {
     port: 7000,
