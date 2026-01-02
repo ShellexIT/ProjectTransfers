@@ -25,9 +25,8 @@ async def upload_doc(file: UploadFile = File(...), relative_path: Optional[str] 
             detail=f"Unsupported file type '{filename}'. Only .doc/.docx accepted."
         )
 
-    # Determine network drive path, changed to the shared
-    # network_drive = os.getenv('NETWORK_DRIVE_PATH', os.path.join(os.getcwd(), 'simulated_network_drive'))
-    network_drive = "/sharedFiles" # For now this will just upload to sharedFiles folder (Docker volume)
+    # Determine network drive path; allow tests to override via env var
+    network_drive = os.getenv('NETWORK_DRIVE_PATH', "/sharedFiles")
     write_log("test", f"{relative_path}")
 
     # Validate and sanitize relative_path if provided
