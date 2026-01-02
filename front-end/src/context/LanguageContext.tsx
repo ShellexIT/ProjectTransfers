@@ -1,0 +1,50 @@
+import {createContext, ReactNode, useContext, useEffect, useState} from "react";
+import { LanguageContextType } from "../types/language";
+import en from "../translations/en.json";
+import fr from "../translations/fr.json";
+
+const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
+
+export function LanguageProvider({ children }: { children: ReactNode }) {
+    const [language, setLanguage] = useState<LanguageContextType['language']>('en');
+
+    useEffect(() => {
+        const savedLanguage = localStorage.getItem('app-language') as LanguageContextType['language'];
+        if (savedLanguage) {
+            setLanguage(savedLanguage);
+        }
+    }, []);
+
+    useEffect(() => {
+        localStorage.setItem('app-language', language);
+    }, [language]);
+    
+    const getNestedValue = (obj: any, keyPath: string): any => {
+        return keyPath.split('.').reduce((acc, key) => acc && acc[key], obj);
+    };
+
+    const translations: { [key: string]: { [key: string]: string } } = {
+        en: en as any,
+        fr: fr as any,
+    };
+
+    const t = (key: string): string => {
+        const value = getNestedValue(translations[language], key);
+        return value || key;
+    }
+        
+    return (
+        <LanguageContext.Provider value={{ language, setLanguage, t }}>
+            {children}
+        </LanguageContext.Provider>
+    );
+
+}
+
+export function useLanguageContext(): LanguageContextType {
+    const context = useContext(LanguageContext);
+    if (!context) {
+        throw new Error("useLanguageContext must be used within a LanguageProvider");
+    }
+    return context;
+}

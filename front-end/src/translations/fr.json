@@ -1,0 +1,16 @@
+{
+    "Header": {
+        "title": "Shellex",
+        "subtitle": "Automatisation de documents",
+        "settings":{
+            "title":"Paramètres",
+            "language_selector": "Langue d'affichage",
+            "save":"Sauvegarder"
+        }
+    },
+    "Dashboard": {},
+    "TemplatesPage":{},
+    "UploadPage":{},
+    "LoginPage":{},
+    "AccountPage":{}
+}
