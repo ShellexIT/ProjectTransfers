@@ -7,9 +7,47 @@
             "save":"Sauvegarder"
         }
     },
-    "Dashboard": {},
-    "TemplatesPage":{},
-    "UploadPage":{},
+    "Dashboard": {
+        "recent":{
+            "title":"Documents Récents",
+            "empty":"Aucun document récent trouvé.",
+            "document": "Document PDF",
+            "view_all":"Voir Tout",
+            "stored": "Sauvegardé"
+        },
+        "quick_actions":{
+            "title":"Actions Rapides",
+            "upload":"Nouveau Document",
+            "project":"Nouveau Projet",
+            "documents": "Voir les Documents",
+            "templates": "Voir les Modèles"
+        },
+        "stats":{
+            "processed":"Documents Traités",
+            "today": "terminés aujourd'hui"
+        }
+
+    },
+    "TemplatesPage":{
+        "location": "Modèles"
+        
+    },
+    "UploadPage":{
+        "location": "Télécharger un Modèle"
+    },
     "LoginPage":{},
-    "AccountPage":{}
+    "AccountPage":{},
+    "sidebar":{ 
+        "title": "Automatisation de documents",
+        "menu": "Menu Principal",
+        "dashboard": "Tableau de bord",
+        "templates": "Modèles",
+        "documents": "Mes Documents",
+        "upload": "Télécharger un Modèle",
+        "theme_toggle": {
+            "light": "Mode Clair",
+            "dark": "Mode Sombre"
+        },
+        "profile": "Profil"   
+    }
 }

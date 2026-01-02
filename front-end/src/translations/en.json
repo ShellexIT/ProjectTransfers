@@ -6,5 +6,50 @@
             "language_selector": "Select Language",
             "save": "Save Changes"
         }
+    },
+    "Dashboard": {
+        "recent":{
+            "title":"Recent Activity",
+            "empty":"No recent documents found.",
+            "document": "PDF Document",
+            "view_all":"View All",
+            "stored": "stored"
+
+        },
+        "quick_actions":{
+            "title":"Quick Actions",
+            "upload":"New Document",
+            "project":"New Project",
+            "documents": "View Documents",
+            "templates": "View Templates"
+        },
+        "stats":{
+            "processed":"Documents Processed",
+            "today": "completed today"
+        }
+        
+
+    },
+    "TemplatesPage":{
+        "location": "Templates"
+        
+    },
+    "UploadPage":{
+        "location": "Upload Template"
+    },
+    "LoginPage":{},
+    "AccountPage":{},
+    "sidebar":{
+        "title": "Document Automation",
+        "menu": "Main Menu",
+        "dashboard": "Dashboard",
+        "templates": "Templates",
+        "documents": "My Documents",
+        "upload": "Upload Template",
+        "theme_toggle": {
+            "light": "Light Mode",
+            "dark": "Dark Mode"
+        },
+        "profile": "Profile"   
     }
 }
