@@ -1,7 +1,6 @@
 {
     "Header": {
         "title": "Document Automation",
-        "subtitle": "Automate your document workflows with ease.",
         "settings": {
             "title": "Settings",
             "language_selector": "Select Language",

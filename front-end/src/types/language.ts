@@ -1,4 +1,4 @@
-type Language = 'en' | 'fr';
+export type Language = 'en' | 'fr';
 
 export interface LanguageContextType {
     language: Language;

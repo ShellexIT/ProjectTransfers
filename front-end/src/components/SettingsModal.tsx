@@ -2,6 +2,7 @@ import { useLoaderData } from "react-router-dom";
 import { useEffect, useState } from "react";
 import { useAuthContext, type User } from "../context/authContext";
 import { X, Globe, Check, ChevronDown } from "lucide-react";
+import { useLanguageContext, } from "../context/LanguageContext";
 
 interface SettingsModalProps {
     isOpen: boolean;
@@ -19,8 +20,9 @@ const languages: Language[] = [
 ];
 
 export default function SettingsModal(props: SettingsModalProps) {
-    const [language, setLanguage] = useState<Language>(languages[0]);
     const [languageSelectorOpen, setLanguageSelectorOpen] = useState<boolean>(false);
+    const {language, setLanguage, t} = useLanguageContext();
+    const [selectedLanguage, setSelectedLanguage] = useState(language);
 
     const userData = useLoaderData() as User;
     const { setUser } = useAuthContext();
@@ -32,9 +34,17 @@ export default function SettingsModal(props: SettingsModalProps) {
     }, [userData, setUser]);
 
     useEffect(() => {
+        if(props.isOpen) {
+            setSelectedLanguage(language);
+        }
 
-    }, [props.isOpen])
+    }, [props.isOpen, language])
 
+
+    const handleSave = () => { 
+        setLanguage(selectedLanguage);
+        props.onClose();
+    }
 
     if (!props.isOpen) return null;
 
@@ -49,7 +59,7 @@ export default function SettingsModal(props: SettingsModalProps) {
                     <h1
                         className="text-2xl font-bold text-foreground p-6"
                         style={{ fontFamily: 'Inter, sans-serif' }}>
-                        Settings
+                        {t("Header.settings.title")}
                     </h1>
                     <button
                         onClick={() => props.onClose()}
@@ -61,7 +71,7 @@ export default function SettingsModal(props: SettingsModalProps) {
                 <div >
                     <label className="font-medium text-muted-foreground mb-3 block flex items-center gap-2">
                         <Globe className="w-4 h-4" />
-                        Language Preference:
+                        {t("Header.settings.language_selector")}
                     </label>
 
                     <div className="relative w-full">
@@ -72,7 +82,7 @@ export default function SettingsModal(props: SettingsModalProps) {
                             }`}
                             >
                             <div className="flex items-center gap-3">
-                                <span className="text-gray-700 font-medium">{language.label}</span>
+                                {languages.find(l => l.code === selectedLanguage)?.label || selectedLanguage}
                             </div>
                             <ChevronDown className={`text-gray-400 transition-transform duration-200 ${languageSelectorOpen ? 'rotate-180' : ''}`} />
                         </button>
@@ -81,12 +91,12 @@ export default function SettingsModal(props: SettingsModalProps) {
                             <div>
                                 <ul role="listbox">
                                     {languages.map((lang, index) => {
-                                        const languageSelected = lang.code === language.code;
+                                        const languageSelected = lang.code === language;
                                         return (
                                             <li
                                                 key={lang.code}
                                                 onClick={() => {
-                                                    setLanguage(lang);
+                                                    setSelectedLanguage(lang.code as 'en' | 'fr');
                                                     setLanguageSelectorOpen(false);
                                                     console.log(`Language changed to: ${lang.code}`);
                                                 }}
@@ -119,10 +129,10 @@ export default function SettingsModal(props: SettingsModalProps) {
 
                 <div className="mt-8 flex justify-end">
                     <button
-                        onClick={props.onClose}
+                        onClick={handleSave}
                         className="px-4 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity font-medium"
                     >
-                        Done
+                        {t("Header.settings.save")}
                     </button>
                 </div>
             </div>

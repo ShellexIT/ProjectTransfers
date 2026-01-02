@@ -1,7 +1,6 @@
 {
     "Header": {
-        "title": "Shellex",
-        "subtitle": "Automatisation de documents",
+        "title": "Automatisation de documents",
         "settings":{
             "title":"Paramètres",
             "language_selector": "Langue d'affichage",

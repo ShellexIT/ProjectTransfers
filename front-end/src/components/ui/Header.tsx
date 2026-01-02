@@ -3,10 +3,12 @@ import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import SettingsModal from "../SettingsModal";
+import { useLanguageContext } from "../../context/LanguageContext";
 
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const navigate = useNavigate();
+  const { t } = useLanguageContext();
 
   const handleLogout = async () => {
     try {
@@ -46,7 +48,7 @@ export default function Header({ location }: { location?: string }) {
                 )}
               </h1>
               <p className="text-sm text-muted-foreground">
-                Document Automation
+                {t("Header.title")}
               </p>
             </div>
           </div>
