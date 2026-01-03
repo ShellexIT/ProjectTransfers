@@ -10,6 +10,7 @@ vi.mock("../../container", () => ({
       storeDocument: vi.fn(),
       getUserDocuments: vi.fn(),
       downloadDocument: vi.fn(),
+      getDashboardStats: vi.fn(),
     },
   },
 }));
@@ -22,7 +23,7 @@ describe("Document Routes", () => {
   beforeEach(() => {
     app = express();
     app.use(express.json());
-    
+
     // Mock session middleware for testing
     app.use((req: Request, res: Response, next: NextFunction) => {
       (req as any).session = { userId: 1 };
@@ -315,8 +316,8 @@ describe("Document Routes", () => {
           route.path.includes("store")
             ? "storeDocument"
             : route.path.includes("list")
-            ? "getUserDocuments"
-            : "downloadDocument"
+              ? "getUserDocuments"
+              : "downloadDocument"
         ].mockImplementationOnce((req: Request, res: Response) => {
           res.status(200).json({ success: true });
         });

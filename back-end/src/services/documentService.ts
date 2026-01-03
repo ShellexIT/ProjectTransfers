@@ -2,7 +2,7 @@
 import { DocumentRepository } from "../repositories/documentRepository";
 
 export class DocumentService {
-  constructor(private readonly documentRepository: DocumentRepository) {}
+  constructor(private readonly documentRepository: DocumentRepository) { }
 
   public async storeGeneratedDocument(
     userId: number,
@@ -18,12 +18,16 @@ export class DocumentService {
     );
   }
 
-  public async getUserDocuments(userId: number) {
-    return await this.documentRepository.getUserDocuments(userId);
+  public async getUserDocuments(userId: number, limit?: number) {
+    return await this.documentRepository.getUserDocuments(userId, limit);
   }
 
   public async getDocument(documentId: number, userId: number) {
     return await this.documentRepository.getDocument(documentId, userId);
   }
-  
+
+  public async getDashboardStats(userId: number) {
+    return await this.documentRepository.getDashboardStats(userId);
+  }
+
 }

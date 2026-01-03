@@ -15,11 +15,20 @@ const MyDocumentsPage: React.FC = () => {
   }, [userData, setUser]);
 
   return (
-    <div className="flex flex-row">
+    <div
+      className="flex flex-row min-h-screen"
+      style={{ backgroundColor: 'var(--background)', color: 'var(--foreground)' }}
+    >
       <div className="flex min-h-screen">
         <Sidebar />
       </div>
-      <DocumentCreationWizard />
+
+      <div
+        className="flex-1 w-full min-h-screen"
+        style={{ backgroundColor: 'var(--background)', color: 'var(--foreground)' }}
+      >
+        <DocumentCreationWizard />
+      </div>
     </div>
   );
 };

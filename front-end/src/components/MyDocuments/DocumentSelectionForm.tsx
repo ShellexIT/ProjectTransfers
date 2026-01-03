@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useTemplates } from "../../hooks/useTemplates";
 import { ChevronLeft } from "lucide-react";
 import {
@@ -14,6 +14,9 @@ import type {
   DocumentSelectionFormProps,
   SourceDocument,
   DocumentFormData,
+  Project,
+  RepeatedField,
+  RepeatedFieldsState,
 } from "../../types/document";
 import {
   templateApiService,
@@ -21,10 +24,15 @@ import {
 } from "../../services/dataFetchingApi";
 import DynamicPlaceholderForm from "./DynamicPlaceholderForm";
 import { useAuthContext } from "../../context/authContext";
+import ConsolidatedPlaceholderForm from './ConsolidatedPlaceholderForm';
 
 interface DocumentSelectionFormPropsWithProjects
   extends DocumentSelectionFormProps {
+  projects: Project[];
+  currentFolderId?: string | null;
   currentFolderName?: string | null;
+  // eslint-disable-next-line no-unused-vars
+  getFolderIdForProject?: (projectId: string) => string | undefined;
 }
 
 // Interface for tracking individual document states
@@ -42,7 +50,7 @@ interface DocumentProcessingState {
 // Extended onNext prop to handle multiple documents
 interface ExtendedDocumentSelectionFormProps
   extends DocumentSelectionFormProps {
-   
+
   onNextMultiple?: (
     // eslint-disable-next-line no-unused-vars
     documents: Array<{
@@ -67,6 +75,8 @@ const DocumentSelectionForm: React.FC<
   onCancel,
   formData: initialFormData,
   setFormData,
+  projects = [],
+  getFolderIdForProject,
   currentFolderName,
 }) => {
   const { user } = useAuthContext();
@@ -81,7 +91,15 @@ const DocumentSelectionForm: React.FC<
 
   const [currentFormIndex, setCurrentFormIndex] = useState<number>(-1);
   const [isProcessingCompletion, setIsProcessingCompletion] = useState(false);
-  
+  const [isCheckingRepeatedFields, setIsCheckingRepeatedFields] = useState(false);
+  const [repeatedFieldsState, setRepeatedFieldsState] = useState<RepeatedFieldsState>({
+    hasRepeatedFields: false,
+    fields: [],
+    showCommonForm: false,
+    commonData: {},
+    userChoice: null,
+  });
+
   // Refs to prevent infinite loops
   const isInitializedRef = useRef(false);
   const isExtractingRef = useRef(false);
@@ -141,6 +159,83 @@ const DocumentSelectionForm: React.FC<
       )
     );
   };
+
+  // Handle individual document settings change
+  const handleDocumentSettingChange = (documentId: string, field: keyof DocumentFormData, value: string) => {
+    const currentState = getDocumentState(documentId);
+    if (!currentState) return;
+
+    const updatedFormData = {
+      ...currentState.formData,
+      [field]: value
+    };
+
+    if (field === 'projectId' && getFolderIdForProject) {
+      const folderId = getFolderIdForProject(value);
+      updatedFormData.parentId = folderId;
+    }
+
+    updateDocumentState(documentId, { formData: updatedFormData });
+  };
+
+  // detection algorithm 
+  const detectRepeatedFields = useCallback((selectedDocuments: DocumentProcessingState[]): RepeatedField[] => {
+    console.log('Starting repeated fields detection for', selectedDocuments.length, 'documents');
+
+    // Filter out documents that don't have placeholders extracted yet
+    const documentsWithPlaceholders = selectedDocuments.filter(doc =>
+      doc.placeholders && doc.placeholders.length > 0
+    );
+
+    console.log('Documents with placeholders:', documentsWithPlaceholders.length);
+
+    if (documentsWithPlaceholders.length < 2) {
+      console.log('Need at least 2 documents with placeholders to detect repeated fields');
+      return [];
+    }
+
+    const fieldOccurrences: Record<string, Set<string>> = {};
+
+    // Extract all placeholders from all selected documents
+    documentsWithPlaceholders.forEach(docState => {
+      const documentName = docState.document.fileName;
+      console.log(`Processing document: ${documentName} with ${docState.placeholders.length} placeholders`);
+
+      docState.placeholders.forEach(placeholder => {
+        // Initialize set if it doesn't exist
+        if (!fieldOccurrences[placeholder]) {
+          fieldOccurrences[placeholder] = new Set();
+        }
+
+        // Track occurrences
+        fieldOccurrences[placeholder].add(documentName);
+      });
+    });
+
+    console.log('Field occurrences analysis:', Object.keys(fieldOccurrences).length, 'unique fields found');
+
+    // Find fields that appear in more than one document
+    const repeatedFields: RepeatedField[] = [];
+    Object.entries(fieldOccurrences).forEach(([placeholder, templatesSet]) => {
+      const occurrenceCount = templatesSet.size;
+
+      if (occurrenceCount > 1) {
+        console.log(`Found repeated field: "${placeholder}" in ${occurrenceCount} templates`);
+        repeatedFields.push({
+          placeholder,
+          templates: Array.from(templatesSet)
+        });
+      }
+    });
+
+    console.log('Detection complete:', repeatedFields.length, 'repeated fields found');
+    repeatedFields.forEach(field => {
+      console.log(`   - "${field.placeholder}": ${field.templates.join(', ')}`);
+    });
+
+    return repeatedFields;
+  }, []);
+
 
   const getSelectedDocuments = (): DocumentProcessingState[] =>
     documentsProcessingState.filter((doc) => doc.isSelected);
@@ -277,7 +372,7 @@ const DocumentSelectionForm: React.FC<
         isExtracting: false,
         isCompleted: false,
       });
-      
+
       console.log('State updated, showForm should be true now');
     } catch (err) {
       console.error("Failed to extract placeholders:", err);
@@ -304,17 +399,98 @@ const DocumentSelectionForm: React.FC<
     }
   };
 
-  // Start generating forms for all selected documents
-  const handleGenerateForms = () => {
-    const selectedDocuments = getSelectedDocuments();
-    if (selectedDocuments.length === 0) {
-      alert("Please select at least one template first");
-      return;
-    }
+  // Handler for consolidated form submission
+  const handleConsolidatedFormSubmit = (allData: Record<string, Record<string, string>>) => {
+    console.log('Consolidated form submitted with data:', allData);
 
-    // Reset all selected documents' states before starting
-    selectedDocuments.forEach((doc) => {
+    const selectedDocuments = getSelectedDocuments();
+
+    // Apply data to each document and mark as completed
+    selectedDocuments.forEach(docState => {
+      const documentData = allData[docState.document.id] || {};
+
+      console.log(`Applying data to document ${docState.document.fileName}:`, documentData);
+
+      updateDocumentState(docState.document.id, {
+        placeholderData: documentData,
+        showForm: false,
+        isCompleted: true
+      });
+    });
+
+    // Reset the repeated fields state
+    setRepeatedFieldsState({
+      hasRepeatedFields: false,
+      fields: [],
+      showCommonForm: false,
+      commonData: {},
+      userChoice: null,
+    });
+
+    // Process all completed documents immediately
+    console.log('All documents filled via consolidated form, processing...');
+
+    // create the data from allData
+    const documentsToProcess = selectedDocuments.map(docState => {
+      const documentData = allData[docState.document.id] || {};
+
+      return {
+        ...docState,
+        placeholderData: documentData,
+        isCompleted: true
+      };
+    });
+
+    console.log('Processing documents with direct data:',
+      documentsToProcess.map(d => ({
+        fileName: d.document.fileName,
+        placeholderDataCount: Object.keys(d.placeholderData).length
+      }))
+    );
+
+    // Call onNextMultiple if available, if not processCompletedDocuments
+    if (onNextMultiple) {
+      const documentsForOnNextMultiple = documentsToProcess.map(doc => ({
+        sourceDocument: doc.document,
+        formData: doc.formData,
+        placeholderData: doc.placeholderData,
+      }));
+
+      console.log('Calling onNextMultiple with:',
+        documentsForOnNextMultiple.map(d => ({
+          fileName: d.sourceDocument.fileName,
+          placeholderData: d.placeholderData
+        }))
+      );
+
+      onNextMultiple(documentsForOnNextMultiple);
+    } else {
+      processCompletedDocuments(documentsToProcess);
+    }
+  };
+
+  // Handler for when user cancels common fields
+  const handleCommonFormCancel = () => {
+    console.log('User cancelled consolidated form');
+
+    // Reset repeated fields state
+    setRepeatedFieldsState({
+      hasRepeatedFields: false,
+      fields: [],
+      showCommonForm: false,
+      commonData: {},
+      userChoice: null,
+    });
+
+    // Reset form index
+    setCurrentFormIndex(-1);
+    setIsCheckingRepeatedFields(false);
+
+    // Optionally, deselect all documents if user cancels
+    const selectedDocuments = getSelectedDocuments();
+    selectedDocuments.forEach(doc => {
       updateDocumentState(doc.document.id, {
+        isSelected: false,
         placeholders: [],
         placeholderData: {},
         showForm: false,
@@ -322,10 +498,8 @@ const DocumentSelectionForm: React.FC<
         isCompleted: false,
       });
     });
-
-    setCurrentFormIndex(0);
-    setIsProcessingCompletion(false);
   };
+
 
   // Handle dynamic form submission for a specific document
   const handleDynamicFormSubmit = (
@@ -386,7 +560,7 @@ const DocumentSelectionForm: React.FC<
         setFormData(firstDoc.formData);
         await onNext(firstDoc.document, firstDoc.placeholderData);
       }
-      
+
       // Reset document states after successful processing to prevent re-triggering
       for (const doc of selectedDocuments) {
         updateDocumentState(doc.document.id, {
@@ -433,9 +607,9 @@ const DocumentSelectionForm: React.FC<
   useEffect(() => {
     // Only check if we're in the middle of processing (currentFormIndex >= 0)
     if (currentFormIndex < 0 || isProcessingCompletion) return;
-    
+
     const selectedDocuments = getSelectedDocuments();
-    
+
     console.log('Completion check effect:', {
       currentFormIndex,
       isProcessingCompletion,
@@ -443,7 +617,7 @@ const DocumentSelectionForm: React.FC<
       completedDocs: selectedDocuments.filter(d => d.isCompleted).length,
       allCompleted: selectedDocuments.every((doc) => doc.isCompleted)
     });
-    
+
     if (
       selectedDocuments.length > 0 &&
       selectedDocuments.every((doc) => doc.isCompleted) &&
@@ -455,15 +629,110 @@ const DocumentSelectionForm: React.FC<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentFormIndex, isProcessingCompletion, documentsProcessingState]);
 
+  // detect when placeholders are updated and check for repeated fields
+  useEffect(() => {
+    if (isCheckingRepeatedFields) {
+      const selectedDocuments = getSelectedDocuments();
+
+      // Check if all selected documents now have placeholders
+      const allHavePlaceholders = selectedDocuments.every(doc =>
+        doc.placeholders && doc.placeholders.length > 0
+      );
+
+      if (allHavePlaceholders) {
+        console.log('All documents have placeholders, detecting repeated fields...');
+        const repeatedFields = detectRepeatedFields(selectedDocuments);
+
+        if (repeatedFields.length > 0) {
+          console.log('Repeated fields detected, showing choice modal');
+          setRepeatedFieldsState({
+            hasRepeatedFields: true,
+            fields: repeatedFields,
+            showCommonForm: false,
+            commonData: {},
+            userChoice: null,
+          });
+        } else {
+          console.log('No repeated fields detected, proceeding with individual forms');
+          setCurrentFormIndex(0);
+          setIsProcessingCompletion(false);
+        }
+
+        setIsCheckingRepeatedFields(false);
+      }
+    }
+  }, [documentsProcessingState, isCheckingRepeatedFields, detectRepeatedFields]);
+
+  const handleGenerateForms = async () => {
+    const selectedDocuments = getSelectedDocuments();
+    if (selectedDocuments.length === 0) {
+      alert("Please select at least one template first");
+      return;
+    }
+
+    console.log('Starting form generation for', selectedDocuments.length, 'documents');
+
+    // Reset all selected documents' states before starting
+    selectedDocuments.forEach((doc) => {
+      updateDocumentState(doc.document.id, {
+        placeholders: [],
+        placeholderData: {},
+        showForm: false,
+        isExtracting: false,
+        isCompleted: false,
+      });
+    });
+
+    // If only one document selected, proceed directly to form sequence
+    if (selectedDocuments.length === 1) {
+      console.log('Single document selected, proceeding directly to form');
+      setCurrentFormIndex(0);
+      setIsProcessingCompletion(false);
+      return;
+    }
+
+    // For multiple documents, extract placeholders first to detect repeated fields
+    console.log('Multiple documents selected, extracting placeholders first..');
+    setIsCheckingRepeatedFields(true);
+
+    try {
+      // Extract placeholders for all selected documents
+      const extractionPromises = selectedDocuments.map(docState =>
+        templateApiService.getPlaceholdersForTemplate(
+          docState.document.fileName,
+          docState.document.language
+        )
+      );
+
+      const results = await Promise.all(extractionPromises);
+
+      // Update all documents with their extracted placeholders
+      selectedDocuments.forEach((docState, index) => {
+        updateDocumentState(docState.document.id, {
+          placeholders: results[index].placeholders,
+          isExtracting: false,
+        });
+      });
+
+    } catch (err) {
+      console.error('Failed to extract placeholders:', err);
+      alert('Failed to extract placeholders from some templates. Please try again.');
+      // Fallback to proceed with individual forms even if extraction fails
+      setCurrentFormIndex(0);
+      setIsProcessingCompletion(false);
+      setIsCheckingRepeatedFields(false);
+    }
+  };
+
   // Auto-start placeholder extraction when currentFormIndex changes
   useEffect(() => {
     if (currentFormIndex < 0 || isExtractingRef.current) return;
-    
+
     const selectedDocuments = getSelectedDocuments();
     if (currentFormIndex >= selectedDocuments.length) return;
 
     const docState = selectedDocuments[currentFormIndex];
-    
+
     // Log current state for debugging
     console.log('Auto-extraction effect triggered:', {
       currentFormIndex,
@@ -473,7 +742,7 @@ const DocumentSelectionForm: React.FC<
       isExtracting: docState.isExtracting,
       hasPlaceholders: docState.placeholders.length > 0
     });
-    
+
     if (!docState.showForm && !docState.isCompleted && !docState.isExtracting) {
       isExtractingRef.current = true;
       handleExtractPlaceholders(docState.document).finally(() => {
@@ -490,10 +759,10 @@ const DocumentSelectionForm: React.FC<
 
   if (isLoading) {
     return (
-      <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl p-6">
+      <div className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl p-6">
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30]"></div>
-          <span className="ml-4 text-gray-600">Loading templates...</span>
+          <span className="ml-4 text-muted-foreground">Loading templates...</span>
         </div>
       </div>
     );
@@ -501,8 +770,8 @@ const DocumentSelectionForm: React.FC<
 
   if (error) {
     return (
-      <div className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl p-6">
-        <div className="text-center text-red-500 py-12">
+      <div className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl p-6">
+        <div className="text-center text-destructive py-12">
           <p className="text-lg font-semibold">Error loading templates</p>
           <p className="mt-2">{error}</p>
           <button
@@ -518,42 +787,156 @@ const DocumentSelectionForm: React.FC<
 
   return (
     <div
-      className="w-full max-w-6xl mx-auto bg-white rounded-lg shadow-xl"
+      className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl"
       style={{ fontFamily: "Inter, sans-serif" }}
     >
       {/* Header */}
-      <div className="w-full h-[54px] border-b border-[#00000014] px-5 py-4 flex items-center justify-between">
+      <div className="w-full h-[54px] border-b border-border px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
-          <h1 className="text-xl font-bold">
+          <h1 className="text-xl font-bold text-foreground">
             {shouldShowFormSequence
               ? `Fill Template Data (${progress.current} of ${progress.total})`
-              : `Select Template${
-                  selectedCount > 0 ? ` (${selectedCount} selected)` : ""
-                }`}
+              : isCheckingRepeatedFields
+                ? "Checking for Common Fields..."
+                : `Select Template${selectedCount > 0 ? ` (${selectedCount} selected)` : ""}`
+            }
           </h1>
-          {currentFolderName && !shouldShowFormSequence && (
-            <span className="text-sm text-gray-500 bg-gray-100 px-3 py-1 rounded-full">
+          {currentFolderName && !shouldShowFormSequence && !isCheckingRepeatedFields && (
+            <span className="text-sm text-muted-foreground bg-muted px-3 py-1 rounded-full">
               Creating in: {currentFolderName}
             </span>
           )}
         </div>
-        <div className="text-sm text-gray-500">
+        <div className="text-sm text-muted-foreground">
           {shouldShowFormSequence ? (
             <span className="font-medium">
               Document {progress.current} of {progress.total}
             </span>
+          ) : isCheckingRepeatedFields ? (
+            <span className="font-medium">Extracting placeholders...</span>
           ) : (
             <>Showing {filteredDocumentStates.length} templates</>
           )}
         </div>
       </div>
 
-      {/* If we're in the placeholder-filling sequence */}
-      {shouldShowFormSequence && currentDocument ? (
+      {/* Loading state for repeated fields check */}
+      {isCheckingRepeatedFields && (
         <div className="p-6">
-          <div className="mb-6 bg-gray-50 border border-gray-200 rounded-lg p-4">
+          <div className="text-center py-12">
+            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30] mx-auto mb-4"></div>
+            <p className="text-muted-foreground">
+              Extracting placeholders and checking for common fields...
+            </p>
+            <p className="text-sm text-muted-foreground mt-2">
+              Analyzing {getSelectedDocuments().length} selected templates
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* COMMON FIELDS SECTION */}
+      {/* Show consolidated form when "Fill Once For All" is clicked */}
+      {!isCheckingRepeatedFields &&
+        repeatedFieldsState.hasRepeatedFields &&
+        repeatedFieldsState.showCommonForm &&
+        !shouldShowFormSequence && (
+          <div className="p-6">
+            <ConsolidatedPlaceholderForm
+              commonFields={repeatedFieldsState.fields}
+              documents={getSelectedDocuments().map(docState => {
+                const commonPlaceholderSet = new Set(repeatedFieldsState.fields.map(f => f.placeholder));
+                const uniquePlaceholders = docState.placeholders.filter(
+                  p => !commonPlaceholderSet.has(p)
+                );
+
+                return {
+                  documentId: docState.document.id,
+                  documentName: docState.document.fileName,
+                  placeholders: docState.placeholders,
+                  uniquePlaceholders
+                };
+              })}
+              onSubmit={handleConsolidatedFormSubmit}
+              onCancel={handleCommonFormCancel}
+              currentUserName={user?.username || ""}
+            />
+          </div>
+        )}
+
+      {/* Show choice modal when we have repeated fields but user hasn't made a choice */}
+      {!isCheckingRepeatedFields &&
+        repeatedFieldsState.hasRepeatedFields &&
+        repeatedFieldsState.userChoice === null &&
+        !repeatedFieldsState.showCommonForm &&
+        !shouldShowFormSequence && (
+          <div className="p-6 border-b border-border">
+            <div className="mb-6 bg-card border border-border rounded-lg p-6 shadow-sm">
+              <h3 className="font-semibold text-foreground mb-3 text-lg">Common Fields Detected</h3>
+              <p className="text-sm text-muted-foreground mb-4">
+                We found {repeatedFieldsState.fields.length} field{repeatedFieldsState.fields.length !== 1 ? 's' : ''} that appear in multiple templates.
+                Would you like to fill them once for all templates?
+              </p>
+
+              <div className="bg-muted/50 rounded-lg border border-border p-4 mb-6">
+                <h4 className="font-medium text-foreground mb-3">Common Fields Found:</h4>
+                <ul className="text-sm text-muted-foreground space-y-2">
+                  {repeatedFieldsState.fields.map(field => (
+                    <li key={field.placeholder} className="flex items-start">
+                      <code className="bg-muted px-2 py-1 rounded mr-3 font-mono text-xs text-foreground">
+                        {'${' + field.placeholder + '}'}
+                      </code>
+                      <span className="text-muted-foreground">appears in {field.templates.length} template{field.templates.length !== 1 ? 's' : ''}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+
+              <div className="flex flex-col sm:flex-row gap-4 justify-end">
+                <button
+                  onClick={handleCommonFormCancel}
+                  className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  onClick={() => {
+                    console.log('User chose to fill all fields separately');
+                    setRepeatedFieldsState(prev => ({
+                      ...prev,
+                      showCommonForm: false,
+                      userChoice: 'separate'
+                    }));
+                    setCurrentFormIndex(0);
+                    setIsProcessingCompletion(false);
+                  }}
+                  className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
+                >
+                  Fill All Separately
+                </button>
+                <button
+                  onClick={() => {
+                    console.log('User chose consolidated form');
+                    setRepeatedFieldsState(prev => ({
+                      ...prev,
+                      showCommonForm: true
+                    }));
+                  }}
+                  className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
+                >
+                  Fill Once For All
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+      {/* If we're in the placeholder-filling sequence */}
+      {!isCheckingRepeatedFields && shouldShowFormSequence && currentDocument ? (
+        <div className="p-6">
+          <div className="mb-6 bg-muted/50 border border-border rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
-              <h3 className="font-semibold text-gray-900">
+              <h3 className="font-semibold text-foreground">
                 Processing: {currentDocument.document.fileName}
               </h3>
               <span className="text-sm bg-[#9B9A30] text-white px-3 py-1 rounded-full font-medium">
@@ -561,27 +944,26 @@ const DocumentSelectionForm: React.FC<
               </span>
             </div>
 
-            <div className="w-full bg-gray-200 rounded-full h-2 mb-3">
+            <div className="w-full bg-muted rounded-full h-2 mb-3">
               <div
                 className="bg-[#9B9A30] h-2 rounded-full transition-all duration-300"
                 style={{
-                  width: `${
-                    (progress.total > 0
-                      ? progress.current / progress.total
-                      : 0) * 100
-                  }%`,
+                  width: `${(progress.total > 0
+                    ? progress.current / progress.total
+                    : 0) * 100
+                    }%`,
                 }}
               ></div>
             </div>
 
-            <p className="text-sm text-gray-600">
+            <p className="text-sm text-muted-foreground">
               Please fill in the form data for this template. You'll proceed to
               the next document after submitting.
             </p>
           </div>
 
           {currentDocument.showForm &&
-          currentDocument.placeholders.length > 0 ? (
+            currentDocument.placeholders.length > 0 ? (
             <DynamicPlaceholderForm
               placeholders={currentDocument.placeholders}
               onSubmit={(data) =>
@@ -597,7 +979,7 @@ const DocumentSelectionForm: React.FC<
           ) : (
             <div className="text-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30] mx-auto mb-4"></div>
-              <p className="text-gray-600">
+              <p className="text-muted-foreground">
                 Extracting placeholders from {currentDocument.document.fileName}
                 ...
               </p>
@@ -605,253 +987,317 @@ const DocumentSelectionForm: React.FC<
           )}
         </div>
       ) : (
-        <>
-          {/* Search & Filter */}
-          <div className="w-full py-6 px-6 border-b border-gray-200">
-            <div className="flex flex-col sm:flex-row gap-4 mb-4">
-              <div className="w-full sm:w-48">
-                <select
-                  value={selectedFolder}
-                  onChange={(e) => handleFolderFilter(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-3 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                >
-                  <option value="all">All Folders</option>
-                  {folders.map((folder) => (
-                    <option key={folder} value={folder}>
-                      {folder || "Root"}
-                    </option>
-                  ))}
-                </select>
-              </div>
+        // Show document selection in all other cases
+        !isCheckingRepeatedFields &&
+        !repeatedFieldsState.showCommonForm &&
+        !shouldShowFormSequence && (
+          <>
+            {/* Search & Filter */}
+            <div className="w-full py-6 px-6 border-b border-border">
+              <div className="flex flex-col sm:flex-row gap-4 mb-4">
+                <div className="w-full sm:w-48">
+                  <select
+                    value={selectedFolder}
+                    onChange={(e) => handleFolderFilter(e.target.value)}
+                    className="w-full h-10 rounded-lg border border-border bg-card px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  >
+                    <option value="all">All Folders</option>
+                    {folders.map((folder) => (
+                      <option key={folder} value={folder}>
+                        {folder || "Root"}
+                      </option>
+                    ))}
+                  </select>
+                </div>
 
-              <div className="flex-1">
-                <input
-                  type="text"
-                  placeholder="Search templates by name or description..."
-                  value={searchTerm}
-                  onChange={(e) => setSearchTerm(e.target.value)}
-                  className="w-full h-10 rounded-lg border border-gray-300 bg-white px-4 text-gray-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
+                <div className="flex-1">
+                  <input
+                    type="text"
+                    placeholder="Search templates by name or description..."
+                    value={searchTerm}
+                    onChange={(e) => setSearchTerm(e.target.value)}
+                    className="w-full h-10 rounded-lg border border-border bg-card px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
+                </div>
               </div>
             </div>
-          </div>
 
-          {/* Folder tree + table (multi-select) */}
-          <div className="p-6">
-            <form onSubmit={(e) => e.preventDefault()}>
-              <div className="mb-8">
-                <h2 className="text-lg font-semibold text-gray-800 mb-4">
-                  Available Templates{" "}
-                  {selectedCount > 0 && `(${selectedCount} selected)`}
-                </h2>
+            {/* Folder tree + table (multi-select) */}
+            <div className="p-6">
+              <form onSubmit={(e) => e.preventDefault()}>
+                <div className="mb-8">
+                  <h2 className="text-lg font-semibold text-foreground mb-4">
+                    Available Templates{" "}
+                    {selectedCount > 0 && `(${selectedCount} selected)`}
+                  </h2>
 
-                {Object.keys(rootFolders).length === 0 ? (
-                  <div className="text-center py-12 text-gray-500">
-                    No templates found. Try a different search or filter.
-                  </div>
-                ) : (
-                  <div className="max-h-[48vh] overflow-y-auto">
-                    <Table>
-                      <TableHeader>
-                        <TableRow>
-                          <TableHead className="w-[40%]">Name</TableHead>
-                          <TableHead className="w-[10%]">Type</TableHead>
-                          <TableHead className="w-[10%]">Size</TableHead>
-                          <TableHead className="w-[20%]">
-                            Last Modified
-                          </TableHead>
-                          <TableHead className="w-[20%]">Language</TableHead>
-                        </TableRow>
-                      </TableHeader>
-                      <TableBody>
-                        {(() => {
-                          const elems: React.ReactNode[] = [];
+                  {Object.keys(rootFolders).length === 0 ? (
+                    <div className="text-center py-12 text-muted-foreground">
+                      No templates found. Try a different search or filter.
+                    </div>
+                  ) : (
+                    <div className="max-h-[48vh] overflow-y-auto">
+                      <Table>
+                        <TableHeader>
+                          <TableRow>
+                            <TableHead className="w-[40%]">Name</TableHead>
+                            <TableHead className="w-[10%]">Type</TableHead>
+                            <TableHead className="w-[10%]">Size</TableHead>
+                            <TableHead className="w-[20%]">
+                              Last Modified
+                            </TableHead>
+                            <TableHead className="w-[20%]">Language</TableHead>
+                          </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                          {(() => {
+                            const elems: React.ReactNode[] = [];
 
-                          const getNodeAtPath = (
-                            path: string[]
-                          ): FolderNode | null => {
-                            if (!path || path.length === 0)
-                              return {
-                                name: "root",
-                                children: rootFolders,
-                                files: [],
-                              } as FolderNode;
-                            let children = rootFolders;
-                            let node: FolderNode | undefined;
-                            for (let i = 0; i < path.length; i++) {
-                              node = children[path[i]];
-                              if (!node) return null;
-                              children = node.children;
+                            const getNodeAtPath = (
+                              path: string[]
+                            ): FolderNode | null => {
+                              if (!path || path.length === 0)
+                                return {
+                                  name: "root",
+                                  children: rootFolders,
+                                  files: [],
+                                } as FolderNode;
+                              let children = rootFolders;
+                              let node: FolderNode | undefined;
+                              for (let i = 0; i < path.length; i++) {
+                                node = children[path[i]];
+                                if (!node) return null;
+                                children = node.children;
+                              }
+                              return node || null;
+                            };
+
+                            const node = getNodeAtPath(currentPath);
+                            if (!node) {
+                              elems.push(
+                                <TableRow key="no-node">
+                                  <TableCell colSpan={5}>
+                                    No templates found
+                                  </TableCell>
+                                </TableRow>
+                              );
+                              return elems;
                             }
-                            return node || null;
-                          };
 
-                          const node = getNodeAtPath(currentPath);
-                          if (!node) {
-                            elems.push(
-                              <TableRow key="no-node">
-                                <TableCell colSpan={5}>
-                                  No templates found
-                                </TableCell>
-                              </TableRow>
-                            );
-                            return elems;
-                          }
-
-                          // Breadcrumb row
-                          elems.push(
-                            <TableRow
-                              key={`breadcrumb-${currentPath.join("/")}`}
-                              className="bg-muted/10"
-                            >
-                              <TableCell colSpan={5} className="font-medium">
-                                {currentPath.length === 0 ? null : (
-                                  <span
-                                    role="button"
-                                    onClick={() =>
-                                      setCurrentPath(currentPath.slice(0, -1))
-                                    }
-                                    className="inline-flex items-center cursor-pointer"
-                                  >
-                                    <ChevronLeft className="w-4 h-4 mr-2" />
-                                    <span>{currentPath.join(" / ")}</span>
-                                  </span>
-                                )}
-                              </TableCell>
-                            </TableRow>
-                          );
-
-                          // Child folders
-                          const childKeys = Object.keys(node.children).sort(
-                            (a, b) => a.localeCompare(b)
-                          );
-                          childKeys.forEach((ck) => {
-                            const child = node.children[ck];
+                            // Breadcrumb row
                             elems.push(
                               <TableRow
-                                key={`child-${ck}`}
-                                className="cursor-pointer"
-                                onClick={() =>
-                                  setCurrentPath([...currentPath, ck])
-                                }
+                                key={`breadcrumb-${currentPath.join("/")}`}
+                                className="bg-muted/10"
                               >
-                                <TableCell
-                                  colSpan={5}
-                                  className="font-semibold"
-                                >
-                                  <span style={{ paddingLeft: `16px` }}>
-                                    {ck}
-                                  </span>
-                                  <span className="text-(--sidebar-section) ml-2">
-                                    ({Object.keys(child.children).length}{" "}
-                                    folders, {child.files.length} files)
-                                  </span>
-                                </TableCell>
-                              </TableRow>
-                            );
-                          });
-
-                          // Files in this folder
-                          node.files.forEach((row, i) => {
-                            const docState = getDocumentState(row.id);
-                            const isSelected = !!docState?.isSelected;
-
-                            elems.push(
-                              <TableRow
-                                key={`file-${row.id || i}`}
-                                className={`bg-card cursor-pointer ${
-                                  isSelected
-                                    ? "border-[#9B9A30] bg-[#9B9A30]/5"
-                                    : ""
-                                }`}
-                                onClick={() => handleDocumentSelect(row)}
-                              >
-                                <TableCell style={{ paddingLeft: `16px` }}>
-                                  <div className="flex items-center gap-2">
-                                    <div
-                                      className={`w-4 h-4 rounded border flex items-center justify-center ${
-                                        isSelected
-                                          ? "bg-[#9B9A30] border-[#9B9A30]"
-                                          : "bg-white border-gray-300"
-                                      }`}
+                                <TableCell colSpan={5} className="font-medium">
+                                  {currentPath.length === 0 ? null : (
+                                    <span
+                                      role="button"
+                                      onClick={() =>
+                                        setCurrentPath(currentPath.slice(0, -1))
+                                      }
+                                      className="inline-flex items-center cursor-pointer"
                                     >
-                                      {isSelected && (
-                                        <svg
-                                          className="w-3 h-3 text-white"
-                                          fill="none"
-                                          stroke="currentColor"
-                                          viewBox="0 0 24 24"
-                                        >
-                                          <path
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            strokeWidth={3}
-                                            d="M5 13l4 4L19 7"
-                                          />
-                                        </svg>
-                                      )}
-                                    </div>
-                                    <span>{row.fileName}</span>
-                                  </div>
+                                      <ChevronLeft className="w-4 h-4 mr-2" />
+                                      <span>{currentPath.join(" / ")}</span>
+                                    </span>
+                                  )}
                                 </TableCell>
-                                <TableCell>{row.fileType || "docx"}</TableCell>
-                                <TableCell>{row.sizeFormatted}</TableCell>
-                                <TableCell>
-                                  {row.lastModified
-                                    ? new Date(
-                                        row.lastModified
-                                      ).toLocaleDateString()
-                                    : "Unknown"}
-                                </TableCell>
-                                <TableCell>{row.language}</TableCell>
                               </TableRow>
                             );
-                          });
 
-                          return elems;
-                        })()}
-                      </TableBody>
-                    </Table>
-                  </div>
-                )}
-              </div>
+                            // Child folders
+                            const childKeys = Object.keys(node.children).sort(
+                              (a, b) => a.localeCompare(b)
+                            );
+                            childKeys.forEach((ck) => {
+                              const child = node.children[ck];
+                              elems.push(
+                                <TableRow
+                                  key={`child-${ck}`}
+                                  className="cursor-pointer"
+                                  onClick={() =>
+                                    setCurrentPath([...currentPath, ck])
+                                  }
+                                >
+                                  <TableCell
+                                    colSpan={5}
+                                    className="font-semibold"
+                                  >
+                                    <span style={{ paddingLeft: `16px` }}>
+                                      {ck}
+                                    </span>
+                                    <span className="text-muted-foreground ml-2">
+                                      ({Object.keys(child.children).length}{" "}
+                                      folders, {child.files.length} files)
+                                    </span>
+                                  </TableCell>
+                                </TableRow>
+                              );
+                            });
 
-              {/* Action Buttons */}
-              <div className="flex flex-col sm:flex-row gap-4 justify-end">
-                <button
-                  type="button"
-                  onClick={onCancel}
-                  className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-                >
-                  Cancel
-                </button>
+                            // Files in this folder
+                            node.files.forEach((row, i) => {
+                              const docState = getDocumentState(row.id);
+                              const isSelected = !!docState?.isSelected;
 
-                {selectedCount > 0 && (
+                              elems.push(
+                                <React.Fragment key={`file-${row.id || i}`}>
+                                  {/* Main file row */}
+                                  <TableRow
+                                    className={`bg-card cursor-pointer ${isSelected
+                                      ? "border-[#9B9A30] bg-[#9B9A30]/5"
+                                      : ""
+                                      }`}
+                                    onClick={() => handleDocumentSelect(row)}
+                                  >
+                                    <TableCell style={{ paddingLeft: `16px` }}>
+                                      <div className="flex items-center gap-2">
+                                        <div
+                                          className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected
+                                            ? "bg-[#9B9A30] border-[#9B9A30]"
+                                            : "bg-card border-border"
+                                            }`}
+                                        >
+                                          {isSelected && (
+                                            <svg
+                                              className="w-3 h-3 text-white"
+                                              fill="none"
+                                              stroke="currentColor"
+                                              viewBox="0 0 24 24"
+                                            >
+                                              <path
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                strokeWidth={3}
+                                                d="M5 13l4 4L19 7"
+                                              />
+                                            </svg>
+                                          )}
+                                        </div>
+                                        <span>{row.fileName}</span>
+                                      </div>
+                                    </TableCell>
+                                    <TableCell>{row.fileType || "docx"}</TableCell>
+                                    <TableCell>{row.sizeFormatted}</TableCell>
+                                    <TableCell>
+                                      {row.lastModified
+                                        ? new Date(
+                                          row.lastModified
+                                        ).toLocaleDateString()
+                                        : "Unknown"}
+                                    </TableCell>
+                                    <TableCell>{row.language}</TableCell>
+                                  </TableRow>
+
+                                  {/* Settings row for selected documents */}
+                                  {isSelected && docState && (
+                                    <TableRow className="bg-[#9B9A30]/5 border-b border-[#9B9A30]/20">
+                                      <TableCell colSpan={5} className="p-4">
+                                        <div className="bg-card rounded-lg border border-border p-4">
+                                          <h4 className="font-medium text-foreground mb-3">
+                                            Settings for {row.fileName}
+                                          </h4>
+                                          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            {/* File Name Input */}
+                                            <div>
+                                              <label className="block text-sm font-medium text-foreground mb-1">
+                                                Output File Name *
+                                              </label>
+                                              <input
+                                                type="text"
+                                                value={docState.formData.fileName.replace('.docx', '')}
+                                                onChange={(e) => handleDocumentSettingChange(row.id, 'fileName', e.target.value + '.docx')}
+                                                className="w-full h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
+                                                placeholder="Enter file name"
+                                                required
+                                              />
+                                            </div>
+
+                                            {/* Project/Folder Selection */}
+                                            <div>
+                                              <label className="block text-sm font-medium text-foreground mb-1">
+                                                Destination Folder *
+                                              </label>
+                                              <select
+                                                value={docState.formData.projectId}
+                                                onChange={(e) => handleDocumentSettingChange(row.id, 'projectId', e.target.value)}
+                                                className="w-full h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
+                                                required
+                                              >
+                                                <option value="">Select destination</option>
+                                                {/* Show all projects including default */}
+                                                {projects.map(project => (
+                                                  <option key={project.id} value={project.id}>
+                                                    {project.name} {project.id === 'default' ? '(General)' : ''}
+                                                  </option>
+                                                ))}
+                                              </select>
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </TableCell>
+                                    </TableRow>
+                                  )}
+                                </React.Fragment>
+                              );
+                            });
+                            return elems;
+                          })()}
+                        </TableBody>
+                      </Table>
+                    </div>
+                  )}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex flex-col sm:flex-row gap-4 justify-end">
                   <button
                     type="button"
-                    onClick={handleGenerateForms}
-                    className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2"
+                    onClick={onCancel}
+                    className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
                   >
-                    <svg
-                      className="w-4 h-4"
-                      fill="none"
-                      stroke="currentColor"
-                      viewBox="0 0 24 24"
-                    >
-                      <path
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                        strokeWidth={2}
-                        d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                      />
-                    </svg>
-                    Generate Forms ({selectedCount})
+                    Cancel
                   </button>
-                )}
-              </div>
-            </form>
-          </div>
-        </>
+
+                  {selectedCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={handleGenerateForms}
+                      disabled={isCheckingRepeatedFields}
+                      className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                    >
+                      {isCheckingRepeatedFields ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                          Checking...
+                        </>
+                      ) : (
+                        <>
+                          <svg
+                            className="w-4 h-4"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                          >
+                            <path
+                              strokeLinecap="round"
+                              strokeLinejoin="round"
+                              strokeWidth={2}
+                              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                            />
+                          </svg>
+                          Generate Forms ({selectedCount})
+                        </>
+                      )}
+                    </button>
+                  )}
+                </div>
+              </form>
+            </div>
+          </>
+        )
       )}
     </div>
   );

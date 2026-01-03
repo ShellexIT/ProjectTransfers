@@ -9,6 +9,7 @@ vi.mock("../../container", () => ({
       storeGeneratedDocument: vi.fn(),
       getUserDocuments: vi.fn(),
       getDocument: vi.fn(),
+      getDashboardStats: vi.fn(),
     },
   },
 }));
@@ -25,11 +26,12 @@ describe("DocumentController", () => {
 
   beforeEach(() => {
     documentController = new DocumentController();
-    
+
     mockRequest = {
       body: {},
       headers: {},
       params: {},
+      query: {},
       file: undefined,
       session: undefined,
     };
@@ -42,9 +44,9 @@ describe("DocumentController", () => {
     };
 
     // Spy on console methods
-    consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => {});
-    consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => {});
-    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+    consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => { });
+    consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => { });
+    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
 
     vi.clearAllMocks();
   });
@@ -61,7 +63,7 @@ describe("DocumentController", () => {
         originalname: "test.docx",
         mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       } as any;
-      (mockRequest as any).session = { userId };
+      (mockRequest as any).userId = userId;
 
       const mockDocument = {
         id: 1,
@@ -98,7 +100,7 @@ describe("DocumentController", () => {
       const documentName = "Test Document";
       const fileBuffer = Buffer.from("test content");
 
-      mockRequest.body = { userId: userId.toString(), documentName };
+      mockRequest.body = { documentName, userId };
       mockRequest.file = {
         buffer: fileBuffer,
         originalname: "test.docx",
@@ -181,7 +183,7 @@ describe("DocumentController", () => {
 
     it("should return 400 when no file is uploaded", async () => {
       mockRequest.body = { documentName: "Test Document" };
-      (mockRequest as any).session = { userId: 1 };
+      (mockRequest as any).userId = 1;
       mockRequest.file = undefined;
 
       await documentController.storeDocument(
@@ -198,7 +200,7 @@ describe("DocumentController", () => {
 
     it("should return 400 when documentName is missing", async () => {
       mockRequest.body = {};
-      (mockRequest as any).session = { userId: 1 };
+      (mockRequest as any).userId = 1;
       mockRequest.file = {
         buffer: Buffer.from("test"),
         originalname: "test.docx",
@@ -228,7 +230,7 @@ describe("DocumentController", () => {
         originalname: "test.docx",
         mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
       } as any;
-      (mockRequest as any).session = { userId };
+      (mockRequest as any).userId = userId;
 
       const error = new Error("Database error");
       (container.documentService.storeGeneratedDocument as any).mockRejectedValueOnce(
@@ -256,7 +258,7 @@ describe("DocumentController", () => {
   describe("getUserDocuments", () => {
     it("should retrieve user documents successfully", async () => {
       const userId = 1;
-      (mockRequest as any).session = { userId };
+      (mockRequest as any).userId = userId;
 
       const mockDocuments = [
         {
@@ -283,7 +285,8 @@ describe("DocumentController", () => {
       );
 
       expect(container.documentService.getUserDocuments).toHaveBeenCalledWith(
-        userId
+        userId,
+        undefined
       );
       expect(mockResponse.status).toHaveBeenCalledWith(200);
       expect(mockResponse.json).toHaveBeenCalledWith({
@@ -293,7 +296,7 @@ describe("DocumentController", () => {
     });
 
     it("should return 401 when no session exists", async () => {
-      mockRequest.session = undefined;
+      (mockRequest as any).userId = undefined;
 
       await documentController.getUserDocuments(
         mockRequest as Request,
@@ -309,7 +312,7 @@ describe("DocumentController", () => {
 
     it("should handle service errors", async () => {
       const userId = 1;
-      (mockRequest as any).session = { userId };
+      (mockRequest as any).userId = userId;
 
       const error = new Error("Database error");
       (container.documentService.getUserDocuments as any).mockRejectedValueOnce(
@@ -332,6 +335,112 @@ describe("DocumentController", () => {
         error: "Database error",
       });
     });
+
+    it("should retrieve user documents with limit parameter", async () => {
+      const userId = 1;
+      const limit = 5;
+      (mockRequest as any).userId = userId;
+      mockRequest.query = { limit: limit.toString() };
+
+      const mockDocuments = [
+        {
+          id: 1,
+          documentName: "Document 1",
+          fileSize: 1024,
+          createdAt: new Date(),
+        },
+      ];
+
+      (container.documentService.getUserDocuments as any).mockResolvedValueOnce(
+        mockDocuments
+      );
+
+      await documentController.getUserDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.getUserDocuments).toHaveBeenCalledWith(
+        userId,
+        limit
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockDocuments,
+      });
+    });
+  });
+
+  describe("getDashboardStats", () => {
+    it("should retrieve dashboard stats successfully", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+
+      const mockStats = {
+        totalDocuments: 10,
+        completedToday: 3,
+      };
+
+      (container.documentService.getDashboardStats as any).mockResolvedValueOnce(
+        mockStats
+      );
+
+      await documentController.getDashboardStats(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.getDashboardStats).toHaveBeenCalledWith(
+        userId
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockStats,
+      });
+    });
+
+    it("should return 401 when no session exists", async () => {
+      (mockRequest as any).userId = undefined;
+
+      await documentController.getDashboardStats(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized",
+      });
+    });
+
+    it("should handle service errors", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+
+      const error = new Error("Database error");
+      (container.documentService.getDashboardStats as any).mockRejectedValueOnce(
+        error
+      );
+
+      await documentController.getDashboardStats(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Get dashboard stats error:",
+        error
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to retrieve dashboard stats",
+        error: "Database error",
+      });
+    });
   });
 
   describe("downloadDocument", () => {
@@ -340,7 +449,7 @@ describe("DocumentController", () => {
       const documentId = 1;
       const fileContent = Buffer.from("test content");
 
-      (mockRequest as any).session = { userId };
+      (mockRequest as any).userId = userId;
       mockRequest.params = { id: documentId.toString() };
 
       const mockDocument = {
@@ -377,7 +486,7 @@ describe("DocumentController", () => {
     });
 
     it("should return 401 when no session exists", async () => {
-      mockRequest.session = undefined;
+      (mockRequest as any).userId = undefined;
       mockRequest.params = { id: "1" };
 
       await documentController.downloadDocument(
@@ -396,7 +505,7 @@ describe("DocumentController", () => {
       const userId = 1;
       const documentId = 999;
 
-      (mockRequest as any).session = { userId };
+      (mockRequest as any).userId = userId;
       mockRequest.params = { id: documentId.toString() };
 
       (container.documentService.getDocument as any).mockResolvedValueOnce(null);
@@ -417,7 +526,7 @@ describe("DocumentController", () => {
       const userId = 1;
       const documentId = 1;
 
-      (mockRequest as any).session = { userId };
+      (mockRequest as any).userId = userId;
       mockRequest.params = { id: documentId.toString() };
 
       const mockDocument = {
@@ -449,7 +558,7 @@ describe("DocumentController", () => {
       const userId = 1;
       const documentId = 1;
 
-      (mockRequest as any).session = { userId };
+      (mockRequest as any).userId = userId;
       mockRequest.params = { id: documentId.toString() };
 
       const error = new Error("Database error");

@@ -10,10 +10,11 @@ import { authMiddleware } from "../middlewares/authMiddleware";
 const router: ExpressRouter = Router();
 
 router.use("/auth", authRoutes);
-router.use("/documents", documentRoutes);
+router.use("/documents", authMiddleware, documentRoutes);  // ← ADD authMiddleware HERE
 router.use('/auth/azure', azureAdRoutes);
 router.use("/data-fetching", authMiddleware, dataFetchingProxy);
 router.use("/document-creation", authMiddleware, documentCreationProxy)
+router.use("/documents", authMiddleware, documentRoutes);
 
 router.use("/health", (_req, res) => {
   res.status(200).send("OK");

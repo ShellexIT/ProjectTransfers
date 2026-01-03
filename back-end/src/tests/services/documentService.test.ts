@@ -13,6 +13,7 @@ describe("DocumentService", () => {
       saveDocument: vi.fn(),
       getUserDocuments: vi.fn(),
       getDocument: vi.fn(),
+      getDashboardStats: vi.fn(),
     };
     documentService = new DocumentService(mockDocumentRepository);
     vi.clearAllMocks();
@@ -157,7 +158,8 @@ describe("DocumentService", () => {
       const result = await documentService.getUserDocuments(userId);
 
       expect(mockDocumentRepository.getUserDocuments).toHaveBeenCalledWith(
-        userId
+        userId,
+        undefined
       );
       expect(result).toEqual(mockDocuments);
       expect(result).toHaveLength(2);
@@ -171,7 +173,8 @@ describe("DocumentService", () => {
       const result = await documentService.getUserDocuments(userId);
 
       expect(mockDocumentRepository.getUserDocuments).toHaveBeenCalledWith(
-        userId
+        userId,
+        undefined
       );
       expect(result).toEqual([]);
     });
@@ -185,6 +188,80 @@ describe("DocumentService", () => {
 
       await expect(
         documentService.getUserDocuments(userId)
+      ).rejects.toThrow("Database error");
+    });
+
+    it("should retrieve documents with limit parameter", async () => {
+      const userId = 1;
+      const limit = 5;
+      const mockDocuments = [
+        {
+          id: 1,
+          userId,
+          documentName: "Document 1",
+          mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          fileSize: 1024,
+          createdAt: new Date("2025-01-01"),
+        },
+      ];
+
+      mockDocumentRepository.getUserDocuments.mockResolvedValueOnce(
+        mockDocuments
+      );
+
+      const result = await documentService.getUserDocuments(userId, limit);
+
+      expect(mockDocumentRepository.getUserDocuments).toHaveBeenCalledWith(
+        userId,
+        limit
+      );
+      expect(result).toEqual(mockDocuments);
+    });
+  });
+
+  describe("getDashboardStats", () => {
+    it("should retrieve dashboard statistics for a user", async () => {
+      const userId = 1;
+      const mockStats = {
+        totalDocuments: 10,
+        completedToday: 3,
+      };
+
+      mockDocumentRepository.getDashboardStats.mockResolvedValueOnce(mockStats);
+
+      const result = await documentService.getDashboardStats(userId);
+
+      expect(mockDocumentRepository.getDashboardStats).toHaveBeenCalledWith(userId);
+      expect(result).toEqual(mockStats);
+      expect(result.totalDocuments).toBe(10);
+      expect(result.completedToday).toBe(3);
+    });
+
+    it("should return zero stats when user has no documents", async () => {
+      const userId = 1;
+      const mockStats = {
+        totalDocuments: 0,
+        completedToday: 0,
+      };
+
+      mockDocumentRepository.getDashboardStats.mockResolvedValueOnce(mockStats);
+
+      const result = await documentService.getDashboardStats(userId);
+
+      expect(mockDocumentRepository.getDashboardStats).toHaveBeenCalledWith(userId);
+      expect(result.totalDocuments).toBe(0);
+      expect(result.completedToday).toBe(0);
+    });
+
+    it("should propagate repository errors", async () => {
+      const userId = 1;
+
+      mockDocumentRepository.getDashboardStats.mockRejectedValueOnce(
+        new Error("Database error")
+      );
+
+      await expect(
+        documentService.getDashboardStats(userId)
       ).rejects.toThrow("Database error");
     });
   });

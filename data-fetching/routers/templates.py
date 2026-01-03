@@ -62,6 +62,11 @@ class TemplateService:
         write_log("INFO", f"Found {len(docx_files)} total .docx files in shared files directory")
 
         for file_path in docx_files:
+            # Skip temporary files that start with ~ (e.g., ~$filename.docx created by Microsoft Office)
+            if file_path.name.startswith('~'):
+                write_log("INFO", f"Skipping temporary file '{file_path.name}' (starts with ~)")
+                continue
+            
             try:
                 stat = file_path.stat()
                 file_language = self._determine_language(file_path)
