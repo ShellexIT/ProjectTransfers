@@ -1,7 +1,8 @@
-import {ChangeEvent, FormEvent, useEffect, useState } from 'react';
+import {ChangeEvent, FormEvent, useEffect, useState, useRef } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import Sidebar from '../components/ui/Sidebar';
 import { useAuthContext, type User } from '../context/authContext';
+import { updateProfile } from '../api/profileApi'; 
 
 type ProfileFormState = {
     phone: string;
@@ -13,12 +14,15 @@ export default function ProfilePage() {
     const loadUser = useLoaderData() as User;
     const { user, setUser, logout } = useAuthContext();
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
+    const [avatarFile, setAvatarFile] = useState<File | null>(null);
     const [profileForm, setProfileForm] = useState<ProfileFormState>({
         phone: '',
         jobTitle: '',
         department: '',
     });
     const [isEditing, setIsEditing] = useState(false);
+    
 
     const resetProfileForm = () => setProfileForm({
         phone: loadUser?.phone || '',
@@ -38,6 +42,7 @@ export default function ProfilePage() {
         if (!file) return;
         const previewUrl = URL.createObjectURL(file);
         setAvatarPreview(previewUrl);
+        setAvatarFile(file);
     };
 
     const handleFieldChange = 
@@ -47,10 +52,26 @@ export default function ProfilePage() {
             [field]: event.target.value,
         }));
         };
-
-        const handleSave = (event: FormEvent) => {
+        
+        const handleSave = async (event: FormEvent) => {
             event.preventDefault();
-            console.log('Saving profile:', profileForm);
+            if(!isEditing) return;
+            try {
+                const selectedFile = avatarFile ?? fileInputRef.current?.files?.[0] ?? null;
+                const updated = await updateProfile({
+                    phone: profileForm.phone,
+                    jobTitle: profileForm.jobTitle,
+                    department: profileForm.department,
+                    avatarFile: selectedFile,
+                });
+                setUser(updated);
+                setAvatarPreview(null);
+                setAvatarFile(null);
+                setIsEditing(false);
+            } catch (err) {
+                console.error('Failed to update profile:', err);
+            }
+            
         }
     return (
         <div className='flex min-h-screen bg-white'>
@@ -77,6 +98,7 @@ export default function ProfilePage() {
                             <p className='text-sm text-muted-foreground'>Profile image</p>
                             <label className='inline-flex items-center gap-2 cursor-pointer bg-secondary text-secondary-foreground px-3 py-2 rounded-md font-medium shadow-sm hover:opacity-90 transition-opacity'>
                                 <input type="file" 
+                                ref={fileInputRef}
                                 accept='image/*'
                                 className='hidden'
                                 onChange={handleImageChange}
