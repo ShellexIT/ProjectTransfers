@@ -18,15 +18,18 @@ export default function ProfilePage() {
         jobTitle: '',
         department: '',
     });
+    const [isEditing, setIsEditing] = useState(false);
+
+    const resetProfileForm = () => setProfileForm({
+        phone: loadUser?.phone || '',
+        jobTitle: loadUser?.jobTitle || '',
+        department: loadUser?.department || '',
+    });
 
     useEffect(() => {
         if(loadUser) {
             if(!user) setUser(loadUser);
-            setProfileForm({
-                phone: loadUser.phone || '',
-                jobTitle: loadUser.jobTitle || '',
-                department: loadUser.department || '',
-            });
+            resetProfileForm();
         };
     }, [loadUser, setUser, user]);
 
@@ -110,12 +113,14 @@ export default function ProfilePage() {
                 
                 <form onSubmit={handleSave} className='bg-card border border-border rounded-lg shadow-sm p-6 space-y-4'>
                     <h2 className='text-lg font-semibold text-foreground'>Profile Details</h2>
+                    
                     <div className='space-y-3'>
                         <label className='block'>
                             <span className='text-sm text-muted-foreground'>Phone</span>
                             <input type="tel" 
                             value={profileForm.phone}
                             onChange={handleFieldChange('phone')}
+                            disabled={!isEditing}
                             className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground'
                             placeholder='Add your phone'
                             />
@@ -125,6 +130,7 @@ export default function ProfilePage() {
                             <input type="text" 
                             value={profileForm.jobTitle}
                             onChange={handleFieldChange('jobTitle')}
+                            disabled={!isEditing}
                             className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground'
                             placeholder='Add your job title'
                             />
@@ -135,21 +141,41 @@ export default function ProfilePage() {
                             type="text"
                             value={profileForm.department}
                             onChange={handleFieldChange("department")}
+                            disabled={!isEditing}
                             className="mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground"
                             placeholder="Add your department"
                             />
                         </label>  
                     </div>
-                
-
-                <div className='flex gap-3'>
-                    <button 
-                        type='submit'
+                <div className='flex gap-3 pt-4 border-t border-border'>
+                    {!isEditing ? (
+                        <button
+                        type='button'
+                        onClick={() => setIsEditing(true)}
                         className='bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium shadow-sm hover:opacity-90 transition-opacity'
-                        
-                    >
-                        Save Changes
-                    </button>
+                        >
+                            Edit Profile
+                        </button>
+                    ) : (
+                        <div className='flex gap-2'>
+                            <button
+                            type='submit'
+                            className='text-sm px-3 py-1 rounded-md bg-primary text-primary-foreground shadow-sm hover:opacity-90 transition-opacity'
+                            >
+                                Save
+                            </button>
+                            <button
+                            type='button'
+                            onClick={() => {
+                                resetProfileForm();
+                                setIsEditing(false);
+                            }}
+                            className='text-sm px-3 py-1 rounded-md border border-border hover:bg-muted transition-colors'
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    )}
                     <button 
                         type='button'
                         onClick={logout}
@@ -158,8 +184,9 @@ export default function ProfilePage() {
                     >
                         Logout
                     </button>
+                    </div>
 
-                </div>
+               
                 </form>
             </div>
 
