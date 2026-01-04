@@ -2,7 +2,7 @@ import {ChangeEvent, FormEvent, useEffect, useState, useRef } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import Sidebar from '../components/ui/Sidebar';
 import { useAuthContext, type User } from '../context/authContext';
-import { getProfile, updateProfile } from '../api/profileApi'; 
+import { fetchAvatar, getProfile, updateProfile } from '../api/profileApi'; 
 
 type ProfileFormState = {
     phone: string;
@@ -44,6 +44,12 @@ export default function ProfilePage() {
                 setInitialProfile(next);
 
                 }
+                try {
+                    const avatarUrl = await fetchAvatar();
+                    setAvatarPreview(avatarUrl);
+                } catch {
+
+                }
             }
         loadProfile();
         
@@ -71,16 +77,21 @@ export default function ProfilePage() {
             if(!isEditing) return;
             try {
                 const selectedFile = avatarFile ?? fileInputRef.current?.files?.[0] ?? null;
-                const updated = await updateProfile({
-                    phone: profileForm.phone,
-                    jobTitle: profileForm.jobTitle,
-                    department: profileForm.department,
-                    avatarFile: selectedFile,
-                });
-                setUser(updated);
-                setAvatarPreview(null);
+                await updateProfile({...profileForm, avatarFile: selectedFile });
+
+                if (selectedFile) {
+                    setAvatarPreview(URL.createObjectURL(selectedFile));
+                } else {
+                    try {
+                        const avatarUrl = await fetchAvatar();
+                        setAvatarPreview(avatarUrl);
+                    } catch {
+                        setAvatarPreview(null);
+                    }
+                }
                 setAvatarFile(null);
-                setIsEditing(false);
+                setIsEditing(false);        
+               
             } catch (err) {
                 console.error('Failed to update profile:', err);
             }
