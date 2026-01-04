@@ -30,3 +30,9 @@ export async function fetchAvatar(): Promise<string> {
     });
     return URL.createObjectURL(res.data);
 }
+
+
+export async function getProfile(){
+    const res = await api.get("/api/profile/");
+    return res.data.profile;
+}

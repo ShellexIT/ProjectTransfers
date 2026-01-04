@@ -22,15 +22,15 @@ export class ProfileRepository {
 
     async upsert(userId: number, data: ProfileUpdate): Promise<Profile> {
         const sql = `
-      INSERT INTO profile (user_id, phone, job_title, department, avatar_data, avatar_mime_type, updated_at)
-      VALUES ($1, $2, $3, $4, $5, $6, NOW())
+      INSERT INTO profile (user_id, phone, job_title, department, avatar_data, avatar_mime_type)
+      VALUES ($1, $2, $3, $4, $5, $6)
       ON CONFLICT (user_id) DO UPDATE SET
         phone = COALESCE(EXCLUDED.phone, profile.phone),
         job_title = COALESCE(EXCLUDED.job_title, profile.job_title),
         department = COALESCE(EXCLUDED.department, profile.department),
         avatar_data = COALESCE(EXCLUDED.avatar_data, profile.avatar_data),
-        avatar_mime_type = COALESCE(EXCLUDED.avatar_mime_type, profile.avatar_mime_type),
-        updated_at = NOW()
+        avatar_mime_type = COALESCE(EXCLUDED.avatar_mime_type, profile.avatar_mime_type)
+        
       RETURNING user_id, phone, job_title, department, avatar_mime_type, avatar_data;
     `;
 
@@ -49,7 +49,7 @@ export class ProfileRepository {
 
     async findByUserId(userId: number): Promise<Profile | null> {
         const result = await this.pool.query(
-            `SELECT user_id, phone, job_title, department, avatar_mime_type, avatar_data, updated_at
+            `SELECT user_id, phone, job_title, department, avatar_mime_type, avatar_data
                 FROM profile WHERE user_id = $1`, [userId]);
         return result.rowCount ? this.mapRowToProfile(result.rows[0]) : null;
     }

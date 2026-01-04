@@ -86,17 +86,8 @@ BEGIN
   );
 END $$;
 
--- Create profile table
-CREATE TABLE IF NOT EXISTS profile (
-  user_id INTEGER PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
-  phone TEXT,
-  job_title TEXT,
-  department TEXT,
-  avatar_mime_type TEXT,
-  avatar_data BYTEA
-);
 
-CREATE INDEX IF NOT EXISTS profile_user_id_idx ON profile(user_id);
+
 
 -- Column comments
 COMMENT ON COLUMN "user".auth_provider IS 'Authentication provider: local (username/password) or azure_ad (Microsoft SSO)';

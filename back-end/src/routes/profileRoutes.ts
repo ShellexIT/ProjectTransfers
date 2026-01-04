@@ -43,4 +43,14 @@ router.get(
   })
 );
 
+router.get(
+  "/",
+  authMiddleware,
+  asyncHandler(async (req, res) => {
+    const userId = (req as any).userId as number;
+    const profile = await container.profileRepository.findByUserId(userId);
+    res.json({ profile });
+  })
+)
+
 export default router;

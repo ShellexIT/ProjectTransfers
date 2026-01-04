@@ -2,7 +2,7 @@ import {ChangeEvent, FormEvent, useEffect, useState, useRef } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import Sidebar from '../components/ui/Sidebar';
 import { useAuthContext, type User } from '../context/authContext';
-import { updateProfile } from '../api/profileApi'; 
+import { getProfile, updateProfile } from '../api/profileApi'; 
 
 type ProfileFormState = {
     phone: string;
@@ -22,20 +22,33 @@ export default function ProfilePage() {
         department: '',
     });
     const [isEditing, setIsEditing] = useState(false);
+    const [initialProfile, setInitialProfile] = useState<ProfileFormState>({
+        phone: '',
+        jobTitle: '',
+        department: '',
+    });
     
 
-    const resetProfileForm = () => setProfileForm({
-        phone: loadUser?.phone || '',
-        jobTitle: loadUser?.jobTitle || '',
-        department: loadUser?.department || '',
-    });
+    const resetProfileForm = () => setProfileForm(initialProfile);
 
     useEffect(() => {
-        if(loadUser) {
-            if(!user) setUser(loadUser);
-            resetProfileForm();
-        };
-    }, [loadUser, setUser, user]);
+        async function loadProfile() {
+            const profile = await getProfile();
+            if (profile) {
+                const next = {
+                    phone: profile.phone || '',
+                    jobTitle: profile.jobTitle || '',
+                    department: profile.department || '',
+                };
+                setProfileForm(next);
+                setInitialProfile(next);
+
+                }
+            }
+        loadProfile();
+        
+
+    }, []);
 
     const handleImageChange = (event: ChangeEvent<HTMLInputElement>) => {
         const file = event.target.files?.[0];
@@ -217,3 +230,6 @@ export default function ProfilePage() {
     )
 
 }
+
+
+
