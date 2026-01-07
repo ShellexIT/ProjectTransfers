@@ -33,13 +33,27 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
         fr: fr as any,
     };
 
-    const t = (key: string): string => {
-        const value = getNestedValue(translations[language], key);
+    const t = (key: string, options?: Record<string, string>): string => {
+        let value = getNestedValue(translations[language], key);
+
+        if (options) {
+            Object.entries(options).forEach(([placeholder, replacementValue]) => {
+               value = value.replace(new RegExp(`{{${placeholder}}}`, 'g'), String(replacementValue));
+            });
+        }
         return value || key;
     }
+    
+    const tArray = (key: string): string[] => {
+        const value = getNestedValue(translations[language], key);
+        if (Array.isArray(value)) {
+            return value;
+        }
+        return [key];
+    };
         
     return (
-        <LanguageContext.Provider value={{ language, setLanguage, t }}>
+        <LanguageContext.Provider value={{ language, setLanguage, t, tArray }}>
             {children}
         </LanguageContext.Provider>
     );

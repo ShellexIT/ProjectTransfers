@@ -1,53 +1,147 @@
 {
     "Header": {
         "title": "Automatisation de documents",
-        "settings":{
-            "title":"Paramètres",
+        "settings": {
+            "title": "Paramètres",
             "language_selector": "Langue d'affichage",
-            "save":"Sauvegarder"
+            "save": "Sauvegarder"
         }
     },
     "Dashboard": {
-        "recent":{
-            "title":"Documents Récents",
-            "empty":"Aucun document récent trouvé.",
+        "recent": {
+            "title": "Documents Récents",
+            "empty": "Aucun document récent trouvé.",
             "document": "Document PDF",
-            "view_all":"Voir Tout",
+            "view_all": "Voir Tout",
             "stored": "Sauvegardé"
         },
-        "quick_actions":{
-            "title":"Actions Rapides",
-            "upload":"Nouveau Document",
-            "project":"Nouveau Projet",
+        "quick_actions": {
+            "title": "Actions Rapides",
+            "upload": "Nouveau Document",
+            "project": "Nouveau Projet",
             "documents": "Voir les Documents",
             "templates": "Voir les Modèles"
         },
-        "stats":{
-            "processed":"Documents Traités",
+        "stats": {
+            "processed": "Documents Traités",
             "today": "terminés aujourd'hui"
         }
-
     },
-    "TemplatesPage":{
-        "location": "Modèles"
-        
-    },
-    "UploadPage":{
-        "location": "Télécharger un Modèle"
-    },
-    "LoginPage":{},
-    "AccountPage":{},
-    "sidebar":{ 
-        "title": "Automatisation de documents",
-        "menu": "Menu Principal",
-        "dashboard": "Tableau de bord",
-        "templates": "Modèles",
-        "documents": "Mes Documents",
-        "upload": "Télécharger un Modèle",
-        "theme_toggle": {
-            "light": "Mode Clair",
-            "dark": "Mode Sombre"
+    "TemplatesPage": {
+        "location": "Modèles",
+        "tabs": {
+            "all": "Tous",
+            "favorites": "Favoris"
         },
-        "profile": "Profil"   
+        "filter": {
+            "label": "Type de Modèle",
+            "quotes": "Devis",
+            "invoices": "Factures"
+        },
+        "add_template": "Ajouter un Nouveau Modèle",
+        "search_placeholder": "Rechercher des Modèles...",
+        "total_templates": "fichiers de modèles disponibles",
+        "table": {
+            "name": "Nom du Modèle",
+            "last_modified": "Dernière Modification",
+            "type": "Type",
+            "size": "Taille",
+            "language": "Langue",
+            "no_templates": "Aucun modèle disponible. Téléchargez un nouveau modèle pour commencer.",
+            "folders": "Dossiers",
+            "files": "Fichiers"
+        }
+    },
+    "DocumentsPage": {
+        "location": "Mes Documents",
+        "new_button": {
+            "label": "Nouveau",
+            "document_label": "Créer un Nouveau Document",
+            "project_label": "Créer un Nouveau Projet"
+        },
+        "tabs": {
+            "all": "Tous",
+            "active": "Actifs",
+            "archived": "Archivés"
+        },
+        "search_placeholder": "Rechercher dans vos documents...",
+        "filters": {
+            "all": "Tous les Types",
+            "invoices": "Factures",
+            "quotes": "Devis",
+            "reports": "Rapports",
+            "nda": "NDA",
+            "contracts": "Contrats",
+            "agreements": "Accords",
+            "proposals": "Propositions"
+        },
+        "document_list": {
+            "previous": "Précédent",
+            "next": "Suivant",
+            "showing": "Affichage de",
+            "of": "de",
+            "documents": "documents"
+        },
+        "new_project_modal": {
+            "title": "Créer un Nouveau Projet",
+            "input_label": "Nom du Projet",
+            "input_placeholder": "Entrez le nom du projet",
+            "create": "Créer",
+            "cancel": "Annuler"
+        },
+        "table": {
+            "name": "Nom du Document",
+            "type": "Type",
+            "size": "Taille",
+            "download": "Télécharger",
+            "status": "Statut",
+            "no_documents": "Aucun document disponible. Téléchargez un nouveau document pour commencer.",
+            "folders": "Dossiers",
+            "files": "Fichiers"
+        }
+    },
+    "UploadPage": {
+        "location": "Télécharger un Modèle",
+        "title": "Télécharger des Fichiers de Modèle",
+        "clear": "Tout Effacer",
+        "files_selected": "{{count}} fichier(s) sélectionné(s)",
+        "add_more_files": "Ajouter Plus de Fichiers",
+        "uploading": "Téléchargement en cours...",
+        "drag_drop": {
+            "main": "Glissez et déposez vos fichiers ici, ou clickez pour parcourir",
+            "subtitle": "Fichiers .docx et .docx supportés jusqu'à 50MB",
+            "dragging": "Déposez vos modèles ici"
+        },
+        "optional": {
+            "label": "Optionnel: Chemin du Sous-dossier",
+            "placeholder": "Ex: invoices/2024",
+            "info": "Spécifiez un chemin de sous-dossier si vous souhaitez organiser vos modèles dans des dossiers spécifiques."
+        },
+        "upload_button": "Télécharger le Modèle",
+        "upload_instructiions": {
+            "title": "Instructions de Téléchargement",
+            "instructions": [
+                "Seuls les fichiers .doc et .docx sont pris en charge",
+                "La taille maximale du fichier est de 50 Mo",
+                "Vous pouvez spécifier le chemin d'un sous-dossier",
+                "Téléchargements multiples pris en charge",
+                "Les modèles deviennent disponibles sur la page Modèles"
+            ]
+        },
+        "LoginPage": {},
+        "AccountPage": {},
+        "sidebar": {
+            "title": "Automatisation de documents",
+            "menu": "Menu Principal",
+            "dashboard": "Tableau de bord",
+            "templates": "Modèles",
+            "documents": "Mes Documents",
+            "upload": "Télécharger un Modèle",
+            "theme_toggle": {
+                "light": "Mode Clair",
+                "dark": "Mode Sombre"
+            },
+            "profile": "Profil"
+        }
     }
 }
