@@ -1,10 +1,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Upload, FileText, X, CheckCircle, AlertCircle, Plus } from "lucide-react";
-import { useLoaderData} from "react-router-dom";
+import { useLoaderData } from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
 import Header from "../components/ui/Header";
+import { useLanguageContext } from "../context/LanguageContext";
+import type { LanguageContextType } from "../types/language";
 
 interface FileWithStatus {
   file: File;
@@ -15,6 +17,7 @@ interface FileWithStatus {
 export default function UploadTemplatePage() {
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
+  const { t, tArray } = useLanguageContext();
 
   useEffect(() => {
     if (userData) {
@@ -184,14 +187,14 @@ export default function UploadTemplatePage() {
 
       {/* FIX: dark-mode aware background */}
       <div className="w-full min-h-screen bg-background font-sans">
-        <Header location="Upload Templates" />
+        <Header location={t("UploadPage.location")} />
 
         <main className="w-full px-6 py-8">
           <div className="max-w-3xl mx-auto">
             <div className="bg-card border border-border rounded-lg p-6 shadow-sm mb-6">
               <div className="flex items-center justify-between mb-4">
                 <h2 className="text-lg font-semibold text-foreground">
-                  Upload Template Files
+                  {t("UploadPage.title")}
                 </h2>
 
                 {selectedFiles.length > 0 && (
@@ -202,7 +205,7 @@ export default function UploadTemplatePage() {
                     className="text-destructive hover:text-destructive"
                   >
                     <X className="w-4 h-4" />
-                    Clear All
+                    {t("UploadPage.clear_all")}
                   </Button>
                 )}
               </div>
@@ -213,10 +216,9 @@ export default function UploadTemplatePage() {
                 onDrop={handleDrop}
                 onClick={() => fileInputRef.current?.click()}
                 className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors cursor-pointer
-                  ${
-                    isDragging
-                      ? "border-primary bg-primary/10"
-                      : "border-border hover:border-primary hover:bg-muted"
+                  ${isDragging
+                    ? "border-primary bg-primary/10"
+                    : "border-border hover:border-primary hover:bg-muted"
                   }
                 `}
               >
@@ -230,20 +232,19 @@ export default function UploadTemplatePage() {
                 />
 
                 <Upload
-                  className={`w-12 h-12 mx-auto mb-4 ${
-                    isDragging
-                      ? "text-primary"
-                      : "text-muted-foreground"
-                  }`}
+                  className={`w-12 h-12 mx-auto mb-4 ${isDragging
+                    ? "text-primary"
+                    : "text-muted-foreground"
+                    }`}
                 />
 
                 <p className="text-foreground font-medium mb-2">
                   {isDragging
-                    ? "Drop your templates here"
-                    : "Drop templates here or click to browse"}
+                    ? t("UploadPage.drag_drop.dragging")
+                    : t("UploadPage.drag_drop.main")}
                 </p>
                 <p className="text-sm text-muted-foreground">
-                  Supports .doc and .docx up to 50MB
+                  {t("UploadPage.drag_drop.subtitle")}
                 </p>
               </div>
 
@@ -251,7 +252,7 @@ export default function UploadTemplatePage() {
                 <div className="mt-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-foreground">
-                      {selectedFiles.length} file(s) selected
+                      {t("UploadPage.files_selected", { count: selectedFiles.length.toString() })}
                     </p>
 
                     <Button
@@ -261,7 +262,7 @@ export default function UploadTemplatePage() {
                       className="gap-2"
                     >
                       <Plus className="w-4 h-4" />
-                      Add More Files
+                      {t("UploadPage.add_more_files")}
                     </Button>
                   </div>
 
@@ -272,14 +273,13 @@ export default function UploadTemplatePage() {
                         key={`${fileWithStatus.file.name}-${fileWithStatus.file.size}`}
                         className={`
                           flex items-center justify-between p-3 rounded-lg border
-                          ${
-                            fileWithStatus.status === "success"
-                              ? "bg-chart-3/10 border-chart-3/20"
-                              : fileWithStatus.status === "error"
+                          ${fileWithStatus.status === "success"
+                            ? "bg-chart-3/10 border-chart-3/20"
+                            : fileWithStatus.status === "error"
                               ? "bg-destructive/10 border-destructive/20"
                               : fileWithStatus.status === "uploading"
-                              ? "bg-primary/10 border-primary/20"
-                              : "bg-muted border-border"
+                                ? "bg-primary/10 border-primary/20"
+                                : "bg-muted border-border"
                           }
                         `}
                       >
@@ -347,7 +347,7 @@ export default function UploadTemplatePage() {
                   htmlFor="relative-path"
                   className="block text-sm font-medium text-foreground mb-2"
                 >
-                  Optional: Subfolder Path
+                  {t("UploadPage.optional.label")}
                 </label>
 
                 <input
@@ -355,12 +355,12 @@ export default function UploadTemplatePage() {
                   type="text"
                   value={relativePath}
                   onChange={(e) => setRelativePath(e.target.value)}
-                  placeholder="e.g., invoices/2024 or quotes"
+                  placeholder={t("UploadPage.optional.placeholder") || "e.g., contracts/2024"}
                   className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 />
 
                 <p className="text-xs text-muted-foreground mt-1">
-                  Specify a subfolder path if you want to organize templates
+                  {t("UploadPage.optional.subtext")}
                 </p>
               </div>
 
@@ -368,10 +368,9 @@ export default function UploadTemplatePage() {
                 <div
                   className={`
                     mt-4 p-4 rounded-lg flex items-center gap-3 border 
-                    ${
-                      uploadStatus === "success"
-                        ? "bg-chart-3/10 text-chart-3 border-chart-3/20"
-                        : "bg-destructive/10 text-destructive border-destructive/20"
+                    ${uploadStatus === "success"
+                      ? "bg-chart-3/10 text-chart-3 border-chart-3/20"
+                      : "bg-destructive/10 text-destructive border-destructive/20"
                     }
                   `}
                 >
@@ -392,7 +391,7 @@ export default function UploadTemplatePage() {
                     disabled={isUploading}
                   >
                     <Plus className="w-4 h-4" />
-                    Add More Files
+                    {t("UploadPage.add_more_files")}
                   </Button>
                 )}
 
@@ -400,23 +399,22 @@ export default function UploadTemplatePage() {
                   onClick={handleUpload}
                   disabled={
                     selectedFiles.filter((f) => f.status === "pending").length ===
-                      0 || isUploading
+                    0 || isUploading
                   }
                   className="min-w-[120px]"
                 >
                   {isUploading ? (
                     <>
                       <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" />
-                      Uploading...
+                      {t("UploadPage.uploading")}
                     </>
                   ) : (
                     <>
                       <Upload className="w-4 h-4" />
                       {selectedFiles.length > 1
-                        ? `Upload ${
-                            selectedFiles.filter((f) => f.status === "pending")
-                              .length
-                          } Templates`
+                        ? `Upload ${selectedFiles.filter((f) => f.status === "pending")
+                          .length
+                        } Templates`
                         : "Upload Template"}
                     </>
                   )}
@@ -426,35 +424,19 @@ export default function UploadTemplatePage() {
 
             <div className="bg-muted border border-border rounded-lg p-6">
               <h3 className="text-md font-semibold text-foreground mb-3">
-                Upload Instructions
+                {t("UploadPage.upload_instructions.title")}
               </h3>
 
               <ul className="space-y-2 text-sm text-muted-foreground">
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
-                  <span>Only .doc and .docx files are supported</span>
-                </li>
 
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
-                  <span>Maximum file size is 50MB</span>
-                </li>
-
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
-                  <span>You may specify a subfolder path</span>
-                </li>
-
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
-                  <span>Multiple uploads supported</span>
-                </li>
-
-                <li className="flex items-start gap-2">
-                  <span className="text-primary mt-1">•</span>
-                  <span>Templates become available in the Templates page</span>
-                </li>
+                {tArray("UploadPage.upload_instructions.instructions").map((instruction, index) => (
+                  <li key={index} className="flex items-start gap-2">
+                    <span className="text-primary mt-1">•</span>
+                    <span>{instruction}</span>
+                  </li>
+                ))}
               </ul>
+
             </div>
           </div>
         </main>

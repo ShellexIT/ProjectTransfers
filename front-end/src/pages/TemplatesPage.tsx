@@ -16,10 +16,12 @@ import { templateApiService} from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
 import Header from "../components/ui/Header";
+import {useLanguageContext} from "../context/LanguageContext";
 
 export default function TemplatePage() {
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
+  const { t } = useLanguageContext();
 
   useEffect(() => {
     if (userData) {
@@ -170,12 +172,12 @@ export default function TemplatePage() {
         <main className="w-full h-screen px-6">
           {/* Tabs, search bar, and new template button */}
           <div className="flex justify-between items-center m-2 gap-3">
-            <div className="flex">
+            <div className="flex gap-6">
               <button style={tabsStyling("all")} onClick={() => setActiveTab("all")}>
-                All
+                {t("TemplatesPage.tabs.all")}
               </button>
               <button style={tabsStyling("favs")} onClick={() => setActiveTab("favs")}>
-                Saved
+                {t("TemplatesPage.tabs.favorites")}
               </button>
             </div>
 
@@ -196,7 +198,7 @@ export default function TemplatePage() {
                   id="template-search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value.trimStart())}
-                  placeholder="Search Templates ..."
+                  placeholder={t("TemplatesPage.search_placeholder")}
                   style={{ color: "var(--foreground)" }}
                 />
                 {searchTerm.length > 0 && (
@@ -218,9 +220,9 @@ export default function TemplatePage() {
                   padding: "0.25rem",
                 }}
               >
-                <option value="">Template Type</option>
-                <option value="quotes">Quotes</option>
-                <option value="invoices">Invoice</option>
+                <option value="">{t("TemplatesPage.filter.label")}</option>
+                <option value="quotes">{t("TemplatesPage.filter.quotes")}</option>
+                <option value="invoices">{t("TemplatesPage.filter.invoices")}</option>
               </select>
             </div>
 
@@ -228,12 +230,12 @@ export default function TemplatePage() {
               <div>
                 <Plus size={120} strokeWidth={3} />
               </div>
-              <span>Add New Template</span>
+              <span>{t("TemplatesPage.add_template")}</span>
             </Button>
           </div>
 
           <p style={{ margin: "0.5rem", color: "var(--muted-foreground)", fontWeight: 600 }}>
-            {templates.length} template files available
+            {templates.length} {t("TemplatesPage.total_templates")}
           </p>
 
           <div
@@ -248,11 +250,11 @@ export default function TemplatePage() {
               <Table style={{ backgroundColor: "var(--card)", color: "var(--card-foreground)" }}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead style={{ width: "40%" }}>Name</TableHead>
-                    <TableHead style={{ width: "10%" }}>Type</TableHead>
-                    <TableHead style={{ width: "10%" }}>Size</TableHead>
-                    <TableHead style={{ width: "20%" }}>Last Modified</TableHead>
-                    <TableHead style={{ width: "20%" }}>Language</TableHead>
+                    <TableHead style={{ width: "40%" }}>{t("TemplatesPage.table.name")}</TableHead>
+                    <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.type")}</TableHead>
+                    <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.size")}</TableHead>
+                    <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.last_modified")}</TableHead>
+                    <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.language")}</TableHead>
                   </TableRow>
                 </TableHeader>
 
@@ -260,7 +262,7 @@ export default function TemplatePage() {
                   {Object.keys(rootFolders).length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
-                        No templates found
+                        {t("TemplatesPage.no_templates")}
                       </TableCell>
                     </TableRow>
                   )}
@@ -285,7 +287,9 @@ export default function TemplatePage() {
                     if (!node) {
                       elems.push(
                         <TableRow key="no-node">
-                          <TableCell colSpan={5}>No templates found</TableCell>
+                          <TableCell colSpan={5}> 
+                            {t("TemplatesPage.no_templates")}
+                          </TableCell>
                         </TableRow>
                       );
                       return elems;
@@ -320,7 +324,7 @@ export default function TemplatePage() {
                           <TableCell colSpan={5}>
                             <span style={{ paddingLeft: `16px` }}>{ck}</span>
                             <span style={{ color: "var(--muted-foreground)", marginLeft: "0.5rem" }}>
-                              ({Object.keys(child.children).length} folders, {child.files.length} files)
+                              ({Object.keys(child.children).length} {t("TemplatesPage.table.folders")}, {child.files.length} {t("TemplatesPage.table.files")})
                             </span>
                           </TableCell>
                         </TableRow>

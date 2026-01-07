@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 interface NewProjectModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
   onCreateProject
 }) => {
   const [projectName, setProjectName] = useState('');
+  const {t} = useLanguageContext();
 
   useEffect(() => {
     if (isOpen) {
@@ -51,21 +53,21 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
             className="text-xl font-bold text-foreground mb-6"
             style={{ fontFamily: 'Inter, sans-serif' }}
           >
-            Create New Project
+            {t('DocumentsPage.new_project_modal.title')}
           </h2>
 
           <form onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-foreground mb-1">
-                  Project Name *
+                  {t("DocumentsPage.new_project_modal.input_label")} *
                 </label>
                 <input
                   type="text"
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                   className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground placeholder:text-muted-foreground"
-                  placeholder="Enter project name"
+                  placeholder= {t("DocumentsPage.new_project_modal.input_placeholder")}
                   required
                   autoFocus
                 />
@@ -79,7 +81,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
                 className="flex-1 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
                 style={{ fontFamily: 'Inter, sans-serif' }}
               >
-                Cancel
+                {t("DocumentsPage.new_project_modal.cancel")}
               </button>
               <button
                 type="submit"
@@ -87,7 +89,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
                 style={{ fontFamily: 'Inter, sans-serif' }}
                 disabled={!projectName.trim()}
               >
-                Create
+                 {t("DocumentsPage.new_project_modal.create")}
               </button>
             </div>
           </form>
