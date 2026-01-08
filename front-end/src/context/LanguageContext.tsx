@@ -6,7 +6,10 @@ import fr from "../translations/fr.json";
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-    const [language, setLanguageState] = useState<LanguageContextType['language']>('en');
+    const [language, setLanguageState] = useState<LanguageContextType['language']>(() =>{
+        const savedLanguage = localStorage.getItem('app-language') as LanguageContextType['language'];
+        return savedLanguage || 'en';
+    });
 
     useEffect(() => {
         const savedLanguage = localStorage.getItem('app-language') as LanguageContextType['language'];
