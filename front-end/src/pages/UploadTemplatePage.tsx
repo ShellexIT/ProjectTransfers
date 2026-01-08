@@ -355,7 +355,7 @@ export default function UploadTemplatePage() {
                   type="text"
                   value={relativePath}
                   onChange={(e) => setRelativePath(e.target.value)}
-                  placeholder={t("UploadPage.optional.placeholder") || "e.g., contracts/2024"}
+                  placeholder={t("UploadPage.optional.placeholder")}
                   className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 />
 
@@ -415,7 +415,7 @@ export default function UploadTemplatePage() {
                         ? `Upload ${selectedFiles.filter((f) => f.status === "pending")
                           .length
                         } Templates`
-                        : "Upload Template"}
+                        : t("UploadPage.upload_button")}
                     </>
                   )}
                 </Button>

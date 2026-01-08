@@ -129,8 +129,17 @@
         }
 
     },
-    "LoginPage": {},
-    "AccountPage": {},
+    "LoginPage": {
+        "welcome": "Welcome Back",
+        "subtitle": "Sign in to your account",
+        "sign_in_button": "Sign in",
+        "email_label": "Email",
+        "password_label": "Password",
+        "forgot_password": "Forgot Password?",
+        "or": "or",
+        "microsoft_sign_in": "Sign in with Microsoft"
+        
+    },
     "sidebar": {
         "title": "Document Automation",
         "menu": "Main Menu",

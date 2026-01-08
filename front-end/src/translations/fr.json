@@ -115,10 +115,10 @@
         "optional": {
             "label": "Optionnel: Chemin du Sous-dossier",
             "placeholder": "Ex: invoices/2024",
-            "info": "Spécifiez un chemin de sous-dossier si vous souhaitez organiser vos modèles dans des dossiers spécifiques."
+            "subtext": "Spécifiez un chemin de sous-dossier si vous souhaitez organiser vos modèles dans des dossiers spécifiques."
         },
-        "upload_button": "Télécharger le Modèle",
-        "upload_instructiions": {
+        "upload_button": "Télécharger le(s) Modèle(s)",
+        "upload_instructions": {
             "title": "Instructions de Téléchargement",
             "instructions": [
                 "Seuls les fichiers .doc et .docx sont pris en charge",
@@ -129,19 +129,19 @@
             ]
         },
         "LoginPage": {},
-        "AccountPage": {},
-        "sidebar": {
-            "title": "Automatisation de documents",
-            "menu": "Menu Principal",
-            "dashboard": "Tableau de bord",
-            "templates": "Modèles",
-            "documents": "Mes Documents",
-            "upload": "Télécharger un Modèle",
-            "theme_toggle": {
-                "light": "Mode Clair",
-                "dark": "Mode Sombre"
-            },
-            "profile": "Profil"
-        }
+        "AccountPage": {}
+    },
+    "sidebar": {
+        "title": "Automatisation de documents",
+        "menu": "Menu Principal",
+        "dashboard": "Tableau de bord",
+        "templates": "Modèles",
+        "documents": "Mes Documents",
+        "upload": "Télécharger un Modèle",
+        "theme_toggle": {
+            "light": "Mode Clair",
+            "dark": "Mode Sombre"
+        },
+        "profile": "Profil"
     }
 }

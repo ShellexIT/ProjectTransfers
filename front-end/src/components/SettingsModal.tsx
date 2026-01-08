@@ -57,7 +57,7 @@ export default function SettingsModal(props: SettingsModalProps) {
                 onClick={(e) => e.stopPropagation()}>
                 <div className="flex justify-between">
                     <h1
-                        className="text-2xl font-bold text-foreground p-6"
+                        className="text-2xl font-bold text-foreground py-6"
                         style={{ fontFamily: 'Inter, sans-serif' }}>
                         {t("Header.settings.title")}
                     </h1>
@@ -69,19 +69,19 @@ export default function SettingsModal(props: SettingsModalProps) {
 
                 </div>
                 <div >
-                    <label className="font-medium text-muted-foreground mb-3 block flex items-center gap-2">
+                    <label className="font-medium  text-muted-foreground mb-3 block flex items-center gap-2">
                         <Globe className="w-4 h-4" />
                         {t("Header.settings.language_selector")}
                     </label>
 
-                    <div className="relative w-full">
+                    <div className="relative bg-background w-full">
                         <button
                             onClick={() => setLanguageSelectorOpen(!languageSelectorOpen)}
-                            className={`flex w-full items-center justify-between rounded-xl border border-gray-200 bg-white px-4 py-3 shadow-sm transition-all hover:bg-gray-50 ${
+                            className={`flex w-full  items-center justify-between rounded-xl border border-gray-200  px-4 py-3 shadow-sm transition-all hover:bg-muted  ${
                                 languageSelectorOpen ? 'ring-2 ring-blue-100 border-blue-200' : ''
                             }`}
                             >
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 ">
                                 {languages.find(l => l.code === selectedLanguage)?.label || selectedLanguage}
                             </div>
                             <ChevronDown className={`text-gray-400 transition-transform duration-200 ${languageSelectorOpen ? 'rotate-180' : ''}`} />
@@ -98,10 +98,9 @@ export default function SettingsModal(props: SettingsModalProps) {
                                                 onClick={() => {
                                                     setSelectedLanguage(lang.code as 'en' | 'fr');
                                                     setLanguageSelectorOpen(false);
-                                                    console.log(`Language changed to: ${lang.code}`);
                                                 }}
                                                 className={`
-                                                group flex cursor-pointer items-center justify-between px-5 py-4 text-sm transition-colors hover:bg-gray-50
+                                                group flex cursor-pointer items-center justify-between px-5 py-4 text-sm transition-colors  hover:bg-muted 
                                                 ${index !== languages.length - 1 ? 'border-b border-gray-100' : ''}
                                               `}
                                                 role="option"
