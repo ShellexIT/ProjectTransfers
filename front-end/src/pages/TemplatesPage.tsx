@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Settings, LogOut, Plus, Search, X, ChevronLeft } from "lucide-react";
+import { Plus, Search, X, ChevronLeft } from "lucide-react";
 import { useLoaderData} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";

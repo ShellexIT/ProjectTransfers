@@ -6,7 +6,6 @@ import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
 import Header from "../components/ui/Header";
 import { useLanguageContext } from "../context/LanguageContext";
-import type { LanguageContextType } from "../types/language";
 
 interface FileWithStatus {
   file: File;
