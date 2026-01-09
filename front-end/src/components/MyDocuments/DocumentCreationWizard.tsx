@@ -10,14 +10,12 @@ import type {
 import { useDocumentCreation } from "../../hooks/useDocumentCreation";
 import { useProjects } from "../../hooks/useProjects";
 import NewProjectModal from "../ProjectCreation/NewProjectModal";
-import { Settings, LogOut } from "lucide-react";
-import { logoutUser } from "../../api/authApi";
-import { useNavigate, useLocation } from "react-router-dom";
+import { useLocation } from "react-router-dom";
 import { documentApiService } from "../../services/documentApi";
+import Header from "../ui/Header";
 import { SharingDocumentModal } from "./SharingDocumentModal";
 
 const DocumentCreationWizard: React.FC = () => {
-  const navigate = useNavigate();
   const [currentStep, setCurrentStep] = useState<"idle" | "initial">("idle");
   const [formData, setFormData] = useState<DocumentFormData>({
     fileName: "",
@@ -344,15 +342,6 @@ const DocumentCreationWizard: React.FC = () => {
 
   const handleCancel = (): void => setCurrentStep('idle');
 
-  const handleLogout = async () => {
-    try {
-      await logoutUser();
-      navigate("/login");
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
-  };
-
   const handleSharingModal = () => {
     setShowSharingModal(true); 
   };
@@ -360,30 +349,8 @@ const DocumentCreationWizard: React.FC = () => {
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
       {/* Header */}
-      <header className="border-b border-border bg-card">
-        <div className="w-full px-6 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <p className="text-xl font-semibold text-foreground">
-              My Documents
-            </p>
-          </div>
-          <div className="flex items-center gap-4">
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-              <Settings className="w-5 h-5" />
-            </button>
-            <button
-              className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
-              title="Logout"
-              onClick={handleLogout}
-            >
-              <LogOut className="w-5 h-5 group-hover:text-destructive" />
-            </button>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-              SA
-            </div>
-          </div>
-        </div>
-      </header>
+      <Header location="My Documents" />
+      
 
       {/* Main Content */}
       <main className="w-full h-full px-6 py-4">

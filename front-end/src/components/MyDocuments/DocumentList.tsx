@@ -5,6 +5,7 @@ import DocumentListItem from './DocumentListItem';
 import EmptyDocumentState from './EmptyDocumentState';
 import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import type { DocumentListProps } from '../../types/document';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 const DocumentList: React.FC<DocumentListProps> = ({
   documents,
@@ -24,6 +25,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onDeleteFolder,
   onShare
 }) => {
+  const {t} = useLanguageContext();
   const [currentPage, setCurrentPage] = useState(1);
   const [showNewButtons, setShowNewButtons] = useState(false);
   const documentsPerPage = 10;
@@ -105,7 +107,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       <div className="w-full h-[54px] border-b border-border px-5 py-4 flex items-center justify-between mb-8">
         <div className="flex items-center gap-4">
           <h1 className="text-xl font-bold text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-            My Documents
+            {t('DocumentsPage.location')}
           </h1>
 
           {/* Breadcrumbs */}
@@ -137,7 +139,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
           <PlusIcon />
-          New
+          {t('DocumentsPage.new_button.label')}
         </button>
       </div>
 
@@ -194,9 +196,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
           {!isEmptyFolder && filteredDocuments.length > documentsPerPage && (
             <div className="flex items-center justify-between px-4 py-3 bg-card border-t border-border">
               <div className="text-sm text-muted-foreground">
-                Showing {startIndex + 1}-
-                {Math.min(startIndex + documentsPerPage, filteredDocuments.length)} of{' '}
-                {filteredDocuments.length} documents
+                {t("DocumentsPage.document_list.showing")} {startIndex + 1}-
+                {Math.min(startIndex + documentsPerPage, filteredDocuments.length)} {t("DocumentsPage.document_list.of")}{' '}
+                {filteredDocuments.length} {t("DocumentsPage.document_list.documents")}
               </div>
 
               <div className="flex items-center space-x-2">
@@ -208,7 +210,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     : 'bg-card text-foreground hover:bg-muted border-border'
                     }`}
                 >
-                  Previous
+                  {t("DocumentsPage.document_list.previous")}
                 </button>
 
                 <div className="flex space-x-1">
@@ -234,7 +236,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     : 'bg-card text-foreground hover:bg-muted border-border'
                     }`}
                 >
-                  Next
+                  {t("DocumentsPage.document_list.next")}
                 </button>
               </div>
             </div>

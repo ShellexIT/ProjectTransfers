@@ -11,11 +11,14 @@ import {
     Sun,
     Moon
 } from "lucide-react";
+import { useLanguageContext } from "../../context/LanguageContext";
 
 export default function Sidebar() {
     const navigate = useNavigate();
     const location = useLocation();
     const [isOpen, setIsOpen] = useState(true);
+    const { t } = useLanguageContext();
+    
 
     // Dark mode state
     const [theme, setTheme] = useState(
@@ -66,7 +69,7 @@ export default function Sidebar() {
                             alt="Logo"
                         />
                         <p className="text-xs tracking-widest text-muted-foreground">
-                            Document Automation
+                            {t("sidebar.title")}
                         </p>
                     </div>
                 )}
@@ -86,7 +89,7 @@ export default function Sidebar() {
             <div className="flex flex-col py-4 gap-1 flex-1">
                 {isOpen && (
                     <p className="font-semibold tracking-widest text-muted-foreground text-xs mb-2 px-2">
-                        MAIN MENU
+                       {t("sidebar.menu")}
                     </p>
                 )}
 
@@ -95,7 +98,7 @@ export default function Sidebar() {
                     onClick={() => navigate("/dashboard")}
                 >
                     <LayoutDashboard className="w-5 h-5" />
-                    {isOpen && <span className="px-2">Dashboard</span>}
+                    {isOpen && <span className="px-2">{t("sidebar.dashboard")}</span>}
                 </div>
 
                 <div
@@ -103,7 +106,7 @@ export default function Sidebar() {
                     onClick={() => navigate("/templates")}
                 >
                     <PanelsTopLeft className="w-5 h-5" />
-                    {isOpen && <span className="px-2">Templates</span>}
+                    {isOpen && <span className="px-2">{t("sidebar.templates")}</span>}
                 </div>
 
                 <div
@@ -111,10 +114,10 @@ export default function Sidebar() {
                     onClick={() => navigate("/myDocuments")}
                 >
                     <FileText className="w-5 h-5" />
-                    {isOpen && <span className="px-2">My Documents</span>}
+                    {isOpen && <span className="px-2">{t("sidebar.documents")}</span>}
                 </div>
 
-                {/* Upload Template moved to Templates page button */}
+                {/* Upload Template moved to Templates page button */} 
             </div>
 
             {/* Bottom Section */}
@@ -125,7 +128,7 @@ export default function Sidebar() {
                     onClick={toggleTheme}
                 >
                     {isOpen && (
-                        <span className="text-sm">{theme === "light" ? "Light Mode" : "Dark Mode"}</span>
+                        <span className="text-sm">{theme === "light" ? `${t("sidebar.theme_toggle.light")}` : `${t("sidebar.theme_toggle.dark")}`}</span>
                     )}
                     {theme === "light" ? (
                         <Sun className="w-5 h-5" />
@@ -136,7 +139,7 @@ export default function Sidebar() {
 
                 {/* PROFILE */}
                 <div className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-muted transition-colors text-foreground">
-                    {isOpen && <span className="text-sm">Profile</span>}
+                    {isOpen && <span className="text-sm">{t("sidebar.profile")}</span>}
                     <CircleUser className="w-5 h-5" />
                 </div>
             </div>
