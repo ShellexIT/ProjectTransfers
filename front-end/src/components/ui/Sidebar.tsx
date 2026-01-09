@@ -8,7 +8,6 @@ import {
     PanelLeftOpen,
     FileText,
     PanelsTopLeft,
-    Upload,
     Sun,
     Moon
 } from "lucide-react";
@@ -92,8 +91,8 @@ export default function Sidebar() {
                 )}
 
                 <div
-                    className={linkStyling("/")}
-                    onClick={() => navigate("/")}
+                    className={linkStyling("/dashboard")}
+                    onClick={() => navigate("/dashboard")}
                 >
                     <LayoutDashboard className="w-5 h-5" />
                     {isOpen && <span className="px-2">Dashboard</span>}
@@ -115,13 +114,7 @@ export default function Sidebar() {
                     {isOpen && <span className="px-2">My Documents</span>}
                 </div>
 
-                <div
-                    className={linkStyling("/upload-template")}
-                    onClick={() => navigate("/upload-template")}
-                >
-                    <Upload className="w-5 h-5" />
-                    {isOpen && <span className="px-2">Upload Template</span>}
-                </div>
+                {/* Upload Template moved to Templates page button */}
             </div>
 
             {/* Bottom Section */}

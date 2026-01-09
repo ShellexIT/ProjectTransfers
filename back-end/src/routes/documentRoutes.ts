@@ -2,12 +2,13 @@
 import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { container } from "../container";
+import { dataFetchingUploadProxy } from "../middlewares/dataFetchingMiddleware";
 
 const router: Router = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 10 * 1024 * 1024 // 10MB limit
+    fileSize: 50 * 1024 * 1024 // 50MB limit
   }
 });
 
@@ -24,6 +25,14 @@ router.post(
   "/store",
   upload.single('file'),
   asyncHandler(documentController.storeDocument.bind(documentController))
+);
+
+// Upload template: proxy multipart upload to data-fetching service `/upload-doc`
+router.post(
+  "/upload-doc",
+  dataFetchingUploadProxy
+  // asyncHandler(documentController.uploadTemplate.bind(documentController)) Maybe we can use this later if we want to store uploads PER users
+
 );
 
 // Get user's documents

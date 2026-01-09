@@ -134,14 +134,53 @@ export default function UploadTemplatePage() {
         )
       );
 
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+        try {
+          const form = new FormData();
+          form.append("file", fileWithStatus.file, fileWithStatus.file.name);
+          if (relativePath) form.append("relative_path", relativePath);
 
-      setSelectedFiles((prev) =>
-        prev.map((f) =>
-          f.file === fileWithStatus.file ? { ...f, status: "success" } : f
-        )
-      );
-      results.success++;
+          const url = (import.meta.env.VITE_API_BASE_URL || "") + "/api/documents/upload-doc";
+          const response = await fetch(url, {
+            method: "POST",
+            body: form,
+            credentials: "include",
+          });
+
+          const data = await response.json().catch(() => ({}));
+
+          if (response.ok && data.success !== false) {
+            setSelectedFiles((prev) =>
+              prev.map((f) =>
+                f.file === fileWithStatus.file ? { ...f, status: "success" } : f
+              )
+            );
+            results.success++;
+          } else {
+            const raw = data?.message ?? data ?? "Upload failed";
+            const errMsg = typeof raw === 'string' ? raw : (raw?.message ?? JSON.stringify(raw));
+            setSelectedFiles((prev) =>
+              prev.map((f) =>
+                f.file === fileWithStatus.file
+                  ? { ...f, status: "error", error: errMsg }
+                  : f
+              )
+            );
+            results.failed++;
+            results.errors.push(`${fileWithStatus.file.name}: ${errMsg}`);
+          }
+        } catch (err: any) {
+          const raw = err?.response?.data?.message ?? err?.response?.data ?? err?.message ?? "Upload failed";
+          const errMsg = typeof raw === 'string' ? raw : (raw?.message ?? JSON.stringify(raw));
+          setSelectedFiles((prev) =>
+            prev.map((f) =>
+              f.file === fileWithStatus.file
+                ? { ...f, status: "error", error: errMsg }
+                : f
+            )
+          );
+          results.failed++;
+          results.errors.push(`${fileWithStatus.file.name}: ${errMsg}`);
+        }
     }
 
     if (results.failed === 0) {
