@@ -48,7 +48,7 @@ export default function ProfilePage() {
                     const avatarUrl = await fetchAvatar();
                     setAvatarPreview(avatarUrl);
                 } catch {
-
+                    // No avatar available yet
                 }
             }
         loadProfile();
