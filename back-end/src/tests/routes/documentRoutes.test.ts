@@ -12,6 +12,15 @@ vi.mock("../../container", () => ({
       downloadDocument: vi.fn(),
       getDashboardStats: vi.fn(),
     },
+    archiveController: {
+      archiveDocument: vi.fn(),
+      archiveMultipleDocuments: vi.fn(),
+      unarchiveDocument: vi.fn(),
+      getArchivedDocuments: vi.fn(),
+      getArchiveStats: vi.fn(),
+      downloadArchivedDocument: vi.fn(),
+      archiveOldDocuments: vi.fn(),
+    },
   },
 }));
 
