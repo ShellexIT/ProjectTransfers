@@ -98,10 +98,10 @@ export default function ProfilePage() {
             
         }
     return (
-        <div className='flex min-h-screen bg-white'>
+        <div className='flex min-h-screen bg-white dark:bg-background'>
             <Sidebar />
-        <main className='flex-1 px-6 py-8'>
-            <div className='max-w-3xl space-y-6'>
+        <main className='flex-1 px-8 py-8'>
+            <div className='max-w-5xl space-y-7'>
                 <div>
                     <h1 className='text-3xl font-semibold text-foreground'> Profile </h1>
                     <p className='text-muted-foreground'> View your account details</p>
@@ -120,7 +120,7 @@ export default function ProfilePage() {
                         </div>
                         <div className='space-y-2'>
                             <p className='text-sm text-muted-foreground'>Profile image</p>
-                            <label className='inline-flex items-center gap-2 cursor-pointer bg-secondary text-secondary-foreground px-3 py-2 rounded-md font-medium shadow-sm hover:opacity-90 transition-opacity'>
+                            <label className='inline-flex items-center gap-2 cursor-pointer bg-secondary text-secondary-foreground px-2 py-1 rounded-md text-sm font-medium shadow-sm hover:opacity-90 transition-opacity'>
                                 <input type="file" 
                                 ref={fileInputRef}
                                 accept='image/*'
@@ -129,9 +129,7 @@ export default function ProfilePage() {
                                 />
                                 Upload image
                             </label>
-                            <p className='text-xs text-muted-foreground'>
-                                Preview only
-                            </p>
+                            
                         </div>
                     </div>
 
@@ -167,7 +165,7 @@ export default function ProfilePage() {
                             value={profileForm.phone}
                             onChange={handleFieldChange('phone')}
                             disabled={!isEditing}
-                            className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground'
+                            className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground dark:bg-card'
                             placeholder='Add your phone'
                             />
                         </label>
@@ -177,7 +175,7 @@ export default function ProfilePage() {
                             value={profileForm.jobTitle}
                             onChange={handleFieldChange('jobTitle')}
                             disabled={!isEditing}
-                            className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground'
+                            className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground dark:bg-card'
                             placeholder='Add your job title'
                             />
                         </label>
@@ -188,7 +186,7 @@ export default function ProfilePage() {
                             value={profileForm.department}
                             onChange={handleFieldChange("department")}
                             disabled={!isEditing}
-                            className="mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground"
+                            className="mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground dark:bg-card"
                             placeholder="Add your department"
                             />
                         </label>  
