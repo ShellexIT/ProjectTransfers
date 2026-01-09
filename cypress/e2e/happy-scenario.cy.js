@@ -2,7 +2,7 @@
   
   it('should load the login page successfully', () => {
     // Visit login page (no auth required)
-    cy.visit('http://sda-front-end:7000/login', { 
+    cy.visit('http://sda-front-end:7001/login', { 
       timeout: 3000,
       onBeforeLoad: (win) => {
         cy.spy(win.console, 'error').as('consoleError');
