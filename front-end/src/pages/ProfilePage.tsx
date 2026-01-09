@@ -12,7 +12,7 @@ type ProfileFormState = {
 
 export default function ProfilePage() {
     const loadUser = useLoaderData() as User;
-    const { user, setUser, logout } = useAuthContext();
+    const { logout } = useAuthContext();
     const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
