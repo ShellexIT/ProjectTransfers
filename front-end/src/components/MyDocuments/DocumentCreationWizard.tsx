@@ -14,6 +14,7 @@ import { Settings, LogOut } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate, useLocation } from "react-router-dom";
 import { documentApiService } from "../../services/documentApi";
+import { SharingDocumentModal } from "./SharingDocumentModal";
 
 const DocumentCreationWizard: React.FC = () => {
   const navigate = useNavigate();
@@ -33,6 +34,7 @@ const DocumentCreationWizard: React.FC = () => {
     "all"
   );
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
+  const [showSharingModal, setShowSharingModal] = useState(false);
 
   const [folderNavigation, setFolderNavigation] = useState<FolderNavigation>({
     currentFolderId: null,
@@ -351,6 +353,10 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
+  const handleSharingModal = () => {
+    setShowSharingModal(true); 
+  };
+
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
       {/* Header */}
@@ -401,6 +407,7 @@ const DocumentCreationWizard: React.FC = () => {
             onFolderClick={handleFolderClick}
             folderNavigation={folderNavigation}
             onBreadcrumbClick={handleBreadcrumbClick}
+            onShare={handleSharingModal}
           />
         )}
 
@@ -438,6 +445,12 @@ const DocumentCreationWizard: React.FC = () => {
           onClose={() => setShowNewProjectModal(false)}
           onCreateProject={handleSaveNewProject}
         />
+
+        <SharingDocumentModal
+          isOpen={showSharingModal}
+          onClose={() => setShowSharingModal(false)}
+         />
+        
       </main>
     </div>
   );

@@ -21,7 +21,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onFolderClick,
   folderNavigation,
   onBreadcrumbClick,
-  onDeleteFolder
+  onDeleteFolder,
+  onShare
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [showNewButtons, setShowNewButtons] = useState(false);
@@ -183,6 +184,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                   onDownload={onDownload}
                   onFolderClick={onFolderClick!}
                   onDeleteFolder={onDeleteFolder}
+                  onShare={onShare}
                 />
               ))
             )}

@@ -9,13 +9,16 @@ export interface DocumentListItemProps {
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteFolder?: (folder: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onShare: () => void;
 }
 
 const DocumentListItem: React.FC<DocumentListItemProps> = ({
   document,
   onDownload,
   onFolderClick,
-  onDeleteFolder
+  onDeleteFolder,
+  onShare
 }) => {
   const handleDownloadClick = () => {
     onDownload(document);
@@ -33,6 +36,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       onDeleteFolder(document);
     }
   };
+  
 
   const isFolder = document.type === 'folder';
 
@@ -118,6 +122,16 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             <DownloadIcon />
           </button>
         )}
+      </div>
+
+      {/* Dots icon for action*/}
+      <div>
+        <button
+          onClick={onShare}
+          className="p-2  h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
+          title="More actions">
+          Share
+        </button>
       </div>
     </div>
   );
