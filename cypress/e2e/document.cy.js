@@ -77,7 +77,7 @@ describe('Documents page test', () => {
       cy.visit('/myDocuments');
       cy.wait('@authMe');
   
-      cy.get('input[placeholder="Search through your projects"]')
+      cy.get('input[placeholder="Search through your projects..."]')
         .should('be.visible')
         .type('Project Test')
         .should('have.value', 'Project Test');

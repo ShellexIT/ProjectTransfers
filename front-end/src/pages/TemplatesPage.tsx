@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
-import { Settings, LogOut, Plus, Search, X, ChevronLeft } from "lucide-react";
-import { useLoaderData , useNavigate} from "react-router-dom";
+import { Plus, Search, X, ChevronLeft } from "lucide-react";
+import { useLoaderData, useNavigate} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
@@ -12,14 +12,16 @@ import {
   TableCell,
 } from "../components/ui/table";
 import { Button } from "../components/ui/button";
-import { logoutUser } from '../api/authApi';
 import { templateApiService} from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
+import Header from "../components/ui/Header";
+import {useLanguageContext} from "../context/LanguageContext";
 
 export default function TemplatePage() {
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
+  const { t } = useLanguageContext();
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -27,17 +29,6 @@ export default function TemplatePage() {
       setUser(userData);
     }
   }, [userData, setUser]);
-
-
-  const handleLogout = async () => {
-    console.log("Logging out user...");
-    try {
-      await logoutUser();
-      navigate('/login');
-    } catch (error) {
-      console.error('Logout failed:', error);
-    }
-  };
 
   const [templates, setTemplates] = useState<SourceDocument[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
@@ -176,56 +167,18 @@ export default function TemplatePage() {
         style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
       >
         {/* Header */}
-        <header
-          style={{
-            borderBottom: "1px solid var(--border)",
-            backgroundColor: "var(--background)",
-          }}
-        >
-          <div className="w-full px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <p style={{ color: "var(--foreground)", fontWeight: 600, fontSize: "1.25rem" }}>
-                Templates
-              </p>
-            </div>
-            <div className="flex items-center gap-4">
-              <button
-                style={{ color: "var(--foreground)" }}
-                className="p-2 hover:bg-muted/10 rounded-lg transition-colors"
-              >
-                <Settings size={20} />
-              </button>
-              <button
-                style={{ color: "var(--foreground)" }}
-                className="p-2 hover:bg-destructive/10 rounded-lg transition-colors"
-                title="Logout"
-                onClick={handleLogout}
-              >
-                <LogOut size={20} />
-              </button>
-              <div
-                style={{
-                  backgroundColor: "var(--primary)",
-                  color: "var(--primary-foreground)",
-                }}
-                className="w-8 h-8 rounded-full flex items-center justify-center text-sm font-medium"
-              >
-                SA
-              </div>
-            </div>
-          </div>
-        </header>
+        <Header location="Templates" />
 
         {/* Main Content */}
         <main className="w-full h-screen px-6">
           {/* Tabs, search bar, and new template button */}
           <div className="flex justify-between items-center m-2 gap-3">
-            <div className="flex">
+            <div className="flex gap-6">
               <button style={tabsStyling("all")} onClick={() => setActiveTab("all")}>
-                All
+                {t("TemplatesPage.tabs.all")}
               </button>
               <button style={tabsStyling("favs")} onClick={() => setActiveTab("favs")}>
-                Saved
+                {t("TemplatesPage.tabs.favorites")}
               </button>
             </div>
 
@@ -246,7 +199,7 @@ export default function TemplatePage() {
                   id="template-search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value.trimStart())}
-                  placeholder="Search Templates ..."
+                  placeholder={t("TemplatesPage.search_placeholder")}
                   style={{ color: "var(--foreground)" }}
                 />
                 {searchTerm.length > 0 && (
@@ -268,9 +221,9 @@ export default function TemplatePage() {
                   padding: "0.25rem",
                 }}
               >
-                <option value="">Template Type</option>
-                <option value="quotes">Quotes</option>
-                <option value="invoices">Invoice</option>
+                <option value="">{t("TemplatesPage.filter.label")}</option>
+                <option value="quotes">{t("TemplatesPage.filter.quotes")}</option>
+                <option value="invoices">{t("TemplatesPage.filter.invoices")}</option>
               </select>
             </div>
 
@@ -279,12 +232,12 @@ export default function TemplatePage() {
               <div>
                 <Plus size={16} strokeWidth={2} />
               </div>
-              <span>Add New Template</span>
+              <span>{t("TemplatesPage.add_template")}</span>
             </Button>
           </div>
 
-          <p style={{ margin: "0.5rem", color: "var(--sidebar-section)", fontWeight: 600 }}>
-            {templates.length} template files available
+          <p style={{ margin: "0.5rem", color: "var(--muted-foreground)", fontWeight: 600 }}>
+            {templates.length} {t("TemplatesPage.total_templates")}
           </p>
 
           <div
@@ -299,11 +252,11 @@ export default function TemplatePage() {
               <Table style={{ backgroundColor: "var(--card)", color: "var(--card-foreground)" }}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead style={{ width: "40%" }}>Name</TableHead>
-                    <TableHead style={{ width: "10%" }}>Type</TableHead>
-                    <TableHead style={{ width: "10%" }}>Size</TableHead>
-                    <TableHead style={{ width: "20%" }}>Last Modified</TableHead>
-                    <TableHead style={{ width: "20%" }}>Language</TableHead>
+                    <TableHead style={{ width: "40%" }}>{t("TemplatesPage.table.name")}</TableHead>
+                    <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.type")}</TableHead>
+                    <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.size")}</TableHead>
+                    <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.last_modified")}</TableHead>
+                    <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.language")}</TableHead>
                   </TableRow>
                 </TableHeader>
 
@@ -311,7 +264,7 @@ export default function TemplatePage() {
                   {Object.keys(rootFolders).length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
-                        No templates found
+                        {t("TemplatesPage.no_templates")}
                       </TableCell>
                     </TableRow>
                   )}
@@ -336,7 +289,9 @@ export default function TemplatePage() {
                     if (!node) {
                       elems.push(
                         <TableRow key="no-node">
-                          <TableCell colSpan={5}>No templates found</TableCell>
+                          <TableCell colSpan={5}> 
+                            {t("TemplatesPage.no_templates")}
+                          </TableCell>
                         </TableRow>
                       );
                       return elems;
@@ -370,8 +325,8 @@ export default function TemplatePage() {
                         >
                           <TableCell colSpan={5}>
                             <span style={{ paddingLeft: `16px` }}>{ck}</span>
-                            <span style={{ color: "var(--sidebar-section)", marginLeft: "0.5rem" }}>
-                              ({Object.keys(child.children).length} folders, {child.files.length} files)
+                            <span style={{ color: "var(--muted-foreground)", marginLeft: "0.5rem" }}>
+                              ({Object.keys(child.children).length} {t("TemplatesPage.table.folders")}, {child.files.length} {t("TemplatesPage.table.files")})
                             </span>
                           </TableCell>
                         </TableRow>
