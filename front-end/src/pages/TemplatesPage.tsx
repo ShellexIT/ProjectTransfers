@@ -1,6 +1,6 @@
 import { useEffect, useState, useCallback } from "react";
 import { Plus, Search, X, ChevronLeft } from "lucide-react";
-import { useLoaderData} from "react-router-dom";
+import { useLoaderData, useNavigate} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
@@ -22,6 +22,7 @@ export default function TemplatePage() {
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
   const { t } = useLanguageContext();
+  const navigate = useNavigate();
 
   useEffect(() => {
     if (userData) {
