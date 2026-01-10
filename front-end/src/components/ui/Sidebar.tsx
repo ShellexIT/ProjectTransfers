@@ -141,7 +141,7 @@ export default function Sidebar() {
                 <div className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-muted transition-colors text-foreground"
                     onClick={() => navigate("/profile")}
                 >
-                    {isOpen && <span className="text-sm">Profile</span>}
+                    {isOpen && <span className="text-sm">{t("sidebar.profile")}</span>}
                     <CircleUser className="w-5 h-5"  />
                 </div>
             </div>

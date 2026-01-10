@@ -24,7 +24,7 @@
         },
         "stats": {
             "processed": "Documents Traités",
-            "today": "terminés aujourd'hui"
+            "today": "Terminés aujourd'hui"
         }
     },
     "TemplatesPage": {
@@ -130,6 +130,31 @@
         },
         "LoginPage": {},
         "AccountPage": {}
+    },
+    "ProfilePage": {
+        "title": "Profil",
+        "subtitle": "Voir les détails du compte",
+        "profile_image": "Image de profil",
+        "upload_image": "Téléverser l’image",
+        "no_image": "Aucune image",
+        "name": "Nom",
+        "email": "E-mail",
+        "email_verified": "E-mail vérifié",
+        "yes": "Oui",
+        "no": "Non",
+        "details_title": "Détails du profil",
+        "phone": "Téléphone",
+        "phone_placeholder": "Ajoutez votre téléphone",
+        "job_title": "Poste",
+        "job_title_placeholder": "Ajoutez votre poste",
+        "department": "Département",
+        "department_placeholder": "Ajoutez votre département",
+        "edit_profile": "Modifier le profil",
+        "save": "Enregistrer",
+        "cancel": "Annuler",
+        "logout": "Déconnexion",
+        "not_available": "Non disponible"
+
     },
     "sidebar": {
         "title": "Automatisation de documents",

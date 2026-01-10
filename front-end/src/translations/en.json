@@ -140,6 +140,30 @@
         "microsoft_sign_in": "Sign in with Microsoft"
         
     },
+    "ProfilePage": {
+        "title": "Profile",
+        "subtitle": "View your account details",
+        "profile_image": "Profile image",
+        "upload_image": "Upload image",
+        "no_image": "No image",
+        "name": "Name",
+        "email": "Email",
+        "email_verified": "Email Verified",
+        "yes": "Yes",
+        "no": "No",
+        "details_title": "Profile Details",
+        "phone": "Phone",
+        "phone_placeholder": "Add your phone",
+        "job_title": "Job Title",
+        "job_title_placeholder": "Add your job title",
+        "department": "Department",
+        "department_placeholder": "Add your department",
+        "edit_profile": "Edit Profile",
+        "save": "Save",
+        "cancel": "Cancel",
+        "logout": "Logout",
+        "not_available": "Not available"
+    },
     "sidebar": {
         "title": "Document Automation",
         "menu": "Main Menu",
