@@ -136,7 +136,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       <div>
         <button
           onClick={onShare}
-          className=" h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
+          className=" h-8 px-2 flex items-center justify-center hover:bg-muted rounded transition-colors"
           title="More actions">
           {t('DocumentsPage.table.share')}
         </button>

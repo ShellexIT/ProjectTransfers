@@ -107,7 +107,9 @@
             "cancel_button": "Annuler",
             "success_message": "Document partagé avec succès!",
             "error_message": "Échec du partage du document. Veuillez réessayer.",
-            "selected": "Sélectionné"
+            "selected": "Sélectionné",
+            "no_users_found": "Aucun utilisateur trouvé.",
+            "error_fetching_users": "Erreur lors de la récupération des utilisateurs. Veuillez réessayer plus tard."
         }
     },
     "UploadPage": {

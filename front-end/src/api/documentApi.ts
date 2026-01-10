@@ -29,3 +29,19 @@ export async function getDashboardStats() {
         throw new Error(message);
     }
 }
+
+
+// share document API
+export async function shareDocument(documentId: string, userIds: number[]) {
+    try {
+        const response = await api.post("/api/documents/share", {
+            documentId,
+            userIds,
+        });
+        console.log("Share document response:", response);
+        return response.data;
+    } catch (error: unknown) {
+        const message = extractErrorMessage(error, "Failed to share document.");
+        throw new Error(message);
+    }
+}

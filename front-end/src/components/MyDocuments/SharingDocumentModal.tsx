@@ -5,14 +5,7 @@ import { Search } from "lucide-react";
 import { shareDocument } from "../../api/documentApi";
 import { GeneratedDocument } from "../../types/document";
 import { getUsers } from "../../api/authApi";
-import { get } from "http";
 
-const mockSharedUsers = [
-    { id: 1, name: "Alice Johnson", email: "alice_johnson@shellex.com" },
-    { id: 2, name: "Bob Smith", email: "bob@shellex.com" },
-    { id: 3, name: "Charlie Brown", email: "charlie@shellex.com" },
-    { id: 4, name: "Diana Prince", email: "diana@shellex.com" }
-]
 
 type User = {
     id: number;
@@ -44,6 +37,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
             getUsers()
                 .then((fetchedUsers) => {
                     setUsers(fetchedUsers);
+                    setfilteredUsers(fetchedUsers);
                 })
                 .catch(() => {
                     alert(t('DocumentsPage.sharing_modal.error_fetching_users'));
@@ -52,56 +46,48 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
     }, [isOpen]);
 
 
-    const [sharedUsers, setSharedUsers] = useState(mockSharedUsers);
+    const [filteredUsers, setfilteredUsers] = useState(users)
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
 
     const handleSharing = () => {
-        // console.log("Sharing document", document.id, "with users", selectedUsers);
-        
-
         if (selectedUsers.length === 0) {
             alert(t('DocumentsPage.sharing_modal.error_message'));
             return;
         } else {
-            // call share document API
-            // for demo purpose, we use documentId = 1
-            shareDocument(1, selectedUsers)
-                .then(() => {
-                    alert(t('DocumentsPage.sharing_modal.success_message'));
-                    onClose();
-                })
-                .catch(() => {
-                    alert(t('DocumentsPage.sharing_modal.error_message'));
-                });
+            shareDocument(document.id, selectedUsers).then(() => {
+                alert(t('DocumentsPage.sharing_modal.success_message'));
+                handleClose();
+            }).catch(() => {
+                alert(t('DocumentsPage.sharing_modal.error_sharing_document'));
+            });
         }
+    }
+
+    const handleClose = () => {
+        setSearchTerm("");
+        setSelectedUsers([]);
+        onClose();
     }
 
     useEffect(() => {
         if (searchTerm === "") {
-            setSharedUsers(mockSharedUsers);
+            setfilteredUsers(users);
         } else {
-            const filtered = mockSharedUsers.filter(user =>
-                user.name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            const filtered = users.filter(user =>
+                user.displayName.toLowerCase().includes(searchTerm.toLowerCase()) ||
                 user.email.toLowerCase().includes(searchTerm.toLowerCase())
             );
-            setSharedUsers(filtered);
+            setfilteredUsers(filtered);
         }
     }, [searchTerm]);
-
-    // when user is selected show them at the top of the list
-    useEffect(() => {
-        const selected = mockSharedUsers.filter(user => selectedUsers.includes(user.id));
-        const unselected = mockSharedUsers.filter(user => !selectedUsers.includes(user.id));
-        setSharedUsers([...selected, ...unselected]);
-    }, [selectedUsers]);
 
     if (!isOpen) return null;
 
 
     return (
         <div className="h-full-screen bg-gray-800/50 fixed inset-0 flex items-center justify-center z-50 "
-            onClick={onClose}
+            onClick={handleClose}
         >
             <div
                 className="flex-column bg-card rounded-xl shadow-2xl p-8 max-w-md w-full mx-4 border border-border"
@@ -115,7 +101,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                     </h2>
 
                     <button
-                        onClick={onClose}
+                        onClick={handleClose}
                         className="text-2xl align-right font-bold text-foreground">
                         <X />
                     </button>
@@ -134,49 +120,48 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                                 className="w-full h-9 rounded-lg border border-border bg-card px-4 py-3 text-foreground text-base opacity-90 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent placeholder:text-muted-foreground"
                                 style={{ fontFamily: 'Inter, sans-serif' }}
                             />
-
                         </div>
                     </div>
                 </div>
 
                 <div className="my-2 flex flex-wrap gap-1" >
-                    {selectedUsers.length > 0 && selectedUsers.map(userId => {
-                        const user = mockSharedUsers.find(u => u.id === userId);
-                        if (!user) return null;
+                    {selectedUsers.length > 0 && selectedUsers.map(user=> {
+                        const selectedUser = users.find(u => u.id === user);
+                        if (!selectedUser) return null;
                         return (
                             <div
-                                key={user.id}
-                                className="px-4 py-2 bg-secondary/10 hover:bg-secondary/20 cursor-pointer flex"
+                                key={selectedUser.id}
+                                className="px-4 rounded py-2 bg-secondary/10 hover:bg-secondary/20  min-w-0 cursor-pointer gap-2 flex"
                             >
-                                <span>{user.name}</span>
-                                <X
-                                    style={{ color: "gray" }}
+                                <span className="truncate">{selectedUser.displayName}</span>
+                                <button
                                     onClick={() => {
-                                        setSelectedUsers(selectedUsers.filter(id => id !== user.id));
+                                        setSelectedUsers(selectedUsers.filter(id => id !== selectedUser.id));
                                     }}
-                                />
+                                    className="text-secondary hover:text-secondary/70"
+                                >
+                                    &times;
+                                </button>
                             </div>
                         );
-
                     })}
                 </div>
 
-                <div className="my-2 bg-card border border-border rounded-(--radius) max-h-60 overflow-y-auto z-10">
-                    {users && users.map(user => (
+                <div className="my-2 bg-card border border-border rounded-(--radius) max-h-60 overflow-y-auto z-10 w-full overflow-x-ellipsis">
+                    {filteredUsers && filteredUsers.map(user => (
                         <div
                             onClick={() => {
-                                if (selectedUsers.includes(user.id)) {
-                                    setSelectedUsers(selectedUsers.filter(id => id !== user.id));
-                                } else {
-                                    setSelectedUsers([...selectedUsers, user.id]);
+                                if (!selectedUsers.includes(user.id)) {
+                                setSelectedUsers([...selectedUsers, user.id]);
                                 }
+                                
                             }}
                             key={user.id}
-                            className="px-4 py-2 hover:bg-muted cursor-pointer flex flex-row justify-between items-center"
+                            className="px-4 py-2 hover:bg-muted cursor-pointer flex flex-row justify-between items-center "
                         >
-                            <div className="flex flex-col justify-between">
-                                <span className="font-medium text-foreground">{user.displayName}</span>
-                                <span className="text-sm text-muted-foreground">{user.email}</span>
+                            <div className="flex min-w-0 flex-col justify-between">
+                                <span className="font-medium text-foreground overflow-ellipsis truncate">{user.displayName}</span>
+                                <span className="text-sm text-muted-foreground truncate">{user.email}</span>
                             </div>
                             {selectedUsers.includes(user.id) && (
                                 <span className="text-sm text-green-500">
@@ -187,7 +172,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                         </div>
                     ))}
 
-                    {sharedUsers.length === 0 && (
+                    {filteredUsers.length === 0 && (
                         <div className="px-4 py-2 text-muted-foreground">
                             {t('DocumentsPage.sharing_modal.no_users_found')}
                         </div>

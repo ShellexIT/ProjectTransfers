@@ -106,7 +106,10 @@
             "cancel_button": "Cancel",
             "success_message": "Document shared successfully!",
             "error_message": "Failed to share document. Please try again.",
-            "selected": "Selected"
+            "selected": "Selected",
+            "no_users_found": "No users found.",
+            "error_fetching_users": "Error fetching users. Please try again later."
+            
         }
     },
     "UploadPage": {
