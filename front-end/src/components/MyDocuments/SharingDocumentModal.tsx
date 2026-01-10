@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
 import { shareDocument } from "../../api/documentApi";
 import { GeneratedDocument } from "../../types/document";
+import { getUsers } from "../../api/authApi";
+import { get } from "http";
 
 const mockSharedUsers = [
     { id: 1, name: "Alice Johnson", email: "alice_johnson@shellex.com" },
@@ -11,6 +13,12 @@ const mockSharedUsers = [
     { id: 3, name: "Charlie Brown", email: "charlie@shellex.com" },
     { id: 4, name: "Diana Prince", email: "diana@shellex.com" }
 ]
+
+type User = {
+    id: number;
+    displayName: string;
+    email: string;
+}
 
 const mockDocument: GeneratedDocument = {
     id: "1",
@@ -29,13 +37,29 @@ const mockDocument: GeneratedDocument = {
 
 export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: boolean; onClose: () => void, document: GeneratedDocument }) {
     const { t } = useLanguageContext();
+    const [users, setUsers] = useState<User[]>([]);
+
+    useEffect(() => {
+        if (isOpen) {
+            getUsers()
+                .then((fetchedUsers) => {
+                    setUsers(fetchedUsers);
+                })
+                .catch(() => {
+                    alert(t('DocumentsPage.sharing_modal.error_fetching_users'));
+                });
+        }
+    }, [isOpen]);
+
+
     const [sharedUsers, setSharedUsers] = useState(mockSharedUsers);
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
 
     const handleSharing = () => {
-        console.log("Sharing document", document.id, "with users", selectedUsers);
-       
+        // console.log("Sharing document", document.id, "with users", selectedUsers);
+        
+
         if (selectedUsers.length === 0) {
             alert(t('DocumentsPage.sharing_modal.error_message'));
             return;
@@ -138,7 +162,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 </div>
 
                 <div className="my-2 bg-card border border-border rounded-(--radius) max-h-60 overflow-y-auto z-10">
-                    {sharedUsers.map(user => (
+                    {users && users.map(user => (
                         <div
                             onClick={() => {
                                 if (selectedUsers.includes(user.id)) {
@@ -151,7 +175,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                             className="px-4 py-2 hover:bg-muted cursor-pointer flex flex-row justify-between items-center"
                         >
                             <div className="flex flex-col justify-between">
-                                <span className="font-medium text-foreground">{user.name}</span>
+                                <span className="font-medium text-foreground">{user.displayName}</span>
                                 <span className="text-sm text-muted-foreground">{user.email}</span>
                             </div>
                             {selectedUsers.includes(user.id) && (

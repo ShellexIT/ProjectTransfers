@@ -144,6 +144,17 @@ export class UserRepository {
     return this.mapRowToUser(result.rows[0]);
   }
 
+
+  public async getAllUsers(): Promise<User[]> {
+    const query = `
+      SELECT id, email, display_name
+      FROM "user"
+    `;
+    const result = await this.pool.query(query);
+    console.log("UserRepository.getAllUsers - fetched rows:", result.rows);
+    return result.rows.map(this.mapRowToUser.bind(this));
+  }
+
   // AZURE AD AUTHENTICATION METHODS
   
   /**
