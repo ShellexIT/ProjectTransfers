@@ -1,5 +1,6 @@
 import React from 'react';
 import type { FilterBarProps } from '../../types/document';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 interface FilterBarPropsWithActions extends FilterBarProps {
   showNewButtons?: boolean;
@@ -22,6 +23,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   onNewDocument,
   onNewProject
 }) => {
+  const {t} = useLanguageContext();
   const handleNewDocument = () => {
     onNewDocument?.();
     setShowNewButtons?.(false);
@@ -45,7 +47,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('all')}
           >
-            All
+            {t("DocumentsPage.tabs.all")}
           </button>
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'active'
@@ -55,7 +57,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('active')}
           >
-            Active
+            {t("DocumentsPage.tabs.active")}
           </button>
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'archived'
@@ -65,7 +67,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('archived')}
           >
-            Archived
+            {t("DocumentsPage.tabs.archived")}
           </button>
         </div>
       </div>
@@ -74,7 +76,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
       <div className="w-full sm:flex-1 max-w-lg sm:mr-6">
         <input
           type="text"
-          placeholder="Search through your projects"
+          placeholder={t("DocumentsPage.search_placeholder")}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
           className="w-full h-9 rounded-lg border border-border bg-card px-4 py-3 text-foreground text-base opacity-90 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent placeholder:text-muted-foreground"
@@ -86,22 +88,22 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
       <select
         value={selectedFileType}
         onChange={(e) => setSelectedFileType(e.target.value)}
-        className="w-full sm:w-40 h-9 rounded-lg border border-border bg-card py-1.25 px-4 font-normal text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring mr-6"
+        className="w-full sm:w-42 h-9 rounded-lg border border-border bg-card py-1.25 px-4 font-normal text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring mr-6"
         style={{ fontFamily: 'Inter, sans-serif' }}
       >
-        <option value="">All types</option>
-        <option value="quote">Quote</option>
-        <option value="contract">Contract</option>
-        <option value="proposal">Proposal</option>
-        <option value="agreement">Agreement</option>
-        <option value="report">Report</option>
-        <option value="invoice">Invoice</option>
-        <option value="nda">NDA</option>
+        <option value="">{t("DocumentsPage.filters.all")}</option>
+        <option value="quote">{t("DocumentsPage.filters.quotes")}</option>
+        <option value="contract">{t("DocumentsPage.filters.contracts")} </option>
+        <option value="proposal"> {t("DocumentsPage.filters.proposals")} </option>
+        <option value="agreement">{t("DocumentsPage.filters.agreements")}</option>
+        <option value="report">{t("DocumentsPage.filters.reports")}</option>
+        <option value="invoice"> {t("DocumentsPage.filters.invoices")}</option>
+        <option value="nda">{t("DocumentsPage.filters.nda")}</option>
       </select>
 
       {/* Create New Project and Document Buttons Container */}
       {showNewButtons && (
-        <div className="bg-card rounded-lg border border-border shadow-sm flex flex-col w-[192px]">
+        <div className="bg-card rounded-lg border border-border shadow-sm flex flex-col ">
           {/* Create New Project Button */}
           <button
             onClick={handleNewProject}
@@ -110,7 +112,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
           >
             <FolderPlusIcon />
             <span className="text-foreground font-medium text-xs">
-              Create New Project
+              {t("DocumentsPage.new_button.project_label")}
             </span>
           </button>
 
@@ -122,7 +124,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
           >
             <DocumentPlusIcon />
             <span className="text-foreground font-medium text-xs">
-              Create New Document
+              {t("DocumentsPage.new_button.document_label")}
             </span>
           </button>
         </div>

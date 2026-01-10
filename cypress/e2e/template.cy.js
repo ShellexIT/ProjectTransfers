@@ -149,8 +149,8 @@ describe('Template page test', () => {
 
       it('switch between All and Saved tabs', () => {
         // Click on Saved tab and verify it's active (has highlight border)
-        cy.contains('button', 'Saved').click();
-        cy.contains('button', 'Saved').should('have.css', 'border-bottom-color')
+        cy.contains('button', 'Favorites').click();
+        cy.contains('button', 'Favorites').should('have.css', 'border-bottom-color')
           .and('not.equal', 'rgba(0, 0, 0, 0)'); // Has a visible border
         
         // Click on All tab and verify it's active
@@ -161,7 +161,7 @@ describe('Template page test', () => {
 
       it('switch between template types', () => {
         cy.get('select').select('Quotes').should('have.value', 'quotes');
-        cy.get('select').select('Invoice').should('have.value', 'invoices');
+        cy.get('select').select('Invoices').should('have.value', 'invoices');
       });
 
       it('display the total number of templates', () => {
