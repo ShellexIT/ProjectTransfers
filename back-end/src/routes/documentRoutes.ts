@@ -12,7 +12,7 @@ const upload = multer({
   }
 });
 
-const { documentController } = container;
+const { documentController, archiveController } = container;
 
 const asyncHandler = <T = any>(
   fn: (req: Request, res: Response, next?: NextFunction) => Promise<T>
@@ -51,6 +51,50 @@ router.get(
 router.get(
   "/stats",
   asyncHandler(documentController.getDashboardStats.bind(documentController))
+);
+
+// Archive endpoints
+
+// Archive a single document
+router.post(
+  "/archive/:id",
+  asyncHandler(archiveController.archiveDocument.bind(archiveController))
+);
+
+// Archive multiple documents in batch
+router.post(
+  "/archive-batch",
+  asyncHandler(archiveController.archiveMultipleDocuments.bind(archiveController))
+);
+
+// Unarchive a document
+router.post(
+  "/unarchive/:id",
+  asyncHandler(archiveController.unarchiveDocument.bind(archiveController))
+);
+
+// Get list of archived documents
+router.get(
+  "/archived",
+  asyncHandler(archiveController.getArchivedDocuments.bind(archiveController))
+);
+
+// Get archive statistics
+router.get(
+  "/archive-stats",
+  asyncHandler(archiveController.getArchiveStats.bind(archiveController))
+);
+
+// Download archived document (with automatic decompression)
+router.get(
+  "/archived/download/:id",
+  asyncHandler(archiveController.downloadArchivedDocument.bind(archiveController))
+);
+
+// Archive old documents based on age
+router.post(
+  "/archive-old",
+  asyncHandler(archiveController.archiveOldDocuments.bind(archiveController))
 );
 
 export default router;
