@@ -231,4 +231,219 @@ describe("DocumentRepository", () => {
       ).rejects.toThrow("Database error");
     });
   });
+
+  describe("archiveDocument", () => {
+    it("should archive a document", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const fileContent = Buffer.from("compressed content");
+      const isCompressed = true;
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      await documentRepository.archiveDocument(
+        documentId,
+        userId,
+        fileContent,
+        isCompressed
+      );
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE \"document\""),
+        [documentId, userId, isCompressed, fileContent]
+      );
+    });
+  });
+
+  describe("unarchiveDocument", () => {
+    it("should unarchive a document", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const fileContent = Buffer.from("decompressed content");
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      await documentRepository.unarchiveDocument(documentId, userId, fileContent);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE \"document\""),
+        [documentId, userId, fileContent]
+      );
+    });
+  });
+
+  describe("isDocumentCompressed", () => {
+    it("should return true if document is compressed", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ is_compressed: true }],
+      });
+
+      const result = await documentRepository.isDocumentCompressed(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(true);
+    });
+
+    it("should return false if document is not compressed", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ is_compressed: false }],
+      });
+
+      const result = await documentRepository.isDocumentCompressed(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(false);
+    });
+
+    it("should return false if document not found", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.isDocumentCompressed(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(false);
+    });
+  });
+
+  describe("getArchivedDocuments", () => {
+    it("should retrieve archived documents for a user", async () => {
+      const userId = 1;
+
+      const mockRows = [
+        {
+          id: 1,
+          user_id: userId,
+          document_name: "Archived Doc 1",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 100,
+          created_at: new Date(),
+          archived: true,
+          archived_at: new Date(),
+          is_compressed: true,
+        },
+      ];
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: mockRows,
+      });
+
+      const result = await documentRepository.getArchivedDocuments(userId);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].documentName).toBe("Archived Doc 1");
+      expect(result[0].archived).toBe(true);
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("WHERE user_id = $1 AND archived = TRUE"),
+        [userId]
+      );
+    });
+
+    it("should retrieve archived documents with limit", async () => {
+      const userId = 1;
+      const limit = 5;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await documentRepository.getArchivedDocuments(userId, limit);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("LIMIT $2"),
+        [userId, limit]
+      );
+    });
+  });
+
+  describe("getArchiveStats", () => {
+    it("should retrieve archive statistics", async () => {
+      const userId = 1;
+
+      const mockRow = {
+        total_archived: "10",
+        total_archived_size: "10000",
+        total_compressed_size: "3000",
+      };
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.getArchiveStats(userId);
+
+      expect(result.totalArchived).toBe(10);
+      expect(result.totalArchivedSize).toBe(10000);
+      expect(result.totalCompressedSize).toBe(3000);
+      expect(result.compressionRatio).toBe(70);
+    });
+
+    it("should handle zero archived documents", async () => {
+      const userId = 1;
+
+      const mockRow = {
+        total_archived: "0",
+        total_archived_size: null,
+        total_compressed_size: null,
+      };
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.getArchiveStats(userId);
+
+      expect(result.totalArchived).toBe(0);
+      expect(result.totalArchivedSize).toBe(0);
+      expect(result.totalCompressedSize).toBe(0);
+      expect(result.compressionRatio).toBe(0);
+    });
+  });
+
+  describe("getOldDocuments", () => {
+    it("should retrieve old documents", async () => {
+      const userId = 1;
+      const olderThanDays = 30;
+
+      const mockRows = [
+        {
+          id: 1,
+          user_id: userId,
+          document_name: "Old Doc",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 100,
+          created_at: new Date(),
+        },
+      ];
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: mockRows,
+      });
+
+      const result = await documentRepository.getOldDocuments(userId, olderThanDays);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].documentName).toBe("Old Doc");
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("created_at < NOW() - INTERVAL '30 days'"),
+        [userId]
+      );
+    });
+  });
 });

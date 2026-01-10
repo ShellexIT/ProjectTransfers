@@ -1,0 +1,156 @@
+{
+    "Header": {
+        "title": "Document Automation",
+        "settings": {
+            "title": "Settings",
+            "language_selector": "Select Language",
+            "save": "Save Changes"
+        }
+    },
+    "Dashboard": {
+        "recent": {
+            "title": "Recent Activity",
+            "empty": "No recent documents found.",
+            "document": "PDF Document",
+            "view_all": "View All",
+            "stored": "Stored"
+        },
+        "quick_actions": {
+            "title": "Quick Actions",
+            "upload": "New Document",
+            "project": "New Project",
+            "documents": "View Documents",
+            "templates": "View Templates"
+        },
+        "stats": {
+            "processed": "Documents Processed",
+            "today": "completed today"
+        }
+    },
+    "TemplatesPage": {
+        "location": "Templates",
+        "tabs": {
+            "all": "All",
+            "favorites": "Favorites"
+        },
+        "filter": {
+            "label": "Template Type",
+            "quotes": "Quotes",
+            "invoices": "Invoices"
+        },
+        "add_template": "Add New Template",
+        "search_placeholder": "Search Templates...",
+        "total_templates": "template files available",
+        "table": {
+            "name": "Template Name",
+            "type": "Type",
+            "size": "Size",
+            "last_modified": "Last Modified",
+            "language": "Language",
+            "no_templates": "No templates available. Upload a new template to get started.",
+            "folders": "Folders",
+            "files": "Files"
+        }
+    },
+    "DocumentsPage": {
+        "location": "My Documents",
+        "new_button": {
+            "label": "New",
+            "document_label": "Create New Document",
+            "project_label": "Create New Project"
+        },
+        "tabs": {
+            "all": "All ",
+            "active": "Active",
+            "archived": "Archived"
+        },
+        "search_placeholder": "Search through your projects...",
+        "filters": {
+            "all": "All Types",
+            "invoices": "Invoice",
+            "quotes": "Quote",
+            "contracts": "Contract",
+            "nda": "NDA",
+            "agreements": "Agreement",
+            "proposals": "Proposa",
+            "reports": "Report"
+        },
+        "document_list": {
+            "previous": "Previous",
+            "next": "Next",
+            "showing": "Showing",
+            "of": "of",
+            "documents": "documents"
+        },
+        "new_project_modal": {
+            "title": "Create New Project",
+            "input_label": "Project Name",
+            "input_placeholder": "Enter project name",
+            "create": "Create",
+            "cancel": "Cancel"
+        },
+        "table": {
+            "name": "Document Name",
+            "type": "File Type",
+            "size": "File Size",
+            "no_documents": "No documents available. Upload a document to get started.",
+            "folders": "Folders",
+            "files": "Files",
+            "download": "Download"
+        }
+    },
+    "UploadPage": {
+        "location": "Upload Template",
+        "title": "Upload Template Files",
+        "clear_all": "Clear All",
+        "add_more_files": "Add More Files",
+        "files_selected": "{{count}} file(s) selected",
+        "uploading": "Uploading...",
+        "drag_drop": {
+            "main": "Drop templates here or click to browse files",
+            "subtitle": "Supported .docx and .docx up to 50MB",
+            "dragging": "Drop your templates here"
+        },
+        "optional": {
+            "label": "Optional: Subfolder Path",
+            "placeholder": "e.g., Invoices/2024 or quotes",
+            "subtext": "Specify a subfolder path if you want to organize templates "
+        },
+        "upload_button": "Upload Template(s)",
+        "upload_instructions": {
+            "title": "Upload Instructions",
+            "instructions": [
+                "Only .doc and .docx files are supported",
+                "Maximum file size is 50MB",
+                "You may specify a subfolder path",
+                "Multiple uploads supported",
+                "Templates become available in the Templates page"
+            ]
+        }
+
+    },
+    "LoginPage": {
+        "welcome": "Welcome Back",
+        "subtitle": "Sign in to your account",
+        "sign_in_button": "Sign in",
+        "email_label": "Email",
+        "password_label": "Password",
+        "forgot_password": "Forgot Password?",
+        "or": "or",
+        "microsoft_sign_in": "Sign in with Microsoft"
+        
+    },
+    "sidebar": {
+        "title": "Document Automation",
+        "menu": "Main Menu",
+        "dashboard": "Dashboard",
+        "templates": "Templates",
+        "documents": "My Documents",
+        "upload": "Upload Template",
+        "theme_toggle": {
+            "light": "Light Mode",
+            "dark": "Dark Mode"
+        },
+        "profile": "Profile"
+    }
+}
