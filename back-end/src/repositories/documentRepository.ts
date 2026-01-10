@@ -12,6 +12,7 @@ export interface Document {
   archived?: boolean;
   archivedAt?: Date;
   isCompressed?: boolean;
+  permission?: string; // 'owner' or 'view'
 }
 
 export class DocumentRepository {
@@ -48,10 +49,28 @@ export class DocumentRepository {
 
   public async getUserDocuments(userId: number, limit?: number): Promise<Document[]> {
     let query = `
-      SELECT id, user_id, document_name, mime_type, file_size, created_at, archived, archived_at
-      FROM "document"
-      WHERE user_id = $1 AND archived = FALSE
-      ORDER BY created_at DESC
+      SELECT 
+        d.id, 
+        d.user_id, 
+        d.document_name, 
+        d.mime_type, 
+        d.file_size, 
+        d.created_at, 
+        d.archived, 
+        d.archived_at,
+        CASE 
+          WHEN d.user_id = $1 THEN 'owner'
+          ELSE ds.permission
+        END as permission,
+        CASE 
+          WHEN d.user_id = $1 THEN d.created_at
+          ELSE ds.shared_at
+        END as sort_date
+      FROM "document" d
+      LEFT JOIN "document_share" ds ON d.id = ds.document_id AND ds.shared_with_user_id = $1
+      WHERE (d.user_id = $1 OR ds.shared_with_user_id = $1) 
+        AND d.archived = FALSE
+      ORDER BY sort_date DESC
     `;
 
     const params = [userId];
@@ -70,15 +89,31 @@ export class DocumentRepository {
       fileSize: row.file_size,
       createdAt: row.created_at,
       archived: row.archived,
-      archivedAt: row.archived_at
+      archivedAt: row.archived_at,
+      permission: row.permission
     }));
   }
 
   public async getDocument(id: number, userId: number): Promise<Document | null> {
     const query = `
-      SELECT id, user_id, document_name, file_content, mime_type, file_size, created_at, archived, archived_at, is_compressed
-      FROM "document"
-      WHERE id = $1 AND user_id = $2
+      SELECT 
+        d.id, 
+        d.user_id, 
+        d.document_name, 
+        d.file_content, 
+        d.mime_type, 
+        d.file_size, 
+        d.created_at, 
+        d.archived, 
+        d.archived_at, 
+        d.is_compressed,
+        CASE 
+          WHEN d.user_id = $2 THEN 'owner'
+          ELSE ds.permission
+        END as permission
+      FROM "document" d
+      LEFT JOIN "document_share" ds ON d.id = ds.document_id AND ds.shared_with_user_id = $2
+      WHERE d.id = $1 AND (d.user_id = $2 OR ds.shared_with_user_id = $2)
     `;
 
     const result = await this.pool.query(query, [id, userId]);
@@ -95,7 +130,8 @@ export class DocumentRepository {
       createdAt: row.created_at,
       archived: row.archived,
       archivedAt: row.archived_at,
-      isCompressed: row.is_compressed
+      isCompressed: row.is_compressed,
+      permission: row.permission
     };
   }
 
@@ -238,5 +274,79 @@ export class DocumentRepository {
       fileSize: row.file_size,
       createdAt: row.created_at
     }));
+  }
+    // Document sharing methods
+
+  // Share a document with another user (owner only)
+  public async shareDocument(
+    documentId: number,
+    ownerUserId: number,
+    sharedWithUserId: number
+  ): Promise<void> {
+    // Verify owner actually owns the document
+    const ownerCheck = `SELECT id FROM "document" WHERE id = $1 AND user_id = $2`;
+    const ownerResult = await this.pool.query(ownerCheck, [documentId, ownerUserId]);
+    
+    if (ownerResult.rows.length === 0) {
+      throw new Error('Document not found or user is not the owner');
+    }
+
+    // Insert share record (UNIQUE constraint prevents duplicates)
+    const query = `
+      INSERT INTO "document_share" (document_id, owner_user_id, shared_with_user_id, permission)
+      VALUES ($1, $2, $3, 'view')
+      ON CONFLICT (document_id, shared_with_user_id) DO NOTHING
+    `;
+    await this.pool.query(query, [documentId, ownerUserId, sharedWithUserId]);
+  }
+
+  // Get documents shared WITH this user
+  public async getSharedDocuments(userId: number, limit?: number): Promise<Document[]> {
+    let query = `
+      SELECT d.id, d.user_id, d.document_name, d.mime_type, d.file_size, d.created_at, d.archived, d.archived_at
+      FROM "document" d
+      INNER JOIN "document_share" ds ON d.id = ds.document_id
+      WHERE ds.shared_with_user_id = $1 AND d.archived = FALSE
+      ORDER BY ds.shared_at DESC
+    `;
+
+    const params = [userId];
+
+    if (limit) {
+      query += ` LIMIT $2`;
+      params.push(limit);
+    }
+
+    const result = await this.pool.query(query, params);
+    return result.rows.map(row => ({
+      id: row.id,
+      userId: row.user_id,
+      documentName: row.document_name,
+      mimeType: row.mime_type,
+      fileSize: row.file_size,
+      createdAt: row.created_at,
+      archived: row.archived,
+      archivedAt: row.archived_at
+    }));
+  }
+
+  // Check if user has access to document (owner or shared)
+  public async isUserAuthorizedForDocument(documentId: number, userId: number): Promise<boolean> {
+    const query = `
+      SELECT 1 FROM "document"
+      WHERE id = $1 
+        AND (user_id = $2 OR id IN (
+          SELECT document_id FROM "document_share" WHERE shared_with_user_id = $2
+        ))
+      LIMIT 1
+    `;
+    const result = await this.pool.query(query, [documentId, userId]);
+    return result.rows.length > 0;
+  }
+
+  // Revoke share access
+  public async revokeShare(documentId: number, sharedWithUserId: number): Promise<void> {
+    const query = `DELETE FROM "document_share" WHERE document_id = $1 AND shared_with_user_id = $2`;
+    await this.pool.query(query, [documentId, sharedWithUserId]);
   }
 }

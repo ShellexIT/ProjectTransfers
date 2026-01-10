@@ -97,15 +97,16 @@ router.post(
   asyncHandler(archiveController.archiveOldDocuments.bind(archiveController))
 );
 
-//mock share document endpoint
+// Share document with users
 router.post(
   "/share",
-//  mock implementation for now 
-  asyncHandler(async (req: Request, res: Response) => {
-    const { documentId, userIds } = req.body;
-    // In a real implementation, you would add logic to share the document here
-    res.status(200).json({ message: `Document ${documentId} shared with users: ${userIds.join(", ")}` });
-  })
+  asyncHandler(documentController.shareDocument.bind(documentController))
+);
+
+// Get documents shared with current user
+router.get(
+  "/shared",
+  asyncHandler(documentController.getSharedDocuments.bind(documentController))
 );
 
 export default router;
