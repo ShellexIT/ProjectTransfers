@@ -8,6 +8,8 @@ import { AuthController } from "./controllers/authController";
 import { DocumentRepository } from "./repositories/documentRepository";
 import { DocumentService } from "./services/documentService";
 import { DocumentController } from "./controllers/documentController";
+import { ArchiveService } from "./services/archiveService";
+import { ArchiveController } from "./controllers/archiveController";
 
 import { AzureAdService } from "./services/azureAdService";
 import { AzureAdController } from "./controllers/azureAdController";
@@ -29,6 +31,7 @@ const authService = new AuthService(
   passwordResetRepository 
 );
 const documentService = new DocumentService(documentRepository);
+const archiveService = new ArchiveService(documentRepository);
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -50,6 +53,7 @@ try {
 // Local Authentication Controller
 const authController = new AuthController();
 const documentController = new DocumentController();
+const archiveController = new ArchiveController();
 
 // Azure AD Controller
 let azureAdController: AzureAdController;
@@ -99,6 +103,8 @@ export const container = {
   documentRepository,
   documentService,
   documentController,
+  archiveService,
+  archiveController,
   azureAdService,
   
   // Controllers
