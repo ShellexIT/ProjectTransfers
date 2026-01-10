@@ -24,7 +24,7 @@
         },
         "stats": {
             "processed": "Documents Processed",
-            "today": "completed today"
+            "today": "  Completed today"
         }
     },
     "TemplatesPage": {
