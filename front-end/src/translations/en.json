@@ -96,7 +96,16 @@
             "no_documents": "No documents available. Upload a document to get started.",
             "folders": "Folders",
             "files": "Files",
-            "download": "Download"
+            "download": "Download",
+            "share": "Share"
+        },
+        "sharing_modal": {
+            "title": "Share Document",
+            "search_placeholder": "Search users to share with...",
+            "share_button": "Send Invitation",
+            "cancel_button": "Cancel",
+            "success_message": "Document shared successfully!",
+            "error_message": "Failed to share document. Please try again."
         }
     },
     "UploadPage": {

@@ -1,5 +1,6 @@
 import React from 'react';
 import type { GeneratedDocument } from '../../types/document';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 export interface DocumentListItemProps {
   document: GeneratedDocument;
@@ -20,6 +21,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   onDeleteFolder,
   onShare
 }) => {
+  const { t } = useLanguageContext();
   const handleDownloadClick = () => {
     onDownload(document);
   };
@@ -128,9 +130,9 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       <div>
         <button
           onClick={onShare}
-          className="p-2  h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
+          className=" h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
           title="More actions">
-          Share
+          {t('DocumentsPage.table.share')}
         </button>
       </div>
     </div>

@@ -46,7 +46,7 @@ const DocumentListHeader: React.FC = () => {
         </span>
       </div>
 
-      <div className="w-8">{/* Placeholder for alignment with action buttons */}</div>
+      <div className="w-10">{/* Placeholder for alignment with action buttons */}</div>
     </div>
   );
 };
