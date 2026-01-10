@@ -106,7 +106,8 @@
             "share_button": "Envoyer l'invitation",
             "cancel_button": "Annuler",
             "success_message": "Document partagé avec succès!",
-            "error_message": "Échec du partage du document. Veuillez réessayer."
+            "error_message": "Échec du partage du document. Veuillez réessayer.",
+            "selected": "Sélectionné"
         }
     },
     "UploadPage": {
