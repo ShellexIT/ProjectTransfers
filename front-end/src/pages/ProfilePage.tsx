@@ -196,7 +196,7 @@ export default function ProfilePage() {
                         <button
                         type='button'
                         onClick={() => setIsEditing(true)}
-                        className='bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium shadow-sm hover:opacity-90 transition-opacity'
+                        className='bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium shadow-sm hover:opacity-90 transition-opacity btn-hover-base btn-hover-primary'
                         >
                             Edit Profile
                         </button>
@@ -204,7 +204,7 @@ export default function ProfilePage() {
                         <div className='flex gap-2'>
                             <button
                             type='submit'
-                            className='text-sm px-3 py-1 rounded-md bg-primary text-primary-foreground shadow-sm hover:opacity-90 transition-opacity'
+                            className='text-sm px-4 py-2 rounded-md bg-primary text-primary-foreground shadow-sm hover:opacity-90 transition-opacity btn-hover-base btn-hover-primary'
                             >
                                 Save
                             </button>
@@ -214,7 +214,7 @@ export default function ProfilePage() {
                                 resetProfileForm();
                                 setIsEditing(false);
                             }}
-                            className='text-sm px-3 py-1 rounded-md border border-border hover:bg-muted transition-colors'
+                            className='text-sm px-4 py-2 rounded-md border border-border hover:bg-muted transition-colors btn-hover-base btn-hover-gray'
                             >
                                 Cancel
                             </button>
@@ -223,7 +223,7 @@ export default function ProfilePage() {
                     <button 
                         type='button'
                         onClick={logout}
-                        className='border border-border text-foreground px-4 py-2 rounded-md font-medium hover:bg-muted transition-colors'
+                        className='text-sm border border-border text-foreground px-4 py-2 rounded-md font-medium hover:bg-muted transition-colors btn-hover-base btn-hover-gray'
 
                     >
                         Logout
