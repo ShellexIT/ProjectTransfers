@@ -1,7 +1,9 @@
 import { useLanguageContext } from "../../context/LanguageContext";
 import { X } from "lucide-react";
-import { use, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Search } from "lucide-react";
+import { shareDocument } from "../../api/documentApi";
+import { GeneratedDocument } from "../../types/document";
 
 const mockSharedUsers = [
     { id: 1, name: "Alice Johnson", email: "alice_johnson@shellex.com" },
@@ -10,19 +12,45 @@ const mockSharedUsers = [
     { id: 4, name: "Diana Prince", email: "diana@shellex.com" }
 ]
 
-export function SharingDocumentModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+const mockDocument: GeneratedDocument = {
+    id: "1",
+    fileName: "Sample Document",
+    fileType: "pdf",
+    documentType: "report",
+    projectId: "proj_123",
+    projectName: "Sample Project",
+    createdAt: new Date(),
+    sizeFormatted: "2 MB",
+    blob: new Blob(),
+    type: 'document',
+    parentId: undefined,
+    children: undefined
+};
+
+export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: boolean; onClose: () => void, document: GeneratedDocument }) {
     const { t } = useLanguageContext();
     const [sharedUsers, setSharedUsers] = useState(mockSharedUsers);
     const [searchTerm, setSearchTerm] = useState("");
     const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
 
     const handleSharing = () => {
+        console.log("Sharing document", document.id, "with users", selectedUsers);
+       
         if (selectedUsers.length === 0) {
             alert(t('DocumentsPage.sharing_modal.error_message'));
             return;
+        } else {
+            // call share document API
+            // for demo purpose, we use documentId = 1
+            shareDocument(1, selectedUsers)
+                .then(() => {
+                    alert(t('DocumentsPage.sharing_modal.success_message'));
+                    onClose();
+                })
+                .catch(() => {
+                    alert(t('DocumentsPage.sharing_modal.error_message'));
+                });
         }
-        // logic to share document with selected users
-        alert(`Document shared with users: ${selectedUsers.join(", ")}`);
     }
 
     useEffect(() => {
@@ -131,7 +159,7 @@ export function SharingDocumentModal({ isOpen, onClose }: { isOpen: boolean; onC
                                     {t('DocumentsPage.sharing_modal.selected')}
                                 </span>
                             )}
-                            
+
                         </div>
                     ))}
 

@@ -1,6 +1,7 @@
 import React from 'react';
 import type { GeneratedDocument } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
+import { SharingDocumentModal } from './SharingDocumentModal';
 
 export interface DocumentListItemProps {
   document: GeneratedDocument;
@@ -10,8 +11,6 @@ export interface DocumentListItemProps {
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteFolder?: (folder: GeneratedDocument) => void;
-  // eslint-disable-next-line no-unused-vars
-  onShare: () => void;
 }
 
 const DocumentListItem: React.FC<DocumentListItemProps> = ({
@@ -19,9 +18,11 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   onDownload,
   onFolderClick,
   onDeleteFolder,
-  onShare
 }) => {
   const { t } = useLanguageContext();
+  const [showSharingModal, setShowSharingModal] = React.useState(false);
+
+  
   const handleDownloadClick = () => {
     onDownload(document);
   };
@@ -38,7 +39,12 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       onDeleteFolder(document);
     }
   };
+
+  const onShare = () => {
+    setShowSharingModal(true);
+  };
   
+
 
   const isFolder = document.type === 'folder';
 
@@ -135,6 +141,12 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           {t('DocumentsPage.table.share')}
         </button>
       </div>
+
+      <SharingDocumentModal
+        document={document}
+        isOpen={showSharingModal}
+        onClose={() => setShowSharingModal(false)}
+      />
     </div>
   );
 };

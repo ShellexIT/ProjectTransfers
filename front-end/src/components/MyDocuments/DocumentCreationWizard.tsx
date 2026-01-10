@@ -13,7 +13,6 @@ import NewProjectModal from "../ProjectCreation/NewProjectModal";
 import { useLocation } from "react-router-dom";
 import { documentApiService } from "../../services/documentApi";
 import Header from "../ui/Header";
-import { SharingDocumentModal } from "./SharingDocumentModal";
 
 const DocumentCreationWizard: React.FC = () => {
   const [currentStep, setCurrentStep] = useState<"idle" | "initial">("idle");
@@ -32,7 +31,6 @@ const DocumentCreationWizard: React.FC = () => {
     "all"
   );
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
-  const [showSharingModal, setShowSharingModal] = useState(false);
 
   const [folderNavigation, setFolderNavigation] = useState<FolderNavigation>({
     currentFolderId: null,
@@ -342,9 +340,6 @@ const DocumentCreationWizard: React.FC = () => {
 
   const handleCancel = (): void => setCurrentStep('idle');
 
-  const handleSharingModal = () => {
-    setShowSharingModal(true); 
-  };
 
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
@@ -374,7 +369,6 @@ const DocumentCreationWizard: React.FC = () => {
             onFolderClick={handleFolderClick}
             folderNavigation={folderNavigation}
             onBreadcrumbClick={handleBreadcrumbClick}
-            onShare={handleSharingModal}
           />
         )}
 
@@ -412,11 +406,6 @@ const DocumentCreationWizard: React.FC = () => {
           onClose={() => setShowNewProjectModal(false)}
           onCreateProject={handleSaveNewProject}
         />
-
-        <SharingDocumentModal
-          isOpen={showSharingModal}
-          onClose={() => setShowSharingModal(false)}
-         />
         
       </main>
     </div>

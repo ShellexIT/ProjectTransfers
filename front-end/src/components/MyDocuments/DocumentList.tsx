@@ -22,8 +22,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onFolderClick,
   folderNavigation,
   onBreadcrumbClick,
-  onDeleteFolder,
-  onShare
+  onDeleteFolder
 }) => {
   const {t} = useLanguageContext();
   const [currentPage, setCurrentPage] = useState(1);
@@ -60,24 +59,24 @@ const DocumentList: React.FC<DocumentListProps> = ({
     }
 
     const shouldShow = matchesSearch && matchesFileType && matchesProject && matchesTab && matchesFolder;
-    if (shouldShow) {
-      console.log('SHOWING DOCUMENT:', doc.fileName, {
-        projectId: doc.projectId,
-        parentId: doc.parentId,
-        selectedProject,
-        currentFolder: folderNavigation.currentFolderId,
-        matchesProject
-      });
-    } else {
-      console.log('FILTERED OUT DOCUMENT:', doc.fileName, {
-        projectId: doc.projectId,
-        parentId: doc.parentId,
-        selectedProject,
-        currentFolder: folderNavigation.currentFolderId,
-        matchesProject,
-        matchesFolder
-      });
-    }
+    // if (shouldShow) {
+    //   console.log('SHOWING DOCUMENT:', doc.fileName, {
+    //     projectId: doc.projectId,
+    //     parentId: doc.parentId,
+    //     selectedProject,
+    //     currentFolder: folderNavigation.currentFolderId,
+    //     matchesProject
+    //   });
+    // } else {
+    //   console.log('FILTERED OUT DOCUMENT:', doc.fileName, {
+    //     projectId: doc.projectId,
+    //     parentId: doc.parentId,
+    //     selectedProject,
+    //     currentFolder: folderNavigation.currentFolderId,
+    //     matchesProject,
+    //     matchesFolder
+    //   });
+    // }
     return shouldShow;
   });
 
@@ -186,7 +185,6 @@ const DocumentList: React.FC<DocumentListProps> = ({
                   onDownload={onDownload}
                   onFolderClick={onFolderClick!}
                   onDeleteFolder={onDeleteFolder}
-                  onShare={onShare}
                 />
               ))
             )}
