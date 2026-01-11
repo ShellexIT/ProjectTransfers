@@ -446,12 +446,74 @@ const DocumentSelectionForm: React.FC<
     return root;
   }, [filteredDocumentStates]);
 
+  // Generate a unique filename by appending (1), (2), etc. if needed
+  const generateUniqueFileName = (
+    baseName: string,
+    excludeDocumentId?: string
+  ): string => {
+    const normalize = (name: string) =>
+      name
+        .replace(/\.docx$/i, "")
+        .trim()
+        .toLowerCase();
+
+    const baseNormalized = normalize(baseName);
+    const allExistingNames = new Set<string>();
+
+    // Add backend existing names
+    existingFileNames.forEach((name) => {
+      allExistingNames.add(normalize(name));
+    });
+
+    // Add other selected documents' filenames
+    documentsProcessingState.forEach((docState) => {
+      if (docState.document.id !== excludeDocumentId) {
+        allExistingNames.add(normalize(docState.formData.fileName));
+      }
+    });
+
+    // If base name doesn't exist, use it as-is
+    if (!allExistingNames.has(baseNormalized)) {
+      return baseName.endsWith(".docx") ? baseName : `${baseName}.docx`;
+    }
+
+    // Otherwise, find a unique name with (1), (2), etc.
+    let counter = 1;
+    while (true) {
+      const candidateName = `${baseNormalized} (${counter})`;
+      if (!allExistingNames.has(candidateName)) {
+        return `${candidateName}.docx`;
+      }
+      counter++;
+    }
+  };
+
   const handleDocumentSelect = (sourceDocument: SourceDocument): void => {
     const currentState = getDocumentState(sourceDocument.id);
     if (currentState) {
-      updateDocumentState(sourceDocument.id, {
-        isSelected: !currentState.isSelected,
-      });
+      const isSelecting = !currentState.isSelected;
+
+      // If selecting, generate a unique filename
+      let updates: Partial<DocumentProcessingState> = {
+        isSelected: isSelecting,
+      };
+
+      if (isSelecting) {
+        const baseFileName = sourceDocument.fileName.replace(
+          ".docx",
+          "_generated.docx"
+        );
+        const uniqueFileName = generateUniqueFileName(
+          baseFileName,
+          sourceDocument.id
+        );
+        updates.formData = {
+          ...currentState.formData,
+          fileName: uniqueFileName,
+        };
+      }
+
+      updateDocumentState(sourceDocument.id, updates);
     }
   };
 
