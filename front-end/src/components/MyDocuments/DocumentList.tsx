@@ -6,7 +6,6 @@ import EmptyDocumentState from './EmptyDocumentState';
 import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import DeleteDocumentModal from './DeleteDocumentModal';
 import type { DocumentListProps, GeneratedDocument } from '../../types/document';
-import { documentApiService } from '../../services/documentApi';
 import { useLanguageContext } from '../../context/LanguageContext';
 
 const DocumentList: React.FC<DocumentListProps> = ({
