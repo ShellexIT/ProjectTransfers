@@ -453,7 +453,7 @@ const DocumentSelectionForm: React.FC<
   ): string => {
     const normalize = (name: string) =>
       name
-        .replace(/\.docx$/i, "")
+        .replace(/\.[^.]+$/i, "") // Remove any file extension
         .trim()
         .toLowerCase();
 
@@ -474,7 +474,7 @@ const DocumentSelectionForm: React.FC<
 
     // If base name doesn't exist, use it as-is
     if (!allExistingNames.has(baseNormalized)) {
-      return baseName.endsWith(".docx") ? baseName : `${baseName}.docx`;
+      return baseNormalized;
     }
 
     // Otherwise, find a unique name with (1), (2), etc.
@@ -482,7 +482,7 @@ const DocumentSelectionForm: React.FC<
     while (true) {
       const candidateName = `${baseNormalized} (${counter})`;
       if (!allExistingNames.has(candidateName)) {
-        return `${candidateName}.docx`;
+        return candidateName;
       }
       counter++;
     }
@@ -499,10 +499,7 @@ const DocumentSelectionForm: React.FC<
       };
 
       if (isSelecting) {
-        const baseFileName = sourceDocument.fileName.replace(
-          ".docx",
-          "_generated.docx"
-        );
+        const baseFileName = sourceDocument.fileName.replace(/\.[^.]+$/, ""); // Remove any file extension
         const uniqueFileName = generateUniqueFileName(
           baseFileName,
           sourceDocument.id
