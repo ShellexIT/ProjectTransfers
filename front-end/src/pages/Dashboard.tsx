@@ -54,13 +54,13 @@ export default function ShellexDashboard() {
 
   const statsList = [
     {
-      label: "Documents Processed",
+      label: t("Dashboard.stats.processed"),
       value: isLoading ? "..." : stats.totalDocuments.toLocaleString(),
       icon: FileText,
       color: "text-chart-1",
     },
     {
-      label: "Completed Today",
+      label: t("Dashboard.stats.today"),
       value: isLoading ? "..." : stats.completedToday.toLocaleString(),
       icon: CheckCircle,
       color: "text-chart-3",

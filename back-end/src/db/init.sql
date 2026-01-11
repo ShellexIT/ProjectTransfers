@@ -46,6 +46,17 @@ CREATE TABLE IF NOT EXISTS "document" (
 
 CREATE INDEX IF NOT EXISTS document_user_id_idx ON "document"(user_id);
 
+CREATE TABLE IF NOT EXISTS profile (
+  user_id INTEGER PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+  phone TEXT,
+  job_title TEXT,
+  department TEXT,
+  avatar_mime_type TEXT,
+  avatar_data BYTEA
+);
+
+CREATE INDEX IF NOT EXISTS profile_user_id_idx ON profile(user_id);
+
 -- Document sharing table: tracks which users have access to which documents
 CREATE TABLE IF NOT EXISTS "document_share" (
     id SERIAL PRIMARY KEY,

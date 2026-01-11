@@ -13,6 +13,7 @@ import { ArchiveController } from "./controllers/archiveController";
 
 import { AzureAdService } from "./services/azureAdService";
 import { AzureAdController } from "./controllers/azureAdController";
+import { ProfileRepository } from "./repositories/profileRepository";
 
 
 
@@ -22,6 +23,7 @@ const sessionRepository = new SessionRepository(pool);
 const emailVerificationRepository = new EmailVerificationRepository(pool);
 const passwordResetRepository = new PasswordResetRepository(pool);
 const documentRepository = new DocumentRepository(pool);
+const profileRepository = new ProfileRepository(pool);
 
 // Service
 const authService = new AuthService(
@@ -106,6 +108,7 @@ export const container = {
   archiveService,
   archiveController,
   azureAdService,
+  profileRepository,
   
   // Controllers
   azureAdController,
