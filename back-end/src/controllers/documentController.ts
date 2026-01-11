@@ -133,7 +133,7 @@ export class DocumentController {
   async deleteDocument(req: Request, res: Response) {
     try {
       const userId = (req as any).userId;
-      const documentId = Number.parseInt(req.params.id);
+      const documentId = Number(req.params.id);
 
       if (!userId || typeof userId !== 'number' || userId <= 0) {
         return res.status(401).json({
@@ -142,14 +142,12 @@ export class DocumentController {
         });
       }
 
-      if (isNaN(documentId) || documentId <= 0) {
+      if (isNaN(documentId) || !Number.isInteger(documentId) || documentId <= 0) {
         return res.status(400).json({
           success: false,
           message: 'Invalid document ID'
         });
       }
-
-
       const document = await container.documentService.deleteDocument(documentId, userId);
 
       if (!document) {
@@ -159,6 +157,7 @@ export class DocumentController {
           message: 'Document not found or you do not have permission'
         });
       }
+
       return res.status(200).json({
         success: true,
         message: 'Document deleted!',
