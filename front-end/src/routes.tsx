@@ -12,6 +12,7 @@ import MyDocumentsPage from './pages/MyDocumentsPage';
 import { Form } from './pages/Form';
 import UploadTemplatePage from './pages/UploadTemplatePage';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
+import ProfilePage from './pages/ProfilePage';
 
 export const router = createBrowserRouter([
   {
@@ -52,6 +53,11 @@ export const router = createBrowserRouter([
         path: "/form",
         loader: requireAuthLoader,
         element: <Form />,
+      },
+      {
+        path: "/profile",
+        loader: requireAuthLoader,
+        element: <ProfilePage />,
       },
 
       // ---------- Auth Pages ----------

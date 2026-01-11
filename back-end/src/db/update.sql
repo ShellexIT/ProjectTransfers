@@ -87,6 +87,8 @@ BEGIN
 END $$;
 
 
+
+
 -- Column comments
 COMMENT ON COLUMN "user".auth_provider IS 'Authentication provider: local (username/password) or azure_ad (Microsoft SSO)';
 COMMENT ON COLUMN "user".azure_ad_id IS 'Azure AD Object ID (oid claim from token). Required for azure_ad provider.';
