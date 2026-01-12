@@ -107,6 +107,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const isEmptyFolder = isInFolder && filteredDocuments.length === 0;
 
   // Handle document deletion
+  // eslint-disable-next-line no-unused-vars
   const handleDeleteDocument = (document: GeneratedDocument) => {
     setDocumentToDelete(document);
     setIsDeleteModalOpen(true);
