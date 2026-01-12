@@ -120,7 +120,7 @@ describe("DocumentRepository", () => {
       });
 
       expect(pool.query).toHaveBeenCalledWith(
-        expect.stringContaining("SELECT id, user_id, document_name"),
+        expect.stringContaining("LEFT JOIN \"document_share\" ds"),
         [userId]
       );
     });
@@ -136,7 +136,7 @@ describe("DocumentRepository", () => {
 
       expect(result).toEqual([]);
       expect(pool.query).toHaveBeenCalledWith(
-        expect.stringContaining("SELECT id, user_id, document_name"),
+        expect.stringContaining("LEFT JOIN \"document_share\" ds"),
         [userId]
       );
     });
@@ -185,7 +185,7 @@ describe("DocumentRepository", () => {
       });
 
       expect(pool.query).toHaveBeenCalledWith(
-        expect.stringContaining("SELECT id, user_id, document_name, file_content"),
+        expect.stringContaining("LEFT JOIN \"document_share\" ds"),
         [documentId, userId]
       );
     });
@@ -202,7 +202,7 @@ describe("DocumentRepository", () => {
 
       expect(result).toBeNull();
       expect(pool.query).toHaveBeenCalledWith(
-        expect.stringContaining("SELECT id, user_id, document_name, file_content"),
+        expect.stringContaining("LEFT JOIN \"document_share\" ds"),
         [documentId, userId]
       );
     });
@@ -444,6 +444,309 @@ describe("DocumentRepository", () => {
         expect.stringContaining("created_at < NOW() - INTERVAL '30 days'"),
         [userId]
       );
+    });
+  });
+
+    describe("shareDocument", () => {
+    it("should successfully share a document with another user", async () => {
+      const documentId = 1;
+      const ownerUserId = 1;
+      const sharedWithUserId = 2;
+
+      // Mock ownership verification
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ id: documentId }],
+      });
+
+      // Mock share insertion
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await documentRepository.shareDocument(
+        documentId,
+        ownerUserId,
+        sharedWithUserId
+      );
+
+      expect(pool.query).toHaveBeenCalledTimes(2);
+      
+      // Verify ownership check query
+      expect(pool.query).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining("SELECT id FROM \"document\" WHERE id = $1 AND user_id = $2"),
+        [documentId, ownerUserId]
+      );
+
+      // Verify share insertion query
+      expect(pool.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("INSERT INTO \"document_share\""),
+        [documentId, ownerUserId, sharedWithUserId]
+      );
+    });
+
+    it("should throw error when user is not the owner", async () => {
+      const documentId = 1;
+      const ownerUserId = 1;
+      const sharedWithUserId = 2;
+
+      // Mock ownership verification failure
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await expect(
+        documentRepository.shareDocument(documentId, ownerUserId, sharedWithUserId)
+      ).rejects.toThrow("Document not found or user is not the owner");
+
+      expect(pool.query).toHaveBeenCalledTimes(1);
+    });
+
+    it("should handle duplicate shares gracefully (ON CONFLICT DO NOTHING)", async () => {
+      const documentId = 1;
+      const ownerUserId = 1;
+      const sharedWithUserId = 2;
+
+      // Mock ownership verification
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ id: documentId }],
+      });
+
+      // Mock share insertion (duplicate)
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await documentRepository.shareDocument(
+        documentId,
+        ownerUserId,
+        sharedWithUserId
+      );
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("ON CONFLICT (document_id, shared_with_user_id) DO NOTHING"),
+        [documentId, ownerUserId, sharedWithUserId]
+      );
+    });
+
+    it("should handle database errors during sharing", async () => {
+      const documentId = 1;
+      const ownerUserId = 1;
+      const sharedWithUserId = 2;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database connection error"));
+
+      await expect(
+        documentRepository.shareDocument(documentId, ownerUserId, sharedWithUserId)
+      ).rejects.toThrow("Database connection error");
+    });
+  });
+
+  describe("getSharedDocuments", () => {
+    it("should retrieve documents shared with the user", async () => {
+      const userId = 2;
+      const mockRows = [
+        {
+          id: 1,
+          user_id: 1,
+          document_name: "Shared Document 1",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 1024,
+          created_at: new Date("2025-01-01"),
+          archived: false,
+          archived_at: null,
+        },
+        {
+          id: 2,
+          user_id: 1,
+          document_name: "Shared Document 2",
+          mime_type: "application/pdf",
+          file_size: 2048,
+          created_at: new Date("2025-01-02"),
+          archived: false,
+          archived_at: null,
+        },
+      ];
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: mockRows,
+      });
+
+      const result = await documentRepository.getSharedDocuments(userId);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        id: mockRows[0].id,
+        userId: mockRows[0].user_id,
+        documentName: mockRows[0].document_name,
+        mimeType: mockRows[0].mime_type,
+        fileSize: mockRows[0].file_size,
+        createdAt: mockRows[0].created_at,
+        archived: mockRows[0].archived,
+        archivedAt: mockRows[0].archived_at,
+      });
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("INNER JOIN \"document_share\" ds ON d.id = ds.document_id"),
+        [userId]
+      );
+    });
+
+    it("should return empty array when no documents are shared", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.getSharedDocuments(userId);
+
+      expect(result).toEqual([]);
+    });
+
+    it("should apply limit when provided", async () => {
+      const userId = 2;
+      const limit = 5;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await documentRepository.getSharedDocuments(userId, limit);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("LIMIT $2"),
+        [userId, limit]
+      );
+    });
+
+    it("should not return archived documents", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await documentRepository.getSharedDocuments(userId);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("AND d.archived = FALSE"),
+        [userId]
+      );
+    });
+
+    it("should handle database errors", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.getSharedDocuments(userId)
+      ).rejects.toThrow("Database error");
+    });
+  });
+
+  describe("isUserAuthorizedForDocument", () => {
+    it("should return true when user owns the document", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ "?column?": 1 }],
+      });
+
+      const result = await documentRepository.isUserAuthorizedForDocument(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(true);
+    });
+
+    it("should return true when document is shared with user", async () => {
+      const documentId = 1;
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ "?column?": 1 }],
+      });
+
+      const result = await documentRepository.isUserAuthorizedForDocument(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(true);
+    });
+
+    it("should return false when user has no access", async () => {
+      const documentId = 1;
+      const userId = 3;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.isUserAuthorizedForDocument(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(false);
+    });
+
+    it("should handle database errors", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.isUserAuthorizedForDocument(documentId, userId)
+      ).rejects.toThrow("Database error");
+    });
+  });
+
+  describe("revokeShare", () => {
+    it("should successfully revoke share access", async () => {
+      const documentId = 1;
+      const sharedWithUserId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await documentRepository.revokeShare(documentId, sharedWithUserId);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("DELETE FROM \"document_share\""),
+        [documentId, sharedWithUserId]
+      );
+    });
+
+    it("should not throw error if share does not exist", async () => {
+      const documentId = 1;
+      const sharedWithUserId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await expect(
+        documentRepository.revokeShare(documentId, sharedWithUserId)
+      ).resolves.not.toThrow();
+    });
+
+    it("should handle database errors", async () => {
+      const documentId = 1;
+      const sharedWithUserId = 2;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.revokeShare(documentId, sharedWithUserId)
+      ).rejects.toThrow("Database error");
     });
   });
 });
