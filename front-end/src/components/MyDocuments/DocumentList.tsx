@@ -597,21 +597,21 @@ const DocumentList: React.FC<DocumentListProps> = ({
             </div>
 
             {/* Download */}
-            <div className="w-16 text-center">
+            <div className="w-20 text-center">
               <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
                 {t('DocumentsPage.table.download')}
               </span>
             </div>
 
             {/* Archive/Restore */}
-            <div className="w-16 text-center">
+            <div className="w-20 text-center">
               <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
                 Archive
               </span>
             </div>
 
             {/* Delete */}
-            <div className="w-16 text-center">
+            <div className="w-20 text-center">
               <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
                 Delete
               </span>

@@ -213,7 +213,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         </div>
 
         {/* Download Column */}
-        <div className="w-16 flex justify-center items-center">
+        <div className="w-20 flex justify-center items-center">
           {!isFolder && (
             <button
               onClick={handleDownloadClick}
@@ -226,7 +226,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         </div>
 
         {/* Archive/Restore Column */}
-        <div className="w-16 flex justify-center items-center">
+        <div className="w-20 flex justify-center items-center">
           {!isFolder && (
             isArchived ? (
               <button
@@ -251,7 +251,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         </div>
 
         {/* Delete Column */}
-        <div className="w-16 flex justify-center items-center">
+        <div className="w-20 flex justify-center items-center">
           {isFolder ? (
             <button
               onClick={handleDeleteFolderClick}
