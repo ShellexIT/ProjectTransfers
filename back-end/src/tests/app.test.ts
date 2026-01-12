@@ -40,7 +40,9 @@ const mockDocumentController = {
   getUserDocuments: vi.fn((req, res) => res.status(200).send([])),
   downloadDocument: vi.fn((req, res) => res.status(200).send('File Content')),
   getDashboardStats: vi.fn((req, res) => res.status(200).send({ totalDocuments: 0, completedToday: 0 })),
-  deleteDocument: vi.fn((req, res) => res.status(200).send({ success: true, message: 'Document deleted' })), // ADD THIS
+  deleteDocument: vi.fn((req, res) => res.status(200).send({ success: true, message: 'Document deleted' })),
+  shareDocument: vi.fn((req, res) => res.status(200).send({ success: true, message: 'Document shared' })),       
+  getSharedDocuments: vi.fn((req, res) => res.status(200).send({ success: true, data: [] })),                     
 };
 //added container mock to keep tests happy
 const mockArchiveController = {
