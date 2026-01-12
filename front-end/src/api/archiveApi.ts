@@ -1,0 +1,186 @@
+import { api, extractErrorMessage } from "./authApi";
+
+export interface ArchivedDocument {
+  id: number;
+  userId: number;
+  documentName: string;
+  mimeType: string;
+  fileSize: number;
+  createdAt: string;
+  archived: boolean;
+  archivedAt: string;
+  isCompressed: boolean;
+}
+
+export interface ArchiveResult {
+  success: boolean;
+  originalSize: number;
+  compressedSize?: number;
+  compressionRatio?: number;
+}
+
+export interface BatchArchiveResult {
+  success: number;
+  failed: number;
+  results: Array<{
+    documentId: number;
+    success: boolean;
+    originalSize?: number;
+    compressedSize?: number;
+    compressionRatio?: number;
+    error?: string;
+  }>;
+}
+
+export interface ArchiveStats {
+  totalArchived: number;
+  totalArchivedSize: number;
+  totalCompressedSize: number;
+  compressionRatio: number;
+}
+
+export interface ArchiveOptions {
+  compress?: boolean;
+  compressionLevel?: number; // 0-9
+}
+
+export interface UnarchiveResult {
+  success: boolean;
+  decompressed: boolean;
+}
+
+export interface ArchiveOldResult {
+  archivedCount: number;
+  totalSizeReduced: number;
+}
+
+
+export async function archiveDocument(
+  documentId: number,
+  options: ArchiveOptions = { compress: true, compressionLevel: 6 }
+): Promise<ArchiveResult> {
+  try {
+    const response = await api.post(`/api/documents/archive/${documentId}`, options);
+    return response.data.data as ArchiveResult;
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to archive document.");
+    throw new Error(message);
+  }
+}
+
+
+export async function archiveMultipleDocuments(
+  documentIds: number[],
+  options: ArchiveOptions = { compress: true, compressionLevel: 6 }
+): Promise<BatchArchiveResult> {
+  try {
+    const response = await api.post("/api/documents/archive-batch", {
+      documentIds,
+      ...options,
+    });
+    return response.data.data as BatchArchiveResult;
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to archive documents.");
+    throw new Error(message);
+  }
+}
+
+
+export async function unarchiveDocument(documentId: number): Promise<UnarchiveResult> {
+  try {
+    const response = await api.post(`/api/documents/unarchive/${documentId}`);
+    return response.data.data as UnarchiveResult;
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to unarchive document.");
+    throw new Error(message);
+  }
+}
+
+
+export async function getArchivedDocuments(limit?: number): Promise<ArchivedDocument[]> {
+  try {
+    const params = limit ? { limit } : {};
+    const response = await api.get("/api/documents/archived", { params });
+    return response.data.data as ArchivedDocument[];
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to fetch archived documents.");
+    throw new Error(message);
+  }
+}
+
+
+export async function getArchiveStats(): Promise<ArchiveStats> {
+  try {
+    const response = await api.get("/api/documents/archive-stats");
+    return response.data.data as ArchiveStats;
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to fetch archive statistics.");
+    throw new Error(message);
+  }
+}
+
+export async function downloadArchivedDocument(documentId: number): Promise<void> {
+  try {
+    const response = await api.get(`/api/documents/archived/download/${documentId}`, {
+      responseType: "blob",
+    });
+
+    const contentDisposition = response.headers["content-disposition"];
+    let filename = `archived_document_${documentId}.docx`;
+
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename="(.+)"/);
+      if (match?.[1]) {
+        filename = match[1];
+      }
+    }
+
+    const blob = new Blob([response.data], {
+      type: response.headers["content-type"] || "application/octet-stream",
+    });
+    const url = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to download archived document.");
+    throw new Error(message);
+  }
+}
+
+
+export async function archiveOldDocuments(
+  olderThanDays: number = 30,
+  options: ArchiveOptions = { compress: true, compressionLevel: 6 }
+): Promise<ArchiveOldResult> {
+  try {
+    const response = await api.post("/api/documents/archive-old", {
+      olderThanDays,
+      ...options,
+    });
+    return response.data.data as ArchiveOldResult;
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to archive old documents.");
+    throw new Error(message);
+  }
+}
+
+// ============================================================================
+// Utility Functions
+// ============================================================================
+
+export function formatFileSize(bytes: number): string {
+  if (bytes === 0) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return `${Number.parseFloat((bytes / k ** i).toFixed(2))} ${sizes[i]}`;
+}
+
+export function formatCompressionRatio(ratio: number): string {
+  return `${ratio.toFixed(1)}% saved`;
+}
