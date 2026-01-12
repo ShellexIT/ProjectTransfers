@@ -34,7 +34,7 @@ const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({ viewMode, onVie
         </span>
       </div>
 
-      {/* File Size - Added this column */}
+      {/* File Size */}
       <div className="flex-1 min-w-0 text-center">
         <span 
           className="font-semibold text-base text-foreground" 
@@ -45,7 +45,7 @@ const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({ viewMode, onVie
       </div>
 
       {/* Download/Actions Column with View Toggle */}
-      <div className="flex-1 min-w-0 flex items-center justify-center gap-4">
+      <div className="flex-[0.8] min-w-0 flex items-center justify-center gap-4">
         <span
           className="font-semibold text-base text-foreground"
           style={{ fontFamily: 'Inter, sans-serif' }}
@@ -78,6 +78,16 @@ const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({ viewMode, onVie
             <GridIcon />
           </button>
         </div>
+      </div>
+
+      {/* Delete */}
+      <div className="flex-[0.8] min-w-0 text-center">
+        <span 
+          className="font-semibold text-base text-foreground" 
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          Delete
+        </span>
       </div>
     </div>
   );

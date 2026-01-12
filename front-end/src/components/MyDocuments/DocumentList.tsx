@@ -5,7 +5,8 @@ import DocumentListItem from './DocumentListItem';
 import DocumentTileItem from './DocumentTileItem';
 import EmptyDocumentState from './EmptyDocumentState';
 import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
-import type { DocumentListProps } from '../../types/document';
+import DeleteDocumentModal from './DeleteDocumentModal';
+import type { DocumentListProps, GeneratedDocument } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
 
 const DocumentList: React.FC<DocumentListProps> = ({
@@ -23,13 +24,16 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onFolderClick,
   folderNavigation,
   onBreadcrumbClick,
-  onDeleteFolder
+  onDeleteFolder,
+  onDeleteDocument
 }) => {
   const {t} = useLanguageContext();
   const [currentPage, setCurrentPage] = useState(1);
   const [showNewButtons, setShowNewButtons] = useState(false);
   const [viewMode, setViewMode] = useState<ViewMode>('list');
   const documentsPerPage = 10;
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [documentToDelete, setDocumentToDelete] = useState<GeneratedDocument | null>(null);
 
   // filtering logic
   const filteredDocuments = documents.filter((doc) => {
@@ -101,6 +105,43 @@ const DocumentList: React.FC<DocumentListProps> = ({
     ? documents.find((doc) => doc.id === folderNavigation.currentFolderId)
     : null;
   const isEmptyFolder = isInFolder && filteredDocuments.length === 0;
+
+  // Handle document deletion
+  const handleDeleteDocument = (document: GeneratedDocument) => {
+    setDocumentToDelete(document);
+    setIsDeleteModalOpen(true);
+  };
+
+  // Confirm document deletion
+  const handleConfirmDelete = async () => {
+  if (documentToDelete) {
+    try {
+      console.log('Confirming deletion for document:', documentToDelete.fileName);
+      
+      // Call the parent's delete handler
+      if (onDeleteDocument) {
+        await onDeleteDocument(documentToDelete);
+      } else {
+        console.error('onDeleteDocument is not defined');
+        throw new Error('Delete handler not available');
+      }
+      
+      console.log('Document deleted successfully from parent handler');
+    } catch (error) {
+      console.error('Failed to delete document in handleConfirmDelete:', error);
+      // Show error but don't close modal if deletion failed
+      const errorMessage = error instanceof Error ? error.message : 'Failed to delete document';
+      alert(`Delete failed: ${errorMessage}`);
+      // Don't close modal on error, let user try again
+      return;
+    } finally {
+      // Only close modal if deletion was successful
+      setIsDeleteModalOpen(false);
+      setDocumentToDelete(null);
+    }
+  }
+};
+
 
   return (
     <div className="bg-card rounded-lg shadow-sm p-6">
@@ -299,7 +340,20 @@ const DocumentList: React.FC<DocumentListProps> = ({
           )}
         </>
       )}
+
+      {/* Delete Modal */}
+      <DeleteDocumentModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setDocumentToDelete(null);
+        }}
+        onDeleteDocument={handleConfirmDelete}
+        documentName={documentToDelete?.fileName || ''}
+      />
     </div>
+
+
   );
 };
 

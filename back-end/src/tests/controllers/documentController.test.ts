@@ -10,6 +10,7 @@ vi.mock("../../container", () => ({
       getUserDocuments: vi.fn(),
       getDocument: vi.fn(),
       getDashboardStats: vi.fn(),
+      deleteDocument: vi.fn(),
     },
   },
 }));
@@ -579,6 +580,222 @@ describe("DocumentController", () => {
         message: "Failed to download document",
         error: "Database error",
       });
+    });
+  });
+
+  describe("deleteDocument", () => {
+    it("should delete a document successfully", async () => {
+      const userId = 1;
+      const documentId = 123;
+
+      (mockRequest as any).userId = userId;
+      mockRequest.params = { id: documentId.toString() };
+
+      const mockDeletedDocument = {
+        id: documentId,
+        documentName: "Test Document",
+        fileSize: 1024,
+        deletedAt: new Date().toISOString()
+      };
+
+      (container.documentService.deleteDocument as any).mockResolvedValueOnce(
+        mockDeletedDocument
+      );
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.deleteDocument).toHaveBeenCalledWith(
+        documentId,
+        userId
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Document deleted!",
+        data: {
+          id: mockDeletedDocument.id,
+          documentName: mockDeletedDocument.documentName,
+          fileSize: mockDeletedDocument.fileSize,
+          deletedAt: expect.any(String)
+        }
+      });
+    });
+
+    it("should return 401 when no session exists", async () => {
+      (mockRequest as any).userId = undefined;
+      mockRequest.params = { id: "1" };
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized - invalid user ID"
+      });
+    });
+
+    it("should return 401 when userId is invalid (non-positive number)", async () => {
+      (mockRequest as any).userId = 0;
+      mockRequest.params = { id: "1" };
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized - invalid user ID"
+      });
+    });
+
+    it("should return 401 when userId is not a number", async () => {
+      (mockRequest as any).userId = "not-a-number";
+      mockRequest.params = { id: "1" };
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized - invalid user ID"
+      });
+    });
+
+    it("should return 400 when documentId is invalid (non-positive number)", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+      mockRequest.params = { id: "0" };
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Invalid document ID"
+      });
+    });
+
+    it("should return 400 when documentId is not a number", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+      mockRequest.params = { id: "invalid" };
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Invalid document ID"
+      });
+    });
+
+    it("should return 400 when documentId is missing from params", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+      mockRequest.params = {};
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Invalid document ID"
+      });
+    });
+
+    it("should return 404 when document does not exist or user has no permission", async () => {
+      const userId = 1;
+      const documentId = 999;
+
+      (mockRequest as any).userId = userId;
+      mockRequest.params = { id: documentId.toString() };
+
+      // Service returns null when document not found or user has no permission
+      (container.documentService.deleteDocument as any).mockResolvedValueOnce(null);
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.deleteDocument).toHaveBeenCalledWith(
+        documentId,
+        userId
+      );
+      expect(consoleWarnSpy).toHaveBeenCalledWith(
+        `Delete failed: Document ${documentId} cannot be deleted for user ${userId}`
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document not found or you do not have permission"
+      });
+    });
+
+    it("should handle service errors gracefully", async () => {
+      const userId = 1;
+      const documentId = 123;
+
+      (mockRequest as any).userId = userId;
+      mockRequest.params = { id: documentId.toString() };
+
+      const error = new Error("Database constraint violation");
+      (container.documentService.deleteDocument as any).mockRejectedValueOnce(error);
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Delete document error:",
+        error
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to delete document",
+        error: error.message
+      });
+    });
+
+    it("should handle errors when documentId cannot be parsed", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+      mockRequest.params = { id: "123abc" };
+
+      await documentController.deleteDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Invalid document ID"
+      });
+      // Ensure service is not called when validation fails
+      expect(container.documentService.deleteDocument).not.toHaveBeenCalled();
     });
   });
 });

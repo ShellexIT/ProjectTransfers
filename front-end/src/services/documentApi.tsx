@@ -13,7 +13,7 @@ class DocumentApiService {
     formData.append('document_name', request.document_name);
     formData.append('file', request.file);
     formData.append('data', JSON.stringify(request.data || {}));
-    formData.append('userId', request.userId.toString()); 
+    formData.append('userId', request.userId.toString());
 
     console.log('Sending document creation request to:', `${this.baseUrl}/document/create`);
     console.log('Request details:', {
@@ -69,7 +69,7 @@ class DocumentApiService {
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
-    
+
     console.log('Document downloaded:', filename);
   }
 
@@ -112,7 +112,7 @@ class DocumentApiService {
       const blob = await response.blob();
       const contentDisposition = response.headers.get('Content-Disposition');
       let filename = `document_${documentId}.docx`;
-      
+
       if (contentDisposition) {
         const match = contentDisposition.match(/filename="(.+)"/);
         if (match && match[1]) {
@@ -138,6 +138,34 @@ class DocumentApiService {
     } catch (error) {
       console.error('Connection test failed:', error);
       return false;
+    }
+  }
+
+  async deleteDocument(documentId: number): Promise<void> {
+    try {
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete document');
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to delete document');
+      }
+
+      console.log('Document deleted successfully:', result.data);
+    } catch (error) {
+      console.error('Error deleting document:', error);
+      throw error;
     }
   }
 }
