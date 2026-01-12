@@ -13,21 +13,6 @@ type User = {
     email: string;
 }
 
-const mockDocument: GeneratedDocument = {
-    id: "1",
-    fileName: "Sample Document",
-    fileType: "pdf",
-    documentType: "report",
-    projectId: "proj_123",
-    projectName: "Sample Project",
-    createdAt: new Date(),
-    sizeFormatted: "2 MB",
-    blob: new Blob(),
-    type: 'document',
-    parentId: undefined,
-    children: undefined
-};
-
 export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: boolean; onClose: () => void, document: GeneratedDocument }) {
     const { t } = useLanguageContext();
     const [users, setUsers] = useState<User[]>([]);
