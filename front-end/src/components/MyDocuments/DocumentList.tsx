@@ -3,6 +3,7 @@ import FilterBar from './FilterBar';
 import DocumentListItem from './DocumentListItem';
 import EmptyDocumentState from './EmptyDocumentState';
 import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
+import DeleteDocumentModal from './DeleteDocumentModal';
 import type { DocumentListProps, GeneratedDocument } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
 import { 
@@ -27,7 +28,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onFolderClick,
   folderNavigation,
   onBreadcrumbClick,
-  onDeleteFolder
+  onDeleteFolder,
+  onDeleteDocument
 }) => {
   const activeTab = activeTabProp as 'all' | 'active' | 'archived';
   
@@ -41,6 +43,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
   const [isArchivingBatch, setIsArchivingBatch] = useState(false);
   const documentsPerPage = 10;
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [documentToDelete, setDocumentToDelete] = useState<GeneratedDocument | null>(null);
 
   const formatBytes = (bytes: number): string => {
     if (bytes === 0) return '0 B';
@@ -388,6 +392,42 @@ const DocumentList: React.FC<DocumentListProps> = ({
     : null;
   const isEmptyFolder = isInFolder && filteredDocuments.length === 0 && activeTab !== 'archived';
 
+  // Handle document deletion
+  const handleDeleteDocument = (document: GeneratedDocument) => {
+    setDocumentToDelete(document);
+    setIsDeleteModalOpen(true);
+  };
+
+  // Confirm document deletion
+  const handleConfirmDelete = async () => {
+    if (documentToDelete) {
+      try {
+        console.log('Confirming deletion for document:', documentToDelete.fileName);
+        
+        // Call the parent's delete handler
+        if (onDeleteDocument) {
+          await onDeleteDocument(documentToDelete);
+        } else {
+          console.error('onDeleteDocument is not defined');
+          throw new Error('Delete handler not available');
+        }
+        
+        console.log('Document deleted successfully from parent handler');
+      } catch (error) {
+        console.error('Failed to delete document in handleConfirmDelete:', error);
+        // Show error but don't close modal if deletion failed
+        const errorMessage = error instanceof Error ? error.message : 'Failed to delete document';
+        alert(`Delete failed: ${errorMessage}`);
+        // Don't close modal on error, let user try again
+        return;
+      } finally {
+        // Only close modal if deletion was successful
+        setIsDeleteModalOpen(false);
+        setDocumentToDelete(null);
+      }
+    }
+  };
+
   return (
     <div className="bg-card rounded-lg shadow-sm p-6">
       {/* Header */}
@@ -536,7 +576,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
             )}
             
             {/* File Name */}
-            <div className="flex-1 min-w-0">
+            <div className="flex-[2] min-w-0">
               <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
                 {t('DocumentsPage.table.name')}
               </span>
@@ -556,10 +596,24 @@ const DocumentList: React.FC<DocumentListProps> = ({
               </span>
             </div>
 
-            {/* Actions */}
-            <div className="flex-1 min-w-0 text-center">
+            {/* Download */}
+            <div className="w-16 text-center">
               <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
                 {t('DocumentsPage.table.download')}
+              </span>
+            </div>
+
+            {/* Archive/Restore */}
+            <div className="w-16 text-center">
+              <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
+                Archive
+              </span>
+            </div>
+
+            {/* Delete */}
+            <div className="w-16 text-center">
+              <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
+                Delete
               </span>
             </div>
           </div>
@@ -574,6 +628,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                   onDownload={activeTab === 'archived' ? handleArchivedDownload : onDownload}
                   onFolderClick={onFolderClick!}
                   onDeleteFolder={onDeleteFolder}
+                  onDeleteDocument={handleDeleteDocument}
                   onArchiveSuccess={handleArchiveSuccess}
                   onUnarchiveSuccess={handleUnarchiveSuccess}
                   isArchived={isArchived}
@@ -657,6 +712,17 @@ const DocumentList: React.FC<DocumentListProps> = ({
           {' to clear selection'}
         </div>
       )}
+
+      {/* Delete Modal */}
+      <DeleteDocumentModal
+        isOpen={isDeleteModalOpen}
+        onClose={() => {
+          setIsDeleteModalOpen(false);
+          setDocumentToDelete(null);
+        }}
+        onDeleteDocument={handleConfirmDelete}
+        documentName={documentToDelete?.fileName || ''}
+      />
     </div>
   );
 };

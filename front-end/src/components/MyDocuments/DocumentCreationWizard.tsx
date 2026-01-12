@@ -230,6 +230,33 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
+  const handleDeleteDocument = async (document: GeneratedDocument) => {
+    try {
+      // try to delete using the document.id
+      const documentId = parseInt(document.id);
+
+      if (!isNaN(documentId) && documentId > 0) {
+        console.log('Attempting to delete with ID:', documentId);
+        try {
+          await documentApiService.deleteDocument(documentId);
+          console.log('Backend delete successful');
+        } catch (deleteError) {
+          console.warn('Backend delete failed:', deleteError);
+        }
+      } else {
+        console.warn('Document ID cannot be parsed as number:', document.id);
+      }
+
+      // remove from frontend state
+      setDocuments(prev => prev.filter(doc => doc.id !== document.id));
+
+      console.log('Delete completed');
+
+    } catch (error) {
+      console.error('Failed to delete document:', error);
+      alert('Failed to delete document');
+    }
+  };
   // Handle single document creation
   const handleDocumentSelect = async (
     sourceDocument: SourceDocument,
@@ -395,6 +422,7 @@ const DocumentCreationWizard: React.FC = () => {
             onFolderClick={handleFolderClick}
             folderNavigation={folderNavigation}
             onBreadcrumbClick={handleBreadcrumbClick}
+            onDeleteDocument={handleDeleteDocument}
           />
         )}
 

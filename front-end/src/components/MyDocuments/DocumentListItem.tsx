@@ -11,6 +11,8 @@ export interface DocumentListItemProps {
   // eslint-disable-next-line no-unused-vars
   onDeleteFolder?: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
+  onDeleteDocument?: (document: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
   onArchiveSuccess?: (documentId: string) => void;
   // eslint-disable-next-line no-unused-vars
   onUnarchiveSuccess?: (documentId: string) => void;
@@ -26,6 +28,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   onDownload,
   onFolderClick,
   onDeleteFolder,
+  onDeleteDocument,
   onArchiveSuccess,
   onUnarchiveSuccess,
   isArchived = false,
@@ -47,10 +50,17 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     }
   };
 
-  const handleDeleteClick = (e: React.MouseEvent) => {
+  const handleDeleteFolderClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (document.type === 'folder' && onDeleteFolder) {
       onDeleteFolder(document);
+    }
+  };
+
+  const handleDeleteDocumentClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (document.type === 'document' && onDeleteDocument) {
+      onDeleteDocument(document);
     }
   };
 
@@ -154,7 +164,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 className="w-4 h-4 rounded border-border cursor-pointer accent-[#9B9A30]"
               />
             ) : (
-              <div className="w-4 h-4" /> // Empty space for archived docs
+              <div className="w-4 h-4" />
             )}
           </div>
         )}
@@ -163,7 +173,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         )}
 
         {/* File/Folder Name with Icons */}
-        <div className="flex-1 min-w-0 flex items-center gap-3 pl-4">
+        <div className="flex-[2] min-w-0 flex items-center gap-3 pl-4">
           {isFolder ? <FolderIcon /> : <FileIcon />}
           <span
             className={`font-normal text-base block truncate flex-1 ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
@@ -202,27 +212,23 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           </span>
         </div>
 
-        {/* Actions Column */}
-        <div className="flex-1 min-w-0 flex justify-center items-center gap-2">
-          {isFolder ? (
+        {/* Download Column */}
+        <div className="w-16 flex justify-center items-center">
+          {!isFolder && (
             <button
-              onClick={handleDeleteClick}
-              className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
-              title="Delete folder"
+              onClick={handleDownloadClick}
+              className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
+              title="Download document"
             >
-              <DeleteIcon />
+              <DownloadIcon />
             </button>
-          ) : isArchived ? (
-            <>
-              {/* Download Button for archived */}
-              <button
-                onClick={handleDownloadClick}
-                className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
-                title="Download document"
-              >
-                <DownloadIcon />
-              </button>
-              {/* Unarchive Button */}
+          )}
+        </div>
+
+        {/* Archive/Restore Column */}
+        <div className="w-16 flex justify-center items-center">
+          {!isFolder && (
+            isArchived ? (
               <button
                 onClick={handleUnarchive}
                 disabled={isArchiving}
@@ -231,18 +237,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
               >
                 {isArchiving ? <SpinnerIcon /> : <RestoreIcon />}
               </button>
-            </>
-          ) : (
-            <>
-              {/* Download Button */}
-              <button
-                onClick={handleDownloadClick}
-                className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
-                title="Download document"
-              >
-                <DownloadIcon />
-              </button>
-              {/* Archive Button */}
+            ) : (
               <button
                 onClick={handleArchiveClick}
                 disabled={isArchiving}
@@ -251,7 +246,28 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
               >
                 {isArchiving ? <SpinnerIcon /> : <ArchiveIcon />}
               </button>
-            </>
+            )
+          )}
+        </div>
+
+        {/* Delete Column */}
+        <div className="w-16 flex justify-center items-center">
+          {isFolder ? (
+            <button
+              onClick={handleDeleteFolderClick}
+              className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
+              title="Delete folder"
+            >
+              <DeleteIcon />
+            </button>
+          ) : (
+            <button
+              onClick={handleDeleteDocumentClick}
+              className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
+              title="Delete document"
+            >
+              <DeleteIcon />
+            </button>
           )}
         </div>
       </div>

@@ -53,6 +53,12 @@ router.get(
   asyncHandler(documentController.getDashboardStats.bind(documentController))
 );
 
+// Delete document 
+router.delete(
+  "/:id",
+  asyncHandler(documentController.deleteDocument.bind(documentController))
+);
+
 // Archive endpoints
 
 // Archive a single document
