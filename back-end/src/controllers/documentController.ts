@@ -278,4 +278,4 @@ export class DocumentController {
 
 }
 
-export default new DocumentController();
+//export default new DocumentController();
