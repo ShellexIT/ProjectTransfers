@@ -1,4 +1,5 @@
 import React from 'react';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 export type ViewMode = 'list' | 'tile';
 
@@ -9,6 +10,8 @@ interface DocumentListHeaderProps {
 }
 
 const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({ viewMode, onViewModeChange }) => {
+  const { t } = useLanguageContext();
+
   return (
     <div className="w-full h-10 bg-muted/30 px-6 sm:px-7 flex items-center mb-4">
       {/* File Name */}
@@ -17,7 +20,7 @@ const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({ viewMode, onVie
           className="font-semibold text-base text-foreground" 
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
-          File Name
+          {t('DocumentsPage.table.name')}
         </span>
       </div>
 
@@ -27,7 +30,7 @@ const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({ viewMode, onVie
           className="font-semibold text-base text-foreground" 
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
-          File Type
+          {t('DocumentsPage.table.type')}
         </span>
       </div>
 
@@ -37,7 +40,7 @@ const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({ viewMode, onVie
           className="font-semibold text-base text-foreground" 
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
-          File Size
+          {t('DocumentsPage.table.size')}
         </span>
       </div>
 
@@ -47,7 +50,7 @@ const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({ viewMode, onVie
           className="font-semibold text-base text-foreground"
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
-          Download
+          {t('DocumentsPage.table.download')}
         </span>
 
         {/* View Toggle Buttons */}

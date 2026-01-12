@@ -12,3 +12,18 @@ const config = {
 };
 
 export const dataFetchingProxy = createProxyMiddleware(config);
+
+// Proxy for upload endpoint: handles multipart/form-data
+const uploadConfig: any = {
+    target: DATA_FETCHING_SERVICE_URL,
+    changeOrigin: true,
+    onProxyReq: (proxyReq: any, _req: any) => {
+        proxyReq.setHeader('x-internal-service', 'sda-back-end');
+    },
+    onError: (err: any, _req: any, res: any) => {
+        res.writeHead(502, { 'Content-Type': 'application/json' });
+        res.end(JSON.stringify({ success: false, message: 'Proxy error', error: err?.message }));
+    }
+};
+
+export const dataFetchingUploadProxy = createProxyMiddleware(uploadConfig as any);

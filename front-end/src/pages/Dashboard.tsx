@@ -4,9 +4,7 @@ import {
   Clock,
   CheckCircle,
   Settings,
-  LogOut,
 } from "lucide-react";
-import { logoutUser } from "../api/authApi";
 import { useNavigate, useLoaderData } from "react-router-dom";
 import { useEffect, useState } from "react";
 import Sidebar from "../components/ui/Sidebar";
@@ -16,24 +14,18 @@ import {
   getDashboardStats,
   type Document,
 } from "../api/documentApi";
+import Header from "../components/ui/Header";
+import { useLanguageContext } from "../context/LanguageContext";
 
 export default function ShellexDashboard() {
   const navigate = useNavigate();
   const userData = useLoaderData() as User;
   const { setUser } = useAuthContext();
+  const { t } = useLanguageContext();
 
   useEffect(() => {
     if (userData) setUser(userData);
   }, [userData, setUser]);
-
-  const handleLogout = async () => {
-    try {
-      await logoutUser();
-      navigate("/login");
-    } catch (error) {
-      console.error("Logout failed:", error);
-    }
-  };
 
   const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
   const [stats, setStats] = useState({ totalDocuments: 0, completedToday: 0 });
@@ -62,13 +54,13 @@ export default function ShellexDashboard() {
 
   const statsList = [
     {
-      label: "Documents Processed",
+      label: t("Dashboard.stats.processed"),
       value: isLoading ? "..." : stats.totalDocuments.toLocaleString(),
       icon: FileText,
       color: "text-chart-1",
     },
     {
-      label: "Completed Today",
+      label: t("Dashboard.stats.today"),
       value: isLoading ? "..." : stats.completedToday.toLocaleString(),
       icon: CheckCircle,
       color: "text-chart-3",
@@ -83,39 +75,7 @@ export default function ShellexDashboard() {
       {/* Main Area */}
       <div className="flex-1 flex flex-col min-h-screen bg-background">
         {/* Header */}
-        <header className="border-b border-border bg-card">
-          <div className="w-full px-6 py-4 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-                <FileText className="w-6 h-6 text-primary-foreground" />
-              </div>
-              <div>
-                <h1 className="text-xl font-semibold text-foreground">Shellex</h1>
-                <p className="text-sm text-muted-foreground">
-                  Document Automation Dashboard
-                </p>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-4">
-              <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                <Settings className="w-5 h-5 text-foreground" />
-              </button>
-
-              <button
-                onClick={handleLogout}
-                className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
-                title="Logout"
-              >
-                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
-              </button>
-
-              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-                SA
-              </div>
-            </div>
-          </div>
-        </header>
+        <Header />
 
         {/* Content */}
         <main className="w-full px-6 py-8">
@@ -144,14 +104,14 @@ export default function ShellexDashboard() {
                     <Clock className="w-5 h-5 text-primary" />
                   </div>
                   <h2 className="text-lg font-semibold text-foreground">
-                    Recent Activity
+                    {t("Dashboard.recent.title")}
                   </h2>
                 </div>
                 <button
                   onClick={() => navigate("/myDocuments")}
                   className="text-sm text-primary font-medium px-3 py-1.5 rounded-md btn-hover-base btn-hover-gray"
                 >
-                  View All
+                 {t("Dashboard.recent.view_all")}
                 </button>
               </div>
 
@@ -169,7 +129,7 @@ export default function ShellexDashboard() {
                   <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed border-border">
                     <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
                     <p className="text-muted-foreground">
-                      No recent documents found
+                    {t("Dashboard.recent.empty")}
                     </p>
                   </div>
                 ) : (
@@ -187,7 +147,7 @@ export default function ShellexDashboard() {
                             {doc.documentName}
                           </p>
                           <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                            <span>PDF Document</span>
+                            <span>{t("Dashboard.recent.document")}</span>
                             <span>•</span>
                             <span>
                               {new Date(doc.createdAt).toLocaleString()}
@@ -197,7 +157,7 @@ export default function ShellexDashboard() {
                       </div>
                       <div className="flex items-center gap-3">
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
-                          Stored
+                          {t("Dashboard.recent.stored")}
                         </span>
                       </div>
                     </div>
@@ -209,7 +169,7 @@ export default function ShellexDashboard() {
             {/* Quick Actions */}
             <div className="bg-card border border-border rounded-xl p-6 shadow-sm h-fit">
               <h2 className="text-lg font-semibold text-foreground mb-4">
-                Quick Actions
+                {t("Dashboard.quick_actions.title")}
               </h2>
               <div className="space-y-3">
                 <button
@@ -221,7 +181,7 @@ export default function ShellexDashboard() {
                   className="w-full bg-primary text-primary-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-primary"
                 >
                   <Upload className="w-4 h-4" />
-                  New Document
+                  {t("Dashboard.quick_actions.upload")}
                 </button>
 
                 <button
@@ -233,7 +193,7 @@ export default function ShellexDashboard() {
                   className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
                 >
                   <FileText className="w-4 h-4" />
-                  New Project
+                  {t("Dashboard.quick_actions.project")}
                 </button>
 
                 <button
@@ -241,7 +201,7 @@ export default function ShellexDashboard() {
                   className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
                 >
                   <FileText className="w-4 h-4" />
-                  View Documents
+                  {t("Dashboard.quick_actions.documents")}
                 </button>
 
                 <button
@@ -249,7 +209,7 @@ export default function ShellexDashboard() {
                   className="w-full bg-card border border-border text-foreground rounded-lg px-4 py-3 font-medium flex items-center justify-center gap-2 btn-hover-base btn-hover-gray"
                 >
                   <Settings className="w-4 h-4" />
-                  View Templates
+                  {t("Dashboard.quick_actions.templates")}
                 </button>
               </div>
             </div>

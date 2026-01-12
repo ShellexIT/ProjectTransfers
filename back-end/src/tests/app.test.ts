@@ -41,6 +41,16 @@ const mockDocumentController = {
   downloadDocument: vi.fn((req, res) => res.status(200).send('File Content')),
   getDashboardStats: vi.fn((req, res) => res.status(200).send({ totalDocuments: 0, completedToday: 0 })),
 };
+//added container mock to keep tests happy
+const mockArchiveController = {
+  archiveDocument: vi.fn((req, res) => res.status(200).send({ success: true })),
+  archiveMultipleDocuments: vi.fn((req, res) => res.status(200).send({ results: [] })),
+  unarchiveDocument: vi.fn((req, res) => res.status(200).send({ success: true })),
+  getArchivedDocuments: vi.fn((req, res) => res.status(200).send({ documents: [] })),
+  getArchiveStats: vi.fn((req, res) => res.status(200).send({ stats: {} })),
+  downloadArchivedDocument: vi.fn((req, res) => res.status(200).send('Archived Content')),
+  archiveOldDocuments: vi.fn((req, res) => res.status(200).send({ archivedCount: 0 })),
+};
 
 vi.mock('../container', () => ({
   container: {
@@ -50,6 +60,7 @@ vi.mock('../container', () => ({
     authController: mockAuthController,
     azureAdController: mockAzureAdController,
     documentController: mockDocumentController,
+    archiveController: mockArchiveController,
     resolve: vi.fn((service: string) => {
       if (service === "SessionService") {
         return {

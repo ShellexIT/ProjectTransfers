@@ -12,6 +12,15 @@ vi.mock("../../container", () => ({
       downloadDocument: vi.fn(),
       getDashboardStats: vi.fn(),
     },
+    archiveController: {
+      archiveDocument: vi.fn(),
+      archiveMultipleDocuments: vi.fn(),
+      unarchiveDocument: vi.fn(),
+      getArchivedDocuments: vi.fn(),
+      getArchiveStats: vi.fn(),
+      downloadArchivedDocument: vi.fn(),
+      archiveOldDocuments: vi.fn(),
+    },
   },
 }));
 
@@ -68,7 +77,7 @@ describe("Document Routes", () => {
 
     it("should handle multer file upload errors", async () => {
       // Test with file size exceeding limit (10MB)
-      const largeBuffer = Buffer.alloc(11 * 1024 * 1024); // 11MB
+      const largeBuffer = Buffer.alloc(51 * 1024 * 1024); // 51MB
 
       const response = await request(app)
         .post("/api/documents/store")
