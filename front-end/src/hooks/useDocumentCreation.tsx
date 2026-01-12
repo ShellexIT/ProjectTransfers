@@ -6,13 +6,13 @@ import { useAuthContext } from '../context/authContext';
 export const useDocumentCreation = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { user } = useAuthContext(); 
+  const { user } = useAuthContext();
 
   const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
     try {
       console.log('Downloading source document:', sourceDocument.fileName);
-      
-      
+
+
       const response = await fetch(
         `/api/data-fetching/templates/${encodeURIComponent(sourceDocument.fileName)}`,
         {
@@ -31,7 +31,7 @@ export const useDocumentCreation = () => {
 
       const contentLength = response.headers.get('content-length');
       const contentType = response.headers.get('content-type');
-      
+
       console.log('Download response:', {
         status: response.status,
         contentLength,
@@ -39,12 +39,12 @@ export const useDocumentCreation = () => {
       });
 
       const blob = await response.blob();
-      
+
       console.log('Downloaded blob:', {
         size: blob.size,
         type: blob.type
       });
-      if (blob.size < 1024) { 
+      if (blob.size < 1024) {
         console.warn('File size is suspiciously small for a Word document:', blob.size);
         const text = await blob.text();
         console.warn('File content (first 200 chars):', text.substring(0, 200));
@@ -67,7 +67,7 @@ export const useDocumentCreation = () => {
   };
 
   const createDocument = async (
-    formData: DocumentFormData, 
+    formData: DocumentFormData,
     sourceDocument: SourceDocument
   ): Promise<GeneratedDocument> => {
     setIsLoading(true);
@@ -82,10 +82,10 @@ export const useDocumentCreation = () => {
       console.log('Form Data:', formData);
       console.log('Source Document:', sourceDocument);
       console.log('User ID:', user.id);
-      
+
       // Get the actual source document based on user selection
       const sourceFile = await getSourceDocument(sourceDocument);
-      
+
       // Prepare data for document generation
       const requestData = {
         document_name: formData.fileName,
@@ -96,22 +96,37 @@ export const useDocumentCreation = () => {
 
       console.log('Sending document generation request...');
       console.log('Placeholder data being sent:', formData.placeholderData);
-      
+
       // Call document generation API
       const blob = await documentApiService.createDocument(requestData);
-      
+
       console.log('Document generated successfully:', {
         fileName: formData.fileName,
         blobSize: blob.size,
         blobType: blob.type
       });
-      
-      // Create the document object with ALL form data including parentId
+
+      // Wait a moment for the document to be saved to database
+      console.log('Waiting for document to be saved to database...');
+      await new Promise(resolve => setTimeout(resolve, 2000));
+
+      // Fetch the latest document list to get the backend ID
+      console.log('Fetching latest documents to get backend ID...');
+      const latestDocuments = await documentApiService.getUserDocuments();
+
+      // Find the document we just created
+      const foundDoc = latestDocuments.find((doc: any) =>
+        doc.documentName === formData.fileName
+      );
+
+      console.log('Found matching document in backend:', foundDoc);
+
+      // Create the document object with backendId if found
       const createdDocument: GeneratedDocument = {
-        id: Date.now().toString(),
+        id: foundDoc ? foundDoc.id.toString() : Date.now().toString(),
         fileName: formData.fileName,
         fileType: formData.fileType,
-        documentType: sourceDocument.documentType, 
+        documentType: sourceDocument.documentType,
         projectId: formData.projectId,
         projectName: 'General',
         createdAt: new Date(),
@@ -125,7 +140,7 @@ export const useDocumentCreation = () => {
       console.log(' FINAL CREATED DOCUMENT:', createdDocument);
 
       return createdDocument;
-      
+
     } catch (err) {
       console.error('Document generation failed:', err);
       setError(err instanceof Error ? err.message : 'Failed to generate document');

@@ -30,4 +30,8 @@ export class DocumentService {
     return await this.documentRepository.getDashboardStats(userId);
   }
 
+  public async deleteDocument(documentId: number, userId: number) {
+    return await this.documentRepository.deleteDocument(documentId, userId);
+  }
+
 }
