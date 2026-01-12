@@ -1,31 +1,38 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import request from "supertest";
 import express, { Express, Request, Response, NextFunction } from "express";
-import documentRoutes from "../../routes/documentRoutes";
+
 
 // Mock the container
-vi.mock("../../container", () => ({
-  container: {
-    documentController: {
-      storeDocument: vi.fn(),
-      getUserDocuments: vi.fn(),
-      downloadDocument: vi.fn(),
-      getDashboardStats: vi.fn(),
+vi.mock("../../container", () => {
+  const documentController = {
+    storeDocument: vi.fn(),
+    getUserDocuments: vi.fn(),
+    downloadDocument: vi.fn(),
+    getDashboardStats: vi.fn(),
+    deleteDocument: vi.fn(),
+  };
+
+  const archiveController = {
+    archiveDocument: vi.fn(),
+    archiveMultipleDocuments: vi.fn(),
+    unarchiveDocument: vi.fn(),
+    getArchivedDocuments: vi.fn(),
+    getArchiveStats: vi.fn(),
+    downloadArchivedDocument: vi.fn(),
+    archiveOldDocuments: vi.fn(),
+  };
+
+  return {
+    container: {
+      documentController,
+      archiveController,
     },
-    archiveController: {
-      archiveDocument: vi.fn(),
-      archiveMultipleDocuments: vi.fn(),
-      unarchiveDocument: vi.fn(),
-      getArchivedDocuments: vi.fn(),
-      getArchiveStats: vi.fn(),
-      downloadArchivedDocument: vi.fn(),
-      archiveOldDocuments: vi.fn(),
-    },
-  },
-}));
+  };
+});
 
 import { container } from "../../container";
-
+import documentRoutes from "../../routes/documentRoutes";
 describe("Document Routes", () => {
   let app: Express;
 
@@ -308,6 +315,149 @@ describe("Document Routes", () => {
         message: "Failed to download document",
         error: "Database error",
       });
+    });
+  });
+
+  describe("DELETE /api/documents/:id", () => {
+    it("should call deleteDocument controller method", async () => {
+      const documentId = 1;
+
+      (container.documentController.deleteDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(200).json({
+            success: true,
+            message: "Document deleted!",
+            data: {
+              id: documentId,
+              documentName: "Test Document",
+              fileSize: 1024,
+              deletedAt: new Date().toISOString(),
+            },
+          });
+        }
+      );
+
+      const response = await request(app)
+        .delete(`/api/documents/${documentId}`)
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        message: "Document deleted!",
+        data: {
+          id: documentId,
+          documentName: "Test Document",
+          fileSize: 1024,
+          deletedAt: expect.any(String),
+        },
+      });
+      expect(container.documentController.deleteDocument).toHaveBeenCalled();
+    });
+
+    it("should handle unauthorized deletion attempt", async () => {
+      const documentId = 1;
+
+      (container.documentController.deleteDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(401).json({
+            success: false,
+            message: "Unauthorized - invalid user ID",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .delete(`/api/documents/${documentId}`)
+        .expect(401);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Unauthorized - invalid user ID",
+      });
+    });
+
+    it("should handle document not found", async () => {
+      const documentId = 999;
+
+      (container.documentController.deleteDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(404).json({
+            success: false,
+            message: "Document not found or you do not have permission",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .delete(`/api/documents/${documentId}`)
+        .expect(404);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Document not found or you do not have permission",
+      });
+    });
+
+    it("should handle invalid document ID", async () => {
+      const invalidId = "invalid";
+
+      (container.documentController.deleteDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(400).json({
+            success: false,
+            message: "Invalid document ID",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .delete(`/api/documents/${invalidId}`)
+        .expect(400);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Invalid document ID",
+      });
+    });
+
+    it("should handle controller errors", async () => {
+      const documentId = 1;
+
+      (container.documentController.deleteDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(500).json({
+            success: false,
+            message: "Failed to delete document",
+            error: "Database error",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .delete(`/api/documents/${documentId}`)
+        .expect(500);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Failed to delete document",
+        error: "Database error",
+      });
+    });
+
+    it("should pass document ID parameter to controller", async () => {
+      const documentId = 123;
+      let capturedDocumentId: number | undefined;
+
+      (container.documentController.deleteDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          capturedDocumentId = parseInt(req.params.id);
+          res.status(200).json({ success: true });
+        }
+      );
+
+      await request(app).delete(`/api/documents/${documentId}`).expect(200);
+
+      expect(capturedDocumentId).toBe(documentId);
     });
   });
 

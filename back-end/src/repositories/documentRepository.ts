@@ -114,6 +114,28 @@ export class DocumentRepository {
     };
   }
 
+  public async deleteDocument(id: number, userId: number): Promise<Document | null> {
+    const query = `
+      DELETE 
+      FROM "document"
+      WHERE id = $1 AND user_id = $2
+      RETURNING id, user_id, document_name, mime_type, file_size, created_at
+    `;
+
+    const result = await this.pool.query(query, [id, userId]);
+    if(result.rows.length === 0) return null;
+    
+    const row = result.rows[0];
+    return {
+       id: row.id,
+      userId: row.user_id,
+      documentName: row.document_name,
+      mimeType: row.mime_type,
+      fileSize: row.file_size,
+      createdAt: row.created_at
+    }
+  }
+
   // Archive-related methods
 
   public async archiveDocument(

@@ -9,13 +9,16 @@ export interface DocumentListItemProps {
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteFolder?: (folder: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDeleteDocument?: (document: GeneratedDocument) => void;
 }
 
 const DocumentListItem: React.FC<DocumentListItemProps> = ({
   document,
   onDownload,
   onFolderClick,
-  onDeleteFolder
+  onDeleteFolder,
+  onDeleteDocument
 }) => {
   const handleDownloadClick = () => {
     onDownload(document);
@@ -31,6 +34,13 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     e.stopPropagation();
     if (document.type === 'folder' && onDeleteFolder) {
       onDeleteFolder(document);
+    }
+  };
+
+  const handleDeleteDocumentClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (document.type === 'document' && onDeleteDocument) {
+      onDeleteDocument(document);
     }
   };
 
@@ -96,17 +106,9 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       </div>
 
       {/* Actions Column */}
-      <div className="flex-1 min-w-0 flex justify-center items-center gap-2">
+      <div className="flex-[0.8] min-w-0 flex justify-center items-center">
         {isFolder ? (
           <>
-            {/* Delete Folder Button */}
-            <button
-              onClick={handleDeleteClick}
-              className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
-              title="Delete folder"
-            >
-              <DeleteIcon />
-            </button>
           </>
         ) : (
           /* Download Button */
@@ -116,6 +118,29 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             title="Download document"
           >
             <DownloadIcon />
+          </button>
+        )}
+      </div>
+
+      {/* Delete Column */}
+      <div className="flex-[0.8] min-w-0 flex justify-center items-center">
+        {isFolder ? (
+          /* Delete Folder Button */
+          <button
+            onClick={handleDeleteClick}
+            className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
+            title="Delete folder"
+          >
+            <DeleteIcon />
+          </button>
+        ) : (
+          /* Delete Document Button */
+          <button
+            onClick={handleDeleteDocumentClick}
+            className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
+            title="Delete document"
+          >
+            <DeleteIcon />
           </button>
         )}
       </div>

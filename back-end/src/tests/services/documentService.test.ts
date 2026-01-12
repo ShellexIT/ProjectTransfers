@@ -14,6 +14,7 @@ describe("DocumentService", () => {
       getUserDocuments: vi.fn(),
       getDocument: vi.fn(),
       getDashboardStats: vi.fn(),
+       deleteDocument: vi.fn(),
     };
     documentService = new DocumentService(mockDocumentRepository);
     vi.clearAllMocks();
@@ -328,6 +329,70 @@ describe("DocumentService", () => {
       await expect(
         documentService.getDocument(documentId, userId)
       ).rejects.toThrow("Database error");
+    });
+  });
+
+  describe("deleteDocument", () => {
+    it("should delete a document successfully", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      const mockDeletedDocument = {
+        id: documentId,
+        userId: userId,
+        documentName: "Test Document",
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        fileSize: 1024,
+        createdAt: new Date(),
+      };
+
+      mockDocumentRepository.deleteDocument.mockResolvedValueOnce(mockDeletedDocument);
+
+      const result = await documentService.deleteDocument(documentId, userId);
+
+      expect(mockDocumentRepository.deleteDocument).toHaveBeenCalledWith(
+        documentId,
+        userId
+      );
+      expect(result).toEqual(mockDeletedDocument);
+    });
+
+    it("should return null when document not found", async () => {
+      const documentId = 999;
+      const userId = 1;
+
+      mockDocumentRepository.deleteDocument.mockResolvedValueOnce(null);
+
+      const result = await documentService.deleteDocument(documentId, userId);
+
+      expect(mockDocumentRepository.deleteDocument).toHaveBeenCalledWith(
+        documentId,
+        userId
+      );
+      expect(result).toBeNull();
+    });
+
+    it("should return null when document belongs to different user", async () => {
+      const documentId = 1;
+      const userId = 2;
+
+      mockDocumentRepository.deleteDocument.mockResolvedValueOnce(null);
+
+      const result = await documentService.deleteDocument(documentId, userId);
+
+      expect(result).toBeNull();
+    });
+
+    it("should propagate repository errors", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      const error = new Error("Database constraint error");
+      mockDocumentRepository.deleteDocument.mockRejectedValueOnce(error);
+
+      await expect(
+        documentService.deleteDocument(documentId, userId)
+      ).rejects.toThrow("Database constraint error");
     });
   });
 });
