@@ -88,6 +88,8 @@ export interface DocumentListProps {
   folderNavigation: FolderNavigation;
   // eslint-disable-next-line no-unused-vars
   onBreadcrumbClick: (breadcrumbIndex: number) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDeleteDocument?: (document: GeneratedDocument) => void;
 }
 
 export interface FilterBarProps {

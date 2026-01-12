@@ -1,4 +1,10 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from "react";
+import React, {
+  useState,
+  useEffect,
+  useRef,
+  useMemo,
+  useCallback,
+} from "react";
 import { useTemplates } from "../../hooks/useTemplates";
 import { ChevronLeft } from "lucide-react";
 import {
@@ -22,9 +28,10 @@ import {
   templateApiService,
   type PlaceholdersResponse,
 } from "../../services/dataFetchingApi";
+import { documentApiService } from "../../services/documentApi";
 import DynamicPlaceholderForm from "./DynamicPlaceholderForm";
 import { useAuthContext } from "../../context/authContext";
-import ConsolidatedPlaceholderForm from './ConsolidatedPlaceholderForm';
+import ConsolidatedPlaceholderForm from "./ConsolidatedPlaceholderForm";
 
 interface DocumentSelectionFormPropsWithProjects
   extends DocumentSelectionFormProps {
@@ -50,7 +57,6 @@ interface DocumentProcessingState {
 // Extended onNext prop to handle multiple documents
 interface ExtendedDocumentSelectionFormProps
   extends DocumentSelectionFormProps {
-
   onNextMultiple?: (
     // eslint-disable-next-line no-unused-vars
     documents: Array<{
@@ -89,16 +95,26 @@ const DocumentSelectionForm: React.FC<
     DocumentProcessingState[]
   >([]);
 
+  // Existing document names fetched from backend to prevent duplicates
+  const [existingFileNames, setExistingFileNames] = useState<Set<string>>(
+    new Set()
+  );
+  const [namingConflicts, setNamingConflicts] = useState<
+    Record<string, string>
+  >({});
+
   const [currentFormIndex, setCurrentFormIndex] = useState<number>(-1);
   const [isProcessingCompletion, setIsProcessingCompletion] = useState(false);
-  const [isCheckingRepeatedFields, setIsCheckingRepeatedFields] = useState(false);
-  const [repeatedFieldsState, setRepeatedFieldsState] = useState<RepeatedFieldsState>({
-    hasRepeatedFields: false,
-    fields: [],
-    showCommonForm: false,
-    commonData: {},
-    userChoice: null,
-  });
+  const [isCheckingRepeatedFields, setIsCheckingRepeatedFields] =
+    useState(false);
+  const [repeatedFieldsState, setRepeatedFieldsState] =
+    useState<RepeatedFieldsState>({
+      hasRepeatedFields: false,
+      fields: [],
+      showCommonForm: false,
+      commonData: {},
+      userChoice: null,
+    });
 
   // Refs to prevent infinite loops
   const isInitializedRef = useRef(false);
@@ -132,6 +148,77 @@ const DocumentSelectionForm: React.FC<
     }
   }, [documents, initialFormData]);
 
+  // Fetch existing user documents to detect name conflicts
+  useEffect(() => {
+    let mounted = true;
+    (async () => {
+      try {
+        const stored = await documentApiService.getUserDocuments();
+        if (!mounted) return;
+        const names = new Set<string>();
+        stored.forEach((d: any) => {
+          if (d.documentName) names.add(String(d.documentName).toLowerCase());
+        });
+        setExistingFileNames(names);
+      } catch (err) {
+        console.error(
+          "Failed to fetch existing documents for name validation",
+          err
+        );
+      }
+    })();
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Validate output file names for conflicts (backend and between selected documents)
+  useEffect(() => {
+    const conflicts: Record<string, string> = {};
+
+    const normalize = (name: string) =>
+      name
+        .replace(/\.docx$/i, "")
+        .trim()
+        .toLowerCase();
+
+    const selected = documentsProcessingState.filter((d) => d.isSelected);
+
+    // Check duplicates among selected
+    const seen: Record<string, string[]> = {};
+    selected.forEach((s) => {
+      const n = normalize(s.formData.fileName || "");
+      if (!n) return;
+      seen[n] = seen[n] || [];
+      seen[n].push(s.document.id);
+    });
+    Object.entries(seen).forEach(([name, ids]) => {
+      if (ids.length > 1) {
+        ids.forEach((id) => {
+          conflicts[
+            id
+          ] = `A selected document is already using the name "${name}.docx"`;
+        });
+      }
+    });
+
+    // Check against backend existing names
+    selected.forEach((s) => {
+      const n = normalize(s.formData.fileName || "");
+      if (!n) return;
+      if (
+        existingFileNames.has(`${n}.docx`.toLowerCase()) ||
+        existingFileNames.has(n)
+      ) {
+        conflicts[
+          s.document.id
+        ] = `A document named "${n}.docx" already exists. Please choose a different name.`;
+      }
+    });
+
+    setNamingConflicts(conflicts);
+  }, [documentsProcessingState, existingFileNames]);
+
   // Show folder context in project selection
   useEffect(() => {
     if (currentFolderName) {
@@ -161,16 +248,20 @@ const DocumentSelectionForm: React.FC<
   };
 
   // Handle individual document settings change
-  const handleDocumentSettingChange = (documentId: string, field: keyof DocumentFormData, value: string) => {
+  const handleDocumentSettingChange = (
+    documentId: string,
+    field: keyof DocumentFormData,
+    value: string
+  ) => {
     const currentState = getDocumentState(documentId);
     if (!currentState) return;
 
     const updatedFormData = {
       ...currentState.formData,
-      [field]: value
+      [field]: value,
     };
 
-    if (field === 'projectId' && getFolderIdForProject) {
+    if (field === "projectId" && getFolderIdForProject) {
       const folderId = getFolderIdForProject(value);
       updatedFormData.parentId = folderId;
     }
@@ -178,64 +269,91 @@ const DocumentSelectionForm: React.FC<
     updateDocumentState(documentId, { formData: updatedFormData });
   };
 
-  // detection algorithm 
-  const detectRepeatedFields = useCallback((selectedDocuments: DocumentProcessingState[]): RepeatedField[] => {
-    console.log('Starting repeated fields detection for', selectedDocuments.length, 'documents');
+  // detection algorithm
+  const detectRepeatedFields = useCallback(
+    (selectedDocuments: DocumentProcessingState[]): RepeatedField[] => {
+      console.log(
+        "Starting repeated fields detection for",
+        selectedDocuments.length,
+        "documents"
+      );
 
-    // Filter out documents that don't have placeholders extracted yet
-    const documentsWithPlaceholders = selectedDocuments.filter(doc =>
-      doc.placeholders && doc.placeholders.length > 0
-    );
+      // Filter out documents that don't have placeholders extracted yet
+      const documentsWithPlaceholders = selectedDocuments.filter(
+        (doc) => doc.placeholders && doc.placeholders.length > 0
+      );
 
-    console.log('Documents with placeholders:', documentsWithPlaceholders.length);
+      console.log(
+        "Documents with placeholders:",
+        documentsWithPlaceholders.length
+      );
 
-    if (documentsWithPlaceholders.length < 2) {
-      console.log('Need at least 2 documents with placeholders to detect repeated fields');
-      return [];
-    }
-
-    const fieldOccurrences: Record<string, Set<string>> = {};
-
-    // Extract all placeholders from all selected documents
-    documentsWithPlaceholders.forEach(docState => {
-      const documentName = docState.document.fileName;
-      console.log(`Processing document: ${documentName} with ${docState.placeholders.length} placeholders`);
-
-      docState.placeholders.forEach(placeholder => {
-        // Initialize set if it doesn't exist
-        if (!fieldOccurrences[placeholder]) {
-          fieldOccurrences[placeholder] = new Set();
-        }
-
-        // Track occurrences
-        fieldOccurrences[placeholder].add(documentName);
-      });
-    });
-
-    console.log('Field occurrences analysis:', Object.keys(fieldOccurrences).length, 'unique fields found');
-
-    // Find fields that appear in more than one document
-    const repeatedFields: RepeatedField[] = [];
-    Object.entries(fieldOccurrences).forEach(([placeholder, templatesSet]) => {
-      const occurrenceCount = templatesSet.size;
-
-      if (occurrenceCount > 1) {
-        console.log(`Found repeated field: "${placeholder}" in ${occurrenceCount} templates`);
-        repeatedFields.push({
-          placeholder,
-          templates: Array.from(templatesSet)
-        });
+      if (documentsWithPlaceholders.length < 2) {
+        console.log(
+          "Need at least 2 documents with placeholders to detect repeated fields"
+        );
+        return [];
       }
-    });
 
-    console.log('Detection complete:', repeatedFields.length, 'repeated fields found');
-    repeatedFields.forEach(field => {
-      console.log(`   - "${field.placeholder}": ${field.templates.join(', ')}`);
-    });
+      const fieldOccurrences: Record<string, Set<string>> = {};
 
-    return repeatedFields;
-  }, []);
+      // Extract all placeholders from all selected documents
+      documentsWithPlaceholders.forEach((docState) => {
+        const documentName = docState.document.fileName;
+        console.log(
+          `Processing document: ${documentName} with ${docState.placeholders.length} placeholders`
+        );
 
+        docState.placeholders.forEach((placeholder) => {
+          // Initialize set if it doesn't exist
+          if (!fieldOccurrences[placeholder]) {
+            fieldOccurrences[placeholder] = new Set();
+          }
+
+          // Track occurrences
+          fieldOccurrences[placeholder].add(documentName);
+        });
+      });
+
+      console.log(
+        "Field occurrences analysis:",
+        Object.keys(fieldOccurrences).length,
+        "unique fields found"
+      );
+
+      // Find fields that appear in more than one document
+      const repeatedFields: RepeatedField[] = [];
+      Object.entries(fieldOccurrences).forEach(
+        ([placeholder, templatesSet]) => {
+          const occurrenceCount = templatesSet.size;
+
+          if (occurrenceCount > 1) {
+            console.log(
+              `Found repeated field: "${placeholder}" in ${occurrenceCount} templates`
+            );
+            repeatedFields.push({
+              placeholder,
+              templates: Array.from(templatesSet),
+            });
+          }
+        }
+      );
+
+      console.log(
+        "Detection complete:",
+        repeatedFields.length,
+        "repeated fields found"
+      );
+      repeatedFields.forEach((field) => {
+        console.log(
+          `   - "${field.placeholder}": ${field.templates.join(", ")}`
+        );
+      });
+
+      return repeatedFields;
+    },
+    []
+  );
 
   const getSelectedDocuments = (): DocumentProcessingState[] =>
     documentsProcessingState.filter((doc) => doc.isSelected);
@@ -247,7 +365,9 @@ const DocumentSelectionForm: React.FC<
       const matchesSearch =
         document.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
         (document.description &&
-          document.description.toLowerCase().includes(searchTerm.toLowerCase()));
+          document.description
+            .toLowerCase()
+            .includes(searchTerm.toLowerCase()));
       const matchesFolder =
         selectedFolder === "all" || document.folder === selectedFolder;
 
@@ -326,12 +446,71 @@ const DocumentSelectionForm: React.FC<
     return root;
   }, [filteredDocumentStates]);
 
+  // Generate a unique filename by appending (1), (2), etc. if needed
+  const generateUniqueFileName = (
+    baseName: string,
+    excludeDocumentId?: string
+  ): string => {
+    const normalize = (name: string) =>
+      name
+        .replace(/\.[^.]+$/i, "") // Remove any file extension
+        .trim()
+        .toLowerCase();
+
+    const baseNormalized = normalize(baseName);
+    const allExistingNames = new Set<string>();
+
+    // Add backend existing names
+    existingFileNames.forEach((name) => {
+      allExistingNames.add(normalize(name));
+    });
+
+    // Add other selected documents' filenames
+    documentsProcessingState.forEach((docState) => {
+      if (docState.document.id !== excludeDocumentId) {
+        allExistingNames.add(normalize(docState.formData.fileName));
+      }
+    });
+
+    // If base name doesn't exist, use it as-is
+    if (!allExistingNames.has(baseNormalized)) {
+      return baseNormalized;
+    }
+
+    // Otherwise, find a unique name with (1), (2), etc.
+    let counter = 1;
+    while (true) {
+      const candidateName = `${baseNormalized} (${counter})`;
+      if (!allExistingNames.has(candidateName)) {
+        return candidateName;
+      }
+      counter++;
+    }
+  };
+
   const handleDocumentSelect = (sourceDocument: SourceDocument): void => {
     const currentState = getDocumentState(sourceDocument.id);
     if (currentState) {
-      updateDocumentState(sourceDocument.id, {
-        isSelected: !currentState.isSelected,
-      });
+      const isSelecting = !currentState.isSelected;
+
+      // If selecting, generate a unique filename
+      let updates: Partial<DocumentProcessingState> = {
+        isSelected: isSelecting,
+      };
+
+      if (isSelecting) {
+        const baseFileName = sourceDocument.fileName.replace(/\.[^.]+$/, ""); // Remove any file extension
+        const uniqueFileName = generateUniqueFileName(
+          baseFileName,
+          sourceDocument.id
+        );
+        updates.formData = {
+          ...currentState.formData,
+          fileName: uniqueFileName,
+        };
+      }
+
+      updateDocumentState(sourceDocument.id, updates);
     }
   };
 
@@ -350,7 +529,7 @@ const DocumentSelectionForm: React.FC<
     const documentState = getDocumentState(document.id);
     if (!documentState) return;
 
-    console.log('Starting placeholder extraction for:', document.fileName);
+    console.log("Starting placeholder extraction for:", document.fileName);
     updateDocumentState(document.id, { isExtracting: true });
 
     try {
@@ -360,10 +539,10 @@ const DocumentSelectionForm: React.FC<
           document.language
         );
 
-      console.log('Placeholders extracted, updating state:', {
+      console.log("Placeholders extracted, updating state:", {
         fileName: document.fileName,
         placeholderCount: result.placeholders.length,
-        placeholders: result.placeholders
+        placeholders: result.placeholders,
       });
 
       updateDocumentState(document.id, {
@@ -373,7 +552,7 @@ const DocumentSelectionForm: React.FC<
         isCompleted: false,
       });
 
-      console.log('State updated, showForm should be true now');
+      console.log("State updated, showForm should be true now");
     } catch (err) {
       console.error("Failed to extract placeholders:", err);
       alert(
@@ -400,21 +579,26 @@ const DocumentSelectionForm: React.FC<
   };
 
   // Handler for consolidated form submission
-  const handleConsolidatedFormSubmit = (allData: Record<string, Record<string, string>>) => {
-    console.log('Consolidated form submitted with data:', allData);
+  const handleConsolidatedFormSubmit = (
+    allData: Record<string, Record<string, string>>
+  ) => {
+    console.log("Consolidated form submitted with data:", allData);
 
     const selectedDocuments = getSelectedDocuments();
 
     // Apply data to each document and mark as completed
-    selectedDocuments.forEach(docState => {
+    selectedDocuments.forEach((docState) => {
       const documentData = allData[docState.document.id] || {};
 
-      console.log(`Applying data to document ${docState.document.fileName}:`, documentData);
+      console.log(
+        `Applying data to document ${docState.document.fileName}:`,
+        documentData
+      );
 
       updateDocumentState(docState.document.id, {
         placeholderData: documentData,
         showForm: false,
-        isCompleted: true
+        isCompleted: true,
       });
     });
 
@@ -428,38 +612,40 @@ const DocumentSelectionForm: React.FC<
     });
 
     // Process all completed documents immediately
-    console.log('All documents filled via consolidated form, processing...');
+    console.log("All documents filled via consolidated form, processing...");
 
     // create the data from allData
-    const documentsToProcess = selectedDocuments.map(docState => {
+    const documentsToProcess = selectedDocuments.map((docState) => {
       const documentData = allData[docState.document.id] || {};
 
       return {
         ...docState,
         placeholderData: documentData,
-        isCompleted: true
+        isCompleted: true,
       };
     });
 
-    console.log('Processing documents with direct data:',
-      documentsToProcess.map(d => ({
+    console.log(
+      "Processing documents with direct data:",
+      documentsToProcess.map((d) => ({
         fileName: d.document.fileName,
-        placeholderDataCount: Object.keys(d.placeholderData).length
+        placeholderDataCount: Object.keys(d.placeholderData).length,
       }))
     );
 
     // Call onNextMultiple if available, if not processCompletedDocuments
     if (onNextMultiple) {
-      const documentsForOnNextMultiple = documentsToProcess.map(doc => ({
+      const documentsForOnNextMultiple = documentsToProcess.map((doc) => ({
         sourceDocument: doc.document,
         formData: doc.formData,
         placeholderData: doc.placeholderData,
       }));
 
-      console.log('Calling onNextMultiple with:',
-        documentsForOnNextMultiple.map(d => ({
+      console.log(
+        "Calling onNextMultiple with:",
+        documentsForOnNextMultiple.map((d) => ({
           fileName: d.sourceDocument.fileName,
-          placeholderData: d.placeholderData
+          placeholderData: d.placeholderData,
         }))
       );
 
@@ -471,7 +657,7 @@ const DocumentSelectionForm: React.FC<
 
   // Handler for when user cancels common fields
   const handleCommonFormCancel = () => {
-    console.log('User cancelled consolidated form');
+    console.log("User cancelled consolidated form");
 
     // Reset repeated fields state
     setRepeatedFieldsState({
@@ -488,7 +674,7 @@ const DocumentSelectionForm: React.FC<
 
     // Optionally, deselect all documents if user cancels
     const selectedDocuments = getSelectedDocuments();
-    selectedDocuments.forEach(doc => {
+    selectedDocuments.forEach((doc) => {
       updateDocumentState(doc.document.id, {
         isSelected: false,
         placeholders: [],
@@ -499,7 +685,6 @@ const DocumentSelectionForm: React.FC<
       });
     });
   };
-
 
   // Handle dynamic form submission for a specific document
   const handleDynamicFormSubmit = (
@@ -540,14 +725,18 @@ const DocumentSelectionForm: React.FC<
 
       if (selectedDocuments.length === 1) {
         const singleDoc = selectedDocuments[0];
-        console.log('Processing single document:', {
+        console.log("Processing single document:", {
           fileName: singleDoc.formData.fileName,
           documentName: singleDoc.document.fileName,
-          formData: singleDoc.formData
+          formData: singleDoc.formData,
         });
         setFormData(singleDoc.formData);
         // Pass formData directly to avoid async state issues
-        await onNext(singleDoc.document, singleDoc.placeholderData, singleDoc.formData);
+        await onNext(
+          singleDoc.document,
+          singleDoc.placeholderData,
+          singleDoc.formData
+        );
       } else if (onNextMultiple) {
         const documentsToProcess = selectedDocuments.map((doc) => ({
           sourceDocument: doc.document,
@@ -573,7 +762,7 @@ const DocumentSelectionForm: React.FC<
         });
       }
     } catch (error) {
-      console.error('Error processing completed documents:', error);
+      console.error("Error processing completed documents:", error);
     } finally {
       setCurrentFormIndex(-1);
       setIsProcessingCompletion(false);
@@ -610,12 +799,12 @@ const DocumentSelectionForm: React.FC<
 
     const selectedDocuments = getSelectedDocuments();
 
-    console.log('Completion check effect:', {
+    console.log("Completion check effect:", {
       currentFormIndex,
       isProcessingCompletion,
       selectedDocsCount: selectedDocuments.length,
-      completedDocs: selectedDocuments.filter(d => d.isCompleted).length,
-      allCompleted: selectedDocuments.every((doc) => doc.isCompleted)
+      completedDocs: selectedDocuments.filter((d) => d.isCompleted).length,
+      allCompleted: selectedDocuments.every((doc) => doc.isCompleted),
     });
 
     if (
@@ -623,7 +812,7 @@ const DocumentSelectionForm: React.FC<
       selectedDocuments.every((doc) => doc.isCompleted) &&
       !isProcessingCompletion
     ) {
-      console.log('All documents completed, processing...');
+      console.log("All documents completed, processing...");
       processCompletedDocuments(selectedDocuments);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -635,16 +824,18 @@ const DocumentSelectionForm: React.FC<
       const selectedDocuments = getSelectedDocuments();
 
       // Check if all selected documents now have placeholders
-      const allHavePlaceholders = selectedDocuments.every(doc =>
-        doc.placeholders && doc.placeholders.length > 0
+      const allHavePlaceholders = selectedDocuments.every(
+        (doc) => doc.placeholders && doc.placeholders.length > 0
       );
 
       if (allHavePlaceholders) {
-        console.log('All documents have placeholders, detecting repeated fields...');
+        console.log(
+          "All documents have placeholders, detecting repeated fields..."
+        );
         const repeatedFields = detectRepeatedFields(selectedDocuments);
 
         if (repeatedFields.length > 0) {
-          console.log('Repeated fields detected, showing choice modal');
+          console.log("Repeated fields detected, showing choice modal");
           setRepeatedFieldsState({
             hasRepeatedFields: true,
             fields: repeatedFields,
@@ -653,7 +844,9 @@ const DocumentSelectionForm: React.FC<
             userChoice: null,
           });
         } else {
-          console.log('No repeated fields detected, proceeding with individual forms');
+          console.log(
+            "No repeated fields detected, proceeding with individual forms"
+          );
           setCurrentFormIndex(0);
           setIsProcessingCompletion(false);
         }
@@ -661,7 +854,11 @@ const DocumentSelectionForm: React.FC<
         setIsCheckingRepeatedFields(false);
       }
     }
-  }, [documentsProcessingState, isCheckingRepeatedFields, detectRepeatedFields]);
+  }, [
+    documentsProcessingState,
+    isCheckingRepeatedFields,
+    detectRepeatedFields,
+  ]);
 
   const handleGenerateForms = async () => {
     const selectedDocuments = getSelectedDocuments();
@@ -670,7 +867,11 @@ const DocumentSelectionForm: React.FC<
       return;
     }
 
-    console.log('Starting form generation for', selectedDocuments.length, 'documents');
+    console.log(
+      "Starting form generation for",
+      selectedDocuments.length,
+      "documents"
+    );
 
     // Reset all selected documents' states before starting
     selectedDocuments.forEach((doc) => {
@@ -685,19 +886,19 @@ const DocumentSelectionForm: React.FC<
 
     // If only one document selected, proceed directly to form sequence
     if (selectedDocuments.length === 1) {
-      console.log('Single document selected, proceeding directly to form');
+      console.log("Single document selected, proceeding directly to form");
       setCurrentFormIndex(0);
       setIsProcessingCompletion(false);
       return;
     }
 
     // For multiple documents, extract placeholders first to detect repeated fields
-    console.log('Multiple documents selected, extracting placeholders first..');
+    console.log("Multiple documents selected, extracting placeholders first..");
     setIsCheckingRepeatedFields(true);
 
     try {
       // Extract placeholders for all selected documents
-      const extractionPromises = selectedDocuments.map(docState =>
+      const extractionPromises = selectedDocuments.map((docState) =>
         templateApiService.getPlaceholdersForTemplate(
           docState.document.fileName,
           docState.document.language
@@ -713,10 +914,11 @@ const DocumentSelectionForm: React.FC<
           isExtracting: false,
         });
       });
-
     } catch (err) {
-      console.error('Failed to extract placeholders:', err);
-      alert('Failed to extract placeholders from some templates. Please try again.');
+      console.error("Failed to extract placeholders:", err);
+      alert(
+        "Failed to extract placeholders from some templates. Please try again."
+      );
       // Fallback to proceed with individual forms even if extraction fails
       setCurrentFormIndex(0);
       setIsProcessingCompletion(false);
@@ -734,20 +936,20 @@ const DocumentSelectionForm: React.FC<
     const docState = selectedDocuments[currentFormIndex];
 
     // Log current state for debugging
-    console.log('Auto-extraction effect triggered:', {
+    console.log("Auto-extraction effect triggered:", {
       currentFormIndex,
       docId: docState.document.id,
       showForm: docState.showForm,
       isCompleted: docState.isCompleted,
       isExtracting: docState.isExtracting,
-      hasPlaceholders: docState.placeholders.length > 0
+      hasPlaceholders: docState.placeholders.length > 0,
     });
 
     if (!docState.showForm && !docState.isCompleted && !docState.isExtracting) {
       isExtractingRef.current = true;
       handleExtractPlaceholders(docState.document).finally(() => {
         isExtractingRef.current = false;
-        console.log('Extraction completed, ref reset');
+        console.log("Extraction completed, ref reset");
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -762,7 +964,9 @@ const DocumentSelectionForm: React.FC<
       <div className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl p-6">
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30]"></div>
-          <span className="ml-4 text-muted-foreground">Loading templates...</span>
+          <span className="ml-4 text-muted-foreground">
+            Loading templates...
+          </span>
         </div>
       </div>
     );
@@ -797,15 +1001,18 @@ const DocumentSelectionForm: React.FC<
             {shouldShowFormSequence
               ? `Fill Template Data (${progress.current} of ${progress.total})`
               : isCheckingRepeatedFields
-                ? "Checking for Common Fields..."
-                : `Select Template${selectedCount > 0 ? ` (${selectedCount} selected)` : ""}`
-            }
+              ? "Checking for Common Fields..."
+              : `Select Template${
+                  selectedCount > 0 ? ` (${selectedCount} selected)` : ""
+                }`}
           </h1>
-          {currentFolderName && !shouldShowFormSequence && !isCheckingRepeatedFields && (
-            <span className="text-sm text-muted-foreground bg-muted px-3 py-1 rounded-full">
-              Creating in: {currentFolderName}
-            </span>
-          )}
+          {currentFolderName &&
+            !shouldShowFormSequence &&
+            !isCheckingRepeatedFields && (
+              <span className="text-sm text-muted-foreground bg-muted px-3 py-1 rounded-full">
+                Creating in: {currentFolderName}
+              </span>
+            )}
         </div>
         <div className="text-sm text-muted-foreground">
           {shouldShowFormSequence ? (
@@ -844,17 +1051,19 @@ const DocumentSelectionForm: React.FC<
           <div className="p-6">
             <ConsolidatedPlaceholderForm
               commonFields={repeatedFieldsState.fields}
-              documents={getSelectedDocuments().map(docState => {
-                const commonPlaceholderSet = new Set(repeatedFieldsState.fields.map(f => f.placeholder));
+              documents={getSelectedDocuments().map((docState) => {
+                const commonPlaceholderSet = new Set(
+                  repeatedFieldsState.fields.map((f) => f.placeholder)
+                );
                 const uniquePlaceholders = docState.placeholders.filter(
-                  p => !commonPlaceholderSet.has(p)
+                  (p) => !commonPlaceholderSet.has(p)
                 );
 
                 return {
                   documentId: docState.document.id,
                   documentName: docState.document.fileName,
                   placeholders: docState.placeholders,
-                  uniquePlaceholders
+                  uniquePlaceholders,
                 };
               })}
               onSubmit={handleConsolidatedFormSubmit}
@@ -872,21 +1081,30 @@ const DocumentSelectionForm: React.FC<
         !shouldShowFormSequence && (
           <div className="p-6 border-b border-border">
             <div className="mb-6 bg-card border border-border rounded-lg p-6 shadow-sm">
-              <h3 className="font-semibold text-foreground mb-3 text-lg">Common Fields Detected</h3>
+              <h3 className="font-semibold text-foreground mb-3 text-lg">
+                Common Fields Detected
+              </h3>
               <p className="text-sm text-muted-foreground mb-4">
-                We found {repeatedFieldsState.fields.length} field{repeatedFieldsState.fields.length !== 1 ? 's' : ''} that appear in multiple templates.
-                Would you like to fill them once for all templates?
+                We found {repeatedFieldsState.fields.length} field
+                {repeatedFieldsState.fields.length !== 1 ? "s" : ""} that appear
+                in multiple templates. Would you like to fill them once for all
+                templates?
               </p>
 
               <div className="bg-muted/50 rounded-lg border border-border p-4 mb-6">
-                <h4 className="font-medium text-foreground mb-3">Common Fields Found:</h4>
+                <h4 className="font-medium text-foreground mb-3">
+                  Common Fields Found:
+                </h4>
                 <ul className="text-sm text-muted-foreground space-y-2">
-                  {repeatedFieldsState.fields.map(field => (
+                  {repeatedFieldsState.fields.map((field) => (
                     <li key={field.placeholder} className="flex items-start">
                       <code className="bg-muted px-2 py-1 rounded mr-3 font-mono text-xs text-foreground">
-                        {'${' + field.placeholder + '}'}
+                        {"${" + field.placeholder + "}"}
                       </code>
-                      <span className="text-muted-foreground">appears in {field.templates.length} template{field.templates.length !== 1 ? 's' : ''}</span>
+                      <span className="text-muted-foreground">
+                        appears in {field.templates.length} template
+                        {field.templates.length !== 1 ? "s" : ""}
+                      </span>
                     </li>
                   ))}
                 </ul>
@@ -901,11 +1119,11 @@ const DocumentSelectionForm: React.FC<
                 </button>
                 <button
                   onClick={() => {
-                    console.log('User chose to fill all fields separately');
-                    setRepeatedFieldsState(prev => ({
+                    console.log("User chose to fill all fields separately");
+                    setRepeatedFieldsState((prev) => ({
                       ...prev,
                       showCommonForm: false,
-                      userChoice: 'separate'
+                      userChoice: "separate",
                     }));
                     setCurrentFormIndex(0);
                     setIsProcessingCompletion(false);
@@ -916,10 +1134,10 @@ const DocumentSelectionForm: React.FC<
                 </button>
                 <button
                   onClick={() => {
-                    console.log('User chose consolidated form');
-                    setRepeatedFieldsState(prev => ({
+                    console.log("User chose consolidated form");
+                    setRepeatedFieldsState((prev) => ({
                       ...prev,
-                      showCommonForm: true
+                      showCommonForm: true,
                     }));
                   }}
                   className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
@@ -932,7 +1150,9 @@ const DocumentSelectionForm: React.FC<
         )}
 
       {/* If we're in the placeholder-filling sequence */}
-      {!isCheckingRepeatedFields && shouldShowFormSequence && currentDocument ? (
+      {!isCheckingRepeatedFields &&
+      shouldShowFormSequence &&
+      currentDocument ? (
         <div className="p-6">
           <div className="mb-6 bg-muted/50 border border-border rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
@@ -948,10 +1168,11 @@ const DocumentSelectionForm: React.FC<
               <div
                 className="bg-[#9B9A30] h-2 rounded-full transition-all duration-300"
                 style={{
-                  width: `${(progress.total > 0
-                    ? progress.current / progress.total
-                    : 0) * 100
-                    }%`,
+                  width: `${
+                    (progress.total > 0
+                      ? progress.current / progress.total
+                      : 0) * 100
+                  }%`,
                 }}
               ></div>
             </div>
@@ -963,7 +1184,7 @@ const DocumentSelectionForm: React.FC<
           </div>
 
           {currentDocument.showForm &&
-            currentDocument.placeholders.length > 0 ? (
+          currentDocument.placeholders.length > 0 ? (
             <DynamicPlaceholderForm
               placeholders={currentDocument.placeholders}
               onSubmit={(data) =>
@@ -1146,19 +1367,21 @@ const DocumentSelectionForm: React.FC<
                                 <React.Fragment key={`file-${row.id || i}`}>
                                   {/* Main file row */}
                                   <TableRow
-                                    className={`bg-card cursor-pointer ${isSelected
-                                      ? "border-[#9B9A30] bg-[#9B9A30]/5"
-                                      : ""
-                                      }`}
+                                    className={`bg-card cursor-pointer ${
+                                      isSelected
+                                        ? "border-[#9B9A30] bg-[#9B9A30]/5"
+                                        : ""
+                                    }`}
                                     onClick={() => handleDocumentSelect(row)}
                                   >
                                     <TableCell style={{ paddingLeft: `16px` }}>
                                       <div className="flex items-center gap-2">
                                         <div
-                                          className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected
-                                            ? "bg-[#9B9A30] border-[#9B9A30]"
-                                            : "bg-card border-border"
-                                            }`}
+                                          className={`w-4 h-4 rounded border flex items-center justify-center ${
+                                            isSelected
+                                              ? "bg-[#9B9A30] border-[#9B9A30]"
+                                              : "bg-card border-border"
+                                          }`}
                                         >
                                           {isSelected && (
                                             <svg
@@ -1179,13 +1402,15 @@ const DocumentSelectionForm: React.FC<
                                         <span>{row.fileName}</span>
                                       </div>
                                     </TableCell>
-                                    <TableCell>{row.fileType || "docx"}</TableCell>
+                                    <TableCell>
+                                      {row.fileType || "docx"}
+                                    </TableCell>
                                     <TableCell>{row.sizeFormatted}</TableCell>
                                     <TableCell>
                                       {row.lastModified
                                         ? new Date(
-                                          row.lastModified
-                                        ).toLocaleDateString()
+                                            row.lastModified
+                                          ).toLocaleDateString()
                                         : "Unknown"}
                                     </TableCell>
                                     <TableCell>{row.language}</TableCell>
@@ -1207,12 +1432,30 @@ const DocumentSelectionForm: React.FC<
                                               </label>
                                               <input
                                                 type="text"
-                                                value={docState.formData.fileName.replace('.docx', '')}
-                                                onChange={(e) => handleDocumentSettingChange(row.id, 'fileName', e.target.value + '.docx')}
-                                                className="w-full h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
+                                                value={docState.formData.fileName.replace(
+                                                  ".docx",
+                                                  ""
+                                                )}
+                                                onChange={(e) =>
+                                                  handleDocumentSettingChange(
+                                                    row.id,
+                                                    "fileName",
+                                                    e.target.value + ".docx"
+                                                  )
+                                                }
+                                                className={`w-full h-9 px-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm ${
+                                                  namingConflicts[row.id]
+                                                    ? "border-destructive focus:ring-destructive"
+                                                    : "border-border"
+                                                }`}
                                                 placeholder="Enter file name"
                                                 required
                                               />
+                                              {namingConflicts[row.id] && (
+                                                <p className="text-sm text-destructive mt-2">
+                                                  {namingConflicts[row.id]}
+                                                </p>
+                                              )}
                                             </div>
 
                                             {/* Project/Folder Selection */}
@@ -1221,16 +1464,32 @@ const DocumentSelectionForm: React.FC<
                                                 Destination Folder *
                                               </label>
                                               <select
-                                                value={docState.formData.projectId}
-                                                onChange={(e) => handleDocumentSettingChange(row.id, 'projectId', e.target.value)}
+                                                value={
+                                                  docState.formData.projectId
+                                                }
+                                                onChange={(e) =>
+                                                  handleDocumentSettingChange(
+                                                    row.id,
+                                                    "projectId",
+                                                    e.target.value
+                                                  )
+                                                }
                                                 className="w-full h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
                                                 required
                                               >
-                                                <option value="">Select destination</option>
+                                                <option value="">
+                                                  Select destination
+                                                </option>
                                                 {/* Show all projects including default */}
-                                                {projects.map(project => (
-                                                  <option key={project.id} value={project.id}>
-                                                    {project.name} {project.id === 'default' ? '(General)' : ''}
+                                                {projects.map((project) => (
+                                                  <option
+                                                    key={project.id}
+                                                    value={project.id}
+                                                  >
+                                                    {project.name}{" "}
+                                                    {project.id === "default"
+                                                      ? "(General)"
+                                                      : ""}
                                                   </option>
                                                 ))}
                                               </select>
@@ -1262,36 +1521,41 @@ const DocumentSelectionForm: React.FC<
                   </button>
 
                   {selectedCount > 0 && (
-                    <button
-                      type="button"
-                      onClick={handleGenerateForms}
-                      disabled={isCheckingRepeatedFields}
-                      className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
-                    >
-                      {isCheckingRepeatedFields ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                          Checking...
-                        </>
-                      ) : (
-                        <>
-                          <svg
-                            className="w-4 h-4"
-                            fill="none"
-                            stroke="currentColor"
-                            viewBox="0 0 24 24"
-                          >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              strokeWidth={2}
-                              d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                            />
-                          </svg>
-                          Generate Forms ({selectedCount})
-                        </>
-                      )}
-                    </button>
+                    <>
+                      <button
+                        type="button"
+                        onClick={handleGenerateForms}
+                        disabled={
+                          isCheckingRepeatedFields ||
+                          Object.keys(namingConflicts).length > 0
+                        }
+                        className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                      >
+                        {isCheckingRepeatedFields ? (
+                          <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
+                            Checking...
+                          </>
+                        ) : (
+                          <>
+                            <svg
+                              className="w-4 h-4"
+                              fill="none"
+                              stroke="currentColor"
+                              viewBox="0 0 24 24"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                strokeWidth={2}
+                                d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                              />
+                            </svg>
+                            Generate Forms ({selectedCount})
+                          </>
+                        )}
+                      </button>
+                    </>
                   )}
                 </div>
               </form>

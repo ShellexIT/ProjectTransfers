@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import DocumentSelectionForm from "./DocumentSelectionForm";
 import DocumentList from "./DocumentList";
 import type {
@@ -56,38 +56,65 @@ const DocumentCreationWizard: React.FC = () => {
     );
   };
 
-  // Fetch documents from backend on component mount
+  // Fetch documents from backend
+  const fetchUserDocuments = useCallback(async () => {
+    try {
+      const storedDocuments = await documentApiService.getUserDocuments();
+
+      const transformedDocuments: GeneratedDocument[] = storedDocuments.map(
+        (doc: any) => ({
+          id: doc.id.toString(),
+          fileName: doc.documentName,
+          fileType: "docx",
+          documentType: "document",
+          projectId: "default",
+          projectName: "General",
+          createdAt: new Date(doc.createdAt),
+          type: "document",
+          parentId: undefined,
+          backendId: doc.id,
+          sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
+        })
+      );
+
+      setDocuments(transformedDocuments);
+    } catch (error) {
+      console.error("Failed to fetch documents:", error);
+    }
+  }, []);
+
+  // Fetch documents on mount
   useEffect(() => {
-    const fetchUserDocuments = async () => {
-      try {
-        const storedDocuments = await documentApiService.getUserDocuments();
+    fetchUserDocuments();
+  }, [fetchUserDocuments]);
 
-        // Transform backend documents to frontend GeneratedDocument format
-        //if size not available show N/A
-        const transformedDocuments: GeneratedDocument[] = storedDocuments.map(
-          (doc: any) => ({
-            id: doc.id.toString(),
-            fileName: doc.documentName,
-            fileType: "docx",
-            documentType: "document",
-            projectId: "default",
-            projectName: "General",
-            createdAt: new Date(doc.createdAt),
-            type: "document",
-            parentId: undefined,
-            backendId: doc.id,
-            sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
-          })
-        );
-
-        setDocuments(transformedDocuments);
-      } catch (error) {
-        console.error("Failed to fetch documents:", error);
-      }
+  // Listen for archive/unarchive events to refresh documents
+  useEffect(() => {
+    const handleDocumentArchived = () => {
+      console.log('Document archived, refreshing list...');
+      fetchUserDocuments();
     };
 
-    fetchUserDocuments();
-  }, []);
+    const handleDocumentUnarchived = () => {
+      console.log('Document unarchived, refreshing list...');
+      fetchUserDocuments();
+    };
+
+    const handleDocumentsArchived = () => {
+      console.log('Multiple documents archived, refreshing list...');
+      fetchUserDocuments();
+    };
+
+    window.addEventListener('document-archived', handleDocumentArchived);
+    window.addEventListener('document-unarchived', handleDocumentUnarchived);
+    window.addEventListener('documents-archived', handleDocumentsArchived);
+
+    return () => {
+      window.removeEventListener('document-archived', handleDocumentArchived);
+      window.removeEventListener('document-unarchived', handleDocumentUnarchived);
+      window.removeEventListener('documents-archived', handleDocumentsArchived);
+    };
+  }, [fetchUserDocuments]);
 
   const handleCreateProject = () => {
     setShowNewProjectModal(true);
@@ -203,6 +230,33 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
+  const handleDeleteDocument = async (document: GeneratedDocument) => {
+    try {
+      // try to delete using the document.id
+      const documentId = parseInt(document.id);
+
+      if (!isNaN(documentId) && documentId > 0) {
+        console.log('Attempting to delete with ID:', documentId);
+        try {
+          await documentApiService.deleteDocument(documentId);
+          console.log('Backend delete successful');
+        } catch (deleteError) {
+          console.warn('Backend delete failed:', deleteError);
+        }
+      } else {
+        console.warn('Document ID cannot be parsed as number:', document.id);
+      }
+
+      // remove from frontend state
+      setDocuments(prev => prev.filter(doc => doc.id !== document.id));
+
+      console.log('Delete completed');
+
+    } catch (error) {
+      console.error('Failed to delete document:', error);
+      alert('Failed to delete document');
+    }
+  };
   // Handle single document creation
   const handleDocumentSelect = async (
     sourceDocument: SourceDocument,
@@ -369,6 +423,7 @@ const DocumentCreationWizard: React.FC = () => {
             onFolderClick={handleFolderClick}
             folderNavigation={folderNavigation}
             onBreadcrumbClick={handleBreadcrumbClick}
+            onDeleteDocument={handleDeleteDocument}
           />
         )}
 

@@ -26,7 +26,7 @@ const DocumentListHeader: React.FC = () => {
         </span>
       </div>
 
-      {/* File Size - Added this column */}
+      {/* File Size */}
       <div className="flex-1 min-w-0 text-center">
         <span 
           className="font-semibold text-base text-foreground" 
@@ -37,12 +37,22 @@ const DocumentListHeader: React.FC = () => {
       </div>
 
       {/* Download */}
-      <div className="flex-1 min-w-0 text-center">
+      <div className="flex-[0.8] min-w-0 text-center">
         <span 
           className="font-semibold text-base text-foreground" 
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
           {t('DocumentsPage.table.download')}
+        </span>
+      </div>
+
+      {/* Delete */}
+      <div className="flex-[0.8] min-w-0 text-center">
+        <span 
+          className="font-semibold text-base text-foreground" 
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          Delete
         </span>
       </div>
 

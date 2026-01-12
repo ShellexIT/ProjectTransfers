@@ -130,6 +130,55 @@ export class DocumentController {
     }
   }
 
+  async deleteDocument(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+      const documentId = Number(req.params.id);
+
+      if (!userId || typeof userId !== 'number' || userId <= 0) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized - invalid user ID'
+        });
+      }
+
+      if (isNaN(documentId) || !Number.isInteger(documentId) || documentId <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid document ID'
+        });
+      }
+      const document = await container.documentService.deleteDocument(documentId, userId);
+
+      if (!document) {
+        console.warn(`Delete failed: Document ${documentId} cannot be deleted for user ${userId}`);
+        return res.status(404).json({
+          success: false,
+          message: 'Document not found or you do not have permission'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Document deleted!',
+        data: {
+          id: document.id,
+          documentName: document.documentName,
+          fileSize: document.fileSize,
+          deletedAt: new Date().toISOString()
+        }
+      });
+
+    } catch (error: any) {
+      console.error('Delete document error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to delete document',
+        error: error.message
+      });
+    }
+  }
+
   async getDashboardStats(req: Request, res: Response) {
     try {
       const userId = (req as any).userId;

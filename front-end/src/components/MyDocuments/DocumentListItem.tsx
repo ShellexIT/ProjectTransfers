@@ -1,5 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import type { GeneratedDocument } from '../../types/document';
+import { archiveDocument, unarchiveDocument } from '../../api/archiveApi';
 import { useLanguageContext } from '../../context/LanguageContext';
 import { SharingDocumentModal } from './SharingDocumentModal';
 
@@ -11,6 +12,17 @@ export interface DocumentListItemProps {
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteFolder?: (folder: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDeleteDocument?: (document: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onArchiveSuccess?: (documentId: string) => void;
+  // eslint-disable-next-line no-unused-vars
+  onUnarchiveSuccess?: (documentId: string) => void;
+  isArchived?: boolean;
+  isSelected?: boolean;
+  // eslint-disable-next-line no-unused-vars
+  onSelectionChange?: (documentId: string) => void;
+  showCheckbox?: boolean;
 }
 
 const DocumentListItem: React.FC<DocumentListItemProps> = ({
@@ -18,12 +30,23 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   onDownload,
   onFolderClick,
   onDeleteFolder,
+  onDeleteDocument,
+  onArchiveSuccess,
+  onUnarchiveSuccess,
+  isArchived = false,
+  isSelected = false,
+  onSelectionChange,
+  showCheckbox = false
 }) => {
+  const [isArchiving, setIsArchiving] = useState(false);
+  const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+
   const { t } = useLanguageContext();
   const [showSharingModal, setShowSharingModal] = React.useState(false);
 
   
-  const handleDownloadClick = () => {
+  const handleDownloadClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
     onDownload(document);
   };
 
@@ -33,10 +56,71 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     }
   };
 
-  const handleDeleteClick = (e: React.MouseEvent) => {
+  const handleDeleteFolderClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     if (document.type === 'folder' && onDeleteFolder) {
       onDeleteFolder(document);
+    }
+  };
+
+  const handleDeleteDocumentClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (document.type === 'document' && onDeleteDocument) {
+      onDeleteDocument(document);
+    }
+  };
+
+  const handleArchiveClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setShowArchiveConfirm(true);
+  };
+
+  const handleConfirmArchive = async () => {
+    const backendId = (document as any).backendId;
+    if (!backendId) {
+      console.error('Cannot archive document without backend ID');
+      setShowArchiveConfirm(false);
+      return;
+    }
+
+    setIsArchiving(true);
+    try {
+      await archiveDocument(backendId);
+      setShowArchiveConfirm(false);
+      onArchiveSuccess?.(document.id);
+    } catch (error) {
+      console.error('Failed to archive document:', error);
+      alert('Failed to archive document. Please try again.');
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
+  const handleUnarchive = async (e: React.MouseEvent) => {
+    e.stopPropagation();
+    const backendId = (document as any).backendId;
+    if (!backendId) {
+      console.error('Cannot unarchive document without backend ID');
+      return;
+    }
+
+    setIsArchiving(true);
+    try {
+      await unarchiveDocument(backendId);
+      onUnarchiveSuccess?.(document.id);
+    } catch (error) {
+      console.error('Failed to unarchive document:', error);
+      alert('Failed to unarchive document. Please try again.');
+    } finally {
+      setIsArchiving(false);
+    }
+  };
+
+  const handleRowClick = () => {
+    if (document.type === 'folder') {
+      handleFolderClick();
+    } else if (showCheckbox && onSelectionChange && !isArchived) {
+      onSelectionChange(document.id);
     }
   };
 
@@ -57,80 +141,148 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   };
 
   const getDisplaySize = (): string => {
-    // Prefer already formatted size if provided
     if (document.sizeFormatted) return document.sizeFormatted;
-    // Otherwise, try to infer size from blob if present
     if (document.blob && typeof document.blob.size === 'number') {
       return formatBytes(document.blob.size);
     }
-    // Fallback
     return 'N/A';
   };
 
   return (
-    <div
-      className={`w-full min-h-[72px] border-b border-border px-6 sm:px-7 flex items-center ${isFolder ? 'cursor-pointer hover:bg-muted/50' : ''
-        }`}
-      onClick={isFolder ? handleFolderClick : undefined}
-    >
-      {/* File/Folder Name with Icons */}
-      <div className="flex-1 min-w-0 flex items-center gap-3 pl-4">
-        {isFolder ? <FolderIcon /> : <FileIcon />}
-        <span
-          className="font-normal text-base text-foreground block truncate flex-1"
-          style={{ fontFamily: 'Inter, sans-serif' }}
-          title={document.fileName}
-        >
-          {document.fileName}
-        </span>
-      </div>
+    <>
+      <div
+        className={`w-full min-h-[72px] border-b border-border px-6 sm:px-7 flex items-center transition-colors
+          ${isFolder ? 'cursor-pointer hover:bg-muted/50' : ''} 
+          ${isArchived ? 'bg-muted/20' : ''}
+          ${isSelected ? 'bg-[#9B9A30]/10' : ''}
+          ${!isFolder && showCheckbox && !isArchived ? 'cursor-pointer hover:bg-muted/30' : ''}
+        `}
+        onClick={handleRowClick}
+      >
+        {/* Checkbox - only show for non-archived documents */}
+        {showCheckbox && !isFolder && (
+          <div className="w-8 mr-2">
+            {!isArchived ? (
+              <input
+                type="checkbox"
+                checked={isSelected}
+                onChange={(e) => {
+                  e.stopPropagation();
+                  if (onSelectionChange) {
+                    onSelectionChange(document.id);
+                  }
+                }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-4 h-4 rounded border-border cursor-pointer accent-[#9B9A30]"
+              />
+            ) : (
+              <div className="w-4 h-4" />
+            )}
+          </div>
+        )}
+        {showCheckbox && isFolder && (
+          <div className="w-8 mr-2" />
+        )}
 
-      {/* File Type */}
-      <div className="flex-1 min-w-0 text-center">
-        <span
-          className="font-normal text-base text-foreground block truncate"
-          style={{ fontFamily: 'Inter, sans-serif' }}
-          title={isFolder ? 'Folder' : document.fileType}
-        >
-          {isFolder ? 'Folder' : (document.fileType || '—')}
-        </span>
-      </div>
+        {/* File/Folder Name with Icons */}
+        <div className="flex-[2] min-w-0 flex items-center gap-3 pl-4">
+          {isFolder ? <FolderIcon /> : <FileIcon />}
+          <span
+            className={`font-normal text-base block truncate flex-1 ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
+            style={{ fontFamily: 'Inter, sans-serif' }}
+            title={document.fileName}
+          >
+            {document.fileName}
+          </span>
+          {/* Archived Badge */}
+          {isArchived && (
+            <span className="px-2 py-0.5 text-xs rounded bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
+              Archived
+            </span>
+          )}
+        </div>
 
-      {/* File Size */}
-      <div className="flex-1 min-w-0 text-center">
-        <span
-          className="font-normal text-base text-foreground block truncate"
-          style={{ fontFamily: 'Inter, sans-serif' }}
-          title={isFolder ? '' : (document.sizeFormatted || (document.blob ? `${document.blob.size} bytes` : ''))}
-        >
-          {isFolder ? '—' : getDisplaySize()}
-        </span>
-      </div>
+        {/* File Type */}
+        <div className="flex-1 min-w-0 text-center">
+          <span
+            className={`font-normal text-base block truncate ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
+            style={{ fontFamily: 'Inter, sans-serif' }}
+            title={isFolder ? 'Folder' : document.fileType}
+          >
+            {isFolder ? 'Folder' : (document.fileType || '—')}
+          </span>
+        </div>
 
-      {/* Actions Column */}
-      <div className="flex-1 min-w-0 flex justify-center items-center gap-2">
-        {isFolder ? (
-          <>
-            {/* Delete Folder Button */}
+        {/* File Size */}
+        <div className="flex-1 min-w-0 text-center">
+          <span
+            className={`font-normal text-base block truncate ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
+            style={{ fontFamily: 'Inter, sans-serif' }}
+            title={isFolder ? '' : (document.sizeFormatted || (document.blob ? `${document.blob.size} bytes` : ''))}
+          >
+            {isFolder ? '—' : getDisplaySize()}
+          </span>
+        </div>
+
+        {/* Download Column */}
+        <div className="w-20 flex justify-center items-center">
+          {!isFolder && (
             <button
-              onClick={handleDeleteClick}
+              onClick={handleDownloadClick}
+              className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
+              title="Download document"
+            >
+              <DownloadIcon />
+            </button>
+          )}
+        </div>
+
+        {/* Archive/Restore Column */}
+        <div className="w-20 flex justify-center items-center">
+          {!isFolder && (
+            isArchived ? (
+              <button
+                onClick={handleUnarchive}
+                disabled={isArchiving}
+                className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors disabled:opacity-50"
+                title="Restore from archive"
+              >
+                {isArchiving ? <SpinnerIcon /> : <RestoreIcon />}
+              </button>
+            ) : (
+              <button
+                onClick={handleArchiveClick}
+                disabled={isArchiving}
+                className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors disabled:opacity-50"
+                title="Archive document"
+              >
+                {isArchiving ? <SpinnerIcon /> : <ArchiveIcon />}
+              </button>
+            )
+          )}
+        </div>
+        
+
+        {/* Delete Column */}
+        <div className="w-20 flex justify-center items-center">
+          {isFolder ? (
+            <button
+              onClick={handleDeleteFolderClick}
               className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
               title="Delete folder"
             >
               <DeleteIcon />
             </button>
-          </>
-        ) : (
-          /* Download Button */
-          <button
-            onClick={handleDownloadClick}
-            className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
-            title="Download document"
-          >
-            <DownloadIcon />
-          </button>
-        )}
-      </div>
+          ) : (
+            <button
+              onClick={handleDeleteDocumentClick}
+              className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
+              title="Delete document"
+            >
+              <DeleteIcon />
+            </button>
+          )}
+        </div>
 
       {/* Dots icon for action*/}
       <div>
@@ -147,7 +299,68 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         isOpen={showSharingModal}
         onClose={() => setShowSharingModal(false)}
       />
-    </div>
+      </div>
+
+      {/* Archive Confirmation Modal */}
+      {showArchiveConfirm && (
+        <div 
+          className="fixed inset-0 z-50 flex items-center justify-center p-4"
+          style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
+          onClick={() => setShowArchiveConfirm(false)}
+        >
+          <div 
+            className="bg-card rounded-lg shadow-xl p-6 max-w-md w-full border border-border"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center gap-3 mb-4">
+              <div className="p-2 rounded-full bg-muted">
+                <ArchiveIcon />
+              </div>
+              <h3 className="text-lg font-semibold text-foreground">
+                Archive Document
+              </h3>
+            </div>
+
+            <p className="text-foreground mb-2">
+              Are you sure you want to archive this document?
+            </p>
+            <p className="text-muted-foreground text-sm mb-4 truncate" title={document.fileName}>
+              "{document.fileName}"
+            </p>
+            <p className="text-sm text-muted-foreground mb-6">
+              The document will be compressed and moved to your archive. You can restore it at any time from the "Archived" tab.
+            </p>
+
+            <div className="flex justify-end gap-3">
+              <button
+                onClick={() => setShowArchiveConfirm(false)}
+                disabled={isArchiving}
+                className="px-4 py-2 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleConfirmArchive}
+                disabled={isArchiving}
+                className="px-4 py-2 rounded-lg bg-[#9B9A30] text-white hover:opacity-90 transition-colors disabled:opacity-50 flex items-center gap-2"
+              >
+                {isArchiving ? (
+                  <>
+                    <SpinnerIcon />
+                    Archiving...
+                  </>
+                ) : (
+                  <>
+                    <ArchiveIcon />
+                    Archive
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
 
@@ -173,6 +386,25 @@ const DownloadIcon: React.FC = () => (
 const DeleteIcon: React.FC = () => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+  </svg>
+);
+
+const ArchiveIcon: React.FC = () => (
+  <svg className="w-5 h-5 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
+  </svg>
+);
+
+const RestoreIcon: React.FC = () => (
+  <svg className="w-5 h-5 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6" />
+  </svg>
+);
+
+const SpinnerIcon: React.FC = () => (
+  <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
   </svg>
 );
 

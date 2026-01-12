@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import type { RepeatedField } from '../../types/document';
+import React, { useState } from "react";
+import type { RepeatedField } from "../../types/document";
 
 interface DocumentPlaceholders {
   documentId: string;
@@ -18,19 +18,21 @@ interface ConsolidatedPlaceholderFormProps {
 }
 
 // Helper functions (same as DynamicPlaceholderForm)
-const getDateFieldType = (placeholder: string): 'year' | 'month' | 'day' | null => {
+const getDateFieldType = (
+  placeholder: string
+): "year" | "month" | "day" | null => {
   const lower = placeholder.toLowerCase();
-  if (lower.includes('year')) return 'year';
-  if (lower.includes('month')) return 'month';
-  if (lower.includes('day')) return 'day';
+  if (lower.includes("year")) return "year";
+  if (lower.includes("month")) return "month";
+  if (lower.includes("day")) return "day";
   return null;
 };
 
 const groupPlaceholders = (placeholders: string[]) => {
   const dateFields: { year?: string; month?: string; day?: string } = {};
   const otherFields: string[] = [];
-  
-  placeholders.forEach(placeholder => {
+
+  placeholders.forEach((placeholder) => {
     const dateType = getDateFieldType(placeholder);
     if (dateType) {
       dateFields[dateType] = placeholder;
@@ -38,103 +40,124 @@ const groupPlaceholders = (placeholders: string[]) => {
       otherFields.push(placeholder);
     }
   });
-  
+
   return { dateFields, otherFields };
 };
 
 const getInputType = (placeholder: string): string => {
   const lowerPlaceholder = placeholder.toLowerCase();
 
-  if (lowerPlaceholder.includes('email')) return 'email';
-  if (lowerPlaceholder.includes('phone') || lowerPlaceholder.includes('tel')) return 'tel';
-  if (lowerPlaceholder.includes('date')) return 'date';
-  if (lowerPlaceholder.includes('number') || lowerPlaceholder.includes('amount') || lowerPlaceholder.includes('price')) return 'number';
-  if (lowerPlaceholder.includes('url') || lowerPlaceholder.includes('website')) return 'url';
+  if (lowerPlaceholder.includes("email")) return "email";
+  if (lowerPlaceholder.includes("phone") || lowerPlaceholder.includes("tel"))
+    return "tel";
+  if (lowerPlaceholder.includes("date")) return "date";
+  if (
+    (lowerPlaceholder.includes("number") ||
+      lowerPlaceholder.includes("amount") ||
+      lowerPlaceholder.includes("price")) &&
+    !lowerPlaceholder.includes("project")
+  )
+    return "number";
+  if (lowerPlaceholder.includes("url") || lowerPlaceholder.includes("website"))
+    return "url";
 
-  return 'text';
+  return "text";
 };
 
 const shouldUseTextarea = (placeholder: string): boolean => {
   const lowerPlaceholder = placeholder.toLowerCase();
-  return lowerPlaceholder.includes('description') ||
-    lowerPlaceholder.includes('address') ||
-    lowerPlaceholder.includes('notes') ||
-    lowerPlaceholder.includes('comments');
+  return (
+    lowerPlaceholder.includes("description") ||
+    lowerPlaceholder.includes("address") ||
+    lowerPlaceholder.includes("notes") ||
+    lowerPlaceholder.includes("comments")
+  );
 };
 
 const formatPlaceholderLabel = (placeholder: string): string => {
   return placeholder
-    .replace(/_/g, ' ')
-    .replace(/([A-Z])/g, ' $1')
-    .split(' ')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(' ')
+    .replace(/_/g, " ")
+    .replace(/([A-Z])/g, " $1")
+    .split(" ")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ")
     .trim();
 };
 
-const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = ({
-  commonFields,
-  documents,
-  onSubmit,
-  onCancel,
-  currentUserName
-}) => {
+const ConsolidatedPlaceholderForm: React.FC<
+  ConsolidatedPlaceholderFormProps
+> = ({ commonFields, documents, onSubmit, onCancel, currentUserName }) => {
   // Initialize form data for common fields
-  const [commonFormData, setCommonFormData] = useState<Record<string, string>>(() => {
-    const initialData: Record<string, string> = {};
-    const today = new Date();
+  const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
+    () => {
+      const initialData: Record<string, string> = {};
+      const today = new Date();
 
-    commonFields.forEach(field => {
-      const placeholder = field.placeholder;
-      const lowerField = placeholder.toLowerCase();
-      
-      // Auto-populate creator/author fields
-      if (currentUserName && (lowerField.includes('creator') || lowerField.includes('author'))) {
-        initialData[placeholder] = currentUserName;
-      }
-      // Auto-populate date fields
-      else if (lowerField.includes('year')) {
-        initialData[placeholder] = today.getFullYear().toString();
-      }
-      else if (lowerField.includes('month')) {
-        initialData[placeholder] = (today.getMonth() + 1).toString().padStart(2, '0');
-      }
-      else if (lowerField.includes('day')) {
-        initialData[placeholder] = today.getDate().toString().padStart(2, '0');
-      }
-      else {
-        initialData[placeholder] = '';
-      }
-    });
+      commonFields.forEach((field) => {
+        const placeholder = field.placeholder;
+        const lowerField = placeholder.toLowerCase();
 
-    return initialData;
-  });
+        // Auto-populate creator/author fields
+        if (
+          currentUserName &&
+          (lowerField.includes("creator") || lowerField.includes("author"))
+        ) {
+          initialData[placeholder] = currentUserName;
+        }
+        // Auto-populate date fields
+        else if (lowerField.includes("year")) {
+          initialData[placeholder] = today.getFullYear().toString();
+        } else if (lowerField.includes("month")) {
+          initialData[placeholder] = (today.getMonth() + 1)
+            .toString()
+            .padStart(2, "0");
+        } else if (lowerField.includes("day")) {
+          initialData[placeholder] = today
+            .getDate()
+            .toString()
+            .padStart(2, "0");
+        } else {
+          initialData[placeholder] = "";
+        }
+      });
+
+      return initialData;
+    }
+  );
 
   // Initialize form data for document-specific fields
-  const [documentFormData, setDocumentFormData] = useState<Record<string, Record<string, string>>>(() => {
+  const [documentFormData, setDocumentFormData] = useState<
+    Record<string, Record<string, string>>
+  >(() => {
     const initialData: Record<string, Record<string, string>> = {};
     const today = new Date();
 
-    documents.forEach(doc => {
+    documents.forEach((doc) => {
       initialData[doc.documentId] = {};
-      doc.uniquePlaceholders.forEach(placeholder => {
+      doc.uniquePlaceholders.forEach((placeholder) => {
         const lowerField = placeholder.toLowerCase();
-        
+
         // Auto-populate similar to common fields
-        if (currentUserName && (lowerField.includes('creator') || lowerField.includes('author'))) {
+        if (
+          currentUserName &&
+          (lowerField.includes("creator") || lowerField.includes("author"))
+        ) {
           initialData[doc.documentId][placeholder] = currentUserName;
-        }
-        else if (lowerField.includes('year')) {
-          initialData[doc.documentId][placeholder] = today.getFullYear().toString();
-        }
-        else if (lowerField.includes('month')) {
-          initialData[doc.documentId][placeholder] = (today.getMonth() + 1).toString().padStart(2, '0');
-        }
-        else if (lowerField.includes('day')) {
-          initialData[doc.documentId][placeholder] = today.getDate().toString().padStart(2, '0');
-        }
-        else {
-          initialData[doc.documentId][placeholder] = '';
+        } else if (lowerField.includes("year")) {
+          initialData[doc.documentId][placeholder] = today
+            .getFullYear()
+            .toString();
+        } else if (lowerField.includes("month")) {
+          initialData[doc.documentId][placeholder] = (today.getMonth() + 1)
+            .toString()
+            .padStart(2, "0");
+        } else if (lowerField.includes("day")) {
+          initialData[doc.documentId][placeholder] = today
+            .getDate()
+            .toString()
+            .padStart(2, "0");
+        } else {
+          initialData[doc.documentId][placeholder] = "";
         }
       });
     });
@@ -144,135 +167,157 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
 
   // Date picker states for common fields
   const [commonDateValue, setCommonDateValue] = useState<string>(() => {
-    const commonPlaceholders = commonFields.map(f => f.placeholder);
+    const commonPlaceholders = commonFields.map((f) => f.placeholder);
     const { dateFields } = groupPlaceholders(commonPlaceholders);
     const today = new Date();
-    
+
     if (dateFields.year && dateFields.month && dateFields.day) {
       const year = today.getFullYear();
-      const month = (today.getMonth() + 1).toString().padStart(2, '0');
-      const day = today.getDate().toString().padStart(2, '0');
+      const month = (today.getMonth() + 1).toString().padStart(2, "0");
+      const day = today.getDate().toString().padStart(2, "0");
       return `${year}-${month}-${day}`;
-    }
-    else if (dateFields.year && dateFields.month) {
+    } else if (dateFields.year && dateFields.month) {
       const year = today.getFullYear();
-      const month = (today.getMonth() + 1).toString().padStart(2, '0');
+      const month = (today.getMonth() + 1).toString().padStart(2, "0");
       return `${year}-${month}`;
-    }
-    else if (dateFields.year) {
+    } else if (dateFields.year) {
       return today.getFullYear().toString();
     }
-    
-    return '';
+
+    return "";
   });
 
   // Date picker states for document-specific fields
-  const [documentDateValues, setDocumentDateValues] = useState<Record<string, string>>(() => {
+  const [documentDateValues, setDocumentDateValues] = useState<
+    Record<string, string>
+  >(() => {
     const initialDates: Record<string, string> = {};
     const today = new Date();
-    
-    documents.forEach(doc => {
+
+    documents.forEach((doc) => {
       const { dateFields } = groupPlaceholders(doc.uniquePlaceholders);
-      
+
       if (dateFields.year && dateFields.month && dateFields.day) {
         const year = today.getFullYear();
-        const month = (today.getMonth() + 1).toString().padStart(2, '0');
-        const day = today.getDate().toString().padStart(2, '0');
+        const month = (today.getMonth() + 1).toString().padStart(2, "0");
+        const day = today.getDate().toString().padStart(2, "0");
         initialDates[doc.documentId] = `${year}-${month}-${day}`;
-      }
-      else if (dateFields.year && dateFields.month) {
+      } else if (dateFields.year && dateFields.month) {
         const year = today.getFullYear();
-        const month = (today.getMonth() + 1).toString().padStart(2, '0');
+        const month = (today.getMonth() + 1).toString().padStart(2, "0");
         initialDates[doc.documentId] = `${year}-${month}`;
-      }
-      else if (dateFields.year) {
+      } else if (dateFields.year) {
         initialDates[doc.documentId] = today.getFullYear().toString();
       }
     });
-    
+
     return initialDates;
   });
 
   const handleCommonFieldChange = (placeholder: string, value: string) => {
-    setCommonFormData(prev => ({
+    setCommonFormData((prev) => ({
       ...prev,
-      [placeholder]: value
+      [placeholder]: value,
     }));
   };
 
-  const handleDocumentFieldChange = (documentId: string, placeholder: string, value: string) => {
-    setDocumentFormData(prev => ({
+  const handleDocumentFieldChange = (
+    documentId: string,
+    placeholder: string,
+    value: string
+  ) => {
+    setDocumentFormData((prev) => ({
       ...prev,
       [documentId]: {
         ...prev[documentId],
-        [placeholder]: value
-      }
+        [placeholder]: value,
+      },
     }));
   };
 
   const handleCommonDateChange = (value: string) => {
-    const commonPlaceholders = commonFields.map(f => f.placeholder);
+    const commonPlaceholders = commonFields.map((f) => f.placeholder);
     const { dateFields } = groupPlaceholders(commonPlaceholders);
-    
+
     setCommonDateValue(value);
-    
+
     if (value) {
       const updates: Record<string, string> = {};
-      
-      if (dateFields.year && dateFields.month && dateFields.day && value.includes('-')) {
+
+      if (
+        dateFields.year &&
+        dateFields.month &&
+        dateFields.day &&
+        value.includes("-")
+      ) {
         const dateObj = new Date(value);
         updates[dateFields.year] = dateObj.getFullYear().toString();
-        updates[dateFields.month] = (dateObj.getMonth() + 1).toString().padStart(2, '0');
-        updates[dateFields.day] = dateObj.getDate().toString().padStart(2, '0');
-      }
-      else if (dateFields.year && dateFields.month && !dateFields.day && value.includes('-')) {
-        const [year, month] = value.split('-');
+        updates[dateFields.month] = (dateObj.getMonth() + 1)
+          .toString()
+          .padStart(2, "0");
+        updates[dateFields.day] = dateObj.getDate().toString().padStart(2, "0");
+      } else if (
+        dateFields.year &&
+        dateFields.month &&
+        !dateFields.day &&
+        value.includes("-")
+      ) {
+        const [year, month] = value.split("-");
         updates[dateFields.year] = year;
         updates[dateFields.month] = month;
-      }
-      else if (dateFields.year && !dateFields.month && !dateFields.day) {
+      } else if (dateFields.year && !dateFields.month && !dateFields.day) {
         updates[dateFields.year] = value;
       }
-      
-      setCommonFormData(prev => ({ ...prev, ...updates }));
+
+      setCommonFormData((prev) => ({ ...prev, ...updates }));
     }
   };
 
   const handleDocumentDateChange = (documentId: string, value: string) => {
-    const doc = documents.find(d => d.documentId === documentId);
+    const doc = documents.find((d) => d.documentId === documentId);
     if (!doc) return;
-    
+
     const { dateFields } = groupPlaceholders(doc.uniquePlaceholders);
-    
-    setDocumentDateValues(prev => ({
+
+    setDocumentDateValues((prev) => ({
       ...prev,
-      [documentId]: value
+      [documentId]: value,
     }));
-    
+
     if (value) {
       const updates: Record<string, string> = {};
-      
-      if (dateFields.year && dateFields.month && dateFields.day && value.includes('-')) {
+
+      if (
+        dateFields.year &&
+        dateFields.month &&
+        dateFields.day &&
+        value.includes("-")
+      ) {
         const dateObj = new Date(value);
         updates[dateFields.year] = dateObj.getFullYear().toString();
-        updates[dateFields.month] = (dateObj.getMonth() + 1).toString().padStart(2, '0');
-        updates[dateFields.day] = dateObj.getDate().toString().padStart(2, '0');
-      }
-      else if (dateFields.year && dateFields.month && !dateFields.day && value.includes('-')) {
-        const [year, month] = value.split('-');
+        updates[dateFields.month] = (dateObj.getMonth() + 1)
+          .toString()
+          .padStart(2, "0");
+        updates[dateFields.day] = dateObj.getDate().toString().padStart(2, "0");
+      } else if (
+        dateFields.year &&
+        dateFields.month &&
+        !dateFields.day &&
+        value.includes("-")
+      ) {
+        const [year, month] = value.split("-");
         updates[dateFields.year] = year;
         updates[dateFields.month] = month;
-      }
-      else if (dateFields.year && !dateFields.month && !dateFields.day) {
+      } else if (dateFields.year && !dateFields.month && !dateFields.day) {
         updates[dateFields.year] = value;
       }
-      
-      setDocumentFormData(prev => ({
+
+      setDocumentFormData((prev) => ({
         ...prev,
         [documentId]: {
           ...prev[documentId],
-          ...updates
-        }
+          ...updates,
+        },
       }));
     }
   };
@@ -281,55 +326,74 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
     e.preventDefault();
 
     // Validate common fields
-    const emptyCommonFields = commonFields.filter(field => !commonFormData[field.placeholder]?.trim());
+    const emptyCommonFields = commonFields.filter(
+      (field) => !commonFormData[field.placeholder]?.trim()
+    );
     if (emptyCommonFields.length > 0) {
-      alert(`Please fill in all common fields: ${emptyCommonFields.map(f => f.placeholder).join(', ')}`);
+      alert(
+        `Please fill in all common fields: ${emptyCommonFields
+          .map((f) => f.placeholder)
+          .join(", ")}`
+      );
       return;
     }
 
     // Validate document-specific fields
     for (const doc of documents) {
       const emptyFields = doc.uniquePlaceholders.filter(
-        placeholder => !documentFormData[doc.documentId]?.[placeholder]?.trim()
+        (placeholder) =>
+          !documentFormData[doc.documentId]?.[placeholder]?.trim()
       );
-      
+
       if (emptyFields.length > 0) {
-        alert(`Please fill in all fields for ${doc.documentName}: ${emptyFields.join(', ')}`);
+        alert(
+          `Please fill in all fields for ${
+            doc.documentName
+          }: ${emptyFields.join(", ")}`
+        );
         return;
       }
     }
 
     // Combine common and document-specific data
     const allData: Record<string, Record<string, string>> = {};
-    
-    documents.forEach(doc => {
+
+    documents.forEach((doc) => {
       allData[doc.documentId] = {
         ...commonFormData, // Apply common fields to all documents
-        ...documentFormData[doc.documentId] // Add document-specific fields
+        ...documentFormData[doc.documentId], // Add document-specific fields
       };
     });
 
     onSubmit(allData);
   };
 
-  const commonPlaceholders = commonFields.map(f => f.placeholder);
-  const { dateFields: commonDateFields, otherFields: commonOtherFields } = groupPlaceholders(commonPlaceholders);
+  const commonPlaceholders = commonFields.map((f) => f.placeholder);
+  const { dateFields: commonDateFields, otherFields: commonOtherFields } =
+    groupPlaceholders(commonPlaceholders);
   const hasCommonDateFields = Object.keys(commonDateFields).length > 0;
 
   return (
-    <div className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6" style={{ fontFamily: 'Inter, sans-serif' }}>
+    <div
+      className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6"
+      style={{ fontFamily: "Inter, sans-serif" }}
+    >
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Fill All Template Data</h2>
+        <h2 className="text-2xl font-bold text-gray-900 mb-2">
+          Fill All Template Data
+        </h2>
         <p className="text-sm text-gray-600 mb-3">
-          Fill common fields once, then complete template-specific fields for each document.
+          Fill common fields once, then complete template-specific fields for
+          each document.
         </p>
         <div className="flex gap-2 text-xs">
           <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">
-            {commonFields.length} Common Field{commonFields.length !== 1 ? 's' : ''}
+            {commonFields.length} Common Field
+            {commonFields.length !== 1 ? "s" : ""}
           </span>
           <span className="bg-gray-100 text-gray-800 px-3 py-1 rounded-full font-medium">
-            {documents.length} Template{documents.length !== 1 ? 's' : ''}
+            {documents.length} Template{documents.length !== 1 ? "s" : ""}
           </span>
         </div>
       </div>
@@ -339,22 +403,37 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
         {commonFields.length > 0 && (
           <div className="border border-blue-200 rounded-lg p-5 bg-blue-50/30">
             <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-              <svg className="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+              <svg
+                className="w-5 h-5 text-blue-600"
+                fill="none"
+                stroke="currentColor"
+                viewBox="0 0 24 24"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={2}
+                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
               Common Fields (Applied to All Templates)
             </h3>
-            
+
             <div className="space-y-4">
               {/* Common Date Fields */}
               {hasCommonDateFields && (
                 <div className="form-group">
-                  <label htmlFor="common-date-picker" className="block text-sm font-medium text-gray-700 mb-1">
+                  <label
+                    htmlFor="common-date-picker"
+                    className="block text-sm font-medium text-gray-700 mb-1"
+                  >
                     Date
                     <span className="text-red-500 ml-1">*</span>
                   </label>
-                  
-                  {commonDateFields.year && commonDateFields.month && commonDateFields.day ? (
+
+                  {commonDateFields.year &&
+                  commonDateFields.month &&
+                  commonDateFields.day ? (
                     <input
                       id="common-date-picker"
                       type="date"
@@ -385,7 +464,7 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
                       required
                     />
                   ) : null}
-                  
+
                   <p className="text-xs text-gray-500 mt-1">
                     Applied to all templates
                   </p>
@@ -394,7 +473,9 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
 
               {/* Other Common Fields */}
               {commonOtherFields.map((placeholder) => {
-                const field = commonFields.find(f => f.placeholder === placeholder);
+                const field = commonFields.find(
+                  (f) => f.placeholder === placeholder
+                );
                 if (!field) return null;
 
                 return (
@@ -411,9 +492,13 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
                       <textarea
                         id={`common-field-${placeholder}`}
                         value={commonFormData[placeholder]}
-                        onChange={(e) => handleCommonFieldChange(placeholder, e.target.value)}
+                        onChange={(e) =>
+                          handleCommonFieldChange(placeholder, e.target.value)
+                        }
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white resize-y min-h-[80px]"
-                        placeholder={`Enter ${formatPlaceholderLabel(placeholder).toLowerCase()}`}
+                        placeholder={`Enter ${formatPlaceholderLabel(
+                          placeholder
+                        ).toLowerCase()}`}
                         required
                       />
                     ) : (
@@ -421,16 +506,21 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
                         id={`common-field-${placeholder}`}
                         type={getInputType(placeholder)}
                         value={commonFormData[placeholder]}
-                        onChange={(e) => handleCommonFieldChange(placeholder, e.target.value)}
+                        onChange={(e) =>
+                          handleCommonFieldChange(placeholder, e.target.value)
+                        }
                         className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                        placeholder={`Enter ${formatPlaceholderLabel(placeholder).toLowerCase()}`}
+                        placeholder={`Enter ${formatPlaceholderLabel(
+                          placeholder
+                        ).toLowerCase()}`}
                         required
                       />
                     )}
 
                     <p className="text-xs text-gray-500 mt-1">
-                      Used in: {field.templates.slice(0, 2).join(', ')}
-                      {field.templates.length > 2 && ` and ${field.templates.length - 2} more`}
+                      Used in: {field.templates.slice(0, 2).join(", ")}
+                      {field.templates.length > 2 &&
+                        ` and ${field.templates.length - 2} more`}
                     </p>
                   </div>
                 );
@@ -443,37 +533,52 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
         {documents.map((doc, docIndex) => {
           if (doc.uniquePlaceholders.length === 0) return null;
 
-          const { dateFields, otherFields } = groupPlaceholders(doc.uniquePlaceholders);
+          const { dateFields, otherFields } = groupPlaceholders(
+            doc.uniquePlaceholders
+          );
           const hasDateFields = Object.keys(dateFields).length > 0;
 
           return (
-            <div key={doc.documentId} className="border border-gray-200 rounded-lg p-5 bg-gray-50/30">
+            <div
+              key={doc.documentId}
+              className="border border-gray-200 rounded-lg p-5 bg-gray-50/30"
+            >
               <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-200 text-gray-700 text-sm font-bold">
                   {docIndex + 1}
                 </span>
                 {doc.documentName}
               </h3>
-              
+
               <p className="text-sm text-gray-600 mb-4">
-                {doc.uniquePlaceholders.length} additional field{doc.uniquePlaceholders.length !== 1 ? 's' : ''} specific to this template
+                {doc.uniquePlaceholders.length} additional field
+                {doc.uniquePlaceholders.length !== 1 ? "s" : ""} specific to
+                this template
               </p>
 
               <div className="space-y-4">
                 {/* Document Date Fields */}
                 {hasDateFields && (
                   <div className="form-group">
-                    <label htmlFor={`date-picker-${doc.documentId}`} className="block text-sm font-medium text-gray-700 mb-1">
+                    <label
+                      htmlFor={`date-picker-${doc.documentId}`}
+                      className="block text-sm font-medium text-gray-700 mb-1"
+                    >
                       Date
                       <span className="text-red-500 ml-1">*</span>
                     </label>
-                    
+
                     {dateFields.year && dateFields.month && dateFields.day ? (
                       <input
                         id={`date-picker-${doc.documentId}`}
                         type="date"
-                        value={documentDateValues[doc.documentId] || ''}
-                        onChange={(e) => handleDocumentDateChange(doc.documentId, e.target.value)}
+                        value={documentDateValues[doc.documentId] || ""}
+                        onChange={(e) =>
+                          handleDocumentDateChange(
+                            doc.documentId,
+                            e.target.value
+                          )
+                        }
                         className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                         required
                       />
@@ -481,8 +586,13 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
                       <input
                         id={`date-picker-${doc.documentId}`}
                         type="month"
-                        value={documentDateValues[doc.documentId] || ''}
-                        onChange={(e) => handleDocumentDateChange(doc.documentId, e.target.value)}
+                        value={documentDateValues[doc.documentId] || ""}
+                        onChange={(e) =>
+                          handleDocumentDateChange(
+                            doc.documentId,
+                            e.target.value
+                          )
+                        }
                         className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                         required
                       />
@@ -492,8 +602,13 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
                         type="number"
                         min="1900"
                         max="2100"
-                        value={documentDateValues[doc.documentId] || ''}
-                        onChange={(e) => handleDocumentDateChange(doc.documentId, e.target.value)}
+                        value={documentDateValues[doc.documentId] || ""}
+                        onChange={(e) =>
+                          handleDocumentDateChange(
+                            doc.documentId,
+                            e.target.value
+                          )
+                        }
                         className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
                         placeholder="YYYY"
                         required
@@ -516,26 +631,49 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
                     {shouldUseTextarea(placeholder) ? (
                       <textarea
                         id={`field-${doc.documentId}-${placeholder}`}
-                        value={documentFormData[doc.documentId]?.[placeholder] || ''}
-                        onChange={(e) => handleDocumentFieldChange(doc.documentId, placeholder, e.target.value)}
+                        value={
+                          documentFormData[doc.documentId]?.[placeholder] || ""
+                        }
+                        onChange={(e) =>
+                          handleDocumentFieldChange(
+                            doc.documentId,
+                            placeholder,
+                            e.target.value
+                          )
+                        }
                         className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white resize-y min-h-[80px]"
-                        placeholder={`Enter ${formatPlaceholderLabel(placeholder).toLowerCase()}`}
+                        placeholder={`Enter ${formatPlaceholderLabel(
+                          placeholder
+                        ).toLowerCase()}`}
                         required
                       />
                     ) : (
                       <input
                         id={`field-${doc.documentId}-${placeholder}`}
                         type={getInputType(placeholder)}
-                        value={documentFormData[doc.documentId]?.[placeholder] || ''}
-                        onChange={(e) => handleDocumentFieldChange(doc.documentId, placeholder, e.target.value)}
+                        value={
+                          documentFormData[doc.documentId]?.[placeholder] || ""
+                        }
+                        onChange={(e) =>
+                          handleDocumentFieldChange(
+                            doc.documentId,
+                            placeholder,
+                            e.target.value
+                          )
+                        }
                         className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                        placeholder={`Enter ${formatPlaceholderLabel(placeholder).toLowerCase()}`}
+                        placeholder={`Enter ${formatPlaceholderLabel(
+                          placeholder
+                        ).toLowerCase()}`}
                         required
                       />
                     )}
 
                     <p className="text-xs text-gray-500 mt-1">
-                      Placeholder: <code className="bg-gray-100 px-1 py-0.5 rounded">${'{' + placeholder + '}'}</code>
+                      Placeholder:{" "}
+                      <code className="bg-gray-100 px-1 py-0.5 rounded">
+                        ${"{" + placeholder + "}"}
+                      </code>
                     </p>
                   </div>
                 ))}
@@ -546,21 +684,21 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
 
         {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-gray-200 pt-6 mt-6">
-        <button
+          <button
             type="button"
             onClick={onCancel}
             className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-        >
+          >
             Cancel
-        </button>
+          </button>
 
-        <button
+          <button
             type="submit"
             className="w-full sm:w-auto px-6 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
-        >
+          >
             Generate All Documents ({documents.length})
-        </button>
-        </div>       
+          </button>
+        </div>
       </form>
     </div>
   );

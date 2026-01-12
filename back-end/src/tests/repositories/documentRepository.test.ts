@@ -447,6 +447,91 @@ describe("DocumentRepository", () => {
     });
   });
 
+  describe("DocumentRepository - deleteDocument", () => {
+    let pool: Pool;
+    let documentRepository: DocumentRepository;
+
+    beforeEach(() => {
+      pool = new Pool();
+      documentRepository = new DocumentRepository(pool);
+      vi.clearAllMocks();
+    });
+
+    describe("deleteDocument", () => {
+      it("should delete a document and return the deleted document", async () => {
+        const documentId = 1;
+        const userId = 1;
+
+        const mockRow = {
+          id: documentId,
+          user_id: userId,
+          document_name: "Test Document",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 1024,
+          created_at: new Date(),
+        };
+
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [mockRow],
+        });
+
+        const result = await documentRepository.deleteDocument(documentId, userId);
+
+        expect(result).toEqual({
+          id: mockRow.id,
+          userId: mockRow.user_id,
+          documentName: mockRow.document_name,
+          mimeType: mockRow.mime_type,
+          fileSize: mockRow.file_size,
+          createdAt: mockRow.created_at,
+        });
+
+        expect(pool.query).toHaveBeenCalledWith(
+          expect.stringMatching(/DELETE.*FROM.*"document"/s),
+          [documentId, userId]
+        );
+      });
+
+      it("should return null when no rows are returned (document not found)", async () => {
+        const documentId = 999;
+        const userId = 1;
+
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [],
+        });
+
+        const result = await documentRepository.deleteDocument(documentId, userId);
+
+        expect(result).toBeNull();
+      });
+
+      it("should handle database errors", async () => {
+        const documentId = 1;
+        const userId = 1;
+
+        const dbError = new Error("Database constraint error");
+        (pool.query as any).mockRejectedValueOnce(dbError);
+
+        await expect(documentRepository.deleteDocument(documentId, userId))
+          .rejects.toThrow("Database constraint error");
+      });
+
+      it("should only delete document with matching id AND user_id", async () => {
+        const documentId = 1;
+        const userId = 1;
+
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [],
+        });
+
+        await documentRepository.deleteDocument(documentId, userId);
+
+        const queryCall = (pool.query as any).mock.calls[0][0];
+        expect(queryCall).toContain("WHERE id = $1 AND user_id = $2");
+      });
+    });
+  });
+
     describe("shareDocument", () => {
     it("should successfully share a document with another user", async () => {
       const documentId = 1;
