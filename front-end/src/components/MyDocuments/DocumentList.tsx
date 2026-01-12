@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import FilterBar from './FilterBar';
-import DocumentListHeader from './DocumentListHeader';
+import DocumentListHeader, { type ViewMode } from './DocumentListHeader';
 import DocumentListItem from './DocumentListItem';
+import DocumentTileItem from './DocumentTileItem';
 import EmptyDocumentState from './EmptyDocumentState';
 import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import type { DocumentListProps } from '../../types/document';
@@ -25,6 +26,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
 }) => {
   const [currentPage, setCurrentPage] = useState(1);
   const [showNewButtons, setShowNewButtons] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
   const documentsPerPage = 10;
 
   // filtering logic
@@ -166,27 +168,83 @@ const DocumentList: React.FC<DocumentListProps> = ({
       {/* Non-empty state */}
       {!isEmptyFolder && (
         <>
-          <DocumentListHeader />
+          {/* Show header only in list view */}
+          {viewMode === 'list' && (
+            <DocumentListHeader 
+              viewMode={viewMode}
+              onViewModeChange={setViewMode}
+            />
+          )}
 
-          <div className="w-full bg-card rounded-lg shadow-sm mb-6">
-            {filteredDocuments.length === 0 && !isInFolder ? (
-              <EmptyDocumentState
-                documentsCount={documents.length}
-                isInFolder={isInFolder}
-                folderName={currentFolder?.fileName}
-              />
-            ) : (
-              currentDocuments.map((doc) => (
-                <DocumentListItem
-                  key={doc.id}
-                  document={doc}
-                  onDownload={onDownload}
-                  onFolderClick={onFolderClick!}
-                  onDeleteFolder={onDeleteFolder}
+          {/* View Toggle for Tile View (positioned at top right) */}
+          {viewMode === 'tile' && (
+            <div className="flex justify-end mb-4">
+              <div className="flex items-center gap-1 bg-muted rounded-md p-1">
+                <button
+                  onClick={() => setViewMode('list')}
+                  className="p-1.5 rounded text-muted-foreground hover:text-foreground transition-colors"
+                  title="List View"
+                >
+                  <ListIcon />
+                </button>
+                <button
+                  onClick={() => setViewMode('tile')}
+                  className="p-1.5 rounded bg-card text-foreground shadow-sm transition-colors"
+                  title="Tile View"
+                >
+                  <GridIcon />
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* List View */}
+          {viewMode === 'list' && (
+            <div className="w-full bg-card rounded-lg shadow-sm mb-6">
+              {filteredDocuments.length === 0 && !isInFolder ? (
+                <EmptyDocumentState
+                  documentsCount={documents.length}
+                  isInFolder={isInFolder}
+                  folderName={currentFolder?.fileName}
                 />
-              ))
-            )}
-          </div>
+              ) : (
+                currentDocuments.map((doc) => (
+                  <DocumentListItem
+                    key={doc.id}
+                    document={doc}
+                    onDownload={onDownload}
+                    onFolderClick={onFolderClick!}
+                    onDeleteFolder={onDeleteFolder}
+                  />
+                ))
+              )}
+            </div>
+          )}
+
+          {/* Tile View */}
+          {viewMode === 'tile' && (
+            <div className="w-full mb-6">
+              {filteredDocuments.length === 0 && !isInFolder ? (
+                <EmptyDocumentState
+                  documentsCount={documents.length}
+                  isInFolder={isInFolder}
+                  folderName={currentFolder?.fileName}
+                />
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {currentDocuments.map((doc) => (
+                    <DocumentTileItem
+                      key={doc.id}
+                      document={doc}
+                      onDownload={onDownload}
+                      onFolderClick={onFolderClick!}
+                      onDeleteFolder={onDeleteFolder}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Pagination */}
           {!isEmptyFolder && filteredDocuments.length > documentsPerPage && (
@@ -247,6 +305,30 @@ const DocumentList: React.FC<DocumentListProps> = ({
 const PlusIcon: React.FC = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+  </svg>
+);
+
+// List View Icon
+const ListIcon: React.FC = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={2}
+      d="M4 6h16M4 12h16M4 18h16"
+    />
+  </svg>
+);
+
+// Grid/Tile View Icon
+const GridIcon: React.FC = () => (
+  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={2}
+      d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
+    />
   </svg>
 );
 
