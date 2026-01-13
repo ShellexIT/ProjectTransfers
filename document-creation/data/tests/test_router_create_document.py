@@ -15,6 +15,14 @@ def patch_write_log():
     with patch("routers.create_document.write_log") as _mock:
         yield _mock
 
+# Mock Request fixture for all tests
+@pytest.fixture
+def mock_request():
+    """Create a mock Request object with cookies"""
+    mock_req = MagicMock()
+    mock_req.cookies = {}
+    return mock_req
+
 class DummyUploadFile:
     def __init__(self, filename: str, content: bytes = b""):
         self.filename = filename
@@ -26,29 +34,29 @@ class DummyUploadFile:
 
 # Checks bad json and unsupported file types
 @pytest.mark.asyncio
-async def test_create_document_invalid_json_raises_400():
+async def test_create_document_invalid_json_raises_400(mock_request):
     bad_json = "{not: valid}"
     file = DummyUploadFile("template.docx")
     with pytest.raises(HTTPException) as excinfo:
-        await create_document(document_name="out", file=file, data=bad_json)
+        await create_document(request=mock_request, document_name="out", file=file, data=bad_json, userId=123)
     assert excinfo.value.status_code == 400
     assert "Invalid JSON format" in excinfo.value.detail
 
 
 # Checks unsupported file types
 @pytest.mark.asyncio
-async def test_create_document_unsupported_file_type_raises_415():
+async def test_create_document_unsupported_file_type_raises_415(mock_request):
     good_json = json.dumps({})
     file = DummyUploadFile("template.txt")
     with pytest.raises(HTTPException) as excinfo:
-        await create_document(document_name="out", file=file, data=good_json)
+        await create_document(request=mock_request, document_name="out", file=file, data=good_json, userId=123)
     assert excinfo.value.status_code == 415
     assert "Unsupported file type" in excinfo.value.detail
 
 
 # Test successful document creation with valid inputs
 @pytest.mark.asyncio
-async def test_create_document_success():
+async def test_create_document_success(mock_request):
     good_json = json.dumps({"field1": "value1", "field2": "value2"})
     file = DummyUploadFile("template.docx", b"dummy docx content")
     
@@ -64,23 +72,28 @@ async def test_create_document_success():
             with patch("routers.create_document.os.path.exists") as mock_exists:
                 mock_exists.return_value = True
                 
-                response = await create_document(
-                    document_name="output_doc",
-                    file=file,
-                    data=good_json
-                )
-                
-                # Verify the response is a FileResponse
-                assert isinstance(response, FileResponse)
-                assert response.path == tmp_path
-                assert response.filename == "output_doc.docx"
-                assert response.media_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-                
-                # Verify populate_fields was called with correct arguments
-                mock_populate.assert_called_once()
-                call_args = mock_populate.call_args[0]
-                assert call_args[0].filename == "template.docx"
-                assert call_args[1] == {"field1": "value1", "field2": "value2"}
+                with patch("routers.create_document.send_document_to_backend") as mock_send:
+                    mock_send.return_value = True
+                    
+                    response = await create_document(
+                        request=mock_request,
+                        document_name="output_doc",
+                        file=file,
+                        data=good_json,
+                        userId=123
+                    )
+                    
+                    # Verify the response is a FileResponse
+                    assert isinstance(response, FileResponse)
+                    assert response.path == tmp_path
+                    assert response.filename == "output_doc.docx"
+                    assert response.media_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    
+                    # Verify populate_fields was called with correct arguments
+                    mock_populate.assert_called_once()
+                    call_args = mock_populate.call_args[0]
+                    assert call_args[0].filename == "template.docx"
+                    assert call_args[1] == {"field1": "value1", "field2": "value2"}
     finally:
         # Clean up the temporary file
         if os.path.exists(tmp_path):
@@ -89,7 +102,7 @@ async def test_create_document_success():
 
 # Test when populate_fields returns a set instead of a string
 @pytest.mark.asyncio
-async def test_create_document_populate_returns_set():
+async def test_create_document_populate_returns_set(mock_request):
     good_json = json.dumps({"field1": "value1"})
     file = DummyUploadFile("template.docx", b"dummy content")
     
@@ -105,14 +118,19 @@ async def test_create_document_populate_returns_set():
             with patch("routers.create_document.os.path.exists") as mock_exists:
                 mock_exists.return_value = True
                 
-                response = await create_document(
-                    document_name="output_doc",
-                    file=file,
-                    data=good_json
-                )
-                
-                assert isinstance(response, FileResponse)
-                assert response.path == tmp_path
+                with patch("routers.create_document.send_document_to_backend") as mock_send:
+                    mock_send.return_value = True
+                    
+                    response = await create_document(
+                        request=mock_request,
+                        document_name="output_doc",
+                        file=file,
+                        data=good_json,
+                        userId=123
+                    )
+                    
+                    assert isinstance(response, FileResponse)
+                    assert response.path == tmp_path
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
@@ -120,7 +138,7 @@ async def test_create_document_populate_returns_set():
 
 # Test when temporary file is not found after processing
 @pytest.mark.asyncio
-async def test_create_document_temp_file_not_found_raises_404():
+async def test_create_document_temp_file_not_found_raises_404(mock_request):
     good_json = json.dumps({"field1": "value1"})
     file = DummyUploadFile("template.docx")
     
@@ -132,9 +150,11 @@ async def test_create_document_temp_file_not_found_raises_404():
             
             with pytest.raises(HTTPException) as excinfo:
                 await create_document(
+                    request=mock_request,
                     document_name="output_doc",
                     file=file,
-                    data=good_json
+                    data=good_json,
+                    userId=123
                 )
             
             assert excinfo.value.status_code == 404
@@ -143,7 +163,7 @@ async def test_create_document_temp_file_not_found_raises_404():
 
 # Test when populate_fields returns None
 @pytest.mark.asyncio
-async def test_create_document_populate_returns_none_raises_404():
+async def test_create_document_populate_returns_none_raises_404(mock_request):
     good_json = json.dumps({"field1": "value1"})
     file = DummyUploadFile("template.docx")
     
@@ -152,9 +172,11 @@ async def test_create_document_populate_returns_none_raises_404():
         
         with pytest.raises(HTTPException) as excinfo:
             await create_document(
+                request=mock_request,
                 document_name="output_doc",
                 file=file,
-                data=good_json
+                data=good_json,
+                userId=123
             )
         
         assert excinfo.value.status_code == 404
@@ -163,7 +185,7 @@ async def test_create_document_populate_returns_none_raises_404():
 
 # Test when populate_fields raises an unexpected exception
 @pytest.mark.asyncio
-async def test_create_document_unexpected_error_raises_500():
+async def test_create_document_unexpected_error_raises_500(mock_request):
     good_json = json.dumps({"field1": "value1"})
     file = DummyUploadFile("template.docx")
     
@@ -172,9 +194,11 @@ async def test_create_document_unexpected_error_raises_500():
         
         with pytest.raises(HTTPException) as excinfo:
             await create_document(
+                request=mock_request,
                 document_name="output_doc",
                 file=file,
-                data=good_json
+                data=good_json,
+                userId=123
             )
         
         assert excinfo.value.status_code == 500
@@ -192,12 +216,12 @@ async def test_create_document_unexpected_error_raises_500():
     "document",
     "document.DOCX.txt",
 ])
-async def test_create_document_various_invalid_extensions(filename):
+async def test_create_document_various_invalid_extensions(mock_request, filename):
     good_json = json.dumps({})
     file = DummyUploadFile(filename)
     
     with pytest.raises(HTTPException) as excinfo:
-        await create_document(document_name="out", file=file, data=good_json)
+        await create_document(request=mock_request, document_name="out", file=file, data=good_json, userId=123)
     
     assert excinfo.value.status_code == 415
 
@@ -211,7 +235,7 @@ async def test_create_document_various_invalid_extensions(filename):
     {"nested": {"object": "value"}},
     {"array": ["item1", "item2"]},
 ])
-async def test_create_document_various_valid_json(test_data):
+async def test_create_document_various_valid_json(mock_request, test_data):
     good_json = json.dumps(test_data)
     file = DummyUploadFile("template.docx")
     
@@ -226,16 +250,21 @@ async def test_create_document_various_valid_json(test_data):
             with patch("routers.create_document.os.path.exists") as mock_exists:
                 mock_exists.return_value = True
                 
-                response = await create_document(
-                    document_name="test_doc",
-                    file=file,
-                    data=good_json
-                )
-                
-                assert isinstance(response, FileResponse)
-                # Verify the data was parsed correctly
-                call_args = mock_populate.call_args[0]
-                assert call_args[1] == test_data
+                with patch("routers.create_document.send_document_to_backend") as mock_send:
+                    mock_send.return_value = True
+                    
+                    response = await create_document(
+                        request=mock_request,
+                        document_name="test_doc",
+                        file=file,
+                        data=good_json,
+                        userId=123
+                    )
+                    
+                    assert isinstance(response, FileResponse)
+                    # Verify the data was parsed correctly
+                    call_args = mock_populate.call_args[0]
+                    assert call_args[1] == test_data
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
@@ -243,7 +272,7 @@ async def test_create_document_various_valid_json(test_data):
 
 # Test that HTTPExceptions are re-raised without modification
 @pytest.mark.asyncio
-async def test_create_document_http_exception_reraised():
+async def test_create_document_http_exception_reraised(mock_request):
     good_json = json.dumps({"field": "value"})
     file = DummyUploadFile("template.docx")
     
@@ -256,9 +285,11 @@ async def test_create_document_http_exception_reraised():
         
         with pytest.raises(HTTPException) as excinfo:
             await create_document(
+                request=mock_request,
                 document_name="output_doc",
                 file=file,
-                data=good_json
+                data=good_json,
+                userId=123
             )
         
         # Verify the original HTTPException is re-raised unchanged
@@ -268,7 +299,7 @@ async def test_create_document_http_exception_reraised():
 
 # Test file with .docx extension (case sensitive check)
 @pytest.mark.asyncio
-async def test_create_document_docx_lowercase_accepted():
+async def test_create_document_docx_lowercase_accepted(mock_request):
     good_json = json.dumps({})
     file = DummyUploadFile("template.docx")
     
@@ -283,13 +314,18 @@ async def test_create_document_docx_lowercase_accepted():
             with patch("routers.create_document.os.path.exists") as mock_exists:
                 mock_exists.return_value = True
                 
-                response = await create_document(
-                    document_name="test",
-                    file=file,
-                    data=good_json
-                )
-                
-                assert isinstance(response, FileResponse)
+                with patch("routers.create_document.send_document_to_backend") as mock_send:
+                    mock_send.return_value = True
+                    
+                    response = await create_document(
+                        request=mock_request,
+                        document_name="test",
+                        file=file,
+                        data=good_json,
+                        userId=123
+                    )
+                    
+                    assert isinstance(response, FileResponse)
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
@@ -297,7 +333,7 @@ async def test_create_document_docx_lowercase_accepted():
 
 # Test that non-HTTP exceptions get wrapped in 500 error
 @pytest.mark.asyncio
-async def test_create_document_non_http_exception_wrapped():
+async def test_create_document_non_http_exception_wrapped(mock_request):
     """Test that non-HTTPException errors are caught and wrapped in 500 error"""
     good_json = json.dumps({"field": "value"})
     file = DummyUploadFile("template.docx")
@@ -308,9 +344,11 @@ async def test_create_document_non_http_exception_wrapped():
         
         with pytest.raises(HTTPException) as excinfo:
             await create_document(
+                request=mock_request,
                 document_name="output_doc",
                 file=file,
-                data=good_json
+                data=good_json,
+                userId=123
             )
         
         # Should be wrapped in 500 error
@@ -321,7 +359,7 @@ async def test_create_document_non_http_exception_wrapped():
 
 # Test that KeyError is caught and wrapped
 @pytest.mark.asyncio
-async def test_create_document_key_error_wrapped():
+async def test_create_document_key_error_wrapped(mock_request):
     """Test that KeyError is caught and wrapped in 500 error"""
     good_json = json.dumps({"field": "value"})
     file = DummyUploadFile("template.docx")
@@ -331,9 +369,11 @@ async def test_create_document_key_error_wrapped():
         
         with pytest.raises(HTTPException) as excinfo:
             await create_document(
+                request=mock_request,
                 document_name="output_doc",
                 file=file,
-                data=good_json
+                data=good_json,
+                userId=123
             )
         
         assert excinfo.value.status_code == 500
@@ -342,7 +382,7 @@ async def test_create_document_key_error_wrapped():
 
 # Test that TypeError is caught and wrapped
 @pytest.mark.asyncio
-async def test_create_document_type_error_wrapped():
+async def test_create_document_type_error_wrapped(mock_request):
     """Test that TypeError is caught and wrapped in 500 error"""
     good_json = json.dumps({"field": "value"})
     file = DummyUploadFile("template.docx")
@@ -352,9 +392,11 @@ async def test_create_document_type_error_wrapped():
         
         with pytest.raises(HTTPException) as excinfo:
             await create_document(
+                request=mock_request,
                 document_name="output_doc",
                 file=file,
-                data=good_json
+                data=good_json,
+                userId=123
             )
         
         assert excinfo.value.status_code == 500
@@ -364,7 +406,7 @@ async def test_create_document_type_error_wrapped():
 
 # Test HTTPException from validation is re-raised correctly
 @pytest.mark.asyncio
-async def test_create_document_http_exception_not_wrapped():
+async def test_create_document_http_exception_not_wrapped(mock_request):
     """Test that HTTPExceptions are re-raised as-is, not wrapped"""
     good_json = json.dumps({"field": "value"})
     file = DummyUploadFile("template.docx")
@@ -379,9 +421,11 @@ async def test_create_document_http_exception_not_wrapped():
         
         with pytest.raises(HTTPException) as excinfo:
             await create_document(
+                request=mock_request,
                 document_name="output_doc",
                 file=file,
-                data=good_json
+                data=good_json,
+                userId=123
             )
         
         # The exception should be re-raised unchanged
@@ -391,7 +435,7 @@ async def test_create_document_http_exception_not_wrapped():
 
 # Test exception during os.path.exists check
 @pytest.mark.asyncio
-async def test_create_document_os_error_wrapped():
+async def test_create_document_os_error_wrapped(mock_request):
     """Test that OS errors during file checking are caught and wrapped"""
     good_json = json.dumps({"field": "value"})
     file = DummyUploadFile("template.docx")
@@ -405,9 +449,11 @@ async def test_create_document_os_error_wrapped():
             
             with pytest.raises(HTTPException) as excinfo:
                 await create_document(
+                    request=mock_request,
                     document_name="output_doc",
                     file=file,
-                    data=good_json
+                    data=good_json,
+                    userId=123
                 )
             
             assert excinfo.value.status_code == 500

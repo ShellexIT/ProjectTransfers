@@ -42,4 +42,16 @@ export class SessionRepository {
   public async deleteById(id: string): Promise<void> {
     await this.pool.query(`DELETE FROM "session" WHERE id = $1`, [id]);
   }
+  
+  public async deleteExpiredSessions(): Promise<number> {
+  const nowSec = Math.floor(Date.now() / 1000);
+  const result = await this.pool.query(
+    'DELETE FROM "session" WHERE expires_at < $1',
+    [nowSec]
+  );
+  return result.rowCount || 0;
 }
+
+}
+
+

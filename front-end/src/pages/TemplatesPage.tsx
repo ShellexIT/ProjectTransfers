@@ -1,200 +1,362 @@
-import { useEffect, useState } from "react";
-import { Settings, LogOut, Plus, Search, X } from "lucide-react";
+import { useEffect, useState, useCallback } from "react";
+import { Plus, Search, X, ChevronLeft } from "lucide-react";
+import { useLoaderData, useNavigate} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
-import { Table, TableHeader, TableHead, TableRow, TableBody, TableCell } from "../components/ui/table";
+import { useAuthContext, type User } from "../context/authContext";
+import {
+  Table,
+  TableHeader,
+  TableHead,
+  TableRow,
+  TableBody,
+  TableCell,
+} from "../components/ui/table";
 import { Button } from "../components/ui/button";
-import { tempApiService, Template } from "../services/dataFetchingApi";
+import { templateApiService} from "../services/dataFetchingApi";
 import { formatLastOpenedDate } from "../utils/formatting";
-
+import { SourceDocument } from "../types/document";
+import Header from "../components/ui/Header";
+import {useLanguageContext} from "../context/LanguageContext";
 
 export default function TemplatePage() {
-    const [templates, setTemplates] = useState<Template[]>([]);
-    const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
-    const [searchTerm, setSearchTerm] = useState<string>("");
-    const [templateType, setTemplateType] = useState<string>("");
-    const [currentPage, setCurrentPage] = useState<number>(1);
-    const [paginatedTemplates, setPaginatedTemplates] = useState<Template[]>([]);
-    const itemsPerPage = 10;
+  const userData = useLoaderData() as User;
+  const { setUser } = useAuthContext();
+  const { t } = useLanguageContext();
+  const navigate = useNavigate();
 
-    const filteredTemplatesList = (term: string) => {
-        var list = templates;
-        if (term !== "") {
-            list = list.filter(name => name.name.toLowerCase().includes(term.toLowerCase()));
+  useEffect(() => {
+    if (userData) {
+      setUser(userData);
+    }
+  }, [userData, setUser]);
+
+  const [templates, setTemplates] = useState<SourceDocument[]>([]);
+  const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
+  const [searchTerm, setSearchTerm] = useState<string>("");
+  const [templateType, setTemplateType] = useState<string>("");
+
+  type FolderNode = {
+    name: string;
+    children: Record<string, FolderNode>;
+    files: SourceDocument[];
+  };
+
+  const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>({});
+  const [currentPath, setCurrentPath] = useState<string[]>([]);
+
+  const filteredTemplatesList = useCallback(
+    (term: string) => {
+      let list = templates;
+      if (term !== "") {
+        list = list.filter((tmpl: SourceDocument) =>
+          tmpl.fileName.toLowerCase().includes(term.toLowerCase())
+        );
+      }
+      if (templateType && templateType !== "") {
+        list = list.filter((tmpl: SourceDocument) => {
+          const ft = (tmpl.fileType || "").toLowerCase();
+          return ft === templateType.toLowerCase();
+        });
+      }
+      return list;
+    },
+    [templates, templateType]
+  );
+
+  const tabsStyling = (tabName: "all" | "favs") => ({
+    display: "flex",
+    padding: "0.25rem 1rem",
+    borderBottom: `3px solid ${
+      activeTab === tabName ? "var(--tab-highlight)" : "var(--sidebar-section)"
+    }`,
+    color: activeTab === tabName ? "var(--tab-highlight)" : "var(--foreground)",
+    cursor: "pointer",
+  });
+
+  useEffect(() => {
+    async function fetchTemplates() {
+      try {
+        //const temp = await templateApiService.getTemplates();
+        const templateDocs = await templateApiService.getAllTemplates();
+        console.log("Fetched templates:", templateDocs);
+        // Here you would typically set the fetched documents to state
+        setTemplates(templateDocs);
+      } catch (error) {
+        console.error("Error fetching documents:", error);
+      }
+    }
+    fetchTemplates();
+  }, []);
+
+  useEffect(() => {
+    const list = filteredTemplatesList(searchTerm);
+
+    const makeNode = (name: string): FolderNode => ({
+      name,
+      children: {},
+      files: [],
+    });
+
+    const root: Record<string, FolderNode> = {};
+
+    for (const t of list) {
+      const rawPath = t.filePath || "";
+      const parts = rawPath.split(/\\|\//).filter(Boolean);
+
+      const normalizedParts =
+        parts.length > 0 && parts[0].toLowerCase() === "sharedfiles"
+          ? parts.slice(1)
+          : parts;
+
+      let folderParts = normalizedParts.slice();
+      if (folderParts.length > 0) {
+        const lastPart = folderParts[folderParts.length - 1] || "";
+        const fileName = (t.fileName|| "").toLowerCase();
+        const lastLower = lastPart.toLowerCase();
+        if (
+          fileName &&
+          (lastLower === fileName ||
+            lastLower.endsWith(fileName) ||
+            fileName.endsWith(lastLower))
+        ) {
+          folderParts = folderParts.slice(0, -1);
         }
-        return list;
+      }
+
+      if (folderParts.length === 0) {
+        if (!root["root"]) root["root"] = makeNode("root");
+        root["root"].files.push(t);
+        continue;
+      }
+
+      let currentLevel = root;
+      for (let i = 0; i < folderParts.length; i++) {
+        const part = folderParts[i];
+        if (!currentLevel[part]) currentLevel[part] = makeNode(part);
+
+        if (i === folderParts.length - 1) {
+          currentLevel[part].files.push(t);
+        } else {
+          currentLevel = currentLevel[part].children;
+        }
+      }
     }
 
-    const totalPages = Math.ceil(filteredTemplatesList(searchTerm).length / itemsPerPage);
-    const handleNextPage = () => {
-        if (currentPage < totalPages) setCurrentPage(currentPage + 1);
+    const sortTree = (nodes: Record<string, FolderNode>) => {
+      Object.values(nodes).forEach((node) => {
+        node.files.sort((a, b) => a.fileName.localeCompare(b.fileName));
+        if (Object.keys(node.children).length > 0) sortTree(node.children);
+      });
     };
 
-    const handlePreviousPage = () => {
-        if (currentPage > 1) setCurrentPage(currentPage - 1);
-    };
-    const tabsStyling = (tabName: "all" | "favs") => `flex px-4 py-1 border-b-3 ${activeTab === tabName ? "text-(--tab-highlight) border-(--tab-highlight)" : "border-(--sidebar-section)"}`;
+    sortTree(root);
+    setRootFolders(root);
+  }, [filteredTemplatesList, activeTab, searchTerm]);
 
-    useEffect(() => {
-        console.log(searchTerm);
-        console.log(templateType);
-        //SHOULD FILTER THE AVAILABLE TEMPLATES BASED ON THEIR NAMES
-        filteredTemplatesList(activeTab);
-    }, [searchTerm, templateType]);
+  return (
+    <div
+      className="flex flex-row min-h-screen"
+      style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
+    >
+      <div className="flex min-h-screen">
+        <Sidebar />
+      </div>
 
+      <div
+        className="w-full min-h-screen font-sans"
+        style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
+      >
+        {/* Header */}
+        <Header location="Templates" />
 
-    useEffect(() => {
-        async function fetchTemplates() {
-            try {
-                //const temp = await templateApiService.getTemplates();
-                const templateDocs = await tempApiService.getTemplates();;
-                console.log("Fetched templates:", templateDocs);
-                // Here you would typically set the fetched documents to state
-                setTemplates(templateDocs.templates);
-            } catch (error) {
-                console.error("Error fetching documents:", error);
-            }
-        }
-        fetchTemplates();
-    }, [])
-
-    useEffect(() => {
-        setPaginatedTemplates( filteredTemplatesList(searchTerm).slice(
-            (currentPage - 1) * itemsPerPage,
-            currentPage * itemsPerPage
-        ));
-    }, [templates, activeTab, searchTerm, currentPage]);
-
-    return (
-        <div className="flex flex-row">
-            <div className="flex min-h-screen">
-                <Sidebar />
+        {/* Main Content */}
+        <main className="w-full h-screen px-6">
+          {/* Tabs, search bar, and new template button */}
+          <div className="flex justify-between items-center m-2 gap-3">
+            <div className="flex gap-6">
+              <button style={tabsStyling("all")} onClick={() => setActiveTab("all")}>
+                {t("TemplatesPage.tabs.all")}
+              </button>
+              <button style={tabsStyling("favs")} onClick={() => setActiveTab("favs")}>
+                {t("TemplatesPage.tabs.favorites")}
+              </button>
             </div>
 
-            <div className="w-full min-h-screen bg-white font-sans">
-                {/* Header */}
-                <header className="border-b border-border bg-white">
-                    <div className="w-full px-6 py-4 flex items-center justify-between">
-                        <div className="flex items-center gap-3">
-                            <p className="text-xl font-semibold text-foreground">Templates</p>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-                                <Settings className="w-5 h-5 text-foreground" />
-                            </button>
-                            <button
+            <div className="flex w-full gap-2">
+              <div
+                style={{
+                  border: "1px solid var(--muted)",
+                  borderRadius: "var(--radius)",
+                  padding: "0.25rem",
+                  display: "flex",
+                  alignItems: "center",
+                  flex: 2,
+                }}
+              >
+                <Search style={{ color: "var(--muted-foreground)" }} />
+                <input
+                  className="w-full bg-transparent outline-none px-2"
+                  id="template-search"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value.trimStart())}
+                  placeholder={t("TemplatesPage.search_placeholder")}
+                  style={{ color: "var(--foreground)" }}
+                />
+                {searchTerm.length > 0 && (
+                  <X
+                    style={{ cursor: "pointer", color: "var(--muted-foreground)" }}
+                    onClick={() => setSearchTerm("")}
+                  />
+                )}
+              </div>
 
-                                className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
-                                title="Logout"
+              <select
+                onChange={(e) => setTemplateType(e.target.value)}
+                style={{
+                  flex: 1,
+                  border: "1px solid var(--muted)",
+                  borderRadius: "var(--radius)",
+                  backgroundColor: "var(--background)",
+                  color: "var(--foreground)",
+                  padding: "0.25rem",
+                }}
+              >
+                <option value="">{t("TemplatesPage.filter.label")}</option>
+                <option value="quotes">{t("TemplatesPage.filter.quotes")}</option>
+                <option value="invoices">{t("TemplatesPage.filter.invoices")}</option>
+              </select>
+            </div>
+
+            <Button  className="text-left hover:bg-muted flex items-center gap-3"
+            style={{ fontFamily: 'Inter, sans-serif' }} onClick={() => navigate('/upload-template')}>
+              <div>
+                <Plus size={16} strokeWidth={2} />
+              </div>
+              <span>{t("TemplatesPage.add_template")}</span>
+            </Button>
+          </div>
+
+          <p style={{ margin: "0.5rem", color: "var(--muted-foreground)", fontWeight: 600 }}>
+            {templates.length} {t("TemplatesPage.total_templates")}
+          </p>
+
+          <div
+            style={{
+              margin: "0.5rem",
+              overflow: "hidden",
+              borderRadius: "var(--radius)",
+              boxShadow: "var(--shadow-md)",
+            }}
+          >
+            <div style={{ maxHeight: "75vh", overflowY: "auto" }}>
+              <Table style={{ backgroundColor: "var(--card)", color: "var(--card-foreground)" }}>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead style={{ width: "40%" }}>{t("TemplatesPage.table.name")}</TableHead>
+                    <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.type")}</TableHead>
+                    <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.size")}</TableHead>
+                    <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.last_modified")}</TableHead>
+                    <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.language")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+
+                <TableBody>
+                  {Object.keys(rootFolders).length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={5} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
+                        {t("TemplatesPage.no_templates")}
+                      </TableCell>
+                    </TableRow>
+                  )}
+
+                  {(() => {
+                    const elems: any[] = [];
+
+                    const getNodeAtPath = (path: string[]): FolderNode | null => {
+                      if (!path || path.length === 0)
+                        return { name: "root", children: rootFolders, files: [] } as FolderNode;
+                      let children = rootFolders;
+                      let node: FolderNode | undefined;
+                      for (let i = 0; i < path.length; i++) {
+                        node = children[path[i]];
+                        if (!node) return null;
+                        children = node.children;
+                      }
+                      return node || null;
+                    };
+
+                    const node = getNodeAtPath(currentPath);
+                    if (!node) {
+                      elems.push(
+                        <TableRow key="no-node">
+                          <TableCell colSpan={5}> 
+                            {t("TemplatesPage.no_templates")}
+                          </TableCell>
+                        </TableRow>
+                      );
+                      return elems;
+                    }
+
+                    elems.push(
+                      <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
+                        <TableCell colSpan={5} style={{ fontWeight: 500 }}>
+                          {currentPath.length === 0 ? null : (
+                            <span
+                              role="button"
+                              onClick={() => setCurrentPath(currentPath.slice(0, -1))}
+                              style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
                             >
-                                <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
-                            </button>
-                            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-                                SA
-                            </div>
-                        </div>
-                    </div>
-                </header>
+                              <ChevronLeft size={16} style={{ marginRight: "0.5rem" }} />
+                              {currentPath.join(" / ")}
+                            </span>
+                          )}
+                        </TableCell>
+                      </TableRow>
+                    );
 
-                {/* Main Content */}
-                <main className="w-full h-screen px-6">
-                    {/*Tabs, search bar and new template button container */}
-                    <div className="flex justify-between items-center m-2 gap-3">
-                        <div className="flex ">
-                            <button
-                                className={`${tabsStyling("all")}`}
-                                onClick={() => { setActiveTab("all") }}>All</button>
-                            <button
-                                className={tabsStyling("favs")}
-                                onClick={() => { setActiveTab("favs") }}
-                            >Saved</button>
-                        </div>
-                        <div className="flex w-full gap-2">
-                            <div className="basis-2/3 flex  border border-(--muted) p-1 rounded-(--radius)">
-                                <Search />
-                                <input
-                                    className="w-full bg-transparent outline-none px-2"
-                                    id="template-search"
-                                    value={searchTerm}
-                                    onChange={(e) => {
-                                        e.preventDefault();
-                                        setSearchTerm(e.target.value.trimStart());
-                                    }}
-                                    placeholder="Search Templates ... "></input>
-                                {searchTerm.length > 0 &&
-                                    <X onClick={(e) => {
-                                        e.preventDefault();
-                                        setSearchTerm("");
-                                    }} />
-                                }
-
-                            </div>
-                            <select
-                                onChange={(e) => setTemplateType(e.target.value)}
-                                className="basis-1/3 border  border-(--muted) p-1 rounded-(--radius)">
-                                <option value="">Template Type</option>
-                                <option value="quotes">Quotes</option>
-                                <option value="invoices">Invoice</option>
-                            </select>
-                        </div>
-
-                        <Button variant={"secondary"} disabled>
-                            <div>
-                                <Plus size={120} strokeWidth={3} />
-                            </div>
-                            <span>Add New Template</span></Button>
-                    </div>
-                    <p
-                        className="m-2 text-(--sidebar-section) font-semibold">
-                        {templates.length} template files available
-                    </p>
-                    <div className="m-2 shadow-(--shadow-md) overflow-hidden  rounded-(--radius)">
-                        <Table className="">
-                            <TableHeader className="">
-                                <TableRow>
-                                    <TableHead className="w-[40%]">Name</TableHead>
-                                    <TableHead className="w-[10%]">Type</TableHead>
-                                    <TableHead className="w-[10%]">Size</TableHead>
-                                    <TableHead className="w-[20%]">Last Modified</TableHead>
-                                    <TableHead className="w-[20%]">Language</TableHead>
-
-                                </TableRow>
-                            </TableHeader>
-                            
-                            <TableBody>
-                                {paginatedTemplates.map((row: Template, i: number) => (
-                                    <TableRow className="bg-card" key={i}>
-                                        <TableCell>{row.name}</TableCell>
-                                        <TableCell>{row.file_type}</TableCell>
-                                        <TableCell>{row.size_formatted}</TableCell>
-                                        <TableCell>{formatLastOpenedDate(row.last_modified)}</TableCell>
-                                        <TableCell>{row.language}</TableCell>
-                                    </TableRow>))}
-                            </TableBody> 
-                        </Table>
-
-                    </div>
-                    <div className="flex justify-between items-center mt-4">
-                        <button
-                            onClick={handlePreviousPage}
-                            disabled={currentPage === 1}
-                            className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
+                    const childKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b));
+                    childKeys.forEach((ck) => {
+                      const child = node.children[ck];
+                      elems.push(
+                        <TableRow
+                          key={`child-${ck}`}
+                          style={{ cursor: "pointer", fontWeight: 600, color: "var(--foreground)" }}
+                          onClick={() => setCurrentPath([...currentPath, ck])}
                         >
-                            Previous
-                        </button>
-                        <p>
-                            Page {currentPage} of {totalPages}
-                        </p>
-                        <button
-                            onClick={handleNextPage}
-                            disabled={currentPage === totalPages}
-                            className="px-4 py-2 bg-gray-200 rounded disabled:opacity-50"
-                        >
-                            Next
-                        </button>
-                    </div>
-                </main>
+                          <TableCell colSpan={5}>
+                            <span style={{ paddingLeft: `16px` }}>{ck}</span>
+                            <span style={{ color: "var(--muted-foreground)", marginLeft: "0.5rem" }}>
+                              ({Object.keys(child.children).length} {t("TemplatesPage.table.folders")}, {child.files.length} {t("TemplatesPage.table.files")})
+                            </span>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    });
+
+                    node.files.forEach((row, i) => {
+                      elems.push(
+                        <TableRow key={`file-${i}`} className="bg-card">
+                          <TableCell style={{ paddingLeft: `16px` }}>
+                            {row.fileName}
+                          </TableCell>
+                          <TableCell>{row.fileType}</TableCell>
+                          <TableCell>{row.sizeFormatted}</TableCell>
+                          <TableCell>
+                            {formatLastOpenedDate(row.lastModified)}
+                          </TableCell>
+                          <TableCell>{row.language}</TableCell>
+                        </TableRow>
+                      );
+                    });
+
+                    return elems;
+                  })()}
+                </TableBody>
+              </Table>
             </div>
-        </div>
-    );
-
+          </div>
+        </main>
+      </div>
+    </div>
+  );
 }

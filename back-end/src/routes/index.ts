@@ -1,10 +1,28 @@
 import { Router } from "express";
 import authRoutes from "./authRoutes";
+import documentRoutes from "./documentRoutes";
+import azureAdRoutes from "./azureAdRoutes";
+import {dataFetchingProxy} from "../middlewares/dataFetchingMiddleware";
 
 import type { Router as ExpressRouter } from "express";
+import { documentCreationProxy } from "../middlewares/documentCreationMiddleware";
+import { authMiddleware } from "../middlewares/authMiddleware";
+import profileRoutes from "./profileRoutes";
+
+
 const router: ExpressRouter = Router();
 
 router.use("/auth", authRoutes);
+router.use("/documents", authMiddleware, documentRoutes);  // ← ADD authMiddleware HERE
+router.use('/auth/azure', azureAdRoutes);
+router.use("/data-fetching", authMiddleware, dataFetchingProxy);
+router.use("/document-creation", authMiddleware, documentCreationProxy)
+router.use("/documents", authMiddleware, documentRoutes);
+router.use("/profile", authMiddleware,profileRoutes)
+
+router.use("/health", (_req, res) => {
+  res.status(200).send("OK");
+});
 
 
 router.get("/error-test", (_req, _res) => {

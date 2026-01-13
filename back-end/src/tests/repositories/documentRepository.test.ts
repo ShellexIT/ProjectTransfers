@@ -1,0 +1,534 @@
+import { describe, it, expect, beforeEach, vi } from "vitest";
+import { Pool } from "pg";
+import { DocumentRepository } from "../../repositories/documentRepository";
+
+vi.mock("pg", () => {
+  const mockClient = {
+    query: vi.fn(),
+    connect: vi.fn(),
+    release: vi.fn(),
+  };
+  const mockPool = {
+    query: vi.fn(),
+    connect: vi.fn(() => mockClient),
+  };
+  return { Pool: vi.fn(() => mockPool) };
+});
+
+describe("DocumentRepository", () => {
+  let pool: Pool;
+  let documentRepository: DocumentRepository;
+
+  beforeEach(() => {
+    pool = new Pool();
+    documentRepository = new DocumentRepository(pool);
+    vi.clearAllMocks();
+  });
+
+  describe("saveDocument", () => {
+    it("should insert a document into the database and return the created document", async () => {
+      const userId = 1;
+      const documentName = "Test Document";
+      const fileContent = Buffer.from("test content");
+      const fileSize = fileContent.length;
+
+      const mockRow = {
+        id: 1,
+        user_id: userId,
+        document_name: documentName,
+        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        file_size: fileSize,
+        created_at: new Date(),
+      };
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.saveDocument(
+        userId,
+        documentName,
+        fileContent,
+        fileSize
+      );
+
+      expect(result).toEqual({
+        id: mockRow.id,
+        userId: mockRow.user_id,
+        documentName: mockRow.document_name,
+        mimeType: mockRow.mime_type,
+        fileSize: mockRow.file_size,
+        createdAt: mockRow.created_at,
+      });
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("INSERT INTO \"document\""),
+        [userId, documentName, fileContent, fileSize]
+      );
+    });
+
+    it("should handle database errors during document creation", async () => {
+      const userId = 1;
+      const documentName = "Test Document";
+      const fileContent = Buffer.from("test content");
+      const fileSize = fileContent.length;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.saveDocument(userId, documentName, fileContent, fileSize)
+      ).rejects.toThrow("Database error");
+    });
+  });
+
+  describe("getUserDocuments", () => {
+    it("should return all documents for a user ordered by created_at DESC", async () => {
+      const userId = 1;
+      const mockRows = [
+        {
+          id: 2,
+          user_id: userId,
+          document_name: "Recent Document",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 1024,
+          created_at: new Date("2025-01-02"),
+        },
+        {
+          id: 1,
+          user_id: userId,
+          document_name: "Older Document",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 2048,
+          created_at: new Date("2025-01-01"),
+        },
+      ];
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: mockRows,
+      });
+
+      const result = await documentRepository.getUserDocuments(userId);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        id: mockRows[0].id,
+        userId: mockRows[0].user_id,
+        documentName: mockRows[0].document_name,
+        mimeType: mockRows[0].mime_type,
+        fileSize: mockRows[0].file_size,
+        createdAt: mockRows[0].created_at,
+      });
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("SELECT id, user_id, document_name"),
+        [userId]
+      );
+    });
+
+    it("should return an empty array if user has no documents", async () => {
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.getUserDocuments(userId);
+
+      expect(result).toEqual([]);
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("SELECT id, user_id, document_name"),
+        [userId]
+      );
+    });
+
+    it("should handle database errors when retrieving user documents", async () => {
+      const userId = 1;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.getUserDocuments(userId)
+      ).rejects.toThrow("Database error");
+    });
+  });
+
+  describe("getDocument", () => {
+    it("should return a document with file content when it exists", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const fileContent = Buffer.from("test content");
+
+      const mockRow = {
+        id: documentId,
+        user_id: userId,
+        document_name: "Test Document",
+        file_content: fileContent,
+        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        file_size: fileContent.length,
+        created_at: new Date(),
+      };
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.getDocument(documentId, userId);
+
+      expect(result).toEqual({
+        id: mockRow.id,
+        userId: mockRow.user_id,
+        documentName: mockRow.document_name,
+        fileContent: mockRow.file_content,
+        mimeType: mockRow.mime_type,
+        fileSize: mockRow.file_size,
+        createdAt: mockRow.created_at,
+      });
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("SELECT id, user_id, document_name, file_content"),
+        [documentId, userId]
+      );
+    });
+
+    it("should return null if document does not exist", async () => {
+      const documentId = 999;
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.getDocument(documentId, userId);
+
+      expect(result).toBeNull();
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("SELECT id, user_id, document_name, file_content"),
+        [documentId, userId]
+      );
+    });
+
+    it("should return null if document belongs to different user", async () => {
+      const documentId = 1;
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.getDocument(documentId, userId);
+
+      expect(result).toBeNull();
+    });
+
+    it("should handle database errors when retrieving a document", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.getDocument(documentId, userId)
+      ).rejects.toThrow("Database error");
+    });
+  });
+
+  describe("archiveDocument", () => {
+    it("should archive a document", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const fileContent = Buffer.from("compressed content");
+      const isCompressed = true;
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      await documentRepository.archiveDocument(
+        documentId,
+        userId,
+        fileContent,
+        isCompressed
+      );
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE \"document\""),
+        [documentId, userId, isCompressed, fileContent]
+      );
+    });
+  });
+
+  describe("unarchiveDocument", () => {
+    it("should unarchive a document", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const fileContent = Buffer.from("decompressed content");
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      await documentRepository.unarchiveDocument(documentId, userId, fileContent);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE \"document\""),
+        [documentId, userId, fileContent]
+      );
+    });
+  });
+
+  describe("isDocumentCompressed", () => {
+    it("should return true if document is compressed", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ is_compressed: true }],
+      });
+
+      const result = await documentRepository.isDocumentCompressed(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(true);
+    });
+
+    it("should return false if document is not compressed", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ is_compressed: false }],
+      });
+
+      const result = await documentRepository.isDocumentCompressed(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(false);
+    });
+
+    it("should return false if document not found", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.isDocumentCompressed(
+        documentId,
+        userId
+      );
+
+      expect(result).toBe(false);
+    });
+  });
+
+  describe("getArchivedDocuments", () => {
+    it("should retrieve archived documents for a user", async () => {
+      const userId = 1;
+
+      const mockRows = [
+        {
+          id: 1,
+          user_id: userId,
+          document_name: "Archived Doc 1",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 100,
+          created_at: new Date(),
+          archived: true,
+          archived_at: new Date(),
+          is_compressed: true,
+        },
+      ];
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: mockRows,
+      });
+
+      const result = await documentRepository.getArchivedDocuments(userId);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].documentName).toBe("Archived Doc 1");
+      expect(result[0].archived).toBe(true);
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("WHERE user_id = $1 AND archived = TRUE"),
+        [userId]
+      );
+    });
+
+    it("should retrieve archived documents with limit", async () => {
+      const userId = 1;
+      const limit = 5;
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      await documentRepository.getArchivedDocuments(userId, limit);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("LIMIT $2"),
+        [userId, limit]
+      );
+    });
+  });
+
+  describe("getArchiveStats", () => {
+    it("should retrieve archive statistics", async () => {
+      const userId = 1;
+
+      const mockRow = {
+        total_archived: "10",
+        total_archived_size: "10000",
+        total_compressed_size: "3000",
+      };
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.getArchiveStats(userId);
+
+      expect(result.totalArchived).toBe(10);
+      expect(result.totalArchivedSize).toBe(10000);
+      expect(result.totalCompressedSize).toBe(3000);
+      expect(result.compressionRatio).toBe(70);
+    });
+
+    it("should handle zero archived documents", async () => {
+      const userId = 1;
+
+      const mockRow = {
+        total_archived: "0",
+        total_archived_size: null,
+        total_compressed_size: null,
+      };
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.getArchiveStats(userId);
+
+      expect(result.totalArchived).toBe(0);
+      expect(result.totalArchivedSize).toBe(0);
+      expect(result.totalCompressedSize).toBe(0);
+      expect(result.compressionRatio).toBe(0);
+    });
+  });
+
+  describe("getOldDocuments", () => {
+    it("should retrieve old documents", async () => {
+      const userId = 1;
+      const olderThanDays = 30;
+
+      const mockRows = [
+        {
+          id: 1,
+          user_id: userId,
+          document_name: "Old Doc",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 100,
+          created_at: new Date(),
+        },
+      ];
+
+      (pool.query as any).mockResolvedValueOnce({
+        rows: mockRows,
+      });
+
+      const result = await documentRepository.getOldDocuments(userId, olderThanDays);
+
+      expect(result).toHaveLength(1);
+      expect(result[0].documentName).toBe("Old Doc");
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("created_at < NOW() - INTERVAL '30 days'"),
+        [userId]
+      );
+    });
+  });
+
+  describe("DocumentRepository - deleteDocument", () => {
+    let pool: Pool;
+    let documentRepository: DocumentRepository;
+
+    beforeEach(() => {
+      pool = new Pool();
+      documentRepository = new DocumentRepository(pool);
+      vi.clearAllMocks();
+    });
+
+    describe("deleteDocument", () => {
+      it("should delete a document and return the deleted document", async () => {
+        const documentId = 1;
+        const userId = 1;
+
+        const mockRow = {
+          id: documentId,
+          user_id: userId,
+          document_name: "Test Document",
+          mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          file_size: 1024,
+          created_at: new Date(),
+        };
+
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [mockRow],
+        });
+
+        const result = await documentRepository.deleteDocument(documentId, userId);
+
+        expect(result).toEqual({
+          id: mockRow.id,
+          userId: mockRow.user_id,
+          documentName: mockRow.document_name,
+          mimeType: mockRow.mime_type,
+          fileSize: mockRow.file_size,
+          createdAt: mockRow.created_at,
+        });
+
+        expect(pool.query).toHaveBeenCalledWith(
+          expect.stringMatching(/DELETE.*FROM.*"document"/s),
+          [documentId, userId]
+        );
+      });
+
+      it("should return null when no rows are returned (document not found)", async () => {
+        const documentId = 999;
+        const userId = 1;
+
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [],
+        });
+
+        const result = await documentRepository.deleteDocument(documentId, userId);
+
+        expect(result).toBeNull();
+      });
+
+      it("should handle database errors", async () => {
+        const documentId = 1;
+        const userId = 1;
+
+        const dbError = new Error("Database constraint error");
+        (pool.query as any).mockRejectedValueOnce(dbError);
+
+        await expect(documentRepository.deleteDocument(documentId, userId))
+          .rejects.toThrow("Database constraint error");
+      });
+
+      it("should only delete document with matching id AND user_id", async () => {
+        const documentId = 1;
+        const userId = 1;
+
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [],
+        });
+
+        await documentRepository.deleteDocument(documentId, userId);
+
+        const queryCall = (pool.query as any).mock.calls[0][0];
+        expect(queryCall).toContain("WHERE id = $1 AND user_id = $2");
+      });
+    });
+  });
+});

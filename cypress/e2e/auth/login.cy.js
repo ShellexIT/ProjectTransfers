@@ -15,13 +15,15 @@ describe('Login Page', () => {
     cy.contains('h1', 'Welcome Back').should('be.visible');
     cy.contains('Sign in to your account').should('be.visible');
     
+    // Verify Microsoft sign-in button
+    cy.contains('button', 'Sign in with Microsoft').should('be.visible');
+    
     // Verify form fields exist
     cy.get('input[type="email"]').should('be.visible');
     cy.get('input[type="password"]').should('be.visible');
     
     // Verify navigation links
     cy.contains('a', 'Forgot password?').should('be.visible');
-    cy.contains('a', 'Sign up').should('be.visible');
     
     // Verify submit button
     cy.get('button[type="submit"]').should('be.visible').and('contain', 'Sign in');
@@ -114,7 +116,8 @@ describe('Login Page', () => {
     cy.url().should('include', '/forgot-password');
   });
 
-  it('should navigate to register page', () => {
+  it.skip('should navigate to register page - DISABLED (Azure AD only)', () => {
+    // Registration is disabled in favor of Azure AD authentication
     cy.clickForVideo('a:contains("Sign up")');
     cy.url().should('include', '/register');
   });

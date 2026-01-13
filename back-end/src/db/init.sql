@@ -33,3 +33,26 @@ CREATE TABLE IF NOT EXISTS "password_reset_session" (
     expires_at INTEGER NOT NULL,
     email_verified INTEGER NOT NULL DEFAULT 0
 );
+
+CREATE TABLE IF NOT EXISTS "document" (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES "user"(id),
+    document_name TEXT NOT NULL,
+    file_content BYTEA NOT NULL,
+    mime_type TEXT NOT NULL DEFAULT 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+    file_size INTEGER NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS document_user_id_idx ON "document"(user_id);
+
+CREATE TABLE IF NOT EXISTS profile (
+  user_id INTEGER PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
+  phone TEXT,
+  job_title TEXT,
+  department TEXT,
+  avatar_mime_type TEXT,
+  avatar_data BYTEA
+);
+
+CREATE INDEX IF NOT EXISTS profile_user_id_idx ON profile(user_id);

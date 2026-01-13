@@ -2,16 +2,18 @@ export interface CreateDocumentRequest {
   document_name: string;
   file: File;
   data: Record<string, any>;
+  userId: number;
 }
 
 class DocumentApiService {
   // private baseUrl = 'http://localhost:6001';
-  private baseUrl = '/document-creation-api'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to document-creation
+  private baseUrl = '/api/document-creation'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to document-creation
   async createDocument(request: CreateDocumentRequest): Promise<Blob> {
     const formData = new FormData();
     formData.append('document_name', request.document_name);
     formData.append('file', request.file);
     formData.append('data', JSON.stringify(request.data || {}));
+    formData.append('userId', request.userId.toString());
 
     console.log('Sending document creation request to:', `${this.baseUrl}/document/create`);
     console.log('Request details:', {
@@ -19,7 +21,8 @@ class DocumentApiService {
       templateFileName: request.file.name,
       templateFileSize: request.file.size,
       dataKeys: Object.keys(request.data || {}),
-      data: request.data
+      data: request.data,
+      userId: request.userId
     });
     console.log('FormData "data" field (stringified):', JSON.stringify(request.data || {}));
 
@@ -29,7 +32,7 @@ class DocumentApiService {
         body: formData,
         // Add CORS mode
         mode: 'cors',
-        credentials: 'omit', // or 'include' if your backend uses credentials
+        credentials: 'include', // or 'include' if your backend uses credentials
       });
 
       console.log('Response status:', response.status);
@@ -66,8 +69,62 @@ class DocumentApiService {
     link.click();
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
-    
+
     console.log('Document downloaded:', filename);
+  }
+
+  // Fetch user documents from backend
+  async getUserDocuments(): Promise<any[]> {
+    try {
+      const response = await fetch('/api/documents/list', {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        console.error('Failed to fetch documents:', response.status);
+        return [];
+      }
+
+      const result = await response.json();
+      return result.success && result.data ? result.data : [];
+    } catch (error) {
+      console.error('Error fetching user documents:', error);
+      return [];
+    }
+  }
+
+  // Download document from backend by ID
+  async downloadDocumentFromBackend(documentId: number): Promise<void> {
+    try {
+      const response = await fetch(`/api/documents/download/${documentId}`, {
+        method: 'GET',
+        credentials: 'include'
+      });
+
+      if (!response.ok) {
+        throw new Error(`Failed to download document: ${response.status}`);
+      }
+
+      const blob = await response.blob();
+      const contentDisposition = response.headers.get('Content-Disposition');
+      let filename = `document_${documentId}.docx`;
+
+      if (contentDisposition) {
+        const match = contentDisposition.match(/filename="(.+)"/);
+        if (match && match[1]) {
+          filename = match[1];
+        }
+      }
+
+      await this.downloadDocument(blob, filename);
+    } catch (error) {
+      console.error('Error downloading document:', error);
+      throw error;
+    }
   }
 
   // Test connection method
@@ -81,6 +138,34 @@ class DocumentApiService {
     } catch (error) {
       console.error('Connection test failed:', error);
       return false;
+    }
+  }
+
+  async deleteDocument(documentId: number): Promise<void> {
+    try {
+      const response = await fetch(`/api/documents/${documentId}`, {
+        method: 'DELETE',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        }
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to delete document');
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to delete document');
+      }
+
+      console.log('Document deleted successfully:', result.data);
+    } catch (error) {
+      console.error('Error deleting document:', error);
+      throw error;
     }
   }
 }

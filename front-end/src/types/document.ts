@@ -53,14 +53,11 @@ export interface FolderNavigation {
 
 export interface DocumentSelectionFormProps {
   // eslint-disable-next-line no-unused-vars
-  onNext: (sourceDocument: SourceDocument, placeholderData?: Record<string, string>) => void;
+  onNext: (sourceDocument: SourceDocument, placeholderData?: Record<string, string>, formData?: DocumentFormData) => Promise<void>;
   onCancel: () => void;
   formData: DocumentFormData;
   // eslint-disable-next-line no-unused-vars
   setFormData: (formData: DocumentFormData) => void;
-  projects: Project[];
-  currentFolderId?: string | null;
-  currentFolderName?: string | null;
 }
 
 export interface DocumentListProps {
@@ -91,6 +88,8 @@ export interface DocumentListProps {
   folderNavigation: FolderNavigation;
   // eslint-disable-next-line no-unused-vars
   onBreadcrumbClick: (breadcrumbIndex: number) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDeleteDocument?: (document: GeneratedDocument) => void;
 }
 
 export interface FilterBarProps {
@@ -113,4 +112,18 @@ export interface FilterBarProps {
   onNewDocument?: () => void;
   onNewProject?: () => void;
   currentFolderId?: string | null;
+}
+
+export interface RepeatedField {
+  placeholder: string;
+  templates: string[]; // template names that share this field
+  commonValue?: string;
+}
+
+export interface RepeatedFieldsState {
+  hasRepeatedFields: boolean;
+  fields: RepeatedField[];
+  showCommonForm: boolean;
+  commonData: Record<string, string>;
+  userChoice: 'consolidate' | 'separate' | null;
 }

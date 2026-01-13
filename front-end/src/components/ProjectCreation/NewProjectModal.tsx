@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 interface NewProjectModalProps {
   isOpen: boolean;
@@ -13,6 +14,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
   onCreateProject
 }) => {
   const [projectName, setProjectName] = useState('');
+  const {t} = useLanguageContext();
 
   useEffect(() => {
     if (isOpen) {
@@ -33,7 +35,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
   return (
     <>
       <div
-        className={`fixed inset-0 bg-black/40  transition-opacity duration-300 z-40 ${isOpen ? 'opacity-100' : 'opacity-0'
+        className={`fixed inset-0 bg-black/40 transition-opacity duration-300 z-40 ${isOpen ? 'opacity-100' : 'opacity-0'
           }`}
         onClick={onClose}
       />
@@ -44,28 +46,28 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
           }`}
       >
         <div
-          className="bg-white rounded-xl shadow-2xl p-8 max-w-md w-full mx-4 border border-gray-200"
+          className="bg-card rounded-xl shadow-2xl p-8 max-w-md w-full mx-4 border border-border"
           onClick={(e) => e.stopPropagation()}
         >
           <h2
-            className="text-xl font-bold mb-6"
+            className="text-xl font-bold text-foreground mb-6"
             style={{ fontFamily: 'Inter, sans-serif' }}
           >
-            Create New Project
+            {t('DocumentsPage.new_project_modal.title')}
           </h2>
 
           <form onSubmit={handleSubmit}>
             <div className="space-y-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">
-                  Project Name *
+                <label className="block text-sm font-medium text-foreground mb-1">
+                  {t("DocumentsPage.new_project_modal.input_label")} *
                 </label>
                 <input
                   type="text"
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
-                  className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-[#9B9A30] bg-white"
-                  placeholder="Enter project name"
+                  className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground placeholder:text-muted-foreground"
+                  placeholder= {t("DocumentsPage.new_project_modal.input_placeholder")}
                   required
                   autoFocus
                 />
@@ -76,10 +78,10 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="flex-1 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
+                className="flex-1 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
                 style={{ fontFamily: 'Inter, sans-serif' }}
               >
-                Cancel
+                {t("DocumentsPage.new_project_modal.cancel")}
               </button>
               <button
                 type="submit"
@@ -87,7 +89,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
                 style={{ fontFamily: 'Inter, sans-serif' }}
                 disabled={!projectName.trim()}
               >
-                Create
+                 {t("DocumentsPage.new_project_modal.create")}
               </button>
             </div>
           </form>

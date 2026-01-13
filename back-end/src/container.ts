@@ -1,4 +1,3 @@
-
 import pool from "./config/db";
 import { UserRepository } from "./repositories/userRepository";
 import { SessionRepository } from "./repositories/sessionRepository";
@@ -6,7 +5,15 @@ import { EmailVerificationRepository } from "./repositories/emailVerificationRep
 import { PasswordResetRepository } from "./repositories/passwordResetRepository";
 import { AuthService } from "./services/authService";
 import { AuthController } from "./controllers/authController";
+import { DocumentRepository } from "./repositories/documentRepository";
+import { DocumentService } from "./services/documentService";
+import { DocumentController } from "./controllers/documentController";
+import { ArchiveService } from "./services/archiveService";
+import { ArchiveController } from "./controllers/archiveController";
 
+import { AzureAdService } from "./services/azureAdService";
+import { AzureAdController } from "./controllers/azureAdController";
+import { ProfileRepository } from "./repositories/profileRepository";
 
 
 
@@ -15,6 +22,8 @@ const userRepository = new UserRepository(pool);
 const sessionRepository = new SessionRepository(pool);
 const emailVerificationRepository = new EmailVerificationRepository(pool);
 const passwordResetRepository = new PasswordResetRepository(pool);
+const documentRepository = new DocumentRepository(pool);
+const profileRepository = new ProfileRepository(pool);
 
 // Service
 const authService = new AuthService(
@@ -23,16 +32,93 @@ const authService = new AuthService(
   emailVerificationRepository,
   passwordResetRepository 
 );
+const documentService = new DocumentService(documentRepository);
+const archiveService = new ArchiveService(documentRepository);
 
-// Controller
+// Azure AD Authentication Service
+let azureAdService: AzureAdService;
+try {
+  azureAdService = new AzureAdService(
+    userRepository,
+    sessionRepository
+  );
+  console.log('[Container] Azure AD Service initialized successfully');
+} catch (error) {
+  console.warn('[Container] Azure AD Service initialization failed:', error instanceof Error ? error.message : error);
+  console.warn('[Container] Azure AD authentication will be unavailable');
+  // Create a null service that will throw errors if used
+  azureAdService = null as any;
+}
+
+// Controllers
+
+// Local Authentication Controller
 const authController = new AuthController();
+const documentController = new DocumentController();
+const archiveController = new ArchiveController();
 
-// Export them so other files can import 'container'
+// Azure AD Controller
+let azureAdController: AzureAdController;
+if (azureAdService) {
+  azureAdController = new AzureAdController(azureAdService);
+  console.log('[Container] Azure AD Controller initialized successfully');
+} else {
+  // Create a stub controller that returns 503 for all requests
+  azureAdController = {
+    login: async (req: any, res: any) => {
+      res.status(503).json({ error: 'Azure AD authentication is not configured' });
+    },
+    callback: async (req: any, res: any) => {
+      res.status(503).json({ error: 'Azure AD authentication is not configured' });
+    },
+    logout: async (req: any, res: any) => {
+      res.status(503).json({ error: 'Azure AD authentication is not configured' });
+    },
+    getProfile: async (req: any, res: any) => {
+      res.status(503).json({ error: 'Azure AD authentication is not configured' });
+    },
+    getConfig: async (req: any, res: any) => {
+      res.status(503).json({ error: 'Azure AD authentication is not configured' });
+    },
+    health: async (req: any, res: any) => {
+      res.status(200).json({ 
+        status: 'disabled',
+        azureAdConfigured: false,
+        message: 'Azure AD authentication is not configured'
+      });
+    }
+  } as any;
+}
+
+// CONTAINER EXPORT
+
 export const container = {
+  // Repositories
   userRepository,
   sessionRepository,
   emailVerificationRepository,
   passwordResetRepository,
+  
+  // Services
   authService,
-  authController
+  authController,
+  documentRepository,
+  documentService,
+  documentController,
+  archiveService,
+  archiveController,
+  azureAdService,
+  profileRepository,
+  
+  // Controllers
+  azureAdController,
 };
+
+// Log container initialization status
+if (process.env.NODE_ENV !== 'test') {
+  console.log('[Container] Dependency injection container initialized');
+  console.log('[Container] Services:', {
+    authService: 'initialized',
+    azureAdService: azureAdService ? 'initialized' : 'disabled',
+  });
+}

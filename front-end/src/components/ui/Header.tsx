@@ -1,0 +1,79 @@
+import { FileText, Settings, LogOut } from "lucide-react";
+import { logoutUser } from "../../api/authApi";
+import { useNavigate } from "react-router-dom";
+import { useState } from "react";
+import SettingsModal from "../SettingsModal";
+import { useLanguageContext } from "../../context/LanguageContext";
+
+export default function Header({ location }: { location?: string }) {
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const navigate = useNavigate();
+  const { t } = useLanguageContext();
+
+  const handleLogout = async () => {
+    try {
+      await logoutUser();
+      navigate("/login");
+    } catch (error) {
+      console.error("Logout failed:", error);
+    }
+  };
+
+  const handleHome = () => {
+    navigate("/dashboard");
+  };
+
+  const openSettingsModal = () => {
+    // Logic to open settings modal
+    setSettingsOpen(true);
+    console.log("Open settings modal");
+  };
+
+  return (
+    <>
+      <header className="border-b border-border bg-card">
+        <div className="w-full px-6 py-4 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
+              <FileText onClick={handleHome} className="w-6 h-6 text-primary-foreground" />
+            </div>
+            <div>
+              <h1 className="text-xl font-semibold text-foreground">
+                Shellex
+                {location && (
+                  <>
+                    <span className="text-muted-foreground font-normal"> / </span>
+                    <span className="text-muted-foreground font-normal">{location}</span>
+                  </>
+                )}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {t("Header.title")}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-4">
+            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
+              <Settings
+                className="w-5 h-5 text-foreground"
+                onClick={openSettingsModal}
+              />
+            </button>
+            <button
+              onClick={handleLogout}
+              className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
+              title="Logout"
+            >
+              <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
+            </button>
+            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
+              SA
+            </div>
+          </div>
+        </div>
+      </header>
+      <div><SettingsModal isOpen={settingsOpen} onClose={() => {console.log("closing msettings modal"); setSettingsOpen(false);}} /> </div> 
+    </>
+  );
+
+}
