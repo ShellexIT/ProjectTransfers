@@ -1,0 +1,196 @@
+import React from 'react';
+import type { GeneratedDocument } from '../../types/document';
+
+export interface DocumentTileItemProps {
+  document: GeneratedDocument;
+  // eslint-disable-next-line no-unused-vars
+  onDownload: (doc: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onFolderClick: (folder: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDeleteFolder?: (folder: GeneratedDocument) => void;
+}
+
+const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
+  document,
+  onDownload,
+  onFolderClick,
+  onDeleteFolder
+}) => {
+  const handleDownloadClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    onDownload(document);
+  };
+
+  const handleTileClick = () => {
+    if (document.type === 'folder') {
+      onFolderClick(document);
+    }
+  };
+
+  const handleDeleteClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (document.type === 'folder' && onDeleteFolder) {
+      onDeleteFolder(document);
+    }
+  };
+
+  const isFolder = document.type === 'folder';
+
+  const formatBytes = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  const getDisplaySize = (): string => {
+    if (document.sizeFormatted) return document.sizeFormatted;
+    if (document.blob && typeof document.blob.size === 'number') {
+      return formatBytes(document.blob.size);
+    }
+    return 'N/A';
+  };
+
+  return (
+    <div
+      className={`bg-card border border-border rounded-lg p-4 flex flex-col items-center justify-between hover:shadow-md transition-all ${
+        isFolder ? 'cursor-pointer hover:border-[#9B9A30]' : ''
+      }`}
+      onClick={isFolder ? handleTileClick : undefined}
+    >
+      {/* Icon Section */}
+      <div className="w-full flex justify-center mb-4 pt-4">
+        {isFolder ? (
+          <FolderIconLarge />
+        ) : (
+          <FileIconLarge fileType={document.fileType} />
+        )}
+      </div>
+
+      {/* File Name */}
+      <div className="w-full mb-3">
+        <h3
+          className="font-medium text-base text-foreground text-center truncate px-2"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+          title={document.fileName}
+        >
+          {document.fileName}
+        </h3>
+      </div>
+
+      {/* File Details */}
+      <div className="w-full flex flex-col gap-1 mb-4">
+        <div className="flex justify-between items-center text-sm text-muted-foreground px-2">
+          <span>Type:</span>
+          <span className="font-medium text-foreground">
+            {isFolder ? 'Folder' : document.fileType || '—'}
+          </span>
+        </div>
+        {!isFolder && (
+          <div className="flex justify-between items-center text-sm text-muted-foreground px-2">
+            <span>Size:</span>
+            <span className="font-medium text-foreground">{getDisplaySize()}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Actions */}
+      <div className="w-full flex justify-center gap-2 pt-3 border-t border-border">
+        {isFolder ? (
+          <button
+            onClick={handleDeleteClick}
+            className="flex items-center gap-2 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 rounded transition-colors"
+            title="Delete folder"
+          >
+            <DeleteIcon />
+            Delete
+          </button>
+        ) : (
+          <button
+            onClick={handleDownloadClick}
+            className="flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted rounded transition-colors"
+            title="Download document"
+          >
+            <DownloadIcon />
+            Download
+          </button>
+        )}
+      </div>
+    </div>
+  );
+};
+
+// Large Folder Icon
+const FolderIconLarge: React.FC = () => (
+  <svg className="w-20 h-20 text-[#9B9A30]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={1.5}
+      d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"
+    />
+  </svg>
+);
+
+// Large File Icon with type-based styling
+const FileIconLarge: React.FC<{ fileType?: string }> = ({ fileType }) => {
+  const getFileColor = () => {
+    switch (fileType?.toLowerCase()) {
+      case 'docx':
+      case 'doc':
+        return 'text-blue-500';
+      case 'pdf':
+        return 'text-red-500';
+      case 'xlsx':
+      case 'xls':
+        return 'text-green-500';
+      case 'pptx':
+      case 'ppt':
+        return 'text-orange-500';
+      default:
+        return 'text-muted-foreground';
+    }
+  };
+
+  return (
+    <svg
+      className={`w-20 h-20 ${getFileColor()}`}
+      fill="none"
+      stroke="currentColor"
+      viewBox="0 0 24 24"
+    >
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={1.5}
+        d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+      />
+    </svg>
+  );
+};
+
+const DownloadIcon: React.FC = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={2}
+      d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
+    />
+  </svg>
+);
+
+const DeleteIcon: React.FC = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={2}
+      d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
+    />
+  </svg>
+);
+
+export default DocumentTileItem;

@@ -1,9 +1,11 @@
 import React from 'react';
 import { useLanguageContext } from '../../context/LanguageContext';
 
+export type ViewMode = 'list' | 'tile';
+
 const DocumentListHeader: React.FC = () => {
   const { t } = useLanguageContext();
-
+  
   return (
     <div className="w-full h-10 bg-muted/30 px-6 sm:px-7 flex items-center mb-4">
       {/* File Name */}
@@ -37,9 +39,9 @@ const DocumentListHeader: React.FC = () => {
       </div>
 
       {/* Download */}
-      <div className="flex-[0.8] min-w-0 text-center">
-        <span 
-          className="font-semibold text-base text-foreground" 
+      <div className="flex-1 min-w-0 text-center">
+        <span
+          className="font-semibold text-base text-foreground"
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
           {t('DocumentsPage.table.download')}
