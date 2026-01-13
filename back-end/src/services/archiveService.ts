@@ -71,7 +71,7 @@ export class ArchiveService {
       }
 
       // Update document with archived status and potentially compressed content
-      await this.documentRepository.archiveDocument(documentId, userId, fileContent, isCompressed);
+      await this.documentRepository.archiveDocument(documentId, userId, fileContent, isCompressed, options.compress ? compressedSize : undefined);
 
       return {
         success: true,

@@ -237,6 +237,46 @@ const DocumentList: React.FC<DocumentListProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectAllDocuments]);
 
+  // Handle individual document archive success
+  const handleArchiveSuccess = (documentId: string) => {
+    // Find the document to get its backendId
+    const doc = currentDocuments.find(d => d.id === documentId);
+    const backendId = doc ? (doc as any).backendId : parseInt(documentId);
+    
+    // Immediately add to archivedDocIds
+    if (backendId) {
+      setArchivedDocIds(prev => {
+        const newSet = new Set(prev);
+        newSet.add(backendId);
+        return newSet;
+      });
+    }
+    
+    // Force refresh archived list
+    setHasLoadedArchived(false);
+    fetchArchivedDocuments(true);
+    
+    // Dispatch event to refresh parent's document list
+    window.dispatchEvent(new CustomEvent('document-archived', { detail: { documentId, backendId } }));
+  };
+
+  // Handle individual document unarchive success
+  const handleUnarchiveSuccess = (documentId: string) => {
+    setArchivedDocuments(prev => prev.filter(doc => doc.id !== documentId));
+    // Update archivedDocIds
+    const backendId = parseInt(documentId);
+    if (backendId) {
+      setArchivedDocIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(backendId);
+        return newSet;
+      });
+    }
+    
+    // Dispatch event to refresh parent's document list
+    window.dispatchEvent(new CustomEvent('document-unarchived', { detail: { documentId } }));
+  };
+
   // Batch archive selected documents
   const handleBatchArchive = async () => {
     if (selectedDocIds.size === 0) return;
@@ -493,6 +533,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     onFolderClick={onFolderClick!}
                     onDeleteFolder={onDeleteFolder}
                     onDeleteDocument={handleDeleteDocument}
+                    onArchiveSuccess={handleArchiveSuccess}
+                    onUnarchiveSuccess={handleUnarchiveSuccess}
+                    isArchived={isDocumentArchived(doc)}
                   />
                 ))
               )}
