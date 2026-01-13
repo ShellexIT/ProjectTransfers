@@ -3,8 +3,8 @@ permissions:
   contents: write
 on:
   workflow_dispatch:
-  pull_request:
-    branches: [ staging ]   # PRs to staging, just to test the merge step
+  # pull_request:
+  #   branches: [ staging ]   # PRs to staging, just to test the merge step
 
 jobs:
   merge-staging-into-main:
