@@ -49,7 +49,13 @@ describe('ArchiveService', () => {
       expect(result.originalSize).toBe(12);
       expect(result.compressedSize).toBeDefined();
       expect(result.compressionRatio).toBeDefined();
-      expect(mockDocumentRepository.archiveDocument).toHaveBeenCalled();
+      expect(mockDocumentRepository.archiveDocument).toHaveBeenCalledWith(
+        1,
+        1,
+        expect.any(Buffer),
+        true,
+        expect.any(Number)
+      );
     });
 
     it('should archive a document without compression', async () => {
@@ -74,6 +80,13 @@ describe('ArchiveService', () => {
       expect(result.originalSize).toBe(12);
       expect(result.compressedSize).toBeUndefined();
       expect(result.compressionRatio).toBeUndefined();
+      expect(mockDocumentRepository.archiveDocument).toHaveBeenCalledWith(
+        1,
+        1,
+        expect.any(Buffer),
+        false,
+        undefined
+      );
     });
 
     it('should throw error if document not found', async () => {
