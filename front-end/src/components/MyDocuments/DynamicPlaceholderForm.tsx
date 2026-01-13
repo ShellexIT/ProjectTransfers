@@ -28,7 +28,14 @@ const groupPlaceholders = (placeholders: string[]) => {
   placeholders.forEach((placeholder) => {
     const dateType = getDateFieldType(placeholder);
     if (dateType) {
-      dateFields[dateType] = placeholder;
+      // If we don't already have a placeholder for this date part, store it.
+      // If we do have one (e.g. both Month_Full and Month_Abbreviated),
+      // treat the duplicate as a normal field so it will be rendered.
+      if (!dateFields[dateType]) {
+        dateFields[dateType] = placeholder;
+      } else {
+        otherFields.push(placeholder);
+      }
     } else {
       otherFields.push(placeholder);
     }
