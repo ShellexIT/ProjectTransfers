@@ -6,5 +6,9 @@ WORKDIR /app
 COPY cypress.config.js ./
 COPY cypress ./cypress
 
+# Clean up unnecessary files to reduce image size
+RUN rm -rf /root/.cache/Cypress/*/Cypress/resources/app/packages \
+    && find /root/.cache/Cypress -name "*.map" -delete
+
 # Run Cypress tests
 CMD ["npx", "cypress", "run", "--browser", "chrome", "--headless"]

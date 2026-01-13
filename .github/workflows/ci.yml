@@ -53,6 +53,18 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Free up disk space
+        run: |
+          echo "Freeing up disk space..."
+          df -h
+          sudo rm -rf /usr/share/dotnet
+          sudo rm -rf /opt/ghc
+          sudo rm -rf /usr/local/share/boost
+          sudo rm -rf "$AGENT_TOOLSDIRECTORY"
+          sudo apt-get clean
+          docker system prune -af --volumes
+          df -h
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -62,6 +74,14 @@ jobs:
           docker compose -f docker-compose.test.yml run --rm sda-back-end-test
           docker compose -f docker-compose.test.yml run --rm sda-data-fetching-test
           docker compose -f docker-compose.test.yml run --rm sda-document-creation-test
+          # Clean up after unit tests to save space
+          docker compose -f docker-compose.test.yml down -v
+          docker system prune -f
+
+      - name: Build E2E test image only
+        run: |
+          echo "Building E2E test image..."
+          docker compose -f docker-compose.test.yml build sda-e2e-test sda-front-end
 
       - name: Start frontend for E2E tests
         run: |
