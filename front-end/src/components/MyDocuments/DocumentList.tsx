@@ -489,6 +489,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
         onNewDocument={onNewDocument}
         onNewProject={onCreateProject}
         currentFolderId={folderNavigation.currentFolderId}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
 
       {/* Selection Action Bar */}
@@ -561,32 +563,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
         <>
           {/* Show header only in list view */}
           {viewMode === 'list' && (
-            <DocumentListHeader 
-              viewMode={viewMode}
-              onViewModeChange={setViewMode}
-            />
-          )}
-
-          {/* View Toggle for Tile View (positioned at top right) */}
-          {viewMode === 'tile' && (
-            <div className="flex justify-end mb-4">
-              <div className="flex items-center gap-1 bg-muted rounded-md p-1">
-                <button
-                  onClick={() => setViewMode('list')}
-                  className="p-1.5 rounded text-muted-foreground hover:text-foreground transition-colors"
-                  title="List View"
-                >
-                  <ListIcon />
-                </button>
-                <button
-                  onClick={() => setViewMode('tile')}
-                  className="p-1.5 rounded bg-card text-foreground shadow-sm transition-colors"
-                  title="Tile View"
-                >
-                  <GridIcon />
-                </button>
-              </div>
-            </div>
+            <DocumentListHeader/>
           )}
 
           {/* List View */}
