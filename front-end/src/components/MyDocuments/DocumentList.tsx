@@ -219,6 +219,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const someSelected = selectedValidCount > 0 && selectedValidCount < selectableCount;
 
   // Selection handlers
+  // eslint-disable-next-line no-unused-vars
   const toggleDocumentSelection = (docId: string) => {
     const doc = currentDocuments.find(d => d.id === docId);
     // Don't allow selecting archived documents
