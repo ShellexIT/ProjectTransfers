@@ -213,7 +213,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
     return doc && doc.type !== 'folder' && !isDocumentArchived(doc);
   }).length;
   
+  // eslint-disable-next-line no-unused-vars
   const allSelected = selectableCount > 0 && selectedValidCount === selectableCount;
+  // eslint-disable-next-line no-unused-vars
   const someSelected = selectedValidCount > 0 && selectedValidCount < selectableCount;
 
   // Selection handlers
@@ -271,6 +273,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   }, [selectAllDocuments]);
 
   // Handle archive success
+  // eslint-disable-next-line no-unused-vars
   const handleArchiveSuccess = (documentId: string) => {
     // Find the document to get its backendId
     const doc = currentDocuments.find(d => d.id === documentId);
@@ -298,6 +301,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   };
 
   // Handle unarchive success
+  // eslint-disable-next-line no-unused-vars
   const handleUnarchiveSuccess = (documentId: string) => {
     setArchivedDocuments(prev => prev.filter(doc => doc.id !== documentId));
     // Update archivedDocIds
@@ -315,6 +319,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   };
 
   // Handle download for archived documents
+  // eslint-disable-next-line no-unused-vars
   const handleArchivedDownload = async (doc: GeneratedDocument) => {
     const backendId = (doc as any).backendId;
     if (backendId) {
@@ -728,6 +733,7 @@ const SpinnerIcon: React.FC = () => (
 );
 
 // List View Icon
+// eslint-disable-next-line no-unused-vars
 const ListIcon: React.FC = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
@@ -740,6 +746,7 @@ const ListIcon: React.FC = () => (
 );
 
 // Grid/Tile View Icon
+// eslint-disable-next-line no-unused-vars
 const GridIcon: React.FC = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path
