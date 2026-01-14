@@ -9,13 +9,16 @@ export interface DocumentTileItemProps {
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteFolder?: (folder: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onDeleteDocument?: (document: GeneratedDocument) => void;
 }
 
 const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
   document,
   onDownload,
   onFolderClick,
-  onDeleteFolder
+  onDeleteFolder,
+  onDeleteDocument
 }) => {
   const handleDownloadClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -32,6 +35,8 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
     e.stopPropagation();
     if (document.type === 'folder' && onDeleteFolder) {
       onDeleteFolder(document);
+    } else if (document.type === 'document' && onDeleteDocument) {
+      onDeleteDocument(document);
     }
   };
 
