@@ -238,6 +238,29 @@ describe("DocumentRepository", () => {
       const userId = 1;
       const fileContent = Buffer.from("compressed content");
       const isCompressed = true;
+      const compressedSize = 1000;
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      await documentRepository.archiveDocument(
+        documentId,
+        userId,
+        fileContent,
+        isCompressed,
+        compressedSize
+      );
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("UPDATE \"document\""),
+        [documentId, userId, isCompressed, fileContent, compressedSize]
+      );
+    });
+
+    it("should archive a document without compressedSize", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const fileContent = Buffer.from("uncompressed content");
+      const isCompressed = false;
 
       (pool.query as any).mockResolvedValueOnce({ rows: [] });
 
@@ -250,7 +273,7 @@ describe("DocumentRepository", () => {
 
       expect(pool.query).toHaveBeenCalledWith(
         expect.stringContaining("UPDATE \"document\""),
-        [documentId, userId, isCompressed, fileContent]
+        [documentId, userId, isCompressed, fileContent, undefined]
       );
     });
   });

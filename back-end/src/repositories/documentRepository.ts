@@ -178,17 +178,19 @@ export class DocumentRepository {
     documentId: number,
     userId: number,
     fileContent: Buffer,
-    isCompressed: boolean
+    isCompressed: boolean,
+    compressedSize?: number
   ): Promise<void> {
     const query = `
       UPDATE "document"
       SET archived = TRUE,
           archived_at = CURRENT_TIMESTAMP,
           is_compressed = $3,
-          file_content = $4
+          file_content = $4,
+          file_size = COALESCE($5, file_size)
       WHERE id = $1 AND user_id = $2
     `;
-    await this.pool.query(query, [documentId, userId, isCompressed, fileContent]);
+    await this.pool.query(query, [documentId, userId, isCompressed, fileContent, compressedSize]);
   }
 
   public async unarchiveDocument(

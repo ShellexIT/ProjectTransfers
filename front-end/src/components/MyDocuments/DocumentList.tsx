@@ -10,7 +10,6 @@ import type { DocumentListProps, GeneratedDocument } from '../../types/document'
 import { useLanguageContext } from '../../context/LanguageContext';
 import { 
   getArchivedDocuments, 
-  downloadArchivedDocument, 
   archiveMultipleDocuments,
   type ArchivedDocument 
 } from '../../api/archiveApi';
@@ -203,41 +202,6 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const startIndex = (currentPage - 1) * documentsPerPage;
   const currentDocuments = filteredDocuments.slice(startIndex, startIndex + documentsPerPage);
 
-  // Count selectable documents (non-folders, non-archived)
-  const selectableCount = currentDocuments.filter(doc => 
-    doc.type !== 'folder' && !isDocumentArchived(doc)
-  ).length;
-  
-  const selectedValidCount = Array.from(selectedDocIds).filter(id => {
-    const doc = currentDocuments.find(d => d.id === id);
-    return doc && doc.type !== 'folder' && !isDocumentArchived(doc);
-  }).length;
-  
-  // eslint-disable-next-line no-unused-vars
-  const allSelected = selectableCount > 0 && selectedValidCount === selectableCount;
-  // eslint-disable-next-line no-unused-vars
-  const someSelected = selectedValidCount > 0 && selectedValidCount < selectableCount;
-
-  // Selection handlers
-  // eslint-disable-next-line no-unused-vars
-  const toggleDocumentSelection = (docId: string) => {
-    const doc = currentDocuments.find(d => d.id === docId);
-    // Don't allow selecting archived documents
-    if (doc && isDocumentArchived(doc)) {
-      return;
-    }
-    
-    setSelectedDocIds(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(docId)) {
-        newSet.delete(docId);
-      } else {
-        newSet.add(docId);
-      }
-      return newSet;
-    });
-  };
-
   const selectAllDocuments = useCallback(() => {
     const selectableDocs = currentDocuments.filter(doc => 
       doc.type !== 'folder' && !isDocumentArchived(doc)
@@ -273,8 +237,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectAllDocuments]);
 
-  // Handle archive success
-  // eslint-disable-next-line no-unused-vars
+  // Handle individual document archive success
   const handleArchiveSuccess = (documentId: string) => {
     // Find the document to get its backendId
     const doc = currentDocuments.find(d => d.id === documentId);
@@ -289,48 +252,29 @@ const DocumentList: React.FC<DocumentListProps> = ({
       });
     }
     
-    setSelectedDocIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(documentId);
-      return newSet;
-    });
-    
-    // Force refresh to update archived list
+    // Force refresh archived list
     setHasLoadedArchived(false);
     fetchArchivedDocuments(true);
+    
+    // Dispatch event to refresh parent's document list
     window.dispatchEvent(new CustomEvent('document-archived', { detail: { documentId, backendId } }));
   };
 
-  // Handle unarchive success
-  // eslint-disable-next-line no-unused-vars
+  // Handle individual document unarchive success
   const handleUnarchiveSuccess = (documentId: string) => {
     setArchivedDocuments(prev => prev.filter(doc => doc.id !== documentId));
     // Update archivedDocIds
-    setArchivedDocIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(parseInt(documentId));
-      return newSet;
-    });
-    setSelectedDocIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(documentId);
-      return newSet;
-    });
-    window.dispatchEvent(new CustomEvent('document-unarchived', { detail: { documentId } }));
-  };
-
-  // Handle download for archived documents
-  // eslint-disable-next-line no-unused-vars
-  const handleArchivedDownload = async (doc: GeneratedDocument) => {
-    const backendId = (doc as any).backendId;
+    const backendId = parseInt(documentId);
     if (backendId) {
-      try {
-        await downloadArchivedDocument(backendId);
-      } catch (error) {
-        console.error('Failed to download archived document:', error);
-        alert('Failed to download document. Please try again.');
-      }
+      setArchivedDocIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(backendId);
+        return newSet;
+      });
     }
+    
+    // Dispatch event to refresh parent's document list
+    window.dispatchEvent(new CustomEvent('document-unarchived', { detail: { documentId } }));
   };
 
   // Batch archive selected documents
@@ -401,8 +345,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     : null;
   const isEmptyFolder = isInFolder && filteredDocuments.length === 0 && activeTab !== 'archived';
 
-  // Handle document deletion
-  // eslint-disable-next-line no-unused-vars
+  // Handle document deletion - opens the delete modal
   const handleDeleteDocument = (document: GeneratedDocument) => {
     setDocumentToDelete(document);
     setIsDeleteModalOpen(true);
@@ -589,6 +532,10 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     onDownload={onDownload}
                     onFolderClick={onFolderClick!}
                     onDeleteFolder={onDeleteFolder}
+                    onDeleteDocument={handleDeleteDocument}
+                    onArchiveSuccess={handleArchiveSuccess}
+                    onUnarchiveSuccess={handleUnarchiveSuccess}
+                    isArchived={isDocumentArchived(doc)}
                   />
                 ))
               )}
@@ -613,6 +560,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                       onDownload={onDownload}
                       onFolderClick={onFolderClick!}
                       onDeleteFolder={onDeleteFolder}
+                      onDeleteDocument={handleDeleteDocument}
                     />
                   ))}
                 </div>
@@ -730,32 +678,6 @@ const SpinnerIcon: React.FC = () => (
   <svg className="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-  </svg>
-);
-
-// List View Icon
-// eslint-disable-next-line no-unused-vars
-const ListIcon: React.FC = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M4 6h16M4 12h16M4 18h16"
-    />
-  </svg>
-);
-
-// Grid/Tile View Icon
-// eslint-disable-next-line no-unused-vars
-const GridIcon: React.FC = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-    />
   </svg>
 );
 
