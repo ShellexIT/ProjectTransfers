@@ -12,6 +12,10 @@ vi.mock("../../container", () => ({
       getDashboardStats: vi.fn(),
       deleteDocument: vi.fn(),
     },
+    documentRepository: {
+      shareDocument: vi.fn(),
+      getSharedDocuments: vi.fn(),
+    },
   },
 }));
 
@@ -796,6 +800,340 @@ describe("DocumentController", () => {
       });
       // Ensure service is not called when validation fails
       expect(container.documentService.deleteDocument).not.toHaveBeenCalled();
+    });
+  });
+    describe("shareDocument", () => {
+    it("should successfully share a document with a single user", async () => {
+      const userId = 1;
+      const documentId = 1;
+      const userIds = [2];
+
+      (mockRequest as any).userId = userId;
+      mockRequest.body = { documentId, userIds };
+
+      (container.documentRepository.shareDocument as any).mockResolvedValue(undefined);
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentRepository.shareDocument).toHaveBeenCalledWith(
+        documentId,
+        userId,
+        userIds[0]
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Document shared with 1 user(s)",
+      });
+    });
+
+    it("should successfully share a document with multiple users", async () => {
+      const userId = 1;
+      const documentId = 1;
+      const userIds = [2, 3, 4];
+
+      (mockRequest as any).userId = userId;
+      mockRequest.body = { documentId, userIds };
+
+      (container.documentRepository.shareDocument as any).mockResolvedValue(undefined);
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentRepository.shareDocument).toHaveBeenCalledTimes(3);
+      expect(container.documentRepository.shareDocument).toHaveBeenNthCalledWith(
+        1,
+        documentId,
+        userId,
+        2
+      );
+      expect(container.documentRepository.shareDocument).toHaveBeenNthCalledWith(
+        2,
+        documentId,
+        userId,
+        3
+      );
+      expect(container.documentRepository.shareDocument).toHaveBeenNthCalledWith(
+        3,
+        documentId,
+        userId,
+        4
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Document shared with 3 user(s)",
+      });
+    });
+
+    it("should return 401 when user is not authenticated", async () => {
+      (mockRequest as any).userId = undefined;
+      mockRequest.body = { documentId: 1, userIds: [2] };
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized",
+      });
+      expect(container.documentRepository.shareDocument).not.toHaveBeenCalled();
+    });
+
+    it("should return 400 when documentId is missing", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.body = { userIds: [2] };
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document ID and user IDs are required",
+      });
+      expect(container.documentRepository.shareDocument).not.toHaveBeenCalled();
+    });
+
+    it("should return 400 when userIds is missing", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.body = { documentId: 1 };
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document ID and user IDs are required",
+      });
+      expect(container.documentRepository.shareDocument).not.toHaveBeenCalled();
+    });
+
+    it("should return 400 when userIds is not an array", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.body = { documentId: 1, userIds: "not-an-array" };
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document ID and user IDs are required",
+      });
+      expect(container.documentRepository.shareDocument).not.toHaveBeenCalled();
+    });
+
+    it("should return 400 when userIds is an empty array", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.body = { documentId: 1, userIds: [] };
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document ID and user IDs are required",
+      });
+      expect(container.documentRepository.shareDocument).not.toHaveBeenCalled();
+    });
+
+    it("should handle repository errors gracefully", async () => {
+      const userId = 1;
+      const documentId = 1;
+      const userIds = [2];
+      const error = new Error("Document not found or user is not the owner");
+
+      (mockRequest as any).userId = userId;
+      mockRequest.body = { documentId, userIds };
+
+      (container.documentRepository.shareDocument as any).mockRejectedValueOnce(error);
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Share document error:", error);
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Document not found or user is not the owner",
+        error: "Document not found or user is not the owner",
+      });
+    });
+
+    it("should handle database errors", async () => {
+      const userId = 1;
+      const documentId = 1;
+      const userIds = [2];
+      const error = new Error("Database connection error");
+
+      (mockRequest as any).userId = userId;
+      mockRequest.body = { documentId, userIds };
+
+      (container.documentRepository.shareDocument as any).mockRejectedValueOnce(error);
+
+      await documentController.shareDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Share document error:", error);
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Database connection error",
+        error: "Database connection error",
+      });
+    });
+  });
+
+  describe("getSharedDocuments", () => {
+    it("should successfully retrieve documents shared with user", async () => {
+      const userId = 1;
+      const mockDocuments = [
+        {
+          id: 1,
+          userId: 2,
+          documentName: "Shared Document 1",
+          mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          fileSize: 1024,
+          createdAt: new Date("2025-01-01"),
+          archived: false,
+          archivedAt: null,
+        },
+        {
+          id: 2,
+          userId: 3,
+          documentName: "Shared Document 2",
+          mimeType: "application/pdf",
+          fileSize: 2048,
+          createdAt: new Date("2025-01-02"),
+          archived: false,
+          archivedAt: null,
+        },
+      ];
+
+      (mockRequest as any).userId = userId;
+
+      (container.documentRepository.getSharedDocuments as any).mockResolvedValueOnce(
+        mockDocuments
+      );
+
+      await documentController.getSharedDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentRepository.getSharedDocuments).toHaveBeenCalledWith(
+        userId,
+        undefined
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockDocuments,
+      });
+    });
+
+    it("should return empty array when no documents are shared", async () => {
+      const userId = 1;
+
+      (mockRequest as any).userId = userId;
+
+      (container.documentRepository.getSharedDocuments as any).mockResolvedValueOnce([]);
+
+      await documentController.getSharedDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        data: [],
+      });
+    });
+
+    it("should return 401 when user is not authenticated", async () => {
+      (mockRequest as any).userId = undefined;
+
+      await documentController.getSharedDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized",
+      });
+      expect(container.documentRepository.getSharedDocuments).not.toHaveBeenCalled();
+    });
+
+    it("should apply limit parameter when provided", async () => {
+      const userId = 1;
+      const limit = 5;
+
+      (mockRequest as any).userId = userId;
+      mockRequest.query = { limit: limit.toString() };
+
+      (container.documentRepository.getSharedDocuments as any).mockResolvedValueOnce([]);
+
+      await documentController.getSharedDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentRepository.getSharedDocuments).toHaveBeenCalledWith(
+        userId,
+        limit
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+    });
+
+    it("should handle repository errors", async () => {
+      const userId = 1;
+      const error = new Error("Database error");
+
+      (mockRequest as any).userId = userId;
+
+      (container.documentRepository.getSharedDocuments as any).mockRejectedValueOnce(error);
+
+      await documentController.getSharedDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Get shared documents error:",
+        error
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to retrieve shared documents",
+        error: "Database error",
+      });
     });
   });
 });

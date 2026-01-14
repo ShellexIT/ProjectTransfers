@@ -394,6 +394,7 @@ const DocumentCreationWizard: React.FC = () => {
 
   const handleCancel = (): void => setCurrentStep('idle');
 
+
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
       {/* Header */}
@@ -460,6 +461,7 @@ const DocumentCreationWizard: React.FC = () => {
           onClose={() => setShowNewProjectModal(false)}
           onCreateProject={handleSaveNewProject}
         />
+        
       </main>
     </div>
   );
