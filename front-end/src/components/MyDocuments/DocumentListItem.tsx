@@ -284,8 +284,8 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           )}
         </div>
 
-      {/* Dots icon for action*/}
-      <div>
+      
+      <div className="w-24 flex justify-center">
         <button
           onClick={onShare}
           className=" h-8 px-2 flex items-center justify-center hover:bg-muted rounded transition-colors"
