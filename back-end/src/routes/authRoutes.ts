@@ -3,6 +3,7 @@ import { container } from "../container";
 import { loginRateLimiter, passwordResetRateLimiter, registerRateLimiter } from "../middlewares/rateLimitMiddleware";
 
 const { authController } = container;
+const {userRepository} = container;
 const router: Router = Router();
 
 const asyncHandler = (
@@ -19,5 +20,11 @@ router.post("/request-password-reset",passwordResetRateLimiter, asyncHandler(aut
 router.post("/reset-password", asyncHandler(authController.resetPassword.bind(authController)));
 router.post("/resend-verification", asyncHandler(authController.resendVerification.bind(authController)));
 router.get("/me", asyncHandler(authController.me.bind(authController)));
+
+// Added route to get all users
+router.get("/users", asyncHandler(async (req, res) => {
+  const users = await userRepository.getAllUsers();
+  res.status(200).json(users);
+}));
 
 export default router;

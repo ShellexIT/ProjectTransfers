@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import type { GeneratedDocument } from '../../types/document';
 import { archiveDocument, unarchiveDocument } from '../../api/archiveApi';
+import { useLanguageContext } from '../../context/LanguageContext';
+import { SharingDocumentModal } from './SharingDocumentModal';
 
 export interface DocumentListItemProps {
   document: GeneratedDocument;
@@ -39,6 +41,10 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   const [isArchiving, setIsArchiving] = useState(false);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
 
+  const { t } = useLanguageContext();
+  const [showSharingModal, setShowSharingModal] = React.useState(false);
+
+  
   const handleDownloadClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onDownload(document);
@@ -117,6 +123,12 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       onSelectionChange(document.id);
     }
   };
+
+  const onShare = () => {
+    setShowSharingModal(true);
+  };
+  
+
 
   const isFolder = document.type === 'folder';
 
@@ -249,6 +261,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             )
           )}
         </div>
+        
 
         {/* Delete Column */}
         <div className="w-20 flex justify-center items-center">
@@ -270,6 +283,22 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             </button>
           )}
         </div>
+
+      
+      <div className="w-24 flex justify-center">
+        <button
+          onClick={onShare}
+          className=" h-8 px-2 flex items-center justify-center hover:bg-muted rounded transition-colors"
+          title="More actions">
+          {t('DocumentsPage.table.share')}
+        </button>
+      </div>
+
+      <SharingDocumentModal
+        document={document}
+        isOpen={showSharingModal}
+        onClose={() => setShowSharingModal(false)}
+      />
       </div>
 
       {/* Archive Confirmation Modal */}

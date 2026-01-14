@@ -103,4 +103,16 @@ router.post(
   asyncHandler(archiveController.archiveOldDocuments.bind(archiveController))
 );
 
+// Share document with users
+router.post(
+  "/share",
+  asyncHandler(documentController.shareDocument.bind(documentController))
+);
+
+// Get documents shared with current user
+router.get(
+  "/shared",
+  asyncHandler(documentController.getSharedDocuments.bind(documentController))
+);
+
 export default router;

@@ -97,7 +97,19 @@
             "status": "Statut",
             "no_documents": "Aucun document disponible. Téléchargez un nouveau document pour commencer.",
             "folders": "Dossiers",
-            "files": "Fichiers"
+            "files": "Fichiers",
+            "share": "Partager"
+        },
+        "sharing_modal": {
+            "title": "Partager le Document",
+            "search_placeholder": "Rechercher des utilisateurs avec qui partager...",
+            "share_button": "Envoyer l'invitation",
+            "cancel_button": "Annuler",
+            "success_message": "Document partagé avec succès!",
+            "error_message": "Échec du partage du document. Veuillez réessayer.",
+            "selected": "Sélectionné",
+            "no_users_found": "Aucun utilisateur trouvé.",
+            "error_fetching_users": "Erreur lors de la récupération des utilisateurs. Veuillez réessayer plus tard."
         }
     },
     "UploadPage": {
