@@ -27,7 +27,7 @@ function clarityPlugin(projectId: string | undefined): PluginOption {
 // https://vite.dev/config/
 export default defineConfig(({ command, mode }) => {
   const isDev = command === 'serve' // "serve" = vite dev, "build" = vite build
-  const env = loadEnv(mode, process.cwd(), '');
+  const env = loadEnv(mode, '.', '');
   const clarityProjectId = env.VITE_CLARITY_PROJECT_ID;
 
   return {
