@@ -8,7 +8,7 @@ function clarityPlugin(projectId: string | undefined): PluginOption {
     name: 'vite-plugin-clarity',
     transformIndexHtml(html) {
       if (!projectId) {
-        console.warn('⚠️  VITE_CLARITY_PROJECT_ID is not set. Clarity analytics will not be loaded.');
+        console.warn(' VITE_CLARITY_PROJECT_ID is not set. Clarity analytics will not be loaded.');
         return html;
       }
       const clarityScript = `
