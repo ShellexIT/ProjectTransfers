@@ -73,9 +73,12 @@ const DocumentCreationWizard: React.FC = () => {
           type: "document",
           parentId: undefined,
           backendId: doc.id,
+          permission: doc.permission,
           sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
         })
       );
+
+      // console.log("Fetched documents:", transformedDocuments);
 
       setDocuments(transformedDocuments);
     } catch (error) {
@@ -134,6 +137,7 @@ const DocumentCreationWizard: React.FC = () => {
       projectName,
       createdAt: new Date(),
       type: "folder",
+      permission: "owner",
       parentId: undefined,
     };
 

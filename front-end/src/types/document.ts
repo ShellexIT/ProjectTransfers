@@ -44,6 +44,7 @@ export interface GeneratedDocument {
   type?: 'document' | 'folder';
   parentId?: string;
   children?: GeneratedDocument[];
+  permission: string;
 }
 
 export interface FolderNavigation {
