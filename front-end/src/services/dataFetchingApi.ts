@@ -1,7 +1,6 @@
 import type { SourceDocument } from '../types/document';
 
-// const DATA_FETCHING_BASE_URL = 'http://localhost:5000';
-const DATA_FETCHING_BASE_URL = '/api/data-fetching'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to data-fetching
+const DATA_FETCHING_BASE_URL = '/api/data-fetching';
 
 // Interface for template response
 export interface ApiTemplate {
