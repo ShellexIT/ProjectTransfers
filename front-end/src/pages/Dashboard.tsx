@@ -31,10 +31,6 @@ export default function ShellexDashboard() {
   const [stats, setStats] = useState({ totalDocuments: 0, completedToday: 0 });
   const [isLoading, setIsLoading] = useState(true);
 
-  const isOwner = (document: any) => {
-    return document.permission === 'owner';
-  }
-
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -115,7 +111,7 @@ export default function ShellexDashboard() {
                   onClick={() => navigate("/myDocuments")}
                   className="text-sm text-primary font-medium px-3 py-1.5 rounded-md btn-hover-base btn-hover-gray"
                 >
-                  {t("Dashboard.recent.view_all")}
+                 {t("Dashboard.recent.view_all")}
                 </button>
               </div>
 
@@ -133,7 +129,7 @@ export default function ShellexDashboard() {
                   <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed border-border">
                     <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
                     <p className="text-muted-foreground">
-                      {t("Dashboard.recent.empty")}
+                    {t("Dashboard.recent.empty")}
                     </p>
                   </div>
                 ) : (
@@ -160,11 +156,6 @@ export default function ShellexDashboard() {
                         </div>
                       </div>
                       <div className="flex items-center gap-3">
-                        {!isOwner(doc) && (
-                          <span className="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400 font-medium whitespace-nowrap">
-                            Shared with Me
-                          </span>)}
-
                         <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
                           {t("Dashboard.recent.stored")}
                         </span>
