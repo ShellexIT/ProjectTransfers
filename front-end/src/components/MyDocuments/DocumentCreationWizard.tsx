@@ -31,7 +31,7 @@ const DocumentCreationWizard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFileType, setSelectedFileType] = useState("");
   const [selectedProject, setSelectedProject] = useState("default");
-  const [activeTab, setActiveTab] = useState<"all" | "active" | "archived">(
+  const [activeTab, setActiveTab] = useState<"all" | "active" | "archived"| "shared">(
     "all"
   );
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);

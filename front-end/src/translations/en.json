@@ -62,7 +62,8 @@
         "tabs": {
             "all": "All ",
             "active": "Active",
-            "archived": "Archived"
+            "archived": "Archived",
+            "shared": "Shared"
         },
         "search_placeholder": "Search through your projects...",
         "filters": {

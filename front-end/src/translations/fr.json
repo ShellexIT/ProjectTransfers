@@ -62,7 +62,8 @@
         "tabs": {
             "all": "Tous",
             "active": "Actifs",
-            "archived": "Archivés"
+            "archived": "Archivés",
+            "shared": "Partagés"
         },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {

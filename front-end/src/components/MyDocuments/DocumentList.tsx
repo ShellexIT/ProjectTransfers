@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, use } from 'react';
 import FilterBar from './FilterBar';
 import DocumentListHeader, { type ViewMode } from './DocumentListHeader';
 import DocumentListItem from './DocumentListItem';
@@ -13,6 +13,8 @@ import {
   archiveMultipleDocuments,
   type ArchivedDocument 
 } from '../../api/archiveApi';
+import { useLoaderData } from 'react-router-dom';
+import type { User } from '../../context/authContext';
 
 const DocumentList: React.FC<DocumentListProps> = ({
   documents,
@@ -32,8 +34,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onDeleteFolder,
   onDeleteDocument
 }) => {
-  const activeTab = activeTabProp as 'all' | 'active' | 'archived';
-  
+  const activeTab = activeTabProp as 'all' | 'active' | 'archived' | 'shared';
+  const userData = useLoaderData() as User;
+
   const { t } = useLanguageContext();
   const [currentPage, setCurrentPage] = useState(1);
   const [showNewButtons, setShowNewButtons] = useState(false);
@@ -55,6 +58,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     const i = Math.floor(Math.log(bytes) / Math.log(k));
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
+
 
   const fetchArchivedDocuments = useCallback(async (force = false) => {
     if (hasLoadedArchived && !force) {
@@ -83,7 +87,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
         sizeFormatted: formatBytes(doc.fileSize),
         archived: true,
         archivedAt: doc.archivedAt,
-        isCompressed: doc.isCompressed
+        isCompressed: doc.isCompressed,
+        permission: doc.userId === userData.id ? 'owner' : 'viewer',
       }));
       setArchivedDocuments(transformedArchived);
       setHasLoadedArchived(true);
@@ -137,6 +142,15 @@ const DocumentList: React.FC<DocumentListProps> = ({
       });
     }
     
+    if( activeTab === 'shared') {
+      // show archived and active documents with permission === 'viewer'
+      const allDocuments: GeneratedDocument[] = [];
+      allDocuments.push(...documents);
+      allDocuments.push(...archivedDocuments);
+      const sharedDocs = allDocuments.filter(doc => (doc as any).permission === 'viewer');
+      console.log('Shared documents:', sharedDocs);
+      return allDocuments.filter(doc => (doc as any).permission === 'viewer');
+    }
     // 'all' tab - merge both active documents and archived documents
     const allDocsMap = new Map<string, GeneratedDocument>();
     
