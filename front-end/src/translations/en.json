@@ -98,7 +98,12 @@
             "folders": "Folders",
             "files": "Files",
             "download": "Download",
-            "share": "Share"
+            "archive": "Archive",
+            "delete": "Delete",
+            "share": "Share",
+            "badge_archived": "Archived",
+            "badge_shared": "Shared with Me"
+
         },
         "sharing_modal": {
             "title": "Share Document",
@@ -110,7 +115,6 @@
             "selected": "Selected",
             "no_users_found": "No users found.",
             "error_fetching_users": "Error fetching users. Please try again later."
-            
         }
     },
     "UploadPage": {

@@ -575,6 +575,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                       onFolderClick={onFolderClick!}
                       onDeleteFolder={onDeleteFolder}
                       onDeleteDocument={handleDeleteDocument}
+                      isArchived={isDocumentArchived(doc)}
                     />
                   ))}
                 </div>

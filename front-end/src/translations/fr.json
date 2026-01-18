@@ -99,7 +99,11 @@
             "no_documents": "Aucun document disponible. Téléchargez un nouveau document pour commencer.",
             "folders": "Dossiers",
             "files": "Fichiers",
-            "share": "Partager"
+            "share": "Partager",
+            "archive": "Archiver",
+            "delete": "Supprimer",
+            "badge_archived": "Archivé",
+            "badge_shared": "Partagé avec Moi"
         },
         "sharing_modal": {
             "title": "Partager le Document",
