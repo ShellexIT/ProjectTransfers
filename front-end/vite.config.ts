@@ -1,4 +1,4 @@
-import { defineConfig, PluginOption, loadEnv } from 'vite'
+import { defineConfig, PluginOption } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
@@ -25,7 +25,7 @@ function clarityPlugin(projectId: string | undefined): PluginOption {
 }
 
 // https://vite.dev/config/
-export default defineConfig(({ command, mode }) => {
+export default defineConfig(({ command }) => {
   const isDev = command === 'serve' // "serve" = vite dev, "build" = vite build
   const clarityProjectId = 'v2j3jg97tj';
 
