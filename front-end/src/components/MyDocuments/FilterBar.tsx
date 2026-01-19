@@ -2,7 +2,6 @@ import React from 'react';
 import type { FilterBarProps } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
 import type { ViewMode } from './DocumentListHeader';
-import { PanelBottomInactiveIcon } from 'lucide-react';
 
 interface FilterBarPropsWithActions extends FilterBarProps {
   showNewButtons?: boolean;

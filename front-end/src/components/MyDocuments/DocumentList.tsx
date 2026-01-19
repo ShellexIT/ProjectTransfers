@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, use } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import FilterBar from './FilterBar';
 import DocumentListHeader, { type ViewMode } from './DocumentListHeader';
 import DocumentListItem from './DocumentListItem';
@@ -8,13 +8,14 @@ import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import DeleteDocumentModal from './DeleteDocumentModal';
 import type { DocumentListProps, GeneratedDocument } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
-import { 
-  getArchivedDocuments, 
+import {
+  getArchivedDocuments,
   archiveMultipleDocuments,
-  type ArchivedDocument 
+  type ArchivedDocument
 } from '../../api/archiveApi';
 import { useLoaderData } from 'react-router-dom';
 import type { User } from '../../context/authContext';
+import { Users } from 'lucide-react';
 
 const DocumentList: React.FC<DocumentListProps> = ({
   documents,
@@ -64,15 +65,15 @@ const DocumentList: React.FC<DocumentListProps> = ({
     if (hasLoadedArchived && !force) {
       return;
     }
-    
+
     setIsLoadingArchived(true);
     try {
       const archived = await getArchivedDocuments();
-      
+
       // Store archived document IDs for checking in other tabs
       const archivedIds = new Set(archived.map((doc: ArchivedDocument) => doc.id));
       setArchivedDocIds(archivedIds);
-      
+
       const transformedArchived: GeneratedDocument[] = archived.map((doc: ArchivedDocument) => ({
         id: doc.id.toString(),
         fileName: doc.documentName,
@@ -130,7 +131,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     if (activeTab === 'archived') {
       return archivedDocuments;
     }
-    
+
     if (activeTab === 'active') {
       // Filter out any documents that are in the archived list
       return documents.filter(doc => {
@@ -141,8 +142,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
         return true;
       });
     }
-    
-    if( activeTab === 'shared') {
+
+    if (activeTab === 'shared') {
       // show archived and active documents with permission === 'viewer'
       const allDocuments: GeneratedDocument[] = [];
       allDocuments.push(...documents);
@@ -153,7 +154,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     }
     // 'all' tab - merge both active documents and archived documents
     const allDocsMap = new Map<string, GeneratedDocument>();
-    
+
     // Add active documents first
     documents.forEach(doc => {
       const key = (doc as any).backendId?.toString() || doc.id;
@@ -162,7 +163,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       const isArchived = backendId && archivedDocIds.has(backendId);
       allDocsMap.set(key, { ...doc, archived: isArchived } as any);
     });
-    
+
     // Add archived documents that aren't already in the map
     archivedDocuments.forEach(doc => {
       const key = (doc as any).backendId?.toString() || doc.id;
@@ -170,9 +171,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
         allDocsMap.set(key, { ...doc, archived: true } as any);
       }
     });
-    
+
     // Convert back to array and sort by createdAt (newest first)
-    return Array.from(allDocsMap.values()).sort((a, b) => 
+    return Array.from(allDocsMap.values()).sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   };
@@ -181,7 +182,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const filteredDocuments = getDisplayDocuments().filter((doc) => {
     const matchesSearch = doc.fileName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFileType = selectedFileType === '' || doc.fileType === selectedFileType;
-    
+
     // For archived tab, only filter by search and file type
     if (activeTab === 'archived') {
       return matchesSearch && matchesFileType;
@@ -217,10 +218,10 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const currentDocuments = filteredDocuments.slice(startIndex, startIndex + documentsPerPage);
 
   const selectAllDocuments = useCallback(() => {
-    const selectableDocs = currentDocuments.filter(doc => 
+    const selectableDocs = currentDocuments.filter(doc =>
       doc.type !== 'folder' && !isDocumentArchived(doc)
     );
-    
+
     if (selectedDocIds.size === selectableDocs.length && selectableDocs.length > 0) {
       setSelectedDocIds(new Set());
     } else {
@@ -256,7 +257,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     // Find the document to get its backendId
     const doc = currentDocuments.find(d => d.id === documentId);
     const backendId = doc ? (doc as any).backendId : parseInt(documentId);
-    
+
     // Immediately add to archivedDocIds
     if (backendId) {
       setArchivedDocIds(prev => {
@@ -265,11 +266,11 @@ const DocumentList: React.FC<DocumentListProps> = ({
         return newSet;
       });
     }
-    
+
     // Force refresh archived list
     setHasLoadedArchived(false);
     fetchArchivedDocuments(true);
-    
+
     // Dispatch event to refresh parent's document list
     window.dispatchEvent(new CustomEvent('document-archived', { detail: { documentId, backendId } }));
   };
@@ -286,7 +287,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
         return newSet;
       });
     }
-    
+
     // Dispatch event to refresh parent's document list
     window.dispatchEvent(new CustomEvent('document-unarchived', { detail: { documentId } }));
   };
@@ -295,7 +296,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const handleBatchArchive = async () => {
     if (selectedDocIds.size === 0) return;
 
-    const selectedDocs = currentDocuments.filter(doc => 
+    const selectedDocs = currentDocuments.filter(doc =>
       selectedDocIds.has(doc.id) && !isDocumentArchived(doc)
     );
 
@@ -311,7 +312,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     setIsArchivingBatch(true);
     try {
       const result = await archiveMultipleDocuments(backendIds);
-      
+
       if (result.success > 0) {
         // Immediately update archivedDocIds with the newly archived document IDs
         setArchivedDocIds(prev => {
@@ -319,19 +320,19 @@ const DocumentList: React.FC<DocumentListProps> = ({
           backendIds.forEach(id => newSet.add(id));
           return newSet;
         });
-        
+
         setSelectedDocIds(new Set());
         // Force refresh archived list
         setHasLoadedArchived(false);
-        
+
         // Dispatch event to refresh parent's document list
-        window.dispatchEvent(new CustomEvent('documents-archived', { 
-          detail: { count: result.success, documentIds: backendIds } 
+        window.dispatchEvent(new CustomEvent('documents-archived', {
+          detail: { count: result.success, documentIds: backendIds }
         }));
-        
+
         // Fetch updated archived documents
         await fetchArchivedDocuments(true);
-        
+
         alert(`Successfully archived ${result.success} document(s).${result.failed > 0 ? ` ${result.failed} failed.` : ''}`);
       } else {
         alert('Failed to archive documents. Please try again.');
@@ -370,7 +371,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     if (documentToDelete) {
       try {
         console.log('Confirming deletion for document:', documentToDelete.fileName);
-        
+
         // Call the parent's delete handler
         if (onDeleteDocument) {
           await onDeleteDocument(documentToDelete);
@@ -378,7 +379,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
           console.error('onDeleteDocument is not defined');
           throw new Error('Delete handler not available');
         }
-        
+
         console.log('Document deleted successfully from parent handler');
       } catch (error) {
         console.error('Failed to delete document in handleConfirmDelete:', error);
@@ -513,6 +514,21 @@ const DocumentList: React.FC<DocumentListProps> = ({
         </div>
       )}
 
+      {/* empty shared with me state  */}
+      {activeTab === 'shared' && filteredDocuments.length === 0 && (
+      <div className="text-center py-12">
+        <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+          <Users size={32} className="text-muted-foreground" />
+        </div>
+        <p className="text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
+          {t('DocumentsPage.table.empty_shared.title')}
+        </p>
+        <p className="text-sm text-muted-foreground mt-1">
+          {t('DocumentsPage.table.empty_shared.message')}
+        </p>
+      </div>
+      )}
+
       {/* Empty folder state */}
       {isEmptyFolder && currentFolder && (
         <EmptyFolderState
@@ -522,11 +538,11 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Non-empty state */}
-      {!isEmptyFolder && !(activeTab === 'archived' && isLoadingArchived) && filteredDocuments.length > 0 && (
+      {!isEmptyFolder && !(activeTab === 'archived' && isLoadingArchived ) &&  filteredDocuments.length > 0 && (
         <>
           {/* Show header only in list view */}
           {viewMode === 'list' && (
-            <DocumentListHeader/>
+            <DocumentListHeader />
           )}
 
           {/* List View */}
@@ -636,7 +652,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Empty state for main documents */}
-      {!isInFolder && activeTab !== 'archived' && filteredDocuments.length === 0 && !isLoadingArchived && (
+      {!isInFolder && activeTab !== 'archived' && activeTab !== 'shared' && filteredDocuments.length === 0 && !isLoadingArchived && (
         <EmptyDocumentState
           documentsCount={documents.length}
           isInFolder={isInFolder}
@@ -696,4 +712,6 @@ const SpinnerIcon: React.FC = () => (
   </svg>
 );
 
+
 export default DocumentList;
+

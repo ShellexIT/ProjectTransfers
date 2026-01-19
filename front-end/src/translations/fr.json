@@ -103,7 +103,11 @@
             "archive": "Archiver",
             "delete": "Supprimer",
             "badge_archived": "Archivé",
-            "badge_shared": "Partagé avec Moi"
+            "badge_shared": "Partagé avec Moi",
+            "empty_shared": {
+                "title": "Aucun Document Partagé",
+                "message": "Lorsque quelqu'un partage un document avec vous, il apparaîtra ici."
+            }
         },
         "sharing_modal": {
             "title": "Partager le Document",

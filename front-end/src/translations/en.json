@@ -102,7 +102,11 @@
             "delete": "Delete",
             "share": "Share",
             "badge_archived": "Archived",
-            "badge_shared": "Shared with Me"
+            "badge_shared": "Shared with Me",
+            "empty_shared": {
+                "title": "No Shared Documents",
+                "message": "When someone shares a document with you, it will appear here."
+            }
 
         },
         "sharing_modal": {
