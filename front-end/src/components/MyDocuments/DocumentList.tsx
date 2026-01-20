@@ -506,10 +506,10 @@ const DocumentList: React.FC<DocumentListProps> = ({
             <ArchiveIconLarge />
           </div>
           <p className="text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-            No archived documents yet.
+            {t('DocumentsPage.table.empty_archived.title')}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            Archive documents to save space and keep your workspace organized.
+            {t('DocumentsPage.table.empty_archived.message')}
           </p>
         </div>
       )}
@@ -666,9 +666,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Ctrl</kbd>
           {' + '}
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">A</kbd>
-          {' to select all • '}
+          {' '}{t('DocumentsPage.keyboard_shortcuts.select_all')}{' • '}
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Esc</kbd>
-          {' to clear selection'}
+          {' '}{t('DocumentsPage.keyboard_shortcuts.clear_selection')}
         </div>
       )}
 
