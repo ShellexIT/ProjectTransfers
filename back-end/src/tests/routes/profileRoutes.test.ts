@@ -37,7 +37,6 @@ describe("Profile Routes", () => {
   it("PUT /api/profile should upsert profile data", async () => {
     (container.profileRepository.upsert as any).mockResolvedValueOnce({
       userId: 1,
-      phone: "555-1234",
       jobTitle: "Engineer",
       department: "R&D",
       avatarMimeType: null,
@@ -46,14 +45,12 @@ describe("Profile Routes", () => {
 
     const response = await request(app)
       .put("/api/profile")
-      .field("phone", "555-1234")
       .field("jobTitle", "Engineer")
       .field("department", "R&D")
       .expect(200);
 
     expect(response.body.profile).toEqual({
       userId: 1,
-      phone: "555-1234",
       jobTitle: "Engineer",
       department: "R&D",
       avatarMimeType: null,
@@ -65,7 +62,6 @@ describe("Profile Routes", () => {
   it("GET /api/profile should return profile", async () => {
     (container.profileRepository.findByUserId as any).mockResolvedValueOnce({
       userId: 1,
-      phone: "555-1234",
       jobTitle: "Engineer",
       department: "R&D",
       avatarMimeType: null,
@@ -76,7 +72,6 @@ describe("Profile Routes", () => {
 
     expect(response.body.profile).toEqual({
       userId: 1,
-      phone: "555-1234",
       jobTitle: "Engineer",
       department: "R&D",
       avatarMimeType: null,
@@ -96,7 +91,6 @@ describe("Profile Routes", () => {
     const buffer = Buffer.from("avatar");
     (container.profileRepository.findByUserId as any).mockResolvedValueOnce({
       userId: 1,
-      phone: null,
       jobTitle: null,
       department: null,
       avatarMimeType: "image/png",

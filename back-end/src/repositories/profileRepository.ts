@@ -2,7 +2,6 @@ import { Pool } from "pg";
 
 export interface Profile {
   userId: number;
-  phone: string | null;
   jobTitle: string | null;
   department: string | null;
   avatarMimeType: string | null;
@@ -10,7 +9,6 @@ export interface Profile {
 }
 
 export interface ProfileUpdate {
-  phone?: string | null;
   jobTitle?: string | null;
   department?: string | null;
   avatarMimeType?: string | null;
@@ -22,21 +20,19 @@ export class ProfileRepository {
 
     async upsert(userId: number, data: ProfileUpdate): Promise<Profile> {
         const sql = `
-      INSERT INTO profile (user_id, phone, job_title, department, avatar_data, avatar_mime_type)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO profile (user_id, job_title, department, avatar_data, avatar_mime_type)
+      VALUES ($1, $2, $3, $4, $5)
       ON CONFLICT (user_id) DO UPDATE SET
-        phone = COALESCE(EXCLUDED.phone, profile.phone),
         job_title = COALESCE(EXCLUDED.job_title, profile.job_title),
         department = COALESCE(EXCLUDED.department, profile.department),
         avatar_data = COALESCE(EXCLUDED.avatar_data, profile.avatar_data),
         avatar_mime_type = COALESCE(EXCLUDED.avatar_mime_type, profile.avatar_mime_type)
         
-      RETURNING user_id, phone, job_title, department, avatar_mime_type, avatar_data;
+      RETURNING user_id, job_title, department, avatar_mime_type, avatar_data;
     `;
 
         const values = [
             userId,
-            data.phone ?? null,
             data.jobTitle ?? null,
             data.department ?? null,
             data.avatarData ?? null,
@@ -49,7 +45,7 @@ export class ProfileRepository {
 
     async findByUserId(userId: number): Promise<Profile | null> {
         const result = await this.pool.query(
-            `SELECT user_id, phone, job_title, department, avatar_mime_type, avatar_data
+            `SELECT user_id, job_title, department, avatar_mime_type, avatar_data
                 FROM profile WHERE user_id = $1`, [userId]);
         return result.rowCount ? this.mapRowToProfile(result.rows[0]) : null;
     }
@@ -57,7 +53,6 @@ export class ProfileRepository {
     private mapRowToProfile(row: any): Profile {
         return {
             userId: row.user_id,
-            phone: row.phone,
             jobTitle: row.job_title,
             department: row.department,
             avatarMimeType: row.avatar_mime_type,
