@@ -1,6 +1,3 @@
-const { data } = require("ospath");
-const { permission } = require("process");
-
 describe('Documents page test', () => {
   const templatesResponse = {
     templates: [
