@@ -62,7 +62,8 @@
         "tabs": {
             "all": "Tous",
             "active": "Actifs",
-            "archived": "Archivés"
+            "archived": "Archivés",
+            "shared": "Partagés"
         },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
@@ -98,18 +99,38 @@
             "no_documents": "Aucun document disponible. Téléchargez un nouveau document pour commencer.",
             "folders": "Dossiers",
             "files": "Fichiers",
-            "share": "Partager"
+            "share": "Partager",
+            "archive": "Archiver",
+            "delete": "Supprimer",
+            "badge_archived": "Archivé",
+            "badge_shared": "Partagé avec Moi",
+            "empty_shared": {
+                "title": "Aucun Document Partagé",
+                "message": "Lorsque quelqu'un partage un document avec vous, il apparaîtra ici."
+            }
         },
         "sharing_modal": {
-            "title": "Partager le Document",
-            "search_placeholder": "Rechercher des utilisateurs avec qui partager...",
-            "share_button": "Envoyer l'invitation",
-            "cancel_button": "Annuler",
-            "success_message": "Document partagé avec succès!",
-            "error_message": "Échec du partage du document. Veuillez réessayer.",
-            "selected": "Sélectionné",
-            "no_users_found": "Aucun utilisateur trouvé.",
-            "error_fetching_users": "Erreur lors de la récupération des utilisateurs. Veuillez réessayer plus tard."
+            "initial": {
+                "title": "Partager le Document",
+                "search_placeholder": "Rechercher des utilisateurs avec qui partager...",
+                "share_button": "Envoyer l'invitation",
+                "cancel_button": "Annuler",
+                "success_message": "Document partagé avec succès!",
+                "error_message": "Échec du partage du document. Veuillez réessayer.",
+                "selected": "Sélectionné",
+                "no_users_found": "Aucun utilisateur trouvé.",
+                "error_fetching_users": "Erreur lors de la récupération des utilisateurs. Veuillez réessayer plus tard."
+            },
+            "success": {
+                "title": "Partage Réussi",
+                "message": "\"{{documentName}}\" a été partagé avec succès.",
+                "close_button": "Fermer"
+            },
+            "error": {
+                "title": "Erreur de Partage",
+                "message": "Une erreur s'est produite lors du partage du document \"{{documentName}}\". Veuillez réessayer.",
+                "close_button": "Fermer"
+            }
         }
     },
     "UploadPage": {
@@ -166,7 +187,6 @@
         "cancel": "Annuler",
         "logout": "Déconnexion",
         "not_available": "Non disponible"
-
     },
     "sidebar": {
         "title": "Automatisation de documents",

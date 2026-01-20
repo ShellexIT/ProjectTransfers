@@ -44,7 +44,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   const { t } = useLanguageContext();
   const [showSharingModal, setShowSharingModal] = React.useState(false);
 
-  
+
   const handleDownloadClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onDownload(document);
@@ -127,7 +127,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   const onShare = () => {
     setShowSharingModal(true);
   };
-  
+
 
 
   const isFolder = document.type === 'folder';
@@ -147,13 +147,15 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     }
     return 'N/A';
   };
+  const isOwner = document.permission === 'owner';
+
 
   return (
     <>
       <div
         className={`w-full min-h-[72px] border-b border-border px-6 sm:px-7 flex items-center transition-colors
           ${isFolder ? 'cursor-pointer hover:bg-muted/50' : ''} 
-          ${isArchived ? 'bg-muted/20' : ''}
+          ${isArchived ? 'bg-muted/20  dark:bg-muted/20' : ''}
           ${isSelected ? 'bg-[#9B9A30]/10' : ''}
           ${!isFolder && showCheckbox && !isArchived ? 'cursor-pointer hover:bg-muted/30' : ''}
         `}
@@ -185,7 +187,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         )}
 
         {/* File/Folder Name with Icons */}
-        <div className="flex-[2] min-w-0 flex items-center gap-3 pl-4">
+        <div className="flex-[2] min-w-0 flex items-center gap-3 px-6">
           {isFolder ? <FolderIcon /> : <FileIcon />}
           <span
             className={`font-normal text-base block truncate flex-1 ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
@@ -196,8 +198,14 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           </span>
           {/* Archived Badge */}
           {isArchived && (
-            <span className="px-2 py-0.5 text-xs rounded bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
-              Archived
+            <span className="px-2 py-0.5 text-xs rounded-full truncate bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
+             { t('DocumentsPage.table.badge_archived') }
+            </span>
+          )}
+
+          {!isOwner && (
+            <span className="px-2 py-0.5 text-xs rounded-full truncate bg-blue-100 text-blue-700 dark:bg-orange-900/30 dark:text-blue-400 font-medium whitespace-nowrap">
+              { t('DocumentsPage.table.badge_shared') }
             </span>
           )}
         </div>
@@ -225,7 +233,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         </div>
 
         {/* Download Column */}
-        <div className="w-20 flex justify-center items-center">
+        <div className="w-24 flex justify-center items-center">
           {!isFolder && (
             <button
               onClick={handleDownloadClick}
@@ -238,7 +246,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         </div>
 
         {/* Archive/Restore Column */}
-        <div className="w-20 flex justify-center items-center">
+        <div className="w-24 flex justify-center items-center">
           {!isFolder && (
             isArchived ? (
               <button
@@ -261,10 +269,10 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             )
           )}
         </div>
-        
+
 
         {/* Delete Column */}
-        <div className="w-20 flex justify-center items-center">
+        <div className="w-24 flex justify-center items-center">
           {isFolder ? (
             <button
               onClick={handleDeleteFolderClick}
@@ -284,31 +292,34 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           )}
         </div>
 
-      
-      <div className="w-24 flex justify-center">
-        <button
-          onClick={onShare}
-          className=" h-8 px-2 flex items-center justify-center hover:bg-muted rounded transition-colors"
-          title="More actions">
-          {t('DocumentsPage.table.share')}
-        </button>
-      </div>
 
-      <SharingDocumentModal
-        document={document}
-        isOpen={showSharingModal}
-        onClose={() => setShowSharingModal(false)}
-      />
+        <div className="w-24 flex justify-center">
+          <button
+            disabled={isArchived|| !isOwner}
+            onClick={onShare}
+            className={` h-8 px-2 flex items-center justify-center  rounded transition-colors
+              ${!isOwner ? " text-gray cursor-not-allowed bg-muted/30 opacity-60  dark:bg-muted/20" : "hover:bg-muted text-foreground"}
+              `}
+            title= {`${!isOwner ? "Disabled share document" : "Share document"}`}>
+            {t('DocumentsPage.table.share')}
+          </button>
+        </div>
+
+        <SharingDocumentModal
+          document={document}
+          isOpen={showSharingModal}
+          onClose={() => setShowSharingModal(false)}
+        />
       </div>
 
       {/* Archive Confirmation Modal */}
       {showArchiveConfirm && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
           onClick={() => setShowArchiveConfirm(false)}
         >
-          <div 
+          <div
             className="bg-card rounded-lg shadow-xl p-6 max-w-md w-full border border-border"
             onClick={(e) => e.stopPropagation()}
           >

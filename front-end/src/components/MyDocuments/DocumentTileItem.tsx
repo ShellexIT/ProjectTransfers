@@ -1,5 +1,6 @@
 import React from 'react';
 import type { GeneratedDocument } from '../../types/document';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 export interface DocumentTileItemProps {
   document: GeneratedDocument;
@@ -11,6 +12,8 @@ export interface DocumentTileItemProps {
   onDeleteFolder?: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteDocument?: (document: GeneratedDocument) => void;
+  isArchived?: boolean;
+
 }
 
 const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
@@ -18,8 +21,11 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
   onDownload,
   onFolderClick,
   onDeleteFolder,
-  onDeleteDocument
+  onDeleteDocument,
+  isArchived
 }) => {
+  const {t} = useLanguageContext();
+
   const handleDownloadClick = (e: React.MouseEvent) => {
     e.stopPropagation();
     onDownload(document);
@@ -60,9 +66,8 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
 
   return (
     <div
-      className={`bg-card border border-border rounded-lg p-4 flex flex-col items-center justify-between hover:shadow-md transition-all ${
-        isFolder ? 'cursor-pointer hover:border-[#9B9A30]' : ''
-      }`}
+      className={`bg-card border border-border rounded-lg p-4 flex flex-col items-center justify-between hover:shadow-md transition-all ${isFolder ? 'cursor-pointer hover:border-[#9B9A30]' : ''
+        }`}
       onClick={isFolder ? handleTileClick : undefined}
     >
       {/* Icon Section */}
@@ -99,6 +104,24 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
             <span className="font-medium text-foreground">{getDisplaySize()}</span>
           </div>
         )}
+      </div>
+      {/* archived and shared t */}
+      <div className="flex flex-row justify-start w-full gap-2 mb-3 px-2">
+        {isArchived && (
+          console.log('Rendering archived badge for document:', document),
+          <span
+            className="px-2 py-0.5 text-xs rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
+            {t('DocumentsPage.table.badge_archived')}
+          </span>
+        )}
+
+        {document.permission === 'viewer' && (
+          //  print the document being shared badge
+          <span className="px-2 py-0.5 text-xs rounded-full bg-blue-100 text-blue-700 dark:bg-orange-900/30 dark:text-blue-400 font-medium whitespace-nowrap">
+            {t('DocumentsPage.table.badge_shared')}
+          </span>
+        )}
+
       </div>
 
       {/* Actions */}

@@ -29,7 +29,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   viewMode,
   onViewModeChange
 }) => {
-  const {t} = useLanguageContext();
+  const { t } = useLanguageContext();
   const handleNewDocument = () => {
     onNewDocument?.();
     setShowNewButtons?.(false);
@@ -40,15 +40,18 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
     setShowNewButtons?.(false);
   };
 
+  const isActive = 'border-b-2 border-blue-500 text-foreground bg-card';
+  const inactive = 'text-foreground hover:bg-muted';
+
   return (
     <div className="w-full py-0.25 px-3 gap-3.25 flex flex-col sm:flex-row items-start sm:items-center justify-start mb-8">
       {/* Filter Tabs Container */}
-      <div className="w-full sm:w-64 h-9 border-b border-border mb-2 sm:mb-0 sm:mr-6">
+      <div className="w-full sm:w-80 h-9 border-b border-border mb-2 sm:mb-0 sm:mr-6">
         <div className="flex items-center h-full">
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'all'
-              ? 'text-foreground bg-card'
-              : 'text-foreground hover:bg-card'
+              ? isActive
+              : inactive
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('all')}
@@ -57,8 +60,8 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
           </button>
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'active'
-              ? 'text-foreground bg-card'
-              : 'text-foreground hover:bg-card'
+              ? isActive
+              : inactive
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('active')}
@@ -67,14 +70,25 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
           </button>
           <button
             className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'archived'
-              ? 'text-foreground bg-card'
-              : 'text-foreground hover:bg-card'
+              ? isActive
+              : inactive
               }`}
             style={{ fontFamily: 'Inter, sans-serif' }}
             onClick={() => setActiveTab('archived')}
           >
             {t("DocumentsPage.tabs.archived")}
           </button>
+          <button
+            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'shared'
+              ? isActive
+              : inactive
+              }`}
+            style={{ fontFamily: 'Inter, sans-serif' }}
+            onClick={() => setActiveTab('shared')}
+          >
+            {t("DocumentsPage.tabs.shared")}
+          </button>
+          
         </div>
       </div>
 
@@ -112,22 +126,20 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
         <div className="flex items-center gap-1 bg-muted rounded-md p-1">
           <button
             onClick={() => onViewModeChange('list')}
-            className={`p-1.5 rounded transition-colors ${
-              viewMode === 'list'
+            className={`p-1.5 rounded transition-colors ${viewMode === 'list'
                 ? 'bg-card text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
-            }`}
+              }`}
             title="List View"
           >
             <ListIcon />
           </button>
           <button
             onClick={() => onViewModeChange('tile')}
-            className={`p-1.5 rounded transition-colors ${
-              viewMode === 'tile'
+            className={`p-1.5 rounded transition-colors ${viewMode === 'tile'
                 ? 'bg-card text-foreground shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
-            }`}
+              }`}
             title="Tile View"
           >
             <GridIcon />
