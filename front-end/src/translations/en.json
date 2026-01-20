@@ -107,18 +107,29 @@
                 "title": "No Shared Documents",
                 "message": "When someone shares a document with you, it will appear here."
             }
-
         },
         "sharing_modal": {
-            "title": "Share Document",
-            "search_placeholder": "Search users to share with...",
-            "share_button": "Send Invitation",
-            "cancel_button": "Cancel",
-            "success_message": "Document shared successfully!",
-            "error_message": "Failed to share document. Please try again.",
-            "selected": "Selected",
-            "no_users_found": "No users found.",
-            "error_fetching_users": "Error fetching users. Please try again later."
+            "initial": {
+                "title": "Share Document",
+                "search_placeholder": "Search users to share with...",
+                "share_button": "Send Invitation",
+                "cancel_button": "Cancel",
+                "success_message": "Document shared successfully!",
+                "error_message": "Failed to share document. Please try again.",
+                "selected": "Selected",
+                "no_users_found": "No users found.",
+                "error_fetching_users": "Error fetching users. Please try again later."
+            },
+            "success": {
+                "title": "Document Shared",
+                "message": "\"{{documentName}}\" has been shared successfully!",
+                "close_button": "Close"
+            },
+            "error": {
+                "title": "Error",
+                "message": "An error occurred while sharing the document \" {{documentName}}\", please try again.",
+                "close_button": "Close"
+            }
         }
     },
     "UploadPage": {
@@ -149,7 +160,6 @@
                 "Templates become available in the Templates page"
             ]
         }
-
     },
     "LoginPage": {
         "welcome": "Welcome Back",
@@ -160,7 +170,6 @@
         "forgot_password": "Forgot Password?",
         "or": "or",
         "microsoft_sign_in": "Sign in with Microsoft"
-        
     },
     "ProfilePage": {
         "title": "Profile",
