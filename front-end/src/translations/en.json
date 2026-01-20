@@ -90,6 +90,10 @@
             "create": "Create",
             "cancel": "Cancel"
         },
+        "keyboard_shortcuts": {
+            "select_all": "to select all",
+            "clear_selection": "to clear selection"
+        },
         "table": {
             "name": "Document Name",
             "type": "File Type",
@@ -106,7 +110,18 @@
             "empty_shared": {
                 "title": "No Shared Documents",
                 "message": "When someone shares a document with you, it will appear here."
+            },
+            "empty_archived": {
+                "title": "No archived documents yet.",
+                "message": "Archive documents to save space and keep your workspace organized."
             }
+        },
+        "archive_modal": {
+            "title": "Archive Document",
+            "question": "Are you sure you want to archive this document?",
+            "message": "The document will be compressed and moved to your archive. You can restore it at any time from the \"Archived\" tab.",
+            "confirm": "Archive",
+            "cancel": "Cancel"
         },
         "sharing_modal": {
             "initial": {

@@ -328,18 +328,18 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 <ArchiveIcon />
               </div>
               <h3 className="text-lg font-semibold text-foreground">
-                Archive Document
+                {t('DocumentsPage.archive_modal.title')}
               </h3>
             </div>
 
             <p className="text-foreground mb-2">
-              Are you sure you want to archive this document?
+              {t('DocumentsPage.archive_modal.question')}
             </p>
             <p className="text-muted-foreground text-sm mb-4 truncate" title={document.fileName}>
               "{document.fileName}"
             </p>
             <p className="text-sm text-muted-foreground mb-6">
-              The document will be compressed and moved to your archive. You can restore it at any time from the "Archived" tab.
+              {t('DocumentsPage.archive_modal.message')}
             </p>
 
             <div className="flex justify-end gap-3">
@@ -348,7 +348,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 disabled={isArchiving}
                 className="px-4 py-2 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors disabled:opacity-50"
               >
-                Cancel
+                {t('DocumentsPage.archive_modal.cancel')}
               </button>
               <button
                 onClick={handleConfirmArchive}
@@ -363,7 +363,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 ) : (
                   <>
                     <ArchiveIcon />
-                    Archive
+                    {t('DocumentsPage.archive_modal.confirm')}
                   </>
                 )}
               </button>
