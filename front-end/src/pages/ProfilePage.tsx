@@ -6,7 +6,6 @@ import { fetchAvatar, getProfile, updateProfile } from '../api/profileApi';
 import { useLanguageContext } from '../context/LanguageContext';
 
 type ProfileFormState = {
-    phone: string;
     jobTitle: string;
     department: string;
 }
@@ -19,13 +18,11 @@ export default function ProfilePage() {
     const [avatarFile, setAvatarFile] = useState<File | null>(null);
     const { t } = useLanguageContext();
     const [profileForm, setProfileForm] = useState<ProfileFormState>({
-        phone: '',
         jobTitle: '',
         department: '',
     });
     const [isEditing, setIsEditing] = useState(false);
     const [initialProfile, setInitialProfile] = useState<ProfileFormState>({
-        phone: '',
         jobTitle: '',
         department: '',
     });
@@ -38,7 +35,6 @@ export default function ProfilePage() {
             const profile = await getProfile();
             if (profile) {
                 const next = {
-                    phone: profile.phone || '',
                     jobTitle: profile.jobTitle || '',
                     department: profile.department || '',
                 };
@@ -162,16 +158,6 @@ export default function ProfilePage() {
                     
                     <div className='space-y-3'>
                         <label className='block'>
-                            <span className='text-sm text-muted-foreground'>{t("ProfilePage.phone")}</span>
-                            <input type="tel" 
-                            value={profileForm.phone}
-                            onChange={handleFieldChange('phone')}
-                            disabled={!isEditing}
-                            className='mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground dark:bg-card'
-                            placeholder='Add your phone'
-                            />
-                        </label>
-                        <label className='block'>
                             <span className='text-sm text-muted-foreground'> {t("ProfilePage.job_title")}</span>
                             <input type="text" 
                             value={profileForm.jobTitle}
@@ -241,6 +227,3 @@ export default function ProfilePage() {
     )
 
 }
-
-
-

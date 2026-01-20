@@ -7,7 +7,6 @@ export interface User {
   email: string;
   username: string;
   emailVerified: boolean;
-  phone: string | null;
   jobTitle: string | null;
   department: string | null;
 }

@@ -1,14 +1,12 @@
 import { api, extractErrorMessage } from "./authApi";
 
 export async function updateProfile(data: {
-    phone: string;
     jobTitle: string;
     department: string;
     avatarFile?: File | null;
 }) {
     try {
         const form = new FormData();
-        form.append("phone", data.phone);
         form.append("jobTitle", data.jobTitle);
         form.append("department", data.department);
         if (data.avatarFile) 
