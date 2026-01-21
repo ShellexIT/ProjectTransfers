@@ -6,8 +6,9 @@ export interface Draft {
     userId: number;
     formData: any;
     lastModified: Date;
-    templateType: string;
 }
+
+
 
 export class DraftRepository {
     constructor(private readonly pool: Pool) { }
@@ -17,28 +18,26 @@ export class DraftRepository {
             id: row.id,
             userId: row.user_id,
             formData: row.form_data,
-            lastModified: row.last_modified,
-            templateType: row.template_type
+            lastModified: row.last_modified
         };
     }
 
     public async saveDraft(
         userId: number,
-        formData: any,
-        templateType: string
+        formData: any
     ): Promise<Draft> {
         const query = `
-      INSERT INTO "draft" (user_id, form_data, last_modified, template_type)
-      VALUES ($1, $2, CURRENT_TIMESTAMP, $3)
-      RETURNING id, user_id, form_data, last_modified, template_type
-    `;
-        const result = await this.pool.query(query, [userId, formData, templateType]);
+          INSERT INTO "draft" (user_id, form_data, last_modified)
+          VALUES ($1, $2, CURRENT_TIMESTAMP)
+          RETURNING id, user_id, form_data, last_modified
+        `;
+        const result = await this.pool.query(query, [userId, formData]);
         return this.mapDraftToRow(result.rows[0]);
     }
 
     public async getDraftsByUserId(userId: number): Promise<Draft[]> {
         const query = `
-      SELECT id, user_id, form_data, last_modified, template_type
+      SELECT id, user_id, form_data, last_modified
       FROM "draft"
       WHERE user_id = $1
       ORDER BY last_modified DESC
@@ -49,7 +48,7 @@ export class DraftRepository {
 
     public async getDraftById(id: number, userId: number): Promise<Draft | null> {
         const query = `
-      SELECT id, user_id, form_data, last_modified, template_type
+      SELECT id, user_id, form_data, last_modified
       FROM "draft"
       WHERE id = $1 AND user_id = $2
     `;
@@ -67,7 +66,7 @@ export class DraftRepository {
       UPDATE "draft"
       SET form_data = $1, last_modified = CURRENT_TIMESTAMP
       WHERE id = $2 AND user_id = $3
-      RETURNING id, user_id, form_data, last_modified, template_type
+      RETURNING id, user_id, form_data, last_modified
     `;
         const result = await this.pool.query(query, [formData, id, userId]);
         if (result.rows.length === 0) return null;

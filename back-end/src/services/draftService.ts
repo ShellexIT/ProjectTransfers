@@ -1,11 +1,10 @@
-
 import { DraftRepository, Draft } from "../repositories/draftRepository";
 
 export class DraftService {
     constructor(private readonly draftRepository: DraftRepository) { }
 
-    public async createDraft(userId: number, formData: any, templateType: string): Promise<Draft> {
-        return await this.draftRepository.saveDraft(userId, formData, templateType);
+    public async createDraft(userId: number, formData: any): Promise<Draft> {
+        return this.draftRepository.saveDraft(userId, formData);
     }
 
     public async getUserDrafts(userId: number): Promise<Draft[]> {

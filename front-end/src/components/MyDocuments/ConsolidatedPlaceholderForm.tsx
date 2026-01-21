@@ -232,7 +232,6 @@ const ConsolidatedPlaceholderForm: React.FC<
 
   const { status: saveStatus, lastSaved } = useAutoSave({
     formData: currentFormDataForSave,
-    templateType: "ConsolidatedForm",
     enabled: true,
     draftId: draftId,
     onDraftCreated: handleDraftCreated,

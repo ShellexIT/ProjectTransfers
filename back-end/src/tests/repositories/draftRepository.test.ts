@@ -31,36 +31,32 @@ describe("DraftRepository", () => {
             const userId = 1;
             const formData = { field1: "value1" };
             const templateType = "TaxForm";
+            // templateType is no longer part of the DTO or saved draft
 
             const mockRow = {
                 id: 1,
                 user_id: userId,
                 form_data: formData,
                 last_modified: new Date(),
-                template_type: templateType,
             };
 
             (pool.query as any).mockResolvedValueOnce({
                 rows: [mockRow],
             });
 
-            const result = await draftRepository.saveDraft(
-                userId,
-                formData,
-                templateType
-            );
+            // The DTO structure and saveDraft call are updated
+            const result = await draftRepository.saveDraft(userId, formData);
 
             expect(result).toEqual({
                 id: mockRow.id,
                 userId: mockRow.user_id,
                 formData: mockRow.form_data,
                 lastModified: mockRow.last_modified,
-                templateType: mockRow.template_type,
             });
 
             expect(pool.query).toHaveBeenCalledWith(
                 expect.stringContaining("INSERT INTO \"draft\""),
-                [userId, formData, templateType]
+                [userId, formData] // templateType removed from query arguments
             );
         });
     });
@@ -74,14 +70,12 @@ describe("DraftRepository", () => {
                     user_id: userId,
                     form_data: { field: "b" },
                     last_modified: new Date("2026-01-02"),
-                    template_type: "TypeB",
                 },
                 {
                     id: 1,
                     user_id: userId,
                     form_data: { field: "a" },
                     last_modified: new Date("2026-01-01"),
-                    template_type: "TypeA",
                 },
             ];
 
@@ -111,7 +105,6 @@ describe("DraftRepository", () => {
                 user_id: userId,
                 form_data: {},
                 last_modified: new Date(),
-                template_type: "Test",
             };
 
             (pool.query as any).mockResolvedValueOnce({
@@ -125,7 +118,6 @@ describe("DraftRepository", () => {
                 userId: mockRow.user_id,
                 formData: mockRow.form_data,
                 lastModified: mockRow.last_modified,
-                templateType: mockRow.template_type,
             });
         });
 
@@ -150,7 +142,6 @@ describe("DraftRepository", () => {
                 user_id: userId,
                 form_data: formData,
                 last_modified: new Date(),
-                template_type: "Test",
             };
 
             (pool.query as any).mockResolvedValueOnce({
@@ -164,7 +155,6 @@ describe("DraftRepository", () => {
                 userId: mockRow.user_id,
                 formData: mockRow.form_data,
                 lastModified: mockRow.last_modified,
-                templateType: mockRow.template_type,
             });
 
             expect(pool.query).toHaveBeenCalledWith(

@@ -7,17 +7,19 @@ export class DraftController {
     async createDraft(req: Request, res: Response) {
         try {
             const userId = (req as any).userId;
-            const { formData, templateType } = req.body;
 
             if (!userId) {
                 return res.status(401).json({ error: 'Unauthorized' });
             }
 
-            if (!formData || !templateType) {
-                return res.status(400).json({ error: 'Missing required fields: formData, templateType' });
+            if (!req.body || !req.body.formData) {
+                res.status(400).json({ error: 'Missing formData' });
+                return;
             }
 
-            const draft = await container.draftService.createDraft(userId, formData, templateType);
+            const { formData } = req.body;
+
+            const draft = await container.draftService.createDraft(userId, formData);
 
             return res.status(201).json({
                 success: true,

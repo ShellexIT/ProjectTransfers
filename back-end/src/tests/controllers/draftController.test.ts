@@ -38,7 +38,7 @@ describe('DraftController', () => {
 
     describe('createDraft', () => {
         it('should create a draft successfully', async () => {
-            mockReq.body = { formData: { foo: 'bar' }, templateType: 'test' };
+            mockReq.body = { formData: { foo: 'bar' } };
             const mockDraft = { id: 1, ...mockReq.body };
             mockDraftService.createDraft.mockResolvedValue(mockDraft);
 
@@ -46,16 +46,16 @@ describe('DraftController', () => {
 
             expect(mockRes.status).toHaveBeenCalledWith(201);
             expect(mockRes.json).toHaveBeenCalledWith({ success: true, data: mockDraft });
-            expect(mockDraftService.createDraft).toHaveBeenCalledWith(1, { foo: 'bar' }, 'test');
+            expect(mockDraftService.createDraft).toHaveBeenCalledWith(1, { foo: 'bar' });
         });
 
         it('should return 400 if fields are missing', async () => {
-            mockReq.body = { formData: {} }; // Missing templateType
+            mockReq.body = {}; // Missing formData
 
             await draftController.createDraft(mockReq, mockRes);
 
             expect(mockRes.status).toHaveBeenCalledWith(400);
-            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ error: expect.stringContaining('Missing required fields') }));
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Missing formData' }));
         });
     });
 

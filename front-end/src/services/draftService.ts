@@ -4,18 +4,20 @@ export interface Draft {
     userId: number;
     formData: any;
     lastModified: string;
-    templateType: string;
 }
 
-export interface CreateDraftRequest {
+export interface CreateDraftPayload {
     formData: any;
-    templateType: string;
+}
+
+export interface UpdateDraftPayload {
+    formData: any;
 }
 
 class DraftApiService {
     private baseUrl = '/api/drafts';
 
-    async createDraft(request: CreateDraftRequest): Promise<Draft> {
+    async createDraft(request: CreateDraftPayload): Promise<Draft> {
         console.log("[DraftApiService] createDraft called with:", request);
         try {
             const response = await fetch(this.baseUrl, {

@@ -6,7 +6,6 @@ import { draftApiService, Draft } from "../services/draftService";
 interface UseAutoSaveProps<T> {
     draftId?: number | null;
     formData: T;
-    templateType: string;
     onDraftCreated?: (id: number) => void;
     onDraftSaved?: (lastSaved: Date) => void;
     onError?: (error: string) => void;
@@ -18,7 +17,6 @@ type SaveStatus = "idle" | "saving" | "saved" | "error";
 export function useAutoSave<T>({
     draftId,
     formData,
-    templateType,
     onDraftCreated,
     onDraftSaved,
     onError,
@@ -67,13 +65,11 @@ export function useAutoSave<T>({
                     console.log("[useAutoSave] Calling updateDraft");
                     result = await draftApiService.updateDraft(id, {
                         formData: data,
-                        templateType,
                     });
                 } else {
                     console.log("[useAutoSave] Calling createDraft");
                     result = await draftApiService.createDraft({
                         formData: data,
-                        templateType,
                     });
                     if (onDraftCreatedRef.current) {
                         console.log("[useAutoSave] Draft created. Calling onDraftCreated with ID:", result.id);
@@ -96,7 +92,7 @@ export function useAutoSave<T>({
                 }
             }
         },
-        [enabled, templateType] // Removed callback deps
+        [enabled] // Removed callback deps
     );
 
     // Effect to trigger save when debounced data changes
