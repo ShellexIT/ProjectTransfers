@@ -128,3 +128,15 @@ export interface RepeatedFieldsState {
   commonData: Record<string, string>;
   userChoice: 'consolidate' | 'separate' | null;
 }
+
+// Interface for tracking individual document states
+ export interface DocumentProcessingState {
+  document: SourceDocument;
+  isSelected: boolean;
+  placeholders: string[];
+  placeholderData: Record<string, string>;
+  showForm: boolean;
+  isExtracting: boolean;
+  formData: DocumentFormData;
+  isCompleted: boolean;
+}
