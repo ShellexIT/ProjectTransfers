@@ -149,7 +149,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
 
       {/* Create New Project and Document Buttons Container */}
       {showNewButtons && (
-        <div className="bg-card rounded-lg border border-border shadow-sm flex flex-col ">
+        <div className="bg-card rounded-lg border border-border shadow-sm flex flex-col sm:ml-auto sm:mr-2">
           {/* Create New Project Button */}
           <button
             onClick={handleNewProject}
