@@ -48,7 +48,7 @@ export const useFormGeneration = ({
   }, []);
 
   const handleExtractPlaceholders = async (document: SourceDocument): Promise<void> => {
-    const documentState = documentsProcessingState.find(d => d.document.id === document.id);
+    const documentState = documentsProcessingState.find((d: DocumentProcessingState) => d.document.id === document.id);
     if (!documentState) return;
 
     updateDocumentState(document.id, { isExtracting: true });
@@ -79,7 +79,7 @@ export const useFormGeneration = ({
       return;
     }
 
-    selectedDocuments.forEach((doc) => {
+    selectedDocuments.forEach((doc: DocumentProcessingState) => {
       updateDocumentState(doc.document.id, {
         placeholders: [],
         placeholderData: {},
@@ -98,7 +98,7 @@ export const useFormGeneration = ({
     setIsCheckingRepeatedFields(true);
 
     try {
-      const extractionPromises = selectedDocuments.map((docState) =>
+      const extractionPromises = selectedDocuments.map((docState: DocumentProcessingState) =>
         templateApiService.getPlaceholdersForTemplate(
           docState.document.fileName,
           docState.document.language
@@ -107,17 +107,19 @@ export const useFormGeneration = ({
 
       const results = await Promise.all(extractionPromises);
 
-      selectedDocuments.forEach((docState, index) => {
+      selectedDocuments.forEach((docState: DocumentProcessingState, index: number) => {
         updateDocumentState(docState.document.id, {
           placeholders: results[index].placeholders,
           isExtracting: false,
         });
       });
 
-      const repeatedFields = detectRepeatedFields(selectedDocuments.map((doc, idx) => ({
-        ...doc,
-        placeholders: results[idx].placeholders
-      })));
+      const repeatedFields = detectRepeatedFields(
+        selectedDocuments.map((doc: DocumentProcessingState, idx: number) => ({
+          ...doc,
+          placeholders: results[idx].placeholders
+        }))
+      );
 
       if (repeatedFields.length > 0) {
         setRepeatedFieldsState({
@@ -145,7 +147,7 @@ export const useFormGeneration = ({
   const handleConsolidatedFormSubmit = (allData: Record<string, Record<string, string>>) => {
     const selectedDocuments = getSelectedDocuments();
 
-    selectedDocuments.forEach((docState) => {
+    selectedDocuments.forEach((docState: DocumentProcessingState) => {
       const documentData = allData[docState.document.id] || {};
       updateDocumentState(docState.document.id, {
         placeholderData: documentData,
@@ -162,7 +164,7 @@ export const useFormGeneration = ({
       userChoice: null,
     });
 
-    const documentsToProcess = selectedDocuments.map((docState) => ({
+    const documentsToProcess = selectedDocuments.map((docState: DocumentProcessingState) => ({
       sourceDocument: docState.document,
       formData: docState.formData,
       placeholderData: allData[docState.document.id] || {},
@@ -184,7 +186,7 @@ export const useFormGeneration = ({
     setCurrentFormIndex(-1);
     setIsCheckingRepeatedFields(false);
 
-    getSelectedDocuments().forEach((doc) => {
+    getSelectedDocuments().forEach((doc: DocumentProcessingState) => {
       updateDocumentState(doc.document.id, {
         isSelected: false,
         placeholders: [],
@@ -204,7 +206,7 @@ export const useFormGeneration = ({
     });
 
     const selectedDocuments = getSelectedDocuments();
-    const currentIndex = selectedDocuments.findIndex((doc) => doc.document.id === documentId);
+    const currentIndex = selectedDocuments.findIndex((doc: DocumentProcessingState) => doc.document.id === documentId);
 
     if (currentIndex + 1 < selectedDocuments.length) {
       setCurrentFormIndex(currentIndex + 1);
@@ -234,7 +236,7 @@ export const useFormGeneration = ({
         setFormData(singleDoc.formData);
         await onNext(singleDoc.document, singleDoc.placeholderData, singleDoc.formData);
       } else if (onNextMultiple) {
-        const documentsToProcess = selectedDocuments.map((doc) => ({
+        const documentsToProcess = selectedDocuments.map((doc: DocumentProcessingState) => ({
           sourceDocument: doc.document,
           formData: doc.formData,
           placeholderData: doc.placeholderData,
