@@ -1,0 +1,134 @@
+const { it } = require("node:test");
+
+describe('Document Sharing Functionality', () => {
+
+    beforeEach(() => {
+        // Assuming user is already logged in
+        cy.intercept('GET', '/api/auth/me', {
+            statusCode: 200,
+            body: {
+                user: { id: 5493, displayName: 'Test User', email: 'tests@cypress.com', emailVerified: true },
+            }
+        }).as('authMe');
+
+        cy.intercept('GET', 'api/auth/users', {
+            statusCode: 200,
+            body: [{
+                id: 1,
+                displayName: 'Alice Johnson',
+                email: 'test@email.com',
+                role: 'user',
+            },
+            {
+                id: 2,
+                displayName: 'Bob Smith',
+                email: 'idk@test.com',
+                role: 'user',
+            }]
+        }).as('getUsers');
+
+        cy.intercept('GET', '**/api/documents/list*', {
+            statusCode: 200,
+            body: {
+                success: true,
+                data: [
+                    {
+                        id: 201,
+                        userId: 5493,
+                        documentName: 'Project Proposal.docx',
+                        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        fileSize: 512000,
+                        createdAt: '2025-01-05T10:00:00Z',
+                        permission: 'owner',
+                    },
+                    {
+                        id: 202,
+                        userId: 1,
+                        documentName: 'Client Contract.docx',
+                        mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                        fileSize: 256000,
+                        createdAt: '2025-01-07T14:30:00Z',
+                        permission: 'viewer',
+                    },
+                ],
+            },
+        }).as('documentsList');
+
+        cy.intercept('GET', '/api/documents/archived', {
+            statusCode: 200,
+            body: {
+                success: true,
+                data: [{
+                    id: 430,
+                    userId: 5493,
+                    documentName: "Test Archive Document",
+                    mimeType: "application/pdf",
+                    fileSize: 102400,
+                    createdAt: "2023-12-15T10:30:00Z",
+                    isArchived: true,
+                    isCompressed: false,
+                    archivedAt: "2024-02-01T09:00:00Z",
+                },
+                {
+                    id: 432,
+                    userId: 5493,
+                    documentName: "Test Archive Document",
+                    mimeType: "application/pdf",
+                    fileSize: 1200,
+                    createdAt: "2023-12-15T10:30:00Z",
+                    isArchived: true,
+                    isCompressed: false,
+                    archivedAt: "2024-02-01T09:00:00Z"
+                }
+                ]
+            }
+        }).as('getArchivedDocuments');
+    });
+
+    it('should display an error message if an error occurs during the sharing process', () => {
+        cy.visit('/myDocuments');
+        cy.wait('@authMe');
+        cy.wait('@documentsList');
+        cy.wait('@getArchivedDocuments');
+
+
+        cy.intercept('POST', '/api/documents/share', {
+            statusCode: 500,
+            body: {
+                success: false,
+                message: 'An error occurred while sharing the document.'
+            }
+        }).as('shareDocumentError');
+
+
+        cy.contains('span', 'Project Proposal.docx')
+            .parent()
+            .parent()
+            .within(() => {
+                cy.contains('button', 'Share').click();
+            });
+
+        cy.wait('@getUsers');
+
+        cy.get('#users-list-container')
+            .within(() => {
+                cy.contains('#user-item-container', 'Alice Johnson')
+                    .click()
+            });
+
+        cy.get('#selected-users-container')
+            .within(() => {
+                cy.contains('Alice Johnson').should('exist');
+            });
+
+        cy.contains('button', 'Send Invitation').click();
+
+       
+
+        cy.wait('@shareDocumentError');
+        cy.contains('div','An error occurred while sharing the document \" Project Proposal.docx\", please try again.').should('exist');
+        cy.contains('button', 'Close').click();
+
+    });
+
+});

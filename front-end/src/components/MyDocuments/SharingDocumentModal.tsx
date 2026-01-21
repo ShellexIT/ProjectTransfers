@@ -45,7 +45,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
             .then(() => {
                 setStatus('success');
             }).catch(() => {
-                setStatus('error');
+                setStatus('error');              
             });
     }
 
@@ -138,7 +138,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 </div>
             </div>
 
-            <div className="my-2 flex flex-wrap gap-1" >
+            <div className="my-2 flex flex-wrap gap-1" id="selected-users-container">
                 {selectedUsers.length > 0 && selectedUsers.map(user => {
                     const selectedUser = users.find(u => u.id === user);
                     if (!selectedUser) return null;
@@ -161,9 +161,12 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 })}
             </div>
 
-            <div className="my-2 bg-card border border-border rounded-(--radius) max-h-60 overflow-y-auto z-10 w-full overflow-x-ellipsis">
+            <div 
+            id="users-list-container"
+            className="my-2 bg-card border border-border rounded-(--radius) max-h-60 overflow-y-auto z-10 w-full overflow-x-ellipsis">
                 {filteredUsers && filteredUsers.map(user => (
                     <div
+                       id='user-item-container'
                         onClick={() => {
                             if (!selectedUsers.includes(user.id)) {
                                 setSelectedUsers([...selectedUsers, user.id]);
@@ -171,9 +174,12 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
 
                         }}
                         key={user.id}
+
                         className="px-4 py-2 hover:bg-muted cursor-pointer flex flex-row justify-between items-center "
                     >
-                        <div className="flex min-w-0 flex-col justify-between">
+                        <div 
+                        id='user-info-container'
+                        className="flex min-w-0 flex-col justify-between">
                             <span className="font-medium text-foreground overflow-ellipsis truncate">{user.displayName}</span>
                             <span className="text-sm text-muted-foreground truncate">{user.email}</span>
                         </div>
