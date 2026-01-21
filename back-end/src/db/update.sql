@@ -112,7 +112,10 @@ COMMIT;
 
 
 -- Drafts table migration
-BEGIN;
+
+-- Drafts table migration
+
+-- Drafts table migration
 CREATE TABLE IF NOT EXISTS "draft" (
     id SERIAL PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
@@ -122,5 +125,6 @@ CREATE TABLE IF NOT EXISTS "draft" (
 );
 
 CREATE INDEX IF NOT EXISTS draft_user_id_idx ON "draft"(user_id);
-COMMIT;
+
+
 
