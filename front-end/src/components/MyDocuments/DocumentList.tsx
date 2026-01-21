@@ -429,14 +429,48 @@ const DocumentList: React.FC<DocumentListProps> = ({
         </div>
 
         {activeTab !== 'archived' && (
-          <button
-            onClick={() => setShowNewButtons(!showNewButtons)}
-            className="w-40 h-10 flex items-center justify-center gap-2 bg-[#9B9A30] text-white rounded-lg px-4 py-2 hover:opacity-90 transition-colors shadow-md font-medium"
-            style={{ fontFamily: 'Inter, sans-serif' }}
-          >
-            <PlusIcon />
-            {t('DocumentsPage.new_button.label')}
-          </button>
+          <div className="relative">
+            <button
+              onClick={() => setShowNewButtons(!showNewButtons)}
+              className="w-40 h-10 flex items-center justify-center gap-2 bg-[#9B9A30] text-white rounded-lg px-4 py-2 hover:opacity-90 transition-colors shadow-md font-medium"
+              style={{ fontFamily: 'Inter, sans-serif' }}
+            >
+              <PlusIcon />
+              {t('DocumentsPage.new_button.label')}
+            </button>
+
+            {showNewButtons && (
+              <div className="absolute left-0 top-full w-56 bg-card rounded-lg border border-border shadow-sm flex flex-col z-10">
+                <button
+                  onClick={() => {
+                    onCreateProject?.();
+                    setShowNewButtons(false);
+                  }}
+                  className="w-full px-4 py-3 text-left hover:bg-muted flex items-center gap-3 border-b border-border"
+                  style={{ fontFamily: 'Inter, sans-serif' }}
+                >
+                  <FolderPlusIcon />
+                  <span className="text-foreground font-medium text-xs">
+                    {t("DocumentsPage.new_button.project_label")}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    onNewDocument?.();
+                    setShowNewButtons(false);
+                  }}
+                  className="w-full px-4 py-3 text-left hover:bg-muted flex items-center gap-3"
+                  style={{ fontFamily: 'Inter, sans-serif' }}
+                >
+                  <DocumentPlusIcon />
+                  <span className="text-foreground font-medium text-xs">
+                    {t("DocumentsPage.new_button.document_label")}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -690,6 +724,18 @@ const DocumentList: React.FC<DocumentListProps> = ({
 const PlusIcon: React.FC = () => (
   <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4v16m8-8H4" />
+  </svg>
+);
+
+const FolderPlusIcon: React.FC = () => (
+  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+  </svg>
+);
+
+const DocumentPlusIcon: React.FC = () => (
+  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
   </svg>
 );
 

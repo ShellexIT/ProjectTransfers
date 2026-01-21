@@ -22,23 +22,10 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   setSelectedFileType,
   activeTab,
   setActiveTab,
-  showNewButtons,
-  setShowNewButtons,
-  onNewDocument,
-  onNewProject,
   viewMode,
   onViewModeChange
 }) => {
   const { t } = useLanguageContext();
-  const handleNewDocument = () => {
-    onNewDocument?.();
-    setShowNewButtons?.(false);
-  };
-
-  const handleNewProject = () => {
-    onNewProject?.();
-    setShowNewButtons?.(false);
-  };
 
   const isActive = 'border-b-2 border-blue-500 text-foreground bg-card';
   const inactive = 'text-foreground hover:bg-muted';
@@ -147,50 +134,9 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
         </div>
       )}
 
-      {/* Create New Project and Document Buttons Container */}
-      {showNewButtons && (
-        <div className="bg-card rounded-lg border border-border shadow-sm flex flex-col sm:ml-auto sm:mr-2">
-          {/* Create New Project Button */}
-          <button
-            onClick={handleNewProject}
-            className="w-full px-4 py-3 text-left hover:bg-muted flex items-center gap-3 border-b border-border"
-            style={{ fontFamily: 'Inter, sans-serif' }}
-          >
-            <FolderPlusIcon />
-            <span className="text-foreground font-medium text-xs">
-              {t("DocumentsPage.new_button.project_label")}
-            </span>
-          </button>
-
-          {/* Create New Document Button */}
-          <button
-            onClick={handleNewDocument}
-            className="w-full px-4 py-3 text-left hover:bg-muted flex items-center gap-3"
-            style={{ fontFamily: 'Inter, sans-serif' }}
-          >
-            <DocumentPlusIcon />
-            <span className="text-foreground font-medium text-xs">
-              {t("DocumentsPage.new_button.document_label")}
-            </span>
-          </button>
-        </div>
-      )}
     </div>
   );
 };
-
-// Icons
-const FolderPlusIcon: React.FC = () => (
-  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-  </svg>
-);
-
-const DocumentPlusIcon: React.FC = () => (
-  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-  </svg>
-);
 
 // View Toggle Icons
 const ListIcon: React.FC = () => (
