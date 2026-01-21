@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { RepeatedField } from "../../types/document";
+import { useAutoSave } from "../../hooks/useAutoSave";
 
 interface DocumentPlaceholders {
   documentId: string;
@@ -87,6 +88,7 @@ const formatPlaceholderLabel = (placeholder: string): string => {
 const ConsolidatedPlaceholderForm: React.FC<
   ConsolidatedPlaceholderFormProps
 > = ({ commonFields, documents, onSubmit, onCancel, currentUserName }) => {
+  console.log("[ConsolidatedPlaceholderForm] Rendered");
   // Initialize form data for common fields
   const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
     () => {
@@ -212,6 +214,28 @@ const ConsolidatedPlaceholderForm: React.FC<
     });
 
     return initialDates;
+  });
+
+  // Prepare data for auto-save
+  const currentFormDataForSave = React.useMemo(() => ({
+    common: commonFormData,
+    documents: documentFormData,
+  }), [commonFormData, documentFormData]);
+
+  // Draft ID state
+  const [draftId, setDraftId] = useState<number | null>(null);
+
+  const handleDraftCreated = React.useCallback((id: number) => {
+    console.log("Draft created with ID:", id);
+    setDraftId(id);
+  }, []);
+
+  const { status: saveStatus, lastSaved } = useAutoSave({
+    formData: currentFormDataForSave,
+    templateType: "ConsolidatedForm",
+    enabled: true,
+    draftId: draftId,
+    onDraftCreated: handleDraftCreated,
   });
 
   const handleCommonFieldChange = (placeholder: string, value: string) => {
@@ -347,8 +371,7 @@ const ConsolidatedPlaceholderForm: React.FC<
 
       if (emptyFields.length > 0) {
         alert(
-          `Please fill in all fields for ${
-            doc.documentName
+          `Please fill in all fields for ${doc.documentName
           }: ${emptyFields.join(", ")}`
         );
         return;
@@ -398,6 +421,21 @@ const ConsolidatedPlaceholderForm: React.FC<
         </div>
       </div>
 
+      {/* Auto-Save Indicator */}
+      <div className="mt-2 flex items-center text-sm">
+        {saveStatus === "saving" && (
+          <span className="text-gray-500 animate-pulse">Saving draft...</span>
+        )}
+        {saveStatus === "saved" && lastSaved && (
+          <span className="text-green-600">
+            Draft saved {lastSaved.toLocaleTimeString()}
+          </span>
+        )}
+        {saveStatus === "error" && (
+          <span className="text-red-500">Failed to save draft</span>
+        )}
+      </div>
+
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* COMMON FIELDS SECTION */}
         {commonFields.length > 0 && (
@@ -432,8 +470,8 @@ const ConsolidatedPlaceholderForm: React.FC<
                   </label>
 
                   {commonDateFields.year &&
-                  commonDateFields.month &&
-                  commonDateFields.day ? (
+                    commonDateFields.month &&
+                    commonDateFields.day ? (
                     <input
                       id="common-date-picker"
                       type="date"
@@ -700,7 +738,7 @@ const ConsolidatedPlaceholderForm: React.FC<
           </button>
         </div>
       </form>
-    </div>
+    </div >
   );
 };
 
