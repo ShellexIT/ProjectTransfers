@@ -14,6 +14,8 @@ import { ArchiveController } from "./controllers/archiveController";
 import { AzureAdService } from "./services/azureAdService";
 import { AzureAdController } from "./controllers/azureAdController";
 import { ProfileRepository } from "./repositories/profileRepository";
+import { DraftRepository } from "./repositories/draftRepository";
+import { DraftService } from "./services/draftService";
 
 
 
@@ -24,16 +26,18 @@ const emailVerificationRepository = new EmailVerificationRepository(pool);
 const passwordResetRepository = new PasswordResetRepository(pool);
 const documentRepository = new DocumentRepository(pool);
 const profileRepository = new ProfileRepository(pool);
+const draftRepository = new DraftRepository(pool);
 
 // Service
 const authService = new AuthService(
   userRepository,
   sessionRepository,
   emailVerificationRepository,
-  passwordResetRepository 
+  passwordResetRepository
 );
 const documentService = new DocumentService(documentRepository);
 const archiveService = new ArchiveService(documentRepository);
+const draftService = new DraftService(draftRepository);
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -81,7 +85,7 @@ if (azureAdService) {
       res.status(503).json({ error: 'Azure AD authentication is not configured' });
     },
     health: async (req: any, res: any) => {
-      res.status(200).json({ 
+      res.status(200).json({
         status: 'disabled',
         azureAdConfigured: false,
         message: 'Azure AD authentication is not configured'
@@ -98,7 +102,7 @@ export const container = {
   sessionRepository,
   emailVerificationRepository,
   passwordResetRepository,
-  
+
   // Services
   authService,
   authController,
@@ -109,7 +113,9 @@ export const container = {
   archiveController,
   azureAdService,
   profileRepository,
-  
+  draftRepository,
+  draftService,
+
   // Controllers
   azureAdController,
 };
