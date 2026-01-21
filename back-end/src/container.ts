@@ -16,8 +16,7 @@ import { AzureAdController } from "./controllers/azureAdController";
 import { ProfileRepository } from "./repositories/profileRepository";
 import { DraftRepository } from "./repositories/draftRepository";
 import { DraftService } from "./services/draftService";
-
-
+import { DraftController } from "./controllers/draftController";
 
 // Repositories
 const userRepository = new UserRepository(pool);
@@ -60,6 +59,7 @@ try {
 const authController = new AuthController();
 const documentController = new DocumentController();
 const archiveController = new ArchiveController();
+const draftController = new DraftController();
 
 // Azure AD Controller
 let azureAdController: AzureAdController;
@@ -117,6 +117,7 @@ export const container = {
   draftService,
 
   // Controllers
+  draftController,
   azureAdController,
 };
 
