@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
+import { useAutoSave } from "../../hooks/useAutoSave";
 
 interface DynamicPlaceholderFormProps {
   placeholders: string[];
@@ -133,6 +134,26 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
     getInitialDateValue(placeholders)
   );
 
+  // Draft ID state for auto-save
+  const [draftId, setDraftId] = useState<number | null>(null);
+
+  // Memoize form data for auto-save to prevent unnecessary re-renders
+  const currentFormDataForSave = useMemo(() => formData, [formData]);
+
+  // Callback for when draft is created
+  const handleDraftCreated = useCallback((id: number) => {
+    console.log("[DynamicPlaceholderForm] Draft created with ID:", id);
+    setDraftId(id);
+  }, []);
+
+  // Auto-save hook integration
+  const { status: saveStatus, lastSaved } = useAutoSave({
+    formData: currentFormDataForSave,
+    enabled: true,
+    draftId: draftId,
+    onDraftCreated: handleDraftCreated,
+  });
+
   const handleChange = (placeholder: string, value: string) => {
     setFormData((prev) => ({
       ...prev,
@@ -254,9 +275,28 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
     >
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-foreground mb-2">
-          Fill Template Data
-        </h2>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-2xl font-bold text-foreground">
+            Fill Template Data
+          </h2>
+          {/* Auto-save status indicator */}
+          <div className="text-sm text-muted-foreground">
+            {saveStatus === "saving" && (
+              <span className="flex items-center gap-2">
+                <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#9B9A30]"></div>
+                Saving...
+              </span>
+            )}
+            {saveStatus === "saved" && lastSaved && (
+              <span className="text-green-600">
+                ✓ Saved {new Date(lastSaved).toLocaleTimeString()}
+              </span>
+            )}
+            {saveStatus === "error" && (
+              <span className="text-destructive">Failed to save</span>
+            )}
+          </div>
+        </div>
         <p className="text-sm text-muted-foreground">
           Template:{" "}
           <span className="font-medium text-foreground">{templateName}</span>
