@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import FilterBar from './FilterBar';
 import DocumentListHeader, { type ViewMode } from './DocumentListHeader';
 import DocumentListItem from './DocumentListItem';
@@ -51,6 +51,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const documentsPerPage = 10;
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [documentToDelete, setDocumentToDelete] = useState<GeneratedDocument | null>(null);
+  const newMenuRef = useRef<HTMLDivElement>(null);
 
   const formatBytes = (bytes: number): string => {
     if (bytes === 0) return '0 B';
@@ -252,6 +253,25 @@ const DocumentList: React.FC<DocumentListProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectAllDocuments]);
 
+  useEffect(() => {
+  if(!showNewButtons) return;
+
+  const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+    const target = event.target as Node | null;
+    if(target && newMenuRef.current?.contains(target)) {
+      return;
+    }
+    setShowNewButtons(false);
+  };
+  document.addEventListener('mousedown', handleClickOutside);
+  document.addEventListener('touchstart', handleClickOutside);
+
+  return () => {
+    document.removeEventListener('mousedown', handleClickOutside);
+    document.removeEventListener('touchstart', handleClickOutside);
+  };
+}, [showNewButtons]);
+
   // Handle individual document archive success
   const handleArchiveSuccess = (documentId: string) => {
     // Find the document to get its backendId
@@ -429,7 +449,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
         </div>
 
         {activeTab !== 'archived' && (
-          <div className="relative">
+          <div className="relative" ref={newMenuRef}>
             <button
               onClick={() => setShowNewButtons(!showNewButtons)}
               className="w-40 h-10 flex items-center justify-center gap-2 bg-[#9B9A30] text-white rounded-lg px-4 py-2 hover:opacity-90 transition-colors shadow-md font-medium"
