@@ -5,7 +5,7 @@ on:
     branches: [main, staging]
     types: [opened, synchronize, reopened]
   push:
-    branches: [main, staging] # issue #108 for total coverage
+    branches: [main] # issue 244 
 
 jobs:
   sonarcloud:
