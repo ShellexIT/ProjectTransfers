@@ -11,5 +11,5 @@ RUN find /root/.cache/Cypress -name "*.map" -delete \
     && find /root/.cache/Cypress -type f -name "*.md" -delete \
     && find /root/.cache/Cypress -type f -name "*.txt" -delete
 
-# Run Cypress tests
-CMD ["npx", "cypress", "run", "--browser", "chrome", "--headless"]
+# #246 add quiet flag, optimized Chrome flags for faster CI execution
+CMD ["npx", "cypress", "run", "--browser", "chrome", "--headless", "--quiet"]
