@@ -75,7 +75,7 @@ export interface DocumentListProps {
   setSelectedProject: (projectId: string) => void;
   activeTab: 'all' | 'active' | 'archived' | 'shared';
   // eslint-disable-next-line no-unused-vars
-  setActiveTab: (tab: 'all' | 'active' | 'archived'| 'shared') => void;
+  setActiveTab: (tab: 'all' | 'active' | 'archived' | 'shared') => void;
   onNewDocument: () => void;
   // eslint-disable-next-line no-unused-vars
   onDownload: (doc: GeneratedDocument) => void;
@@ -102,7 +102,7 @@ export interface FilterBarProps {
   setSelectedFileType: (type: string) => void;
   activeTab: 'all' | 'active' | 'archived' | 'shared';
   // eslint-disable-next-line no-unused-vars
-  setActiveTab: (tab: 'all' | 'active' | 'archived'| 'shared') => void;
+  setActiveTab: (tab: 'all' | 'active' | 'archived' | 'shared') => void;
   selectedProject?: string;
   // eslint-disable-next-line no-unused-vars
   setSelectedProject?: (projectId: string) => void;
@@ -127,4 +127,8 @@ export interface RepeatedFieldsState {
   showCommonForm: boolean;
   commonData: Record<string, string>;
   userChoice: 'consolidate' | 'separate' | null;
+  initialData?: {
+    common: Record<string, string>;
+    documents: Record<string, Record<string, string>>;
+  };
 }
