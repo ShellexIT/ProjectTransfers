@@ -14,6 +14,7 @@ import {
   getDashboardStats,
   type Document,
 } from "../api/documentApi";
+import { draftApiService, type Draft } from "../services/draftService";
 import Header from "../components/ui/Header";
 import { useLanguageContext } from "../context/LanguageContext";
 
@@ -28,18 +29,25 @@ export default function ShellexDashboard() {
   }, [userData, setUser]);
 
   const [recentDocuments, setRecentDocuments] = useState<Document[]>([]);
+  const [recentDrafts, setRecentDrafts] = useState<Draft[]>([]);
   const [stats, setStats] = useState({ totalDocuments: 0, completedToday: 0 });
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [docs, fetchedStats] = await Promise.all([
+        const [docs, fetchedStats, drafts] = await Promise.all([
           getUserDocuments(5),
           getDashboardStats(),
+          draftApiService.getDrafts(),
         ]);
         setRecentDocuments(docs);
         setStats(fetchedStats);
+        // Sort drafts by lastModified descending and take top 3
+        const sortedDrafts = drafts
+          .sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime())
+          .slice(0, 3);
+        setRecentDrafts(sortedDrafts);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
       } finally {
@@ -96,79 +104,143 @@ export default function ShellexDashboard() {
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Recent Activity - Now takes up more space */}
-            <div className="lg:col-span-2 bg-card border border-border rounded-xl p-6 shadow-sm">
-              <div className="flex items-center justify-between mb-6">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-primary/10 rounded-lg">
-                    <Clock className="w-5 h-5 text-primary" />
+            {/* Recent Drafts Section */}
+            <div className="lg:col-span-2 space-y-6">
+              {recentDrafts.length > 0 && (
+                <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+                  <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-2">
+                      <div className="p-2 bg-amber-500/10 rounded-lg">
+                        <Clock className="w-5 h-5 text-amber-500" />
+                      </div>
+                      <h2 className="text-lg font-semibold text-foreground">
+                        {t("Dashboard.drafts.title") || "Continue where you left off"}
+                      </h2>
+                    </div>
                   </div>
-                  <h2 className="text-lg font-semibold text-foreground">
-                    {t("Dashboard.recent.title")}
-                  </h2>
-                </div>
-                <button
-                  onClick={() => navigate("/myDocuments")}
-                  className="text-sm text-primary font-medium px-3 py-1.5 rounded-md btn-hover-base btn-hover-gray"
-                >
-                  {t("Dashboard.recent.view_all")}
-                </button>
-              </div>
 
-              <div className="space-y-3">
-                {isLoading ? (
-                  <div className="flex flex-col gap-3">
-                    {[1, 2, 3].map((i) => (
-                      <div
-                        key={i}
-                        className="h-16 bg-muted/50 rounded-lg animate-pulse"
-                      />
-                    ))}
-                  </div>
-                ) : recentDocuments.length === 0 ? (
-                  <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed border-border">
-                    <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
-                    <p className="text-muted-foreground">
-                      {t("Dashboard.recent.empty")}
-                    </p>
-                  </div>
-                ) : (
-                  recentDocuments.map((doc) => (
-                    <div
-                      key={doc.id}
-                      className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg"
-                    >
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                          <FileText className="w-5 h-5 text-primary" />
-                        </div>
-                        <div>
-                          <p className="font-medium text-foreground group-hover:text-primary transition-colors">
-                            {doc.documentName}
-                          </p>
-                          <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
-                            <span>{t("Dashboard.recent.document")}</span>
-                            <span>•</span>
-                            <span>
-                              {new Date(doc.createdAt).toLocaleString()}
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {recentDrafts.map((draft) => {
+                      const isConsolidated = draft.formData?.type === 'consolidated';
+                      const title = isConsolidated
+                        ? `${draft.formData.templates?.length} Templates`
+                        : draft.formData?.templateName || "Unnamed Draft";
+
+                      return (
+                        <div
+                          key={draft.id}
+                          className="group relative flex flex-col p-4 bg-background border border-border rounded-lg hover:border-primary/50 transition-all cursor-pointer"
+                          onClick={() => navigate("/myDocuments", {
+                            state: {
+                              startAction: "resumeDraft",
+                              draft: draft
+                            }
+                          })}
+                        >
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex items-center gap-3">
+                              <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors">
+                                <FileText className="w-4 h-4 text-amber-500" />
+                              </div>
+                              <div>
+                                <p className="font-medium text-foreground group-hover:text-primary transition-colors line-clamp-1">
+                                  {title}
+                                </p>
+                                <p className="text-xs text-muted-foreground mt-0.5">
+                                  {new Date(draft.lastModified).toLocaleString()}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          <div className="mt-2 flex items-center justify-between">
+                            <span className="text-[10px] uppercase tracking-wider font-bold text-amber-600 bg-amber-600/10 px-2 py-0.5 rounded">
+                              {isConsolidated ? "Batch Draft" : "Draft"}
+                            </span>
+                            <span className="text-xs font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                              Resume →
                             </span>
                           </div>
                         </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        {doc.userId === userData.id ? (
-                          <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
-                            {t("Dashboard.recent.stored")}
-                          </span>
-                        ) :
-                          (
-                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
-                            >Shared with Me</span>
-                          )}
-                      </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Recent Activity */}
+              <div className="bg-card border border-border rounded-xl p-6 shadow-sm">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center gap-2">
+                    <div className="p-2 bg-primary/10 rounded-lg">
+                      <Clock className="w-5 h-5 text-primary" />
                     </div>
-                  ))
-                )}
+                    <h2 className="text-lg font-semibold text-foreground">
+                      {t("Dashboard.recent.title")}
+                    </h2>
+                  </div>
+                  <button
+                    onClick={() => navigate("/myDocuments")}
+                    className="text-sm text-primary font-medium px-3 py-1.5 rounded-md btn-hover-base btn-hover-gray"
+                  >
+                    {t("Dashboard.recent.view_all")}
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {isLoading ? (
+                    <div className="flex flex-col gap-3">
+                      {[1, 2, 3].map((i) => (
+                        <div
+                          key={i}
+                          className="h-16 bg-muted/50 rounded-lg animate-pulse"
+                        />
+                      ))}
+                    </div>
+                  ) : recentDocuments.length === 0 ? (
+                    <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed border-border">
+                      <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
+                      <p className="text-muted-foreground">
+                        {t("Dashboard.recent.empty")}
+                      </p>
+                    </div>
+                  ) : (
+                    recentDocuments.map((doc) => (
+                      <div
+                        key={doc.id}
+                        className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg"
+                      >
+                        <div className="flex items-center gap-4">
+                          <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                            <FileText className="w-5 h-5 text-primary" />
+                          </div>
+                          <div>
+                            <p className="font-medium text-foreground group-hover:text-primary transition-colors">
+                              {doc.documentName}
+                            </p>
+                            <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                              <span>{t("Dashboard.recent.document")}</span>
+                              <span>•</span>
+                              <span>
+                                {new Date(doc.createdAt).toLocaleString()}
+                              </span>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center gap-3">
+                          {doc.userId === userData.id ? (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
+                              {t("Dashboard.recent.stored")}
+                            </span>
+                          ) :
+                            (
+                              <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                              >Shared with Me</span>
+                            )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
 
