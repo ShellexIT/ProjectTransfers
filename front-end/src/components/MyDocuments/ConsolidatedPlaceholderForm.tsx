@@ -16,6 +16,10 @@ interface ConsolidatedPlaceholderFormProps {
   onSubmit: (allData: Record<string, Record<string, string>>) => void;
   onCancel: () => void;
   currentUserName?: string;
+  initialData?: {
+    common: Record<string, string>;
+    documents: Record<string, Record<string, string>>;
+  };
 }
 
 // Helper functions (same as DynamicPlaceholderForm)
@@ -87,12 +91,13 @@ const formatPlaceholderLabel = (placeholder: string): string => {
 
 const ConsolidatedPlaceholderForm: React.FC<
   ConsolidatedPlaceholderFormProps
-> = ({ commonFields, documents, onSubmit, onCancel, currentUserName }) => {
+> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData }) => {
   console.log("[ConsolidatedPlaceholderForm] Rendered");
   // Initialize form data for common fields
   const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
     () => {
-      const initialData: Record<string, string> = {};
+      if (initialData?.common) return initialData.common;
+      const initialDataMap: Record<string, string> = {};
       const today = new Date();
 
       commonFields.forEach((field) => {
@@ -104,26 +109,26 @@ const ConsolidatedPlaceholderForm: React.FC<
           currentUserName &&
           (lowerField.includes("creator") || lowerField.includes("author"))
         ) {
-          initialData[placeholder] = currentUserName;
+          initialDataMap[placeholder] = currentUserName;
         }
         // Auto-populate date fields
         else if (lowerField.includes("year")) {
-          initialData[placeholder] = today.getFullYear().toString();
+          initialDataMap[placeholder] = today.getFullYear().toString();
         } else if (lowerField.includes("month")) {
-          initialData[placeholder] = (today.getMonth() + 1)
+          initialDataMap[placeholder] = (today.getMonth() + 1)
             .toString()
             .padStart(2, "0");
         } else if (lowerField.includes("day")) {
-          initialData[placeholder] = today
+          initialDataMap[placeholder] = today
             .getDate()
             .toString()
             .padStart(2, "0");
         } else {
-          initialData[placeholder] = "";
+          initialDataMap[placeholder] = "";
         }
       });
 
-      return initialData;
+      return initialDataMap;
     }
   );
 
@@ -131,11 +136,12 @@ const ConsolidatedPlaceholderForm: React.FC<
   const [documentFormData, setDocumentFormData] = useState<
     Record<string, Record<string, string>>
   >(() => {
-    const initialData: Record<string, Record<string, string>> = {};
+    if (initialData?.documents) return initialData.documents;
+    const initialDataMap: Record<string, Record<string, string>> = {};
     const today = new Date();
 
     documents.forEach((doc) => {
-      initialData[doc.documentId] = {};
+      initialDataMap[doc.documentId] = {};
       doc.uniquePlaceholders.forEach((placeholder) => {
         const lowerField = placeholder.toLowerCase();
 
@@ -144,27 +150,27 @@ const ConsolidatedPlaceholderForm: React.FC<
           currentUserName &&
           (lowerField.includes("creator") || lowerField.includes("author"))
         ) {
-          initialData[doc.documentId][placeholder] = currentUserName;
+          initialDataMap[doc.documentId][placeholder] = currentUserName;
         } else if (lowerField.includes("year")) {
-          initialData[doc.documentId][placeholder] = today
+          initialDataMap[doc.documentId][placeholder] = today
             .getFullYear()
             .toString();
         } else if (lowerField.includes("month")) {
-          initialData[doc.documentId][placeholder] = (today.getMonth() + 1)
+          initialDataMap[doc.documentId][placeholder] = (today.getMonth() + 1)
             .toString()
             .padStart(2, "0");
         } else if (lowerField.includes("day")) {
-          initialData[doc.documentId][placeholder] = today
+          initialDataMap[doc.documentId][placeholder] = today
             .getDate()
             .toString()
             .padStart(2, "0");
         } else {
-          initialData[doc.documentId][placeholder] = "";
+          initialDataMap[doc.documentId][placeholder] = "";
         }
       });
     });
 
-    return initialData;
+    return initialDataMap;
   });
 
   // Date picker states for common fields
@@ -218,9 +224,14 @@ const ConsolidatedPlaceholderForm: React.FC<
 
   // Prepare data for auto-save
   const currentFormDataForSave = React.useMemo(() => ({
-    common: commonFormData,
-    documents: documentFormData,
-  }), [commonFormData, documentFormData]);
+    type: 'consolidated',
+    templates: documents.map(d => ({ id: d.documentId, name: d.documentName })),
+    data: {
+      common: commonFormData,
+      documents: documentFormData,
+    },
+    lastModified: new Date().toISOString()
+  }), [commonFormData, documentFormData, documents]);
 
   // Draft ID state
   const [draftId, setDraftId] = useState<number | null>(null);
