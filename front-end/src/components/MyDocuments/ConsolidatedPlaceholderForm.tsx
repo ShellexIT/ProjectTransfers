@@ -7,6 +7,7 @@ interface DocumentPlaceholders {
   documentName: string;
   placeholders: string[];
   uniquePlaceholders: string[]; // Placeholders NOT in common fields
+  formData: any;
 }
 
 interface ConsolidatedPlaceholderFormProps {
@@ -225,7 +226,11 @@ const ConsolidatedPlaceholderForm: React.FC<
   // Prepare data for auto-save
   const currentFormDataForSave = React.useMemo(() => ({
     type: 'consolidated',
-    templates: documents.map(d => ({ id: d.documentId, name: d.documentName })),
+    templates: documents.map(d => ({
+      id: d.documentId,
+      name: d.documentName,
+      formData: d.formData
+    })),
     data: {
       common: commonFormData,
       documents: documentFormData,

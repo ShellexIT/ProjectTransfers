@@ -10,6 +10,7 @@ interface DynamicPlaceholderFormProps {
   isSubmitting?: boolean;
   currentUserName?: string;
   initialData?: Record<string, string>;
+  selectedDocumentFormData?: any;
 }
 
 // Helper functions defined OUTSIDE the component
@@ -125,6 +126,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   isSubmitting = false,
   currentUserName,
   initialData,
+  selectedDocumentFormData,
 }) => {
   // Initialize form data with date fields pre-populated
   const [formData, setFormData] = useState<Record<string, string>>(() => {
@@ -145,8 +147,9 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
     type: 'single',
     templateName,
     data: formData,
+    selectedDocumentFormData,
     lastModified: new Date().toISOString()
-  }), [formData, templateName]);
+  }), [formData, templateName, selectedDocumentFormData]);
 
   // Callback for when draft is created
   const handleDraftCreated = useCallback((id: number) => {

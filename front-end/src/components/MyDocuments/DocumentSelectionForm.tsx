@@ -143,7 +143,7 @@ const DocumentSelectionForm: React.FC<
             isCompleted: false,
             formData: {
               ...initialFormData,
-              fileName: doc.fileName.replace(".docx", "_generated.docx"),
+              fileName: doc.fileName,
               fileType: doc.fileType || initialFormData.fileType,
               documentType: doc.documentType || initialFormData.documentType,
             },
@@ -178,8 +178,8 @@ const DocumentSelectionForm: React.FC<
               return {
                 ...docState,
                 isSelected: true,
-                // Don't set showForm to true yet - let the auto-extraction effect handle it
-                // This prevents getting stuck in "extracting placeholders" state
+                // Restore custom formData (fileName, projectId) if it exists in draft
+                formData: draftData.selectedDocumentFormData || docState.formData,
                 initialData: draftData.data,
               };
             }
@@ -189,15 +189,18 @@ const DocumentSelectionForm: React.FC<
           setCurrentFormIndex(0);
         }
       } else if (type === 'consolidated') {
-        const templates = draftData.templates as { id: string, name: string }[];
+        const templates = draftData.templates as { id: string, name: string, formData?: any }[];
         if (templates && templates.length > 0) {
-          const templateNames = new Set(templates.map(t => t.name));
+          const templateDataMap = new Map(templates.map(t => [t.name, t]));
 
           setDocumentsProcessingState(prev => prev.map(docState => {
-            if (templateNames.has(docState.document.fileName)) {
+            const draftTemplate = templateDataMap.get(docState.document.fileName);
+            if (draftTemplate) {
               return {
                 ...docState,
                 isSelected: true,
+                // Restore custom formData if it exists
+                formData: draftTemplate.formData || docState.formData,
               };
             }
             return docState;
@@ -1133,6 +1136,7 @@ const DocumentSelectionForm: React.FC<
                     documentName: docState.document.fileName,
                     placeholders: docState.placeholders,
                     uniquePlaceholders,
+                    formData: docState.formData,
                   };
                 })}
                 onSubmit={handleConsolidatedFormSubmit}
@@ -1266,6 +1270,7 @@ const DocumentSelectionForm: React.FC<
                 isSubmitting={isLoading}
                 currentUserName={user?.username || ""}
                 initialData={currentDocument.initialData}
+                selectedDocumentFormData={currentDocument.formData}
               />
             ) : (
               <div className="text-center py-12">

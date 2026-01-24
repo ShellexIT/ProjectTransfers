@@ -43,10 +43,10 @@ export default function ShellexDashboard() {
         ]);
         setRecentDocuments(docs);
         setStats(fetchedStats);
-        // Sort drafts by lastModified descending and take top 3
+        // Sort drafts by lastModified descending and take top 10
         const sortedDrafts = drafts
           .sort((a, b) => new Date(b.lastModified).getTime() - new Date(a.lastModified).getTime())
-          .slice(0, 3);
+          .slice(0, 10);
         setRecentDrafts(sortedDrafts);
       } catch (error) {
         console.error("Failed to fetch dashboard data:", error);
@@ -122,9 +122,23 @@ export default function ShellexDashboard() {
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {recentDrafts.map((draft) => {
                       const isConsolidated = draft.formData?.type === 'consolidated';
-                      const title = isConsolidated
-                        ? `${draft.formData.templates?.length} Templates`
-                        : draft.formData?.templateName || "Unnamed Draft";
+
+                      let title = "Unnamed Draft";
+                      if (isConsolidated) {
+                        const fileNames = draft.formData.templates
+                          ?.map((t: any) => t.formData?.fileName || t.name)
+                          .filter(Boolean);
+
+                        if (fileNames && fileNames.length > 0) {
+                          if (fileNames.length === 1) title = fileNames[0];
+                          else if (fileNames.length === 2) title = `${fileNames[0]}, ${fileNames[1]}`;
+                          else title = `${fileNames[0]} and ${fileNames.length - 1} more`;
+                        } else {
+                          title = `${draft.formData.templates?.length || 0} Templates`;
+                        }
+                      } else {
+                        title = draft.formData?.selectedDocumentFormData?.fileName || draft.formData?.templateName || "Unnamed Draft";
+                      }
 
                       return (
                         <div
