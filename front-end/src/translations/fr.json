@@ -7,6 +7,12 @@
             "save": "Sauvegarder"
         }
     },
+    "logout_confirm": {
+        "title": "Confirmer la Déconnexion",
+        "message": "Êtes-vous sûr de vouloir vous déconnecter? Toutes les modifications non sauvegardées seront perdues.",
+        "confirm": "Déconnexion",
+        "cancel": "Annuler"
+    },
     "Dashboard": {
         "recent": {
             "title": "Documents Récents",

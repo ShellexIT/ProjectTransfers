@@ -7,6 +7,12 @@
             "save": "Save Changes"
         }
     },
+    "logout_confirm": {
+        "title": "Confirm Logout",
+        "message": "Are you sure you want to log out? Any unsaved changes will be lost.",
+        "confirm": "Logout",
+        "cancel": "Cancel"
+    },
     "Dashboard": {
         "recent": {
             "title": "Recent Activity",
