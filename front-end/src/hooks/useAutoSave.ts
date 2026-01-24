@@ -6,9 +6,9 @@ import { draftApiService, Draft } from "../services/draftService";
 interface UseAutoSaveProps<T> {
     draftId?: number | null;
     formData: T;
-    onDraftCreated?: (id: number) => void;
-    onDraftSaved?: (lastSaved: Date) => void;
-    onError?: (error: string) => void;
+    onDraftCreated?: (_id: number) => void;
+    onDraftSaved?: (_lastSaved: Date) => void;
+    onError?: (_error: string) => void;
     enabled?: boolean;
 }
 

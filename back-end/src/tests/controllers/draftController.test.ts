@@ -57,6 +57,24 @@ describe('DraftController', () => {
             expect(mockRes.status).toHaveBeenCalledWith(400);
             expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ error: 'Missing formData' }));
         });
+
+        it('should return 401 if user is unauthorized', async () => {
+            delete mockReq.userId;
+
+            await draftController.createDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(401);
+        });
+
+        it('should return 500 if service fails', async () => {
+            mockReq.body = { formData: {} };
+            mockDraftService.createDraft.mockRejectedValue(new Error('Internal failure'));
+
+            await draftController.createDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(500);
+            expect(mockRes.json).toHaveBeenCalledWith(expect.objectContaining({ message: 'Failed to create draft' }));
+        });
     });
 
     describe('getDrafts', () => {
@@ -69,6 +87,22 @@ describe('DraftController', () => {
             expect(mockRes.status).toHaveBeenCalledWith(200);
             expect(mockRes.json).toHaveBeenCalledWith({ success: true, data: mockDrafts });
             expect(mockDraftService.getUserDrafts).toHaveBeenCalledWith(1);
+        });
+
+        it('should return 401 if user is unauthorized', async () => {
+            delete mockReq.userId;
+
+            await draftController.getDrafts(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(401);
+        });
+
+        it('should return 500 if service fails', async () => {
+            mockDraftService.getUserDrafts.mockRejectedValue(new Error('Internal failure'));
+
+            await draftController.getDrafts(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(500);
         });
     });
 
@@ -93,6 +127,31 @@ describe('DraftController', () => {
 
             expect(mockRes.status).toHaveBeenCalledWith(404);
         });
+
+        it('should return 400 for invalid draft ID', async () => {
+            mockReq.params.id = 'not-a-number';
+
+            await draftController.getDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(400);
+        });
+
+        it('should return 401 if user is unauthorized', async () => {
+            delete mockReq.userId;
+
+            await draftController.getDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(401);
+        });
+
+        it('should return 500 if service fails', async () => {
+            mockReq.params.id = '1';
+            mockDraftService.getDraft.mockRejectedValue(new Error('Internal failure'));
+
+            await draftController.getDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(500);
+        });
     });
 
     describe('updateDraft', () => {
@@ -107,6 +166,35 @@ describe('DraftController', () => {
             expect(mockRes.status).toHaveBeenCalledWith(200);
             expect(mockRes.json).toHaveBeenCalledWith({ success: true, data: mockDraft });
             expect(mockDraftService.updateDraft).toHaveBeenCalledWith(1, 1, { updated: true });
+        });
+
+        it('should return 400 for missing formData', async () => {
+            mockReq.params.id = '1';
+            mockReq.body = {};
+
+            await draftController.updateDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(400);
+        });
+
+        it('should return 404 if draft not found', async () => {
+            mockReq.params.id = '1';
+            mockReq.body = { formData: {} };
+            mockDraftService.updateDraft.mockResolvedValue(null);
+
+            await draftController.updateDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(404);
+        });
+
+        it('should return 500 if service fails', async () => {
+            mockReq.params.id = '1';
+            mockReq.body = { formData: {} };
+            mockDraftService.updateDraft.mockRejectedValue(new Error('Internal failure'));
+
+            await draftController.updateDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(500);
         });
     });
 
@@ -129,6 +217,31 @@ describe('DraftController', () => {
             await draftController.deleteDraft(mockReq, mockRes);
 
             expect(mockRes.status).toHaveBeenCalledWith(404);
+        });
+
+        it('should return 400 for invalid draft ID', async () => {
+            mockReq.params.id = 'not-a-number';
+
+            await draftController.deleteDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(400);
+        });
+
+        it('should return 401 if user is unauthorized', async () => {
+            delete mockReq.userId;
+
+            await draftController.deleteDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(401);
+        });
+
+        it('should return 500 if service fails', async () => {
+            mockReq.params.id = '1';
+            mockDraftService.deleteDraft.mockRejectedValue(new Error('Internal failure'));
+
+            await draftController.deleteDraft(mockReq, mockRes);
+
+            expect(mockRes.status).toHaveBeenCalledWith(500);
         });
     });
 });

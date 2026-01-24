@@ -94,6 +94,15 @@ describe("DraftRepository", () => {
                 [userId]
             );
         });
+
+        it("should return an empty array if no drafts found", async () => {
+            (pool.query as any).mockResolvedValueOnce({
+                rows: [],
+            });
+
+            const result = await draftRepository.getDraftsByUserId(1);
+            expect(result).toEqual([]);
+        });
     });
 
     describe("getDraftById", () => {
