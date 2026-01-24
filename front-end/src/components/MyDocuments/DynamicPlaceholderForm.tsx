@@ -12,6 +12,7 @@ interface DynamicPlaceholderFormProps {
   language?: string;
   initialData?: Record<string, string>;
   selectedDocumentFormData?: any;
+  initialDraftId?: number | null;
   batchContext?: {
     templates: Array<{ id: string; name: string; formData: any }>;
     currentIndex: number;
@@ -205,6 +206,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   initialData,
   selectedDocumentFormData,
   batchContext,
+  initialDraftId,
 }) => {
   // Initialize form data with date fields pre-populated
   const [formData, setFormData] = useState<Record<string, string>>(() => {
@@ -218,7 +220,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   );
 
   // Draft ID state for auto-save
-  const [draftId, setDraftId] = useState<number | null>(null);
+  const [draftId, setDraftId] = useState<number | null>(initialDraftId || null);
 
   // Memoize form data for auto-save to prevent unnecessary re-renders
   const currentFormDataForSave = useMemo(() => {

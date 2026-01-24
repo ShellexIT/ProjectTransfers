@@ -22,6 +22,7 @@ interface ConsolidatedPlaceholderFormProps {
     common: Record<string, string>;
     documents: Record<string, Record<string, string>>;
   };
+  initialDraftId?: number | null;
 }
 
 // Helper functions (same as DynamicPlaceholderForm)
@@ -125,7 +126,7 @@ const formatPlaceholderLabel = (placeholder: string): string => {
 
 const ConsolidatedPlaceholderForm: React.FC<
   ConsolidatedPlaceholderFormProps
-> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData }) => {
+> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData, initialDraftId }) => {
   console.log("[ConsolidatedPlaceholderForm] Rendered");
   // Initialize form data for common fields
   const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
@@ -353,7 +354,7 @@ const ConsolidatedPlaceholderForm: React.FC<
   }), [commonFormData, documentFormData, documents]);
 
   // Draft ID state
-  const [draftId, setDraftId] = useState<number | null>(null);
+  const [draftId, setDraftId] = useState<number | null>(initialDraftId || null);
 
   const handleDraftCreated = React.useCallback((id: number) => {
     console.log("Draft created with ID:", id);

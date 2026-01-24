@@ -30,6 +30,7 @@ import {
   type PlaceholdersResponse,
 } from "../../services/dataFetchingApi";
 import { documentApiService } from "../../services/documentApi";
+import { draftApiService } from "../../services/draftService";
 import DynamicPlaceholderForm from "./DynamicPlaceholderForm";
 import { useAuthContext } from "../../context/authContext";
 import ConsolidatedPlaceholderForm from "./ConsolidatedPlaceholderForm";
@@ -775,6 +776,14 @@ const DocumentSelectionForm: React.FC<
       } else {
         processCompletedDocuments(documentsToProcess);
       }
+
+      // Delete resumed draft upon completion
+      if (resumeDraft?.id) {
+        console.log("Deleting resumed draft after consolidated completion:", resumeDraft.id);
+        draftApiService.deleteDraft(resumeDraft.id).catch(err => {
+          console.error("Failed to delete draft:", err);
+        });
+      }
     };
 
     // Handler for when user cancels common fields
@@ -873,6 +882,14 @@ const DocumentSelectionForm: React.FC<
           const firstDoc = selectedDocuments[0];
           setFormData(firstDoc.formData);
           await onNext(firstDoc.document, firstDoc.placeholderData);
+        }
+
+        // Delete resumed draft upon completion
+        if (resumeDraft?.id) {
+          console.log("Deleting resumed draft after individual completion:", resumeDraft.id);
+          draftApiService.deleteDraft(resumeDraft.id).catch(err => {
+            console.error("Failed to delete draft:", err);
+          });
         }
 
         // Reset document states after successful processing to prevent re-triggering
@@ -1215,6 +1232,7 @@ const DocumentSelectionForm: React.FC<
                 onCancel={handleCommonFormCancel}
                 currentUserName={user?.username || ""}
                 initialData={repeatedFieldsState.initialData}
+                initialDraftId={resumeDraft?.id}
               />
             </div>
           )}
@@ -1346,6 +1364,7 @@ const DocumentSelectionForm: React.FC<
                 language={currentDocument.document.language}
                 initialData={currentDocument.initialData}
                 selectedDocumentFormData={currentDocument.formData}
+                initialDraftId={resumeDraft?.id}
                 batchContext={getSelectedDocuments().length > 1 ? {
                   templates: getSelectedDocuments().map(d => ({
                     id: d.document.id,
