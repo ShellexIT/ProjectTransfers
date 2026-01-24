@@ -292,14 +292,65 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     return root;
   }, [filteredDocumentStates]);
 
+  const normalizeFileName = (name: string) =>
+    name.replace(/\.[^.]+$/i, "").trim().toLowerCase();
+
+  const generateUniqueFileName = useCallback(
+    (baseName: string, excludeDocumentId?: string): string => {
+      const baseNormalized = normalizeFileName(baseName);
+      const allExistingNames = new Set<string>();
+
+      existingFileNames.forEach((name) => {
+        allExistingNames.add(normalizeFileName(name));
+      });
+
+      documentsProcessingState.forEach((docState) => {
+        if (docState.document.id !== excludeDocumentId) {
+          allExistingNames.add(normalizeFileName(docState.formData.fileName));
+        }
+      });
+
+      if (!allExistingNames.has(baseNormalized)) {
+        return baseNormalized;
+      }
+
+      let counter = 1;
+      while (true) {
+        const candidateName = `${baseNormalized} (${counter})`;
+        if (!allExistingNames.has(candidateName)) {
+          return candidateName;
+        }
+        counter++;
+      }
+    },
+    [documentsProcessingState, existingFileNames]
+  );
+
   const handleDocumentSelect = useCallback(
     (sourceDocument: SourceDocument): void => {
       const currentState = getDocumentState(sourceDocument.id);
       if (currentState) {
-        updateDocumentState(sourceDocument.id, { isSelected: !currentState.isSelected });
+        const isSelecting = !currentState.isSelected;
+        let updates: Partial<DocumentProcessingState> = {
+          isSelected: isSelecting,
+        };
+
+        if (isSelecting) {
+          const baseFileName = sourceDocument.fileName.replace(/\.[^.]+$/, "");
+          const uniqueFileName = generateUniqueFileName(
+            baseFileName,
+            sourceDocument.id
+          );
+          updates.formData = {
+            ...currentState.formData,
+            fileName: uniqueFileName,
+          };
+        }
+
+        updateDocumentState(sourceDocument.id, updates);
       }
     },
-    [getDocumentState, updateDocumentState]
+    [getDocumentState, updateDocumentState, generateUniqueFileName]
   );
 
   const handleDocumentSettingChange = useCallback(
@@ -730,8 +781,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                       <div className="flex items-center gap-2">
                                         <div
                                           className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected
-                                              ? "bg-[#9B9A30] border-[#9B9A30]"
-                                              : "bg-card border-border"
+                                            ? "bg-[#9B9A30] border-[#9B9A30]"
+                                            : "bg-card border-border"
                                             }`}
                                         >
                                           {isSelected && (
@@ -786,8 +837,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                                   )
                                                 }
                                                 className={`w-full h-9 px-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm ${namingConflicts[row.id]
-                                                    ? "border-destructive focus:ring-destructive"
-                                                    : "border-border"
+                                                  ? "border-destructive focus:ring-destructive"
+                                                  : "border-border"
                                                   }`}
                                                 placeholder="Enter file name"
                                                 required
