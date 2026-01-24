@@ -25,6 +25,9 @@
         "stats": {
             "processed": "Documents Traités",
             "today": "Terminés aujourd'hui"
+        },
+        "drafts": {
+            "title": "Reprendre mon travail"
         }
     },
     "TemplatesPage": {
