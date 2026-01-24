@@ -121,10 +121,10 @@ export default function ShellexDashboard() {
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {recentDrafts.map((draft) => {
-                      const isConsolidated = draft.formData?.type === 'consolidated';
+                      const isBatch = draft.formData?.type === 'consolidated' || draft.formData?.type === 'batch-separate';
 
                       let title = "Unnamed Draft";
-                      if (isConsolidated) {
+                      if (isBatch) {
                         const fileNames = draft.formData.templates
                           ?.map((t: any) => t.formData?.fileName || t.name)
                           .filter(Boolean);
@@ -168,7 +168,7 @@ export default function ShellexDashboard() {
                           </div>
                           <div className="mt-2 flex items-center justify-between">
                             <span className="text-[10px] uppercase tracking-wider font-bold text-amber-600 bg-amber-600/10 px-2 py-0.5 rounded">
-                              {isConsolidated ? "Batch Draft" : "Draft"}
+                              {isBatch ? "Batch Draft" : "Draft"}
                             </span>
                             <span className="text-xs font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
                               Resume →

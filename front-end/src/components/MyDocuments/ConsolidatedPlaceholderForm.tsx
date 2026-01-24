@@ -8,6 +8,7 @@ interface DocumentPlaceholders {
   placeholders: string[];
   uniquePlaceholders: string[]; // Placeholders NOT in common fields
   formData: any;
+  language?: string;
 }
 
 interface ConsolidatedPlaceholderFormProps {
@@ -34,6 +35,22 @@ const getDateFieldType = (
   return null;
 };
 
+const getMonthName = (
+  month: number,
+  language?: string,
+  format: "long" | "short" = "long"
+): string => {
+  try {
+    const locale = (language || "").toLowerCase().startsWith("fr")
+      ? "fr-FR"
+      : "en-US";
+    const date = new Date(2000, month - 1);
+    return date.toLocaleString(locale, { month: format });
+  } catch (e) {
+    return month.toString().padStart(2, "0");
+  }
+};
+
 const groupPlaceholders = (placeholders: string[]) => {
   const dateFields: { year?: string; month?: string; day?: string } = {};
   const otherFields: string[] = [];
@@ -41,11 +58,27 @@ const groupPlaceholders = (placeholders: string[]) => {
   placeholders.forEach((placeholder) => {
     const dateType = getDateFieldType(placeholder);
     if (dateType) {
-      dateFields[dateType] = placeholder;
+      if (!dateFields[dateType]) {
+        dateFields[dateType] = placeholder;
+      } else {
+        otherFields.push(placeholder);
+      }
     } else {
       otherFields.push(placeholder);
     }
   });
+
+  // If we don't have a year, move month/day to otherFields so they are rendered
+  if (!dateFields.year) {
+    if (dateFields.month) {
+      otherFields.push(dateFields.month);
+      delete dateFields.month;
+    }
+    if (dateFields.day) {
+      otherFields.push(dateFields.day);
+      delete dateFields.day;
+    }
+  }
 
   return { dateFields, otherFields };
 };
@@ -116,9 +149,25 @@ const ConsolidatedPlaceholderForm: React.FC<
         else if (lowerField.includes("year")) {
           initialDataMap[placeholder] = today.getFullYear().toString();
         } else if (lowerField.includes("month")) {
-          initialDataMap[placeholder] = (today.getMonth() + 1)
-            .toString()
-            .padStart(2, "0");
+          // Use language from first document as default for common fields
+          const docLanguage = documents[0]?.language;
+          if (lowerField.includes("full") || lowerField.includes("name")) {
+            initialDataMap[placeholder] = getMonthName(
+              today.getMonth() + 1,
+              docLanguage,
+              "long"
+            );
+          } else if (lowerField.includes("short")) {
+            initialDataMap[placeholder] = getMonthName(
+              today.getMonth() + 1,
+              docLanguage,
+              "short"
+            );
+          } else {
+            initialDataMap[placeholder] = (today.getMonth() + 1)
+              .toString()
+              .padStart(2, "0");
+          }
         } else if (lowerField.includes("day")) {
           initialDataMap[placeholder] = today
             .getDate()
@@ -157,9 +206,23 @@ const ConsolidatedPlaceholderForm: React.FC<
             .getFullYear()
             .toString();
         } else if (lowerField.includes("month")) {
-          initialDataMap[doc.documentId][placeholder] = (today.getMonth() + 1)
-            .toString()
-            .padStart(2, "0");
+          if (lowerField.includes("full") || lowerField.includes("name")) {
+            initialDataMap[doc.documentId][placeholder] = getMonthName(
+              today.getMonth() + 1,
+              doc.language,
+              "long"
+            );
+          } else if (lowerField.includes("short")) {
+            initialDataMap[doc.documentId][placeholder] = getMonthName(
+              today.getMonth() + 1,
+              doc.language,
+              "short"
+            );
+          } else {
+            initialDataMap[doc.documentId][placeholder] = (today.getMonth() + 1)
+              .toString()
+              .padStart(2, "0");
+          }
         } else if (lowerField.includes("day")) {
           initialDataMap[doc.documentId][placeholder] = today
             .getDate()
@@ -178,8 +241,29 @@ const ConsolidatedPlaceholderForm: React.FC<
   const [commonDateValue, setCommonDateValue] = useState<string>(() => {
     const commonPlaceholders = commonFields.map((f) => f.placeholder);
     const { dateFields } = groupPlaceholders(commonPlaceholders);
-    const today = new Date();
 
+    // Reconstruct from initialData common if available
+    if (initialData?.common) {
+      if (dateFields.year && dateFields.month && dateFields.day) {
+        const year = initialData.common[dateFields.year];
+        const month = initialData.common[dateFields.month];
+        const day = initialData.common[dateFields.day];
+        if (year && month && day) {
+          return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+        }
+      } else if (dateFields.year && dateFields.month) {
+        const year = initialData.common[dateFields.year];
+        const month = initialData.common[dateFields.month];
+        if (year && month) {
+          return `${year}-${month.padStart(2, "0")}`;
+        }
+      } else if (dateFields.year) {
+        const year = initialData.common[dateFields.year];
+        if (year) return year;
+      }
+    }
+
+    const today = new Date();
     if (dateFields.year && dateFields.month && dateFields.day) {
       const year = today.getFullYear();
       const month = (today.getMonth() + 1).toString().padStart(2, "0");
@@ -201,11 +285,41 @@ const ConsolidatedPlaceholderForm: React.FC<
     Record<string, string>
   >(() => {
     const initialDates: Record<string, string> = {};
-    const today = new Date();
 
     documents.forEach((doc) => {
       const { dateFields } = groupPlaceholders(doc.uniquePlaceholders);
 
+      // Reconstruct from initialData documents if available
+      if (initialData?.documents?.[doc.documentId]) {
+        const docData = initialData.documents[doc.documentId];
+        if (dateFields.year && dateFields.month && dateFields.day) {
+          const year = docData[dateFields.year];
+          const month = docData[dateFields.month];
+          const day = docData[dateFields.day];
+          if (year && month && day) {
+            initialDates[doc.documentId] = `${year}-${month.padStart(
+              2,
+              "0"
+            )}-${day.padStart(2, "0")}`;
+            return;
+          }
+        } else if (dateFields.year && dateFields.month) {
+          const year = docData[dateFields.year];
+          const month = docData[dateFields.month];
+          if (year && month) {
+            initialDates[doc.documentId] = `${year}-${month.padStart(2, "0")}`;
+            return;
+          }
+        } else if (dateFields.year) {
+          const year = docData[dateFields.year];
+          if (year) {
+            initialDates[doc.documentId] = year;
+            return;
+          }
+        }
+      }
+
+      const today = new Date();
       if (dateFields.year && dateFields.month && dateFields.day) {
         const year = today.getFullYear();
         const month = (today.getMonth() + 1).toString().padStart(2, "0");

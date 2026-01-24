@@ -154,18 +154,21 @@ const DocumentSelectionForm: React.FC<
       }
     }, [documents, initialFormData]);
 
+    const hasAttemptedResumeRef = useRef<number | null>(null);
+
     // Handle resuming a draft
     useEffect(() => {
       if (!resumeDraft || documents.length === 0) return;
 
-      // Avoid re-running if we already have a selection (simple check to avoid loops)
-      // We use a ref to track if we've already attempted resume
-      if (documentsProcessingState.some(d => d.isSelected)) return;
+      // Avoid re-running for the same draft ID
+      if (hasAttemptedResumeRef.current === resumeDraft.id) return;
+      hasAttemptedResumeRef.current = resumeDraft.id;
 
       console.log('Resuming draft:', resumeDraft);
       const { formData: draftData } = resumeDraft;
       const type = draftData.type || 'single';
 
+      // Type can be 'single', 'consolidated', OR 'batch-separate'
       if (type === 'single') {
         const templateName = draftData.templateName;
         if (!templateName) return;
@@ -178,20 +181,19 @@ const DocumentSelectionForm: React.FC<
               return {
                 ...docState,
                 isSelected: true,
-                // Restore custom formData (fileName, projectId) if it exists in draft
                 formData: draftData.selectedDocumentFormData || docState.formData,
                 initialData: draftData.data,
               };
             }
             return docState;
           }));
-          // Set currentFormIndex to trigger the auto-extraction effect
           setCurrentFormIndex(0);
         }
-      } else if (type === 'consolidated') {
+      } else if (type === 'consolidated' || type === 'batch-separate') {
         const templates = draftData.templates as { id: string, name: string, formData?: any }[];
         if (templates && templates.length > 0) {
           const templateDataMap = new Map(templates.map(t => [t.name, t]));
+          const templateNames = new Set(templates.map(t => t.name));
 
           setDocumentsProcessingState(prev => prev.map(docState => {
             const draftTemplate = templateDataMap.get(docState.document.fileName);
@@ -199,27 +201,74 @@ const DocumentSelectionForm: React.FC<
               return {
                 ...docState,
                 isSelected: true,
-                // Restore custom formData if it exists
                 formData: draftTemplate.formData || docState.formData,
               };
             }
             return docState;
           }));
 
-          setRepeatedFieldsState(prev => ({
-            ...prev,
-            initialData: draftData.data,
-          }));
+          // Construct the documents to fetch directly to avoid stale state issues
+          // Use documents list passed as prop which is consistent
+          const docsToFetch = documents
+            .filter(d => templateNames.has(d.fileName))
+            .map(doc => {
+              const draftMetadata = templateDataMap.get(doc.fileName);
+              return {
+                document: doc,
+                formData: draftMetadata?.formData || {
+                  fileName: doc.fileName.replace(/\.[^.]+$/, ""),
+                  projectId: null
+                },
+                placeholders: [],
+                placeholderData: {},
+                showForm: false,
+                isExtracting: false,
+                isCompleted: false,
+                isSelected: true
+              };
+            }) as any[];
 
-          // Auto-trigger form generation for consolidated drafts
-          // Use setTimeout to ensure state updates are applied first
-          setTimeout(() => {
-            console.log('Auto-triggering form generation for resumed consolidated draft');
-            handleGenerateForms();
-          }, 100);
+          if (type === 'consolidated') {
+            setRepeatedFieldsState(prev => ({
+              ...prev,
+              hasRepeatedFields: true, // MUST BE TRUE TO RENDER FORM
+              initialData: draftData.data,
+              userChoice: 'consolidate',
+            }));
+
+            if (docsToFetch.length > 0) {
+              console.log("Resuming consolidated draft: triggering batch fetch for", docsToFetch.length, "docs");
+              handleFetchBatchPlaceholders(docsToFetch);
+            }
+          } else {
+            // batch-separate
+            const savedIndex = draftData.currentIndex || 0;
+
+            // Handle individual placeholder data restoration
+            setDocumentsProcessingState(prev => prev.map(docState => {
+              const draftTemplate = templates.find(t => t.name === docState.document.fileName);
+              if (draftTemplate) {
+                const docIdx = templates.indexOf(draftTemplate);
+                if (docIdx <= savedIndex) {
+                  return {
+                    ...docState,
+                    initialData: draftData.data?.[docIdx],
+                  };
+                }
+              }
+              return docState;
+            }));
+
+            setCurrentFormIndex(savedIndex);
+
+            if (docsToFetch.length > 0) {
+              console.log("Resuming separate draft: pre-fetching", docsToFetch.length, "docs");
+              handleFetchBatchPlaceholders(docsToFetch, false); // Don't show batch loading UI for separate
+            }
+          }
         }
       }
-    }, [resumeDraft, documents, documentsProcessingState]);
+    }, [resumeDraft, documents]);
 
     // Fetch existing user documents to detect name conflicts
     useEffect(() => {
@@ -764,13 +813,16 @@ const DocumentSelectionForm: React.FC<
       documentId: string,
       placeholderData: Record<string, string>
     ) => {
+      const selectedDocuments = getSelectedDocuments();
+      const isLastDoc = selectedDocuments.findIndex(
+        (doc) => doc.document.id === documentId
+      ) === selectedDocuments.length - 1;
+
       updateDocumentState(documentId, {
         placeholderData,
-        showForm: false,
+        showForm: isLastDoc, // Keep showing form/loader for last doc until processing starts
         isCompleted: true,
       });
-
-      const selectedDocuments = getSelectedDocuments();
       const currentIndex = selectedDocuments.findIndex(
         (doc) => doc.document.id === documentId
       );
@@ -896,31 +948,46 @@ const DocumentSelectionForm: React.FC<
       if (isCheckingRepeatedFields) {
         const selectedDocuments = getSelectedDocuments();
 
-        // Check if all selected documents now have placeholders
-        const allHavePlaceholders = selectedDocuments.every(
-          (doc) => doc.placeholders && doc.placeholders.length > 0
+        // Wait until documents are actually selected in state
+        if (selectedDocuments.length === 0) return;
+
+        // Check if all selected documents are ready (extraction finished)
+        const allReady = selectedDocuments.length > 0 && selectedDocuments.every(
+          (doc) => doc.placeholders && !doc.isExtracting
         );
 
-        if (allHavePlaceholders) {
-          console.log(
-            "All documents have placeholders, detecting repeated fields..."
-          );
+        if (allReady) {
+          console.log("Extraction complete, analyzing repeated fields for", selectedDocuments.length, "docs");
           const repeatedFields = detectRepeatedFields(selectedDocuments);
 
           if (repeatedFields.length > 0) {
-            console.log("Repeated fields detected, showing choice modal");
-            setRepeatedFieldsState({
-              hasRepeatedFields: true,
-              fields: repeatedFields,
-              showCommonForm: false,
-              commonData: {},
-              userChoice: null,
-            });
+            console.log("Repeated fields found:", repeatedFields.length);
+            // Check both current state and user Choice to determine next screen
+            if (repeatedFieldsState.userChoice) {
+              console.log("Using existing choice from state:", repeatedFieldsState.userChoice);
+              setRepeatedFieldsState((prev) => ({
+                ...prev,
+                fields: repeatedFields,
+                showCommonForm: prev.userChoice === "consolidate",
+              }));
+              if (repeatedFieldsState.userChoice === "separate" && currentFormIndex === -1) {
+                setCurrentFormIndex(0);
+              }
+            } else {
+              console.log("No choice made yet, showing modal");
+              setRepeatedFieldsState((prev) => ({
+                ...prev,
+                hasRepeatedFields: true,
+                fields: repeatedFields,
+                showCommonForm: false,
+                userChoice: null,
+              }));
+            }
           } else {
-            console.log(
-              "No repeated fields detected, proceeding with individual forms"
-            );
-            setCurrentFormIndex(0);
+            console.log("No repeated fields found, proceeding to individual forms");
+            if (currentFormIndex === -1) {
+              setCurrentFormIndex(0);
+            }
             setIsProcessingCompletion(false);
           }
 
@@ -931,7 +998,46 @@ const DocumentSelectionForm: React.FC<
       documentsProcessingState,
       isCheckingRepeatedFields,
       detectRepeatedFields,
+      repeatedFieldsState,
+      currentFormIndex,
     ]);
+
+    const handleFetchBatchPlaceholders = async (
+      selectedDocs: DocumentProcessingState[],
+      showBatchUI: boolean = true
+    ) => {
+      if (showBatchUI) setIsCheckingRepeatedFields(true);
+
+      // Mark as extracting
+      selectedDocs.forEach(d => updateDocumentState(d.document.id, { isExtracting: true }));
+
+      try {
+        const extractionPromises = selectedDocs.map((docState) => {
+          console.log("Fetching placeholders for batch component:", docState.document.fileName);
+          return templateApiService.getPlaceholdersForTemplate(
+            docState.document.fileName,
+            docState.document.language
+          );
+        });
+
+        const results = await Promise.all(extractionPromises);
+
+        selectedDocs.forEach((docState, index) => {
+          updateDocumentState(docState.document.id, {
+            placeholders: results[index].placeholders || [],
+            isExtracting: false,
+            showForm: true, // Enable form visibility after batch fetch
+          });
+        });
+
+        return results;
+      } catch (err) {
+        console.error("Failed to extract placeholders:", err);
+        alert("Failed to extract placeholders from some templates. Please try again.");
+        if (showBatchUI) setIsCheckingRepeatedFields(false);
+        throw err;
+      }
+    };
 
     const handleGenerateForms = async () => {
       const selectedDocuments = getSelectedDocuments();
@@ -940,13 +1046,7 @@ const DocumentSelectionForm: React.FC<
         return;
       }
 
-      console.log(
-        "Starting form generation for",
-        selectedDocuments.length,
-        "documents"
-      );
-
-      // Reset all selected documents' states before starting
+      // Reset states
       selectedDocuments.forEach((doc) => {
         updateDocumentState(doc.document.id, {
           placeholders: [],
@@ -957,46 +1057,13 @@ const DocumentSelectionForm: React.FC<
         });
       });
 
-      // If only one document selected, proceed directly to form sequence
       if (selectedDocuments.length === 1) {
-        console.log("Single document selected, proceeding directly to form");
         setCurrentFormIndex(0);
         setIsProcessingCompletion(false);
         return;
       }
 
-      // For multiple documents, extract placeholders first to detect repeated fields
-      console.log("Multiple documents selected, extracting placeholders first..");
-      setIsCheckingRepeatedFields(true);
-
-      try {
-        // Extract placeholders for all selected documents
-        const extractionPromises = selectedDocuments.map((docState) =>
-          templateApiService.getPlaceholdersForTemplate(
-            docState.document.fileName,
-            docState.document.language
-          )
-        );
-
-        const results = await Promise.all(extractionPromises);
-
-        // Update all documents with their extracted placeholders
-        selectedDocuments.forEach((docState, index) => {
-          updateDocumentState(docState.document.id, {
-            placeholders: results[index].placeholders,
-            isExtracting: false,
-          });
-        });
-      } catch (err) {
-        console.error("Failed to extract placeholders:", err);
-        alert(
-          "Failed to extract placeholders from some templates. Please try again."
-        );
-        // Fallback to proceed with individual forms even if extraction fails
-        setCurrentFormIndex(0);
-        setIsProcessingCompletion(false);
-        setIsCheckingRepeatedFields(false);
-      }
+      await handleFetchBatchPlaceholders(selectedDocuments);
     };
 
     // Auto-start placeholder extraction when currentFormIndex changes
@@ -1073,10 +1140,12 @@ const DocumentSelectionForm: React.FC<
             <h1 className="text-xl font-bold text-foreground">
               {shouldShowFormSequence
                 ? `Fill Template Data (${progress.current} of ${progress.total})`
-                : isCheckingRepeatedFields
-                  ? "Checking for Common Fields..."
-                  : `Select Template${selectedCount > 0 ? ` (${selectedCount} selected)` : ""
-                  }`}
+                : repeatedFieldsState.showCommonForm
+                  ? "Fill Consolidated Data"
+                  : isCheckingRepeatedFields
+                    ? "Checking for Common Fields..."
+                    : `Select Template${selectedCount > 0 ? ` (${selectedCount} selected)` : ""
+                    }`}
             </h1>
             {currentFolderName &&
               !shouldShowFormSequence &&
@@ -1093,6 +1162,8 @@ const DocumentSelectionForm: React.FC<
               </span>
             ) : isCheckingRepeatedFields ? (
               <span className="font-medium">Extracting placeholders...</span>
+            ) : repeatedFieldsState.showCommonForm ? (
+              <span className="font-medium">Merging fields...</span>
             ) : (
               <>Showing {filteredDocumentStates.length} templates</>
             )}
@@ -1137,6 +1208,7 @@ const DocumentSelectionForm: React.FC<
                     placeholders: docState.placeholders,
                     uniquePlaceholders,
                     formData: docState.formData,
+                    language: docState.document.language,
                   };
                 })}
                 onSubmit={handleConsolidatedFormSubmit}
@@ -1212,6 +1284,7 @@ const DocumentSelectionForm: React.FC<
                       setRepeatedFieldsState((prev) => ({
                         ...prev,
                         showCommonForm: true,
+                        userChoice: "consolidate",
                       }));
                     }}
                     className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
@@ -1259,6 +1332,7 @@ const DocumentSelectionForm: React.FC<
             {currentDocument.showForm &&
               currentDocument.placeholders.length > 0 ? (
               <DynamicPlaceholderForm
+                key={currentDocument.document.id}
                 placeholders={currentDocument.placeholders}
                 onSubmit={(data) =>
                   handleDynamicFormSubmit(currentDocument.document.id, data)
@@ -1269,8 +1343,17 @@ const DocumentSelectionForm: React.FC<
                 templateName={currentDocument.document.fileName}
                 isSubmitting={isLoading}
                 currentUserName={user?.username || ""}
+                language={currentDocument.document.language}
                 initialData={currentDocument.initialData}
                 selectedDocumentFormData={currentDocument.formData}
+                batchContext={getSelectedDocuments().length > 1 ? {
+                  templates: getSelectedDocuments().map(d => ({
+                    id: d.document.id,
+                    name: d.document.fileName,
+                    formData: d.formData
+                  })),
+                  currentIndex: getSelectedDocuments().indexOf(currentDocument)
+                } : undefined}
               />
             ) : (
               <div className="text-center py-12">
