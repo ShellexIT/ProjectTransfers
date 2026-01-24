@@ -5,13 +5,13 @@
             "title": "Settings",
             "language_selector": "Select Language",
             "save": "Save Changes"
-        }
-    },
-    "logout_confirm": {
+        },
+        "logout_confirm": {
         "title": "Confirm Logout",
         "message": "Are you sure you want to log out? Any unsaved changes will be lost.",
         "confirm": "Logout",
         "cancel": "Cancel"
+        }
     },
     "Dashboard": {
         "recent": {
