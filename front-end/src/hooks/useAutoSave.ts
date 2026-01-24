@@ -17,9 +17,9 @@ type SaveStatus = "idle" | "saving" | "saved" | "error";
 export function useAutoSave<T>({
     draftId,
     formData,
-    onDraftCreated,
-    onDraftSaved,
-    onError,
+    onDraftCreated: _onDraftCreated,
+    onDraftSaved: _onDraftSaved,
+    onError: _onError,
     enabled = true,
 }: UseAutoSaveProps<T>) {
     console.log("[useAutoSave] Hook called. Enabled:", enabled);
@@ -42,15 +42,15 @@ export function useAutoSave<T>({
     }, [draftId]);
 
     // Use refs for callbacks to ensure saveDraft doesn't change when they do
-    const onDraftCreatedRef = useRef(onDraftCreated);
-    const onDraftSavedRef = useRef(onDraftSaved);
-    const onErrorRef = useRef(onError);
+    const onDraftCreatedRef = useRef(_onDraftCreated);
+    const onDraftSavedRef = useRef(_onDraftSaved);
+    const onErrorRef = useRef(_onError);
 
     useEffect(() => {
-        onDraftCreatedRef.current = onDraftCreated;
-        onDraftSavedRef.current = onDraftSaved;
-        onErrorRef.current = onError;
-    }, [onDraftCreated, onDraftSaved, onError]);
+        onDraftCreatedRef.current = _onDraftCreated;
+        onDraftSavedRef.current = _onDraftSaved;
+        onErrorRef.current = _onError;
+    }, [_onDraftCreated, _onDraftSaved, _onError]);
 
     const saveDraft = useCallback(
         async (data: T, id: number | null | undefined, isUnload = false) => {

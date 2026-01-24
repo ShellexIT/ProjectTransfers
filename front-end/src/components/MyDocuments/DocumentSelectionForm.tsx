@@ -24,7 +24,6 @@ import { Draft, draftApiService } from "../../services/draftService";
 import {
   templateApiService,
 } from "../../services/dataFetchingApi";
-import { documentApiService } from "../../services/documentApi";
 import DynamicPlaceholderForm from "./DynamicPlaceholderForm";
 import ConsolidatedPlaceholderForm from "./ConsolidatedPlaceholderForm";
 import type {

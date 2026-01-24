@@ -42,7 +42,7 @@ const getMonthName = (
       : "en-US";
     const date = new Date(2000, month - 1);
     return date.toLocaleString(locale, { month: format });
-  } catch (e) {
+  } catch {
     return month.toString().padStart(2, "0");
   }
 };

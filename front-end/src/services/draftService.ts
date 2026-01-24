@@ -86,7 +86,7 @@ class DraftApiService {
         }
     }
 
-    async updateDraft(id: number, request: Partial<CreateDraftRequest>): Promise<Draft> {
+    async updateDraft(id: number, request: UpdateDraftPayload): Promise<Draft> {
         try {
             const response = await fetch(`${this.baseUrl}/${id}`, {
                 method: 'PUT',
