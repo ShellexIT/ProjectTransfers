@@ -6,9 +6,12 @@ import { draftApiService, Draft } from "../services/draftService";
 interface UseAutoSaveProps<T> {
     draftId?: number | null;
     formData: T;
-    onDraftCreated?: (_id: number) => void;
-    onDraftSaved?: (_lastSaved: Date) => void;
-    onError?: (_error: string) => void;
+    // eslint-disable-next-line no-unused-vars
+    onDraftCreated?: (id: number) => void;
+    // eslint-disable-next-line no-unused-vars
+    onDraftSaved?: (lastSaved: Date) => void;
+    // eslint-disable-next-line no-unused-vars
+    onError?: (error: string) => void;
     enabled?: boolean;
 }
 
