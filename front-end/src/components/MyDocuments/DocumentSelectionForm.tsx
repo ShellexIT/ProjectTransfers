@@ -178,12 +178,14 @@ const DocumentSelectionForm: React.FC<
               return {
                 ...docState,
                 isSelected: true,
-                showForm: true,
+                // Don't set showForm to true yet - let the auto-extraction effect handle it
+                // This prevents getting stuck in "extracting placeholders" state
                 initialData: draftData.data,
               };
             }
             return docState;
           }));
+          // Set currentFormIndex to trigger the auto-extraction effect
           setCurrentFormIndex(0);
         }
       } else if (type === 'consolidated') {
@@ -205,6 +207,13 @@ const DocumentSelectionForm: React.FC<
             ...prev,
             initialData: draftData.data,
           }));
+
+          // Auto-trigger form generation for consolidated drafts
+          // Use setTimeout to ensure state updates are applied first
+          setTimeout(() => {
+            console.log('Auto-triggering form generation for resumed consolidated draft');
+            handleGenerateForms();
+          }, 100);
         }
       }
     }, [resumeDraft, documents, documentsProcessingState]);
