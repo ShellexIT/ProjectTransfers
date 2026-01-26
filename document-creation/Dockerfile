@@ -9,11 +9,12 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
 
-# Create non-root user for security
+# Install dependencies and create non-root user for security
 # DV - issue 102 - modified to create monitoring log directory for document-creation
-RUN adduser --disabled-password --gecos '' appuser && \
+# #246 merged RUN instructions a.i.b. Sonar
+RUN pip install --no-cache-dir -r requirements.txt && \
+    adduser --disabled-password --gecos '' appuser && \
     chown -R appuser:appuser /app && \
     mkdir -p /monitoring/logs/document-creation && \
     chown -R appuser:appuser /monitoring/logs/document-creation
@@ -27,7 +28,8 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "6000", "--reload"]
 # Test stage: install the same requirements and run pytest. Use this stage when running tests in CI.
 FROM base AS test
 # COPY . /app I don't think I need a copy, since the volume will mount the code
-CMD ["python", "-m", "pytest", "-q"]
+# 246, show verbose -v flag so we see what passes and what fails
+CMD ["python", "-m", "pytest", "-v"]
 
 # Production stage
 FROM base AS prod
