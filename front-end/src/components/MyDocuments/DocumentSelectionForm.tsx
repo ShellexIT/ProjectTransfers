@@ -502,6 +502,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 documentName: docState.document.fileName,
                 placeholders: docState.placeholders,
                 uniquePlaceholders,
+                formData: docState.formData,
               };
             })}
             onSubmit={handleConsolidatedFormSubmit}
