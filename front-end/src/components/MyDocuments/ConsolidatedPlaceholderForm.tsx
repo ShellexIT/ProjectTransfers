@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { RepeatedField } from "../../types/document";
-import { useAutoSave } from "../../hooks/useAutoSave";
+// import { useAutoSave } from "../../hooks/useAutoSave";
 
 interface DocumentPlaceholders {
   documentId: string;
@@ -22,7 +22,8 @@ interface ConsolidatedPlaceholderFormProps {
     common: Record<string, string>;
     documents: Record<string, Record<string, string>>;
   };
-  initialDraftId?: number | null;
+
+  // initialDraftId removed
 }
 
 // Helper functions (same as DynamicPlaceholderForm)
@@ -126,7 +127,7 @@ const formatPlaceholderLabel = (placeholder: string): string => {
 
 const ConsolidatedPlaceholderForm: React.FC<
   ConsolidatedPlaceholderFormProps
-> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData, initialDraftId }) => {
+> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData }) => {
   console.log("[ConsolidatedPlaceholderForm] Rendered");
   // Initialize form data for common fields
   const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
@@ -338,35 +339,7 @@ const ConsolidatedPlaceholderForm: React.FC<
     return initialDates;
   });
 
-  // Prepare data for auto-save
-  const currentFormDataForSave = React.useMemo(() => ({
-    type: 'consolidated',
-    templates: documents.map(d => ({
-      id: d.documentId,
-      name: d.documentName,
-      formData: d.formData
-    })),
-    data: {
-      common: commonFormData,
-      documents: documentFormData,
-    },
-    lastModified: new Date().toISOString()
-  }), [commonFormData, documentFormData, documents]);
 
-  // Draft ID state
-  const [draftId, setDraftId] = useState<number | null>(initialDraftId || null);
-
-  const handleDraftCreated = React.useCallback((id: number) => {
-    console.log("Draft created with ID:", id);
-    setDraftId(id);
-  }, []);
-
-  const { status: saveStatus, lastSaved } = useAutoSave({
-    formData: currentFormDataForSave,
-    enabled: true,
-    draftId: draftId,
-    onDraftCreated: handleDraftCreated,
-  });
 
   const handleCommonFieldChange = (placeholder: string, value: string) => {
     setCommonFormData((prev) => ({
@@ -552,19 +525,7 @@ const ConsolidatedPlaceholderForm: React.FC<
       </div>
 
       {/* Auto-Save Indicator */}
-      <div className="mt-2 flex items-center text-sm">
-        {saveStatus === "saving" && (
-          <span className="text-gray-500 animate-pulse">Saving draft...</span>
-        )}
-        {saveStatus === "saved" && lastSaved && (
-          <span className="text-green-600">
-            Draft saved {lastSaved.toLocaleTimeString()}
-          </span>
-        )}
-        {saveStatus === "error" && (
-          <span className="text-red-500">Failed to save draft</span>
-        )}
-      </div>
+      {/* Auto-Save Indicator Removed */}
 
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* COMMON FIELDS SECTION */}

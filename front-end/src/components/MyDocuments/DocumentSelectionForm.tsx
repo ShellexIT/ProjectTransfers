@@ -509,7 +509,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             onCancel={handleCommonFormCancel}
             currentUserName={user?.username || ""}
             initialData={repeatedFieldsState.initialData}
-            initialDraftId={resumeDraft?.id}
+          // initialDraftId removed
           />
         </div>
       )}
@@ -624,7 +624,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               language={currentDocument.document.language}
               initialData={currentDocument.initialData}
               selectedDocumentFormData={currentDocument.formData}
-              initialDraftId={resumeDraft?.id}
+              initialDraftId={selectedCount === 1 ? resumeDraft?.id : undefined}
+              enableAutoSave={selectedCount === 1}
             />
           ) : (
             <div className="text-center py-12">
