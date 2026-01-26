@@ -1,4 +1,4 @@
-const { it } = require("node:test");
+
 
 describe('Document Sharing Functionality', () => {
 
@@ -10,6 +10,17 @@ describe('Document Sharing Functionality', () => {
                 user: { id: 5493, displayName: 'Test User', email: 'tests@cypress.com', emailVerified: true },
             }
         }).as('authMe');
+
+        cy.intercept('GET', '/api/documents/stats', {
+            statusCode: 200,
+            body: {
+                success: true,
+                data: {
+                    totalDocuments: 2,
+                    completedToday: 1,
+                },
+            },
+        }).as('documentStats');
 
         cy.intercept('GET', 'api/auth/users', {
             statusCode: 200,
@@ -83,15 +94,15 @@ describe('Document Sharing Functionality', () => {
                 ]
             }
         }).as('getArchivedDocuments');
-    });
 
-    it('should display an error message if an error occurs during the sharing process', () => {
         cy.visit('/myDocuments');
         cy.wait('@authMe');
         cy.wait('@documentsList');
         cy.wait('@getArchivedDocuments');
+    });
 
-
+    
+    it('should display an error message if an error occurs during the sharing process', () => {
         cy.intercept('POST', '/api/documents/share', {
             statusCode: 500,
             body: {
@@ -129,6 +140,63 @@ describe('Document Sharing Functionality', () => {
         cy.contains('div','An error occurred while sharing the document \" Project Proposal.docx\", please try again.').should('exist');
         cy.contains('button', 'Close').click();
 
+    });
+
+    it('should show a success message when sharing is successfull', () => {
+        cy.intercept('POST', '/api/documents/share', {
+            statusCode: 200,
+            body: {
+                success: true,
+                message: 'Document shared successfully.'
+            }
+        }).as('shareDocumentSuccess');
+
+        cy.contains('span', 'Project Proposal.docx')
+            .parent()
+            .parent()
+            .within(() => {
+                cy.contains('button', 'Share').click();
+            });
+
+        cy.wait('@getUsers');
+
+        cy.get('#users-list-container')
+            .within(() => {
+                cy.contains('#user-item-container', 'Bob Smith')
+                    .click()
+            });
+
+        cy.get('#selected-users-container')
+            .within(() => {
+                cy.contains('Bob Smith').should('exist');
+            });
+
+        cy.contains('button', 'Send Invitation').click();
+
+        cy.wait('@shareDocumentSuccess');
+        cy.contains('div','\"Project Proposal.docx\" has been shared successfully').should('exist');
+        cy.contains('button', 'Close').click();
+    });
+
+    it('should show a badge next to shared documents in the dashboard', () => {
+        cy.visit('/dashboard');
+        cy.wait('@documentStats');
+        
+               cy.contains('p', 'Client Contract.docx').should('exist')
+               .parent()
+               .parent()
+                .parent()
+               .within(() => {
+            cy.get('#shared-badge').should('exist');
+               });
+    });
+
+    it('should not allow deleting a shared document', () => {
+        cy.contains('span', 'Client Contract.docx')
+        .parent()
+        .parent()
+        .find('button[title="Delete document"]')
+        .click();
     });
 
 });
