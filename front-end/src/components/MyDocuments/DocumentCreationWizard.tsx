@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback, useMemo } from "react";
 import DocumentSelectionForm from "./DocumentSelectionForm";
 import DocumentList from "./DocumentList";
 import type {
@@ -59,8 +59,43 @@ const DocumentCreationWizard: React.FC = () => {
       Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i]
     );
   };
+  
 
-  // Fetch documents from backend
+
+  // Listen for archive/unarchive events to refresh documents
+  
+
+  const defaultProject = useMemo(() => {
+    return projects.find((p) => p.isDefault) || projects.find((p) => p.id === "default");
+  }, [projects]);
+
+  const defaultProjectId = defaultProject?.id || "default";
+  const defaultProjectName = defaultProject?.name || "General";
+
+  
+
+  const projectFolderDocuments = useMemo(() => {
+    return projects
+      .filter((p) => !p.isDefault)
+      .map((p) => ({
+        id: `folder-${p.id}`,
+        fileName: p.name,
+        fileType: "folder",
+        documentType: "folder",
+        projectId: p.id,
+        projectName: p.name,
+        createdAt: new Date(p.createdAt || Date.now()),
+        type: "folder" as const,
+        parentId: undefined
+      }));
+  }, [projects]);
+
+  const projectById = useMemo(() => {
+    const map = new Map<string, { id: string; name: string }>();
+    projects.forEach((p) => map.set(p.id, { id: p.id, name: p.name }));
+    return map;
+  }, [projects]);
+
   const fetchUserDocuments = useCallback(async () => {
     try {
       const storedDocuments = await documentApiService.getUserDocuments();
@@ -71,11 +106,11 @@ const DocumentCreationWizard: React.FC = () => {
           fileName: doc.documentName,
           fileType: "docx",
           documentType: "document",
-          projectId: "default",
-          projectName: "General",
+          projectId: doc.projectId ? doc.projectId.toString() : defaultProjectId,
+          projectName: projectById.get(doc.projectId?.toString() || defaultProjectId)?.name || defaultProjectName ,
           createdAt: new Date(doc.createdAt),
           type: "document",
-          parentId: undefined,
+          parentId: doc.parentId ? doc.parentId.toString() : undefined,
           backendId: doc.id,
           sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
           permission: doc.userId === userData.id ? 'owner' : 'viewer',
@@ -86,15 +121,13 @@ const DocumentCreationWizard: React.FC = () => {
     } catch (error) {
       console.error("Failed to fetch documents:", error);
     }
-  }, []);
+  }, [defaultProjectId, defaultProjectName, projectById]);
 
-  // Fetch documents on mount
   useEffect(() => {
     fetchUserDocuments();
   }, [fetchUserDocuments]);
 
-  // Listen for archive/unarchive events to refresh documents
-  useEffect(() => {
+useEffect(() => {
     const handleDocumentArchived = () => {
       console.log('Document archived, refreshing list...');
       fetchUserDocuments();
@@ -121,29 +154,38 @@ const DocumentCreationWizard: React.FC = () => {
     };
   }, [fetchUserDocuments]);
 
+  const combinedDocuments = useMemo(() => {
+    const normalized = documents.map((doc) => {
+      const projectId = doc.projectId || defaultProjectId;
+      const projectName = projectById.get(projectId)?.name || defaultProjectName;
+      const parentId = doc.parentId || (projectId !== defaultProjectId ? `folder-${projectId}` : undefined);
+      return {
+        ...doc,
+        projectId,
+        projectName,
+        parentId
+      };
+    });
+    return [...projectFolderDocuments, ...normalized];
+  }, [documents, projectFolderDocuments, projectById, defaultProjectId, defaultProjectName]);
+
+
   const handleCreateProject = () => {
     setShowNewProjectModal(true);
   };
 
-  const handleSaveNewProject = (projectName: string) => {
-    const newProject = createProject(projectName);
-    setSelectedProject(newProject.id);
-    setFormData((prev) => ({ ...prev, projectId: newProject.id }));
-
-    const folderItem: GeneratedDocument = {
-      id: `folder-${Date.now()}`,
-      fileName: projectName,
-      fileType: "folder",
-      documentType: "folder",
-      projectId: newProject.id,
-      projectName,
-      createdAt: new Date(),
-      type: "folder",
-      parentId: undefined,
-    };
-
-    setDocuments((prev) => [folderItem, ...prev]);
+  const handleSaveNewProject = async (projectName: string) => {
+    try {
+      const newProject = await createProject(projectName);
+      setSelectedProject(newProject.id);
+      setFormData((prev) => ({ ...prev, projectId: newProject.id }));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to create project");
+    }
   };
+
+
+    
 
   const handleBreadcrumbClick = (breadcrumbIndex: number) => {
     const newBreadcrumbs = folderNavigation.breadcrumbs.slice(
@@ -161,11 +203,11 @@ const DocumentCreationWizard: React.FC = () => {
   const handleNewDocument = (): void => {
     setCurrentStep("initial");
 
-    let projectId = "default";
+    let projectId = defaultProjectId;
     let parentId = folderNavigation.currentFolderId || undefined;
 
     if (folderNavigation.currentFolderId) {
-      const currentFolder = documents.find(doc => doc.id === folderNavigation.currentFolderId);
+      const currentFolder = combinedDocuments.find(doc => doc.id === folderNavigation.currentFolderId);
       if (currentFolder) projectId = currentFolder.projectId;
     }
 
@@ -201,11 +243,8 @@ const DocumentCreationWizard: React.FC = () => {
   }, [location]);
 
   const getFolderIdForProject = (projectId: string): string | undefined => {
-    if (projectId === "default") return undefined;
-    const folder = documents.find(
-      (doc) => doc.type === "folder" && doc.projectId === projectId
-    );
-    return folder?.id;
+    if (projectId === defaultProjectId) return undefined;
+    return `folder-${projectId}`;
   };
 
   // Handle folder click from DocumentList
@@ -221,15 +260,15 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
-  const handleDeleteFolder = (folder: GeneratedDocument) => {
+  const handleDeleteFolder = async (folder: GeneratedDocument) => {
     try {
-      if (folder.projectId && folder.projectId !== 'default') deleteProject(folder.projectId);
+      if (folder.projectId && folder.projectId !== defaultProjectId) await deleteProject(folder.projectId);
 
-      setDocuments(prev => prev.filter(doc => doc.id !== folder.id && doc.parentId !== folder.id));
-
+  
       if (folderNavigation.currentFolderId === folder.id) {
         handleBreadcrumbClick(folderNavigation.breadcrumbs.length - 2);
       }
+      fetchUserDocuments();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to delete folder");
     }
@@ -388,11 +427,12 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
-  const handleDeleteProject = (projectId: string) => {
+  const handleDeleteProject = async (projectId: string) => {
     try {
-      deleteProject(projectId);
-      if (selectedProject === projectId) setSelectedProject('default');
-      if (formData.projectId === projectId) setFormData(prev => ({ ...prev, projectId: 'default' }));
+      await deleteProject(projectId);
+      if (selectedProject === projectId) setSelectedProject(defaultProjectId);
+      if (formData.projectId === projectId) setFormData(prev => ({ ...prev, projectId: defaultProjectId }));
+      fetchUserDocuments();
     } catch (err) {
       alert(err instanceof Error ? err.message : "Failed to delete project");
     }
@@ -411,7 +451,7 @@ const DocumentCreationWizard: React.FC = () => {
       <main className="w-full h-full px-6 py-4">
         {currentStep === "idle" && (
           <DocumentList
-            documents={documents}
+            documents={combinedDocuments}
             projects={projects}
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}

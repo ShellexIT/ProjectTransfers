@@ -16,7 +16,9 @@ async def send_document_to_backend(
     file_path: str, 
     document_name: str,
     userId: int,
-    cookies: dict
+    cookies: dict,
+    projectId: Optional[int] = None,
+    parentId: Optional[int] = None
 ) -> bool:
     """Send generated document to backend for storage"""
     try:
@@ -40,6 +42,10 @@ async def send_document_to_backend(
                     )
                 }
                 data = {'documentName': document_name, 'userId': str(userId)}
+                if projectId:
+                    data['projectId'] = projectId
+                if parentId:
+                    data['parentId'] = parentId
                 write_log("INFO", f"Data being sent to backend: {data}")
                 headers = {"X-Internal-Service": "document-creation-service"}
                 response = await client.post(
@@ -63,7 +69,7 @@ async def send_document_to_backend(
         return False
 
 @router.post("/create")
-async def create_document(request: Request, document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...), userId: int = Form(...)):
+async def create_document(request: Request, document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...), userId: int = Form(...), projectId: Optional[str] = Form(None), parentId: Optional[str] = Form(None)):
     """
     This endpoint accepts:
     - A document name (string) 
@@ -109,7 +115,7 @@ async def create_document(request: Request, document_name: str = Form(...), file
         write_log("INFO", f"Forwarding cookies to backend: {list(cookies.keys())}")
         
         # Send document to backend for storage (don't fail if storage fails)
-        storage_success = await send_document_to_backend(tmp_file_path, document_name, userId, cookies)
+        storage_success = await send_document_to_backend(tmp_file_path, document_name, userId, cookies, projectId, parentId)
         
         if not storage_success:
             write_log("WARNING", "Document generated but not saved to backend. User can still download it.")

@@ -29,7 +29,7 @@ export class DocumentController {
         });
       }
 
-      const { documentName } = req.body;
+      const { documentName, projectId, parentId } = req.body;
 
       if (!documentName) {
         return res.status(400).json({
@@ -40,9 +40,14 @@ export class DocumentController {
 
       console.info(`Storing document for user ${userId}: ${documentName}`);
 
+      const parsedProjectId = projectId ? Number.parseInt(projectId) : null;
+      const parsedParentId = parentId ? Number.parseInt(parentId) : null;
+
       const document = await container.documentService.storeGeneratedDocument(
         userId,
         documentName,
+        Number.isNaN(parsedProjectId) ? null : parsedProjectId,
+        Number.isNaN(parsedParentId) ? null : parsedParentId,
         file.buffer
       );
 
