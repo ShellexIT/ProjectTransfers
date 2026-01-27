@@ -264,7 +264,7 @@ export default function TemplatePage() {
                   {Object.keys(rootFolders).length === 0 && (
                     <TableRow>
                       <TableCell colSpan={5} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
-                        {t("TemplatesPage.no_templates")}
+                        {t("TemplatesPage.table.no_templates")}
                       </TableCell>
                     </TableRow>
                   )}
@@ -290,7 +290,7 @@ export default function TemplatePage() {
                       elems.push(
                         <TableRow key="no-node">
                           <TableCell colSpan={5}> 
-                            {t("TemplatesPage.no_templates")}
+                            {t("TemplatesPage.table.no_templates")}
                           </TableCell>
                         </TableRow>
                       );
