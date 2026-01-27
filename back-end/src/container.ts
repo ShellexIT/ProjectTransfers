@@ -10,10 +10,11 @@ import { DocumentService } from "./services/documentService";
 import { DocumentController } from "./controllers/documentController";
 import { ArchiveService } from "./services/archiveService";
 import { ArchiveController } from "./controllers/archiveController";
-
+import { ProjectFolderController } from "./controllers/projectFolderController";
 import { AzureAdService } from "./services/azureAdService";
 import { AzureAdController } from "./controllers/azureAdController";
 import { ProfileRepository } from "./repositories/profileRepository";
+import { ProjectFolderRepository } from "./repositories/projectFolderRepository";
 
 
 
@@ -24,7 +25,7 @@ const emailVerificationRepository = new EmailVerificationRepository(pool);
 const passwordResetRepository = new PasswordResetRepository(pool);
 const documentRepository = new DocumentRepository(pool);
 const profileRepository = new ProfileRepository(pool);
-
+const projectFolderRepository = new ProjectFolderRepository(pool);
 // Service
 const authService = new AuthService(
   userRepository,
@@ -56,7 +57,7 @@ try {
 const authController = new AuthController();
 const documentController = new DocumentController();
 const archiveController = new ArchiveController();
-
+const projectFolderController = new ProjectFolderController();
 // Azure AD Controller
 let azureAdController: AzureAdController;
 if (azureAdService) {
@@ -107,6 +108,8 @@ export const container = {
   documentController,
   archiveService,
   archiveController,
+  projectFolderRepository,
+  projectFolderController,
   azureAdService,
   profileRepository,
   
