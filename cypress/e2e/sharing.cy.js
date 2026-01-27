@@ -112,13 +112,7 @@ describe('Document Sharing Functionality', () => {
         }).as('shareDocumentError');
 
 
-        cy.contains('span', 'Project Proposal.docx')
-            .parent()
-            .parent()
-            .within(() => {
-                cy.contains('button', 'Share').click();
-            });
-
+        cy.getShareableDocumentByName('Project Proposal.docx')
         cy.wait('@getUsers');
 
         cy.get('#users-list-container')
@@ -151,13 +145,7 @@ describe('Document Sharing Functionality', () => {
             }
         }).as('shareDocumentSuccess');
 
-        cy.contains('span', 'Project Proposal.docx')
-            .parent()
-            .parent()
-            .within(() => {
-                cy.contains('button', 'Share').click();
-            });
-
+        cy.getShareableDocumentByName('Project Proposal.docx')
         cy.wait('@getUsers');
 
         cy.get('#users-list-container')
@@ -191,12 +179,86 @@ describe('Document Sharing Functionality', () => {
                });
     });
 
-    it('should not allow deleting a shared document', () => {
+    it('should not allow sharing shared document', () => {
         cy.contains('span', 'Client Contract.docx')
-        .parent()
-        .parent()
-        .find('button[title="Delete document"]')
-        .click();
+            .parent()
+            .parent()
+            .within(() => {
+                cy.contains('button', 'Share').should('be.disabled');
+            });
+
     });
 
+    it("should open and close the share document modal", () => {
+       cy.getShareableDocumentByName('Project Proposal.docx');
+
+        cy.wait('@getUsers');
+        cy.get('#exit-initial-modal-button').click();
+        cy.get('#sharing-document-modal').should('not.exist');
+    });
+
+    it('should cancel sharing and close the modal', () => {
+        cy.getShareableDocumentByName('Project Proposal.docx');
+        cy.wait('@getUsers');
+        cy.get('#cancel-sharing-button').click();
+        cy.get('#sharing-document-modal').should('not.exist');
+    });
+
+    it("should display a list of users to share the document with", () => {
+        cy.getShareableDocumentByName('Project Proposal.docx');
+        cy.wait('@getUsers');
+
+        cy.get('#users-list-container').should('exist');
+        cy.get('#users-list-container')
+        .find('[id="user-item-container"]')
+        .should('have.length.gt', 0);
+    });
+
+    it("should add and remove users from the selected users list", () => {
+        cy.getShareableDocumentByName('Project Proposal.docx');
+        cy.wait('@getUsers');
+
+        cy.get('#users-list-container')
+            .within(() => {
+                cy.contains('#user-item-container', 'Alice Johnson')
+                    .click()
+            });
+
+        cy.get('#selected-users-container')
+            .within(() => {
+                cy.contains('Alice Johnson').should('exist');
+            });
+
+        cy.get('#selected-users-container')
+            .within(() => {
+                cy.contains('#selected-user-item', 'Alice Johnson')
+                    .within(() => {
+                        cy.get('button').click();
+                    });
+            });
+
+        cy.get('#selected-users-container')
+            .within(() => {
+                cy.contains('Alice Johnson').should('not.exist');
+            });
+    });
+
+    
+    it("should display a message if no users were found to share the document with", () => {
+        cy.intercept('GET', '/api/auth/users', {
+            statusCode: 200,
+            body: []
+        }).as('getNoUsers');
+
+        cy.getShareableDocumentByName('Project Proposal.docx');
+        cy.wait('@getNoUsers');
+        
+        cy.get('#users-list-container')
+        .find('[id="user-item-container"]')
+        .should('have.length', 0);
+        
+        cy.get('#users-list-container')
+        .contains('No users found.')
+        .should('exist');
+    });
 });

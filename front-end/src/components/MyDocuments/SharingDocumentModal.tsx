@@ -80,6 +80,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 {t('DocumentsPage.sharing_modal.success.message', { documentName: docName })}
             </p>
             <button
+                id="close-success-modal-button"
                 onClick={handleClose}
                 className="bg-secondary text-white px-4 py-2 rounded hover:bg-secondary/80"
             >
@@ -97,6 +98,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 {t('DocumentsPage.sharing_modal.error.message', { documentName: document.fileName })}
             </p>
             <button
+                id="close-error-modal-button"
                 onClick={handleClose}
                 className="bg-secondary text-white px-4 py-2 rounded hover:bg-secondary/80"
             >
@@ -115,6 +117,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 </h2>
 
                 <button
+                    id="exit-initial-modal-button"
                     onClick={handleClose}
                     className="text-2xl align-right font-bold text-foreground">
                     <X />
@@ -144,6 +147,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                     if (!selectedUser) return null;
                     return (
                         <div
+                           id="selected-user-item"
                             key={selectedUser.id}
                             className="px-4 rounded py-2 bg-secondary/10 hover:bg-secondary/20  min-w-0 cursor-pointer gap-2 flex"
                         >
@@ -203,6 +207,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 className="flex justify-end gap-2"
             >
                 <button
+                    id='cancel-sharing-button'
                     className="bg-muted text-foreground px-4 py-2 rounded hover:bg-muted/50"
                     onClick={onClose}
                 >
