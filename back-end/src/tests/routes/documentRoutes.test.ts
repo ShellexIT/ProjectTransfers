@@ -11,6 +11,8 @@ vi.mock("../../container", () => {
     downloadDocument: vi.fn(),
     getDashboardStats: vi.fn(),
     deleteDocument: vi.fn(),
+    shareDocument: vi.fn(),           
+    getSharedDocuments: vi.fn(),      
   };
 
   const archiveController = {
@@ -33,6 +35,7 @@ vi.mock("../../container", () => {
 
 import { container } from "../../container";
 import documentRoutes from "../../routes/documentRoutes";
+
 describe("Document Routes", () => {
   let app: Express;
 
@@ -247,7 +250,6 @@ describe("Document Routes", () => {
         "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       );
       expect(response.headers["content-disposition"]).toContain("attachment");
-      // Verify the controller was called - the actual content comparison is tricky with supertest
       expect(container.documentController.downloadDocument).toHaveBeenCalled();
     });
 
@@ -289,7 +291,6 @@ describe("Document Routes", () => {
         `/api/documents/download/${invalidId}`
       );
 
-      // Either 400 or 404 is acceptable depending on implementation
       expect([400, 404, 500]).toContain(response.status);
     });
 
@@ -461,9 +462,234 @@ describe("Document Routes", () => {
     });
   });
 
+  // NEW TESTS FOR SHARING FUNCTIONALITY
+  describe("POST /api/documents/share", () => {
+    it("should call shareDocument controller method", async () => {
+      (container.documentController.shareDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(200).json({
+            success: true,
+            message: "Document shared with 2 user(s)",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .post("/api/documents/share")
+        .send({
+          documentId: 1,
+          userIds: [2, 3],
+        })
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        message: "Document shared with 2 user(s)",
+      });
+      expect(container.documentController.shareDocument).toHaveBeenCalled();
+    });
+
+    it("should handle missing documentId", async () => {
+      (container.documentController.shareDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(400).json({
+            success: false,
+            message: "Document ID and user IDs are required",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .post("/api/documents/share")
+        .send({
+          userIds: [2, 3],
+        })
+        .expect(400);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Document ID and user IDs are required",
+      });
+    });
+
+    it("should handle missing userIds", async () => {
+      (container.documentController.shareDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(400).json({
+            success: false,
+            message: "Document ID and user IDs are required",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .post("/api/documents/share")
+        .send({
+          documentId: 1,
+        })
+        .expect(400);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Document ID and user IDs are required",
+      });
+    });
+
+    it("should handle empty userIds array", async () => {
+      (container.documentController.shareDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(400).json({
+            success: false,
+            message: "Document ID and user IDs are required",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .post("/api/documents/share")
+        .send({
+          documentId: 1,
+          userIds: [],
+        })
+        .expect(400);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Document ID and user IDs are required",
+      });
+    });
+
+    it("should handle controller errors", async () => {
+      (container.documentController.shareDocument as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(500).json({
+            success: false,
+            message: "Failed to share document",
+            error: "Database error",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .post("/api/documents/share")
+        .send({
+          documentId: 1,
+          userIds: [2, 3],
+        })
+        .expect(500);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Failed to share document",
+        error: "Database error",
+      });
+    });
+  });
+
+  describe("GET /api/documents/shared", () => {
+    it("should call getSharedDocuments controller method", async () => {
+      const mockSharedDocuments = [
+        {
+          id: 1,
+          documentName: "Shared Document 1",
+          fileSize: 1024,
+          createdAt: new Date().toISOString(),
+          sharedBy: "John Doe",
+        },
+        {
+          id: 2,
+          documentName: "Shared Document 2",
+          fileSize: 2048,
+          createdAt: new Date().toISOString(),
+          sharedBy: "Jane Smith",
+        },
+      ];
+
+      (container.documentController.getSharedDocuments as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(200).json({
+            success: true,
+            data: mockSharedDocuments,
+          });
+        }
+      );
+
+      const response = await request(app)
+        .get("/api/documents/shared")
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        data: mockSharedDocuments,
+      });
+      expect(container.documentController.getSharedDocuments).toHaveBeenCalled();
+    });
+
+    it("should return empty array when no documents are shared", async () => {
+      (container.documentController.getSharedDocuments as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(200).json({
+            success: true,
+            data: [],
+          });
+        }
+      );
+
+      const response = await request(app)
+        .get("/api/documents/shared")
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        data: [],
+      });
+    });
+
+    it("should handle limit query parameter", async () => {
+      (container.documentController.getSharedDocuments as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(200).json({
+            success: true,
+            data: [],
+          });
+        }
+      );
+
+      const response = await request(app)
+        .get("/api/documents/shared?limit=10")
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        data: [],
+      });
+    });
+
+    it("should handle controller errors", async () => {
+      (container.documentController.getSharedDocuments as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(500).json({
+            success: false,
+            message: "Failed to retrieve shared documents",
+            error: "Database error",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .get("/api/documents/shared")
+        .expect(500);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Failed to retrieve shared documents",
+        error: "Database error",
+      });
+    });
+  });
+
   describe("Route binding", () => {
     it("should properly bind controller methods", async () => {
-      // Test that the routes are properly connected
       const routes = [
         { method: "post", path: "/api/documents/store" },
         { method: "get", path: "/api/documents/list" },

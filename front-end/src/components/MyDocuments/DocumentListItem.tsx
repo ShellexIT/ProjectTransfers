@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
 import type { GeneratedDocument } from '../../types/document';
 import { archiveDocument, unarchiveDocument } from '../../api/archiveApi';
+import { useLanguageContext } from '../../context/LanguageContext';
+import { SharingDocumentModal } from './SharingDocumentModal';
 
 export interface DocumentListItemProps {
   document: GeneratedDocument;
@@ -38,6 +40,10 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
 }) => {
   const [isArchiving, setIsArchiving] = useState(false);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+
+  const { t } = useLanguageContext();
+  const [showSharingModal, setShowSharingModal] = React.useState(false);
+
 
   const handleDownloadClick = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -118,6 +124,12 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     }
   };
 
+  const onShare = () => {
+    setShowSharingModal(true);
+  };
+
+
+
   const isFolder = document.type === 'folder';
 
   const formatBytes = (bytes: number): string => {
@@ -135,13 +147,15 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     }
     return 'N/A';
   };
+  const isOwner = document.permission === 'owner';
+
 
   return (
     <>
       <div
         className={`w-full min-h-[72px] border-b border-border px-6 sm:px-7 flex items-center transition-colors
           ${isFolder ? 'cursor-pointer hover:bg-muted/50' : ''} 
-          ${isArchived ? 'bg-muted/20' : ''}
+          ${isArchived ? 'bg-muted/20  dark:bg-muted/20' : ''}
           ${isSelected ? 'bg-[#9B9A30]/10' : ''}
           ${!isFolder && showCheckbox && !isArchived ? 'cursor-pointer hover:bg-muted/30' : ''}
         `}
@@ -173,7 +187,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         )}
 
         {/* File/Folder Name with Icons */}
-        <div className="flex-[2] min-w-0 flex items-center gap-3 pl-4">
+        <div className="flex-[2] min-w-0 flex items-center gap-3 px-6">
           {isFolder ? <FolderIcon /> : <FileIcon />}
           <span
             className={`font-normal text-base block truncate flex-1 ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
@@ -184,8 +198,14 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           </span>
           {/* Archived Badge */}
           {isArchived && (
-            <span className="px-2 py-0.5 text-xs rounded bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
-              Archived
+            <span className="px-2 py-0.5 text-xs rounded-full truncate bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
+             { t('DocumentsPage.table.badge_archived') }
+            </span>
+          )}
+
+          {!isOwner && (
+            <span className="px-2 py-0.5 text-xs rounded-full truncate bg-blue-100 text-blue-700 dark:bg-orange-900/30 dark:text-blue-400 font-medium whitespace-nowrap">
+              { t('DocumentsPage.table.badge_shared') }
             </span>
           )}
         </div>
@@ -213,7 +233,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         </div>
 
         {/* Download Column */}
-        <div className="w-20 flex justify-center items-center">
+        <div className="w-24 flex justify-center items-center">
           {!isFolder && (
             <button
               onClick={handleDownloadClick}
@@ -226,7 +246,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         </div>
 
         {/* Archive/Restore Column */}
-        <div className="w-20 flex justify-center items-center">
+        <div className="w-24 flex justify-center items-center">
           {!isFolder && (
             isArchived ? (
               <button
@@ -250,8 +270,9 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           )}
         </div>
 
+
         {/* Delete Column */}
-        <div className="w-20 flex justify-center items-center">
+        <div className="w-24 flex justify-center items-center">
           {isFolder ? (
             <button
               onClick={handleDeleteFolderClick}
@@ -270,16 +291,35 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             </button>
           )}
         </div>
+
+
+        <div className="w-24 flex justify-center">
+          <button
+            disabled={isArchived|| !isOwner}
+            onClick={onShare}
+            className={` h-8 px-2 flex items-center justify-center  rounded transition-colors
+              ${!isOwner ? " text-gray cursor-not-allowed bg-muted/30 opacity-60  dark:bg-muted/20" : "hover:bg-muted text-foreground"}
+              `}
+            title= {`${!isOwner ? "Disabled share document" : "Share document"}`}>
+            {t('DocumentsPage.table.share')}
+          </button>
+        </div>
+
+        <SharingDocumentModal
+          document={document}
+          isOpen={showSharingModal}
+          onClose={() => setShowSharingModal(false)}
+        />
       </div>
 
       {/* Archive Confirmation Modal */}
       {showArchiveConfirm && (
-        <div 
+        <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           style={{ backgroundColor: 'rgba(0, 0, 0, 0.5)' }}
           onClick={() => setShowArchiveConfirm(false)}
         >
-          <div 
+          <div
             className="bg-card rounded-lg shadow-xl p-6 max-w-md w-full border border-border"
             onClick={(e) => e.stopPropagation()}
           >
@@ -288,18 +328,18 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 <ArchiveIcon />
               </div>
               <h3 className="text-lg font-semibold text-foreground">
-                Archive Document
+                {t('DocumentsPage.archive_modal.title')}
               </h3>
             </div>
 
             <p className="text-foreground mb-2">
-              Are you sure you want to archive this document?
+              {t('DocumentsPage.archive_modal.question')}
             </p>
             <p className="text-muted-foreground text-sm mb-4 truncate" title={document.fileName}>
               "{document.fileName}"
             </p>
             <p className="text-sm text-muted-foreground mb-6">
-              The document will be compressed and moved to your archive. You can restore it at any time from the "Archived" tab.
+              {t('DocumentsPage.archive_modal.message')}
             </p>
 
             <div className="flex justify-end gap-3">
@@ -308,7 +348,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 disabled={isArchiving}
                 className="px-4 py-2 rounded-lg bg-muted text-foreground hover:bg-muted/80 transition-colors disabled:opacity-50"
               >
-                Cancel
+                {t('DocumentsPage.archive_modal.cancel')}
               </button>
               <button
                 onClick={handleConfirmArchive}
@@ -323,7 +363,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 ) : (
                   <>
                     <ArchiveIcon />
-                    Archive
+                    {t('DocumentsPage.archive_modal.confirm')}
                   </>
                 )}
               </button>

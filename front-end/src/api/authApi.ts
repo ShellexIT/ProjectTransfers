@@ -109,4 +109,14 @@ export async function getCurrentUser() {
   }
 }
 
+export async function getUsers(){
+  try {
+    const response = await api.get("/api/auth/users");
+    console.log("Fetched users:", response.data);
+    return response.data;
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to fetch users.");
+    throw new Error(message);
+  }
+}
 export { api };

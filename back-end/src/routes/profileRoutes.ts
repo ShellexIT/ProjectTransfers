@@ -16,11 +16,10 @@ router.put(
   upload.single("avatar"),
   asyncHandler(async (req, res) => {
     const userId = (req as any).userId as number;
-    const { phone, jobTitle, department } = req.body;
+    const { jobTitle, department } = req.body;
     const file = req.file;
 
     const profile = await container.profileRepository.upsert(userId, {
-      phone,
       jobTitle,
       department,
       avatarData: file ? file.buffer : undefined,

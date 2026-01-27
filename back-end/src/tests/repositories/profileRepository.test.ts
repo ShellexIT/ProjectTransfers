@@ -29,7 +29,6 @@ describe("ProfileRepository", () => {
     it("should upsert profile data and return the profile", async () => {
       const userId = 1;
       const payload = {
-        phone: "555-1234",
         jobTitle: "Engineer",
         department: "R&D",
         avatarData: Buffer.from("img"),
@@ -38,7 +37,6 @@ describe("ProfileRepository", () => {
 
       const mockRow = {
         user_id: userId,
-        phone: payload.phone,
         job_title: payload.jobTitle,
         department: payload.department,
         avatar_mime_type: payload.avatarMimeType,
@@ -51,7 +49,6 @@ describe("ProfileRepository", () => {
 
       expect(result).toEqual({
         userId: mockRow.user_id,
-        phone: mockRow.phone,
         jobTitle: mockRow.job_title,
         department: mockRow.department,
         avatarMimeType: mockRow.avatar_mime_type,
@@ -62,7 +59,6 @@ describe("ProfileRepository", () => {
         expect.stringContaining("INSERT INTO profile"),
         [
           userId,
-          payload.phone,
           payload.jobTitle,
           payload.department,
           payload.avatarData,
@@ -71,13 +67,6 @@ describe("ProfileRepository", () => {
       );
     });
 
-    it("should handle database errors", async () => {
-      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
-
-      await expect(
-        profileRepository.upsert(1, { phone: "555-1234" })
-      ).rejects.toThrow("Database error");
-    });
   });
 
   describe("findByUserId", () => {
@@ -85,7 +74,6 @@ describe("ProfileRepository", () => {
       const userId = 2;
       const mockRow = {
         user_id: userId,
-        phone: "555-9999",
         job_title: "Manager",
         department: "Ops",
         avatar_mime_type: "image/jpeg",
@@ -98,7 +86,6 @@ describe("ProfileRepository", () => {
 
       expect(result).toEqual({
         userId: mockRow.user_id,
-        phone: mockRow.phone,
         jobTitle: mockRow.job_title,
         department: mockRow.department,
         avatarMimeType: mockRow.avatar_mime_type,

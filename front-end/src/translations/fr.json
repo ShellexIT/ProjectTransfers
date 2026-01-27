@@ -5,8 +5,15 @@
             "title": "Paramètres",
             "language_selector": "Langue d'affichage",
             "save": "Sauvegarder"
+        },
+        "logout_confirm": {
+        "title": "Confirmer la Déconnexion",
+        "message": "Êtes-vous sûr de vouloir vous déconnecter? Toutes les modifications non sauvegardées seront perdues.",
+        "confirm": "Déconnexion",
+        "cancel": "Annuler"
         }
     },
+
     "Dashboard": {
         "recent": {
             "title": "Documents Récents",
@@ -62,7 +69,8 @@
         "tabs": {
             "all": "Tous",
             "active": "Actifs",
-            "archived": "Archivés"
+            "archived": "Archivés",
+            "shared": "Partagés"
         },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
@@ -89,6 +97,10 @@
             "create": "Créer",
             "cancel": "Annuler"
         },
+        "keyboard_shortcuts": {
+            "select_all": "pour tout sélectionner",
+            "clear_selection": "pour effacer la sélection"
+        },
         "table": {
             "name": "Nom du Document",
             "type": "Type",
@@ -97,7 +109,50 @@
             "status": "Statut",
             "no_documents": "Aucun document disponible. Téléchargez un nouveau document pour commencer.",
             "folders": "Dossiers",
-            "files": "Fichiers"
+            "files": "Fichiers",
+            "share": "Partager",
+            "archive": "Archiver",
+            "delete": "Supprimer",
+            "badge_archived": "Archivé",
+            "badge_shared": "Partagé avec Moi",
+            "empty_shared": {
+                "title": "Aucun Document Partagé",
+                "message": "Lorsque quelqu'un partage un document avec vous, il apparaîtra ici."
+            },
+            "empty_archived": {
+                "title": "Aucun document archivé pour le moment.",
+                "message": "Archivez des documents pour économiser de l'espace et garder votre espace de travail organisé."
+            }
+        },
+        "archive_modal": {
+            "title": "Archiver le Document",
+            "question": "Êtes-vous sûr de vouloir archiver ce document?",
+            "message": "Le document sera compressé et déplacé vers vos archives. Vous pouvez le restaurer à tout moment depuis l'onglet \"Archivés\".",
+            "confirm": "Archiver",
+            "cancel": "Annuler"
+        },
+        "sharing_modal": {
+            "initial": {
+                "title": "Partager le Document",
+                "search_placeholder": "Rechercher des utilisateurs avec qui partager...",
+                "share_button": "Envoyer l'invitation",
+                "cancel_button": "Annuler",
+                "success_message": "Document partagé avec succès!",
+                "error_message": "Échec du partage du document. Veuillez réessayer.",
+                "selected": "Sélectionné",
+                "no_users_found": "Aucun utilisateur trouvé.",
+                "error_fetching_users": "Erreur lors de la récupération des utilisateurs. Veuillez réessayer plus tard."
+            },
+            "success": {
+                "title": "Partage Réussi",
+                "message": "\"{{documentName}}\" a été partagé avec succès.",
+                "close_button": "Fermer"
+            },
+            "error": {
+                "title": "Erreur de Partage",
+                "message": "Une erreur s'est produite lors du partage du document \"{{documentName}}\". Veuillez réessayer.",
+                "close_button": "Fermer"
+            }
         }
     },
     "UploadPage": {
@@ -135,7 +190,7 @@
         "title": "Profil",
         "subtitle": "Voir les détails du compte",
         "profile_image": "Image de profil",
-        "upload_image": "Téléverser l’image",
+        "upload_image": "Téléverser l'image",
         "no_image": "Aucune image",
         "name": "Nom",
         "email": "E-mail",
@@ -154,7 +209,6 @@
         "cancel": "Annuler",
         "logout": "Déconnexion",
         "not_available": "Non disponible"
-
     },
     "sidebar": {
         "title": "Automatisation de documents",

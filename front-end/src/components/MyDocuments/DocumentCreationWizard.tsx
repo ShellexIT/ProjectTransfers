@@ -10,11 +10,15 @@ import type {
 import { useDocumentCreation } from "../../hooks/useDocumentCreation";
 import { useProjects } from "../../hooks/useProjects";
 import NewProjectModal from "../ProjectCreation/NewProjectModal";
-import { useLocation } from "react-router-dom";
+import { useLoaderData, useLocation } from "react-router-dom";
 import { documentApiService } from "../../services/documentApi";
+import type { User } from "../../context/authContext";
+
 import Header from "../ui/Header";
 
 const DocumentCreationWizard: React.FC = () => {
+  const userData = useLoaderData() as User;
+
   const [currentStep, setCurrentStep] = useState<"idle" | "initial">("idle");
   const [formData, setFormData] = useState<DocumentFormData>({
     fileName: "",
@@ -27,7 +31,7 @@ const DocumentCreationWizard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFileType, setSelectedFileType] = useState("");
   const [selectedProject, setSelectedProject] = useState("default");
-  const [activeTab, setActiveTab] = useState<"all" | "active" | "archived">(
+  const [activeTab, setActiveTab] = useState<"all" | "active" | "archived"| "shared">(
     "all"
   );
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
@@ -74,9 +78,10 @@ const DocumentCreationWizard: React.FC = () => {
           parentId: undefined,
           backendId: doc.id,
           sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
+          permission: doc.userId === userData.id ? 'owner' : 'viewer',
         })
       );
-
+      console.log("fetchUserDocuments()", transformedDocuments);
       setDocuments(transformedDocuments);
     } catch (error) {
       console.error("Failed to fetch documents:", error);
@@ -231,6 +236,7 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   const handleDeleteDocument = async (document: GeneratedDocument) => {
+
     try {
       // try to delete using the document.id
       const documentId = parseInt(document.id);
@@ -394,11 +400,12 @@ const DocumentCreationWizard: React.FC = () => {
 
   const handleCancel = (): void => setCurrentStep('idle');
 
+
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
       {/* Header */}
       <Header location="My Documents" />
-      
+
 
       {/* Main Content */}
       <main className="w-full h-full px-6 py-4">
@@ -460,6 +467,7 @@ const DocumentCreationWizard: React.FC = () => {
           onClose={() => setShowNewProjectModal(false)}
           onCreateProject={handleSaveNewProject}
         />
+
       </main>
     </div>
   );

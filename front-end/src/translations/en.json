@@ -5,6 +5,12 @@
             "title": "Settings",
             "language_selector": "Select Language",
             "save": "Save Changes"
+        },
+        "logout_confirm": {
+        "title": "Confirm Logout",
+        "message": "Are you sure you want to log out? Any unsaved changes will be lost.",
+        "confirm": "Logout",
+        "cancel": "Cancel"
         }
     },
     "Dashboard": {
@@ -62,7 +68,8 @@
         "tabs": {
             "all": "All ",
             "active": "Active",
-            "archived": "Archived"
+            "archived": "Archived",
+            "shared": "Shared"
         },
         "search_placeholder": "Search through your projects...",
         "filters": {
@@ -89,6 +96,10 @@
             "create": "Create",
             "cancel": "Cancel"
         },
+        "keyboard_shortcuts": {
+            "select_all": "to select all",
+            "clear_selection": "to clear selection"
+        },
         "table": {
             "name": "Document Name",
             "type": "File Type",
@@ -96,7 +107,50 @@
             "no_documents": "No documents available. Upload a document to get started.",
             "folders": "Folders",
             "files": "Files",
-            "download": "Download"
+            "download": "Download",
+            "archive": "Archive",
+            "delete": "Delete",
+            "share": "Share",
+            "badge_archived": "Archived",
+            "badge_shared": "Shared with Me",
+            "empty_shared": {
+                "title": "No Shared Documents",
+                "message": "When someone shares a document with you, it will appear here."
+            },
+            "empty_archived": {
+                "title": "No archived documents yet.",
+                "message": "Archive documents to save space and keep your workspace organized."
+            }
+        },
+        "archive_modal": {
+            "title": "Archive Document",
+            "question": "Are you sure you want to archive this document?",
+            "message": "The document will be compressed and moved to your archive. You can restore it at any time from the \"Archived\" tab.",
+            "confirm": "Archive",
+            "cancel": "Cancel"
+        },
+        "sharing_modal": {
+            "initial": {
+                "title": "Share Document",
+                "search_placeholder": "Search users to share with...",
+                "share_button": "Send Invitation",
+                "cancel_button": "Cancel",
+                "success_message": "Document shared successfully!",
+                "error_message": "Failed to share document. Please try again.",
+                "selected": "Selected",
+                "no_users_found": "No users found.",
+                "error_fetching_users": "Error fetching users. Please try again later."
+            },
+            "success": {
+                "title": "Document Shared",
+                "message": "\"{{documentName}}\" has been shared successfully!",
+                "close_button": "Close"
+            },
+            "error": {
+                "title": "Error",
+                "message": "An error occurred while sharing the document \" {{documentName}}\", please try again.",
+                "close_button": "Close"
+            }
         }
     },
     "UploadPage": {
@@ -127,7 +181,6 @@
                 "Templates become available in the Templates page"
             ]
         }
-
     },
     "LoginPage": {
         "welcome": "Welcome Back",
@@ -138,7 +191,6 @@
         "forgot_password": "Forgot Password?",
         "or": "or",
         "microsoft_sign_in": "Sign in with Microsoft"
-        
     },
     "ProfilePage": {
         "title": "Profile",

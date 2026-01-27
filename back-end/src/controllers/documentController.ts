@@ -209,6 +209,77 @@ export class DocumentController {
       });
     }
   }
+  // Share document with multiple users
+  async shareDocument(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+      const { documentId, userIds } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      if (!documentId || !userIds || !Array.isArray(userIds) || userIds.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Document ID and user IDs are required'
+        });
+      }
+
+      // Share with each user
+      const sharePromises = userIds.map(sharedWithUserId =>
+        container.documentRepository.shareDocument(documentId, userId, sharedWithUserId)
+      );
+
+      await Promise.all(sharePromises);
+
+      return res.status(200).json({
+        success: true,
+        message: `Document shared with ${userIds.length} user(s)`
+      });
+    } catch (error: any) {
+      console.error('Share document error:', error);
+      return res.status(500).json({
+        success: false,
+        message: error.message || 'Failed to share document',
+        error: error.message
+      });
+    }
+  }
+
+  // Get documents shared with current user
+  async getSharedDocuments(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      const limit = req.query?.limit ? Number.parseInt(req.query.limit as string) : undefined;
+      const documents = await container.documentRepository.getSharedDocuments(userId, limit);
+
+      return res.status(200).json({
+        success: true,
+        data: documents
+      });
+    } catch (error: any) {
+      console.error('Get shared documents error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to retrieve shared documents',
+        error: error.message
+      });
+    }
+  }
+
+
 }
 
 export default new DocumentController();

@@ -6,5 +6,10 @@ WORKDIR /app
 COPY cypress.config.js ./
 COPY cypress ./cypress
 
-# Run Cypress tests
-CMD ["npx", "cypress", "run", "--browser", "chrome", "--headless"]
+# Clean up unnecessary files to reduce image size (but preserve essential packages)
+RUN find /root/.cache/Cypress -name "*.map" -delete \
+    && find /root/.cache/Cypress -type f -name "*.md" -delete \
+    && find /root/.cache/Cypress -type f -name "*.txt" -delete
+
+# #246 add quiet flag, optimized Chrome flags for faster CI execution
+CMD ["npx", "cypress", "run", "--browser", "chrome", "--headless", "--quiet"]

@@ -48,7 +48,6 @@ CREATE INDEX IF NOT EXISTS document_user_id_idx ON "document"(user_id);
 
 CREATE TABLE IF NOT EXISTS profile (
   user_id INTEGER PRIMARY KEY REFERENCES "user"(id) ON DELETE CASCADE,
-  phone TEXT,
   job_title TEXT,
   department TEXT,
   avatar_mime_type TEXT,
@@ -56,3 +55,17 @@ CREATE TABLE IF NOT EXISTS profile (
 );
 
 CREATE INDEX IF NOT EXISTS profile_user_id_idx ON profile(user_id);
+
+-- Document sharing table: tracks which users have access to which documents
+CREATE TABLE IF NOT EXISTS "document_share" (
+    id SERIAL PRIMARY KEY,
+    document_id INTEGER NOT NULL REFERENCES "document"(id) ON DELETE CASCADE,
+    owner_user_id INTEGER NOT NULL REFERENCES "user"(id),
+    shared_with_user_id INTEGER NOT NULL REFERENCES "user"(id),
+    shared_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    permission TEXT NOT NULL DEFAULT 'view',
+    UNIQUE(document_id, shared_with_user_id)
+);
+
+CREATE INDEX IF NOT EXISTS document_share_shared_with_idx ON "document_share"(shared_with_user_id);
+CREATE INDEX IF NOT EXISTS document_share_document_idx ON "document_share"(document_id);

@@ -44,6 +44,7 @@ export interface GeneratedDocument {
   type?: 'document' | 'folder';
   parentId?: string;
   children?: GeneratedDocument[];
+  permission?: 'owner' | 'viewer';
 }
 
 export interface FolderNavigation {
@@ -72,9 +73,9 @@ export interface DocumentListProps {
   setSelectedFileType: (type: string) => void;
   // eslint-disable-next-line no-unused-vars
   setSelectedProject: (projectId: string) => void;
-  activeTab: 'all' | 'active' | 'archived';
+  activeTab: 'all' | 'active' | 'archived' | 'shared';
   // eslint-disable-next-line no-unused-vars
-  setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
+  setActiveTab: (tab: 'all' | 'active' | 'archived'| 'shared') => void;
   onNewDocument: () => void;
   // eslint-disable-next-line no-unused-vars
   onDownload: (doc: GeneratedDocument) => void;
@@ -99,9 +100,9 @@ export interface FilterBarProps {
   selectedFileType: string;
   // eslint-disable-next-line no-unused-vars
   setSelectedFileType: (type: string) => void;
-  activeTab: 'all' | 'active' | 'archived';
+  activeTab: 'all' | 'active' | 'archived' | 'shared';
   // eslint-disable-next-line no-unused-vars
-  setActiveTab: (tab: 'all' | 'active' | 'archived') => void;
+  setActiveTab: (tab: 'all' | 'active' | 'archived'| 'shared') => void;
   selectedProject?: string;
   // eslint-disable-next-line no-unused-vars
   setSelectedProject?: (projectId: string) => void;
@@ -126,4 +127,16 @@ export interface RepeatedFieldsState {
   showCommonForm: boolean;
   commonData: Record<string, string>;
   userChoice: 'consolidate' | 'separate' | null;
+}
+
+// Interface for tracking individual document states
+ export interface DocumentProcessingState {
+  document: SourceDocument;
+  isSelected: boolean;
+  placeholders: string[];
+  placeholderData: Record<string, string>;
+  showForm: boolean;
+  isExtracting: boolean;
+  formData: DocumentFormData;
+  isCompleted: boolean;
 }

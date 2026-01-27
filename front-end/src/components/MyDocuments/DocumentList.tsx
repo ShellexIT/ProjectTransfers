@@ -1,17 +1,21 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import FilterBar from './FilterBar';
+import DocumentListHeader, { type ViewMode } from './DocumentListHeader';
 import DocumentListItem from './DocumentListItem';
+import DocumentTileItem from './DocumentTileItem';
 import EmptyDocumentState from './EmptyDocumentState';
 import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import DeleteDocumentModal from './DeleteDocumentModal';
 import type { DocumentListProps, GeneratedDocument } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
-import { 
-  getArchivedDocuments, 
-  downloadArchivedDocument, 
+import {
+  getArchivedDocuments,
   archiveMultipleDocuments,
-  type ArchivedDocument 
+  type ArchivedDocument
 } from '../../api/archiveApi';
+import { useLoaderData } from 'react-router-dom';
+import type { User } from '../../context/authContext';
+import { Users } from 'lucide-react';
 
 const DocumentList: React.FC<DocumentListProps> = ({
   documents,
@@ -31,11 +35,13 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onDeleteFolder,
   onDeleteDocument
 }) => {
-  const activeTab = activeTabProp as 'all' | 'active' | 'archived';
-  
+  const activeTab = activeTabProp as 'all' | 'active' | 'archived' | 'shared';
+  const userData = useLoaderData() as User;
+
   const { t } = useLanguageContext();
   const [currentPage, setCurrentPage] = useState(1);
   const [showNewButtons, setShowNewButtons] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
   const [archivedDocuments, setArchivedDocuments] = useState<GeneratedDocument[]>([]);
   const [archivedDocIds, setArchivedDocIds] = useState<Set<number>>(new Set());
   const [isLoadingArchived, setIsLoadingArchived] = useState(false);
@@ -45,6 +51,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const documentsPerPage = 10;
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [documentToDelete, setDocumentToDelete] = useState<GeneratedDocument | null>(null);
+  const newMenuRef = useRef<HTMLDivElement>(null);
 
   const formatBytes = (bytes: number): string => {
     if (bytes === 0) return '0 B';
@@ -54,19 +61,20 @@ const DocumentList: React.FC<DocumentListProps> = ({
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
+
   const fetchArchivedDocuments = useCallback(async (force = false) => {
     if (hasLoadedArchived && !force) {
       return;
     }
-    
+
     setIsLoadingArchived(true);
     try {
       const archived = await getArchivedDocuments();
-      
+
       // Store archived document IDs for checking in other tabs
       const archivedIds = new Set(archived.map((doc: ArchivedDocument) => doc.id));
       setArchivedDocIds(archivedIds);
-      
+
       const transformedArchived: GeneratedDocument[] = archived.map((doc: ArchivedDocument) => ({
         id: doc.id.toString(),
         fileName: doc.documentName,
@@ -81,7 +89,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
         sizeFormatted: formatBytes(doc.fileSize),
         archived: true,
         archivedAt: doc.archivedAt,
-        isCompressed: doc.isCompressed
+        isCompressed: doc.isCompressed,
+        permission: doc.userId === userData.id ? 'owner' : 'viewer',
       }));
       setArchivedDocuments(transformedArchived);
       setHasLoadedArchived(true);
@@ -123,7 +132,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     if (activeTab === 'archived') {
       return archivedDocuments;
     }
-    
+
     if (activeTab === 'active') {
       // Filter out any documents that are in the archived list
       return documents.filter(doc => {
@@ -134,10 +143,19 @@ const DocumentList: React.FC<DocumentListProps> = ({
         return true;
       });
     }
-    
+
+    if (activeTab === 'shared') {
+      // show archived and active documents with permission === 'viewer'
+      const allDocuments: GeneratedDocument[] = [];
+      allDocuments.push(...documents);
+      allDocuments.push(...archivedDocuments);
+      const sharedDocs = allDocuments.filter(doc => (doc as any).permission === 'viewer');
+      console.log('Shared documents:', sharedDocs);
+      return allDocuments.filter(doc => (doc as any).permission === 'viewer');
+    }
     // 'all' tab - merge both active documents and archived documents
     const allDocsMap = new Map<string, GeneratedDocument>();
-    
+
     // Add active documents first
     documents.forEach(doc => {
       const key = (doc as any).backendId?.toString() || doc.id;
@@ -146,7 +164,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       const isArchived = backendId && archivedDocIds.has(backendId);
       allDocsMap.set(key, { ...doc, archived: isArchived } as any);
     });
-    
+
     // Add archived documents that aren't already in the map
     archivedDocuments.forEach(doc => {
       const key = (doc as any).backendId?.toString() || doc.id;
@@ -154,9 +172,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
         allDocsMap.set(key, { ...doc, archived: true } as any);
       }
     });
-    
+
     // Convert back to array and sort by createdAt (newest first)
-    return Array.from(allDocsMap.values()).sort((a, b) => 
+    return Array.from(allDocsMap.values()).sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
   };
@@ -165,7 +183,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const filteredDocuments = getDisplayDocuments().filter((doc) => {
     const matchesSearch = doc.fileName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFileType = selectedFileType === '' || doc.fileType === selectedFileType;
-    
+
     // For archived tab, only filter by search and file type
     if (activeTab === 'archived') {
       return matchesSearch && matchesFileType;
@@ -200,43 +218,11 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const startIndex = (currentPage - 1) * documentsPerPage;
   const currentDocuments = filteredDocuments.slice(startIndex, startIndex + documentsPerPage);
 
-  // Count selectable documents (non-folders, non-archived)
-  const selectableCount = currentDocuments.filter(doc => 
-    doc.type !== 'folder' && !isDocumentArchived(doc)
-  ).length;
-  
-  const selectedValidCount = Array.from(selectedDocIds).filter(id => {
-    const doc = currentDocuments.find(d => d.id === id);
-    return doc && doc.type !== 'folder' && !isDocumentArchived(doc);
-  }).length;
-  
-  const allSelected = selectableCount > 0 && selectedValidCount === selectableCount;
-  const someSelected = selectedValidCount > 0 && selectedValidCount < selectableCount;
-
-  // Selection handlers
-  const toggleDocumentSelection = (docId: string) => {
-    const doc = currentDocuments.find(d => d.id === docId);
-    // Don't allow selecting archived documents
-    if (doc && isDocumentArchived(doc)) {
-      return;
-    }
-    
-    setSelectedDocIds(prev => {
-      const newSet = new Set(prev);
-      if (newSet.has(docId)) {
-        newSet.delete(docId);
-      } else {
-        newSet.add(docId);
-      }
-      return newSet;
-    });
-  };
-
   const selectAllDocuments = useCallback(() => {
-    const selectableDocs = currentDocuments.filter(doc => 
+    const selectableDocs = currentDocuments.filter(doc =>
       doc.type !== 'folder' && !isDocumentArchived(doc)
     );
-    
+
     if (selectedDocIds.size === selectableDocs.length && selectableDocs.length > 0) {
       setSelectedDocIds(new Set());
     } else {
@@ -267,12 +253,31 @@ const DocumentList: React.FC<DocumentListProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectAllDocuments]);
 
-  // Handle archive success
+  useEffect(() => {
+  if(!showNewButtons) return;
+
+  const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+    const target = event.target as Node | null;
+    if(target && newMenuRef.current?.contains(target)) {
+      return;
+    }
+    setShowNewButtons(false);
+  };
+  document.addEventListener('mousedown', handleClickOutside);
+  document.addEventListener('touchstart', handleClickOutside);
+
+  return () => {
+    document.removeEventListener('mousedown', handleClickOutside);
+    document.removeEventListener('touchstart', handleClickOutside);
+  };
+}, [showNewButtons]);
+
+  // Handle individual document archive success
   const handleArchiveSuccess = (documentId: string) => {
     // Find the document to get its backendId
     const doc = currentDocuments.find(d => d.id === documentId);
     const backendId = doc ? (doc as any).backendId : parseInt(documentId);
-    
+
     // Immediately add to archivedDocIds
     if (backendId) {
       setArchivedDocIds(prev => {
@@ -281,54 +286,37 @@ const DocumentList: React.FC<DocumentListProps> = ({
         return newSet;
       });
     }
-    
-    setSelectedDocIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(documentId);
-      return newSet;
-    });
-    
-    // Force refresh to update archived list
+
+    // Force refresh archived list
     setHasLoadedArchived(false);
     fetchArchivedDocuments(true);
+
+    // Dispatch event to refresh parent's document list
     window.dispatchEvent(new CustomEvent('document-archived', { detail: { documentId, backendId } }));
   };
 
-  // Handle unarchive success
+  // Handle individual document unarchive success
   const handleUnarchiveSuccess = (documentId: string) => {
     setArchivedDocuments(prev => prev.filter(doc => doc.id !== documentId));
     // Update archivedDocIds
-    setArchivedDocIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(parseInt(documentId));
-      return newSet;
-    });
-    setSelectedDocIds(prev => {
-      const newSet = new Set(prev);
-      newSet.delete(documentId);
-      return newSet;
-    });
-    window.dispatchEvent(new CustomEvent('document-unarchived', { detail: { documentId } }));
-  };
-
-  // Handle download for archived documents
-  const handleArchivedDownload = async (doc: GeneratedDocument) => {
-    const backendId = (doc as any).backendId;
+    const backendId = parseInt(documentId);
     if (backendId) {
-      try {
-        await downloadArchivedDocument(backendId);
-      } catch (error) {
-        console.error('Failed to download archived document:', error);
-        alert('Failed to download document. Please try again.');
-      }
+      setArchivedDocIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(backendId);
+        return newSet;
+      });
     }
+
+    // Dispatch event to refresh parent's document list
+    window.dispatchEvent(new CustomEvent('document-unarchived', { detail: { documentId } }));
   };
 
   // Batch archive selected documents
   const handleBatchArchive = async () => {
     if (selectedDocIds.size === 0) return;
 
-    const selectedDocs = currentDocuments.filter(doc => 
+    const selectedDocs = currentDocuments.filter(doc =>
       selectedDocIds.has(doc.id) && !isDocumentArchived(doc)
     );
 
@@ -344,7 +332,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     setIsArchivingBatch(true);
     try {
       const result = await archiveMultipleDocuments(backendIds);
-      
+
       if (result.success > 0) {
         // Immediately update archivedDocIds with the newly archived document IDs
         setArchivedDocIds(prev => {
@@ -352,19 +340,19 @@ const DocumentList: React.FC<DocumentListProps> = ({
           backendIds.forEach(id => newSet.add(id));
           return newSet;
         });
-        
+
         setSelectedDocIds(new Set());
         // Force refresh archived list
         setHasLoadedArchived(false);
-        
+
         // Dispatch event to refresh parent's document list
-        window.dispatchEvent(new CustomEvent('documents-archived', { 
-          detail: { count: result.success, documentIds: backendIds } 
+        window.dispatchEvent(new CustomEvent('documents-archived', {
+          detail: { count: result.success, documentIds: backendIds }
         }));
-        
+
         // Fetch updated archived documents
         await fetchArchivedDocuments(true);
-        
+
         alert(`Successfully archived ${result.success} document(s).${result.failed > 0 ? ` ${result.failed} failed.` : ''}`);
       } else {
         alert('Failed to archive documents. Please try again.');
@@ -392,7 +380,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     : null;
   const isEmptyFolder = isInFolder && filteredDocuments.length === 0 && activeTab !== 'archived';
 
-  // Handle document deletion
+  // Handle document deletion - opens the delete modal
   const handleDeleteDocument = (document: GeneratedDocument) => {
     setDocumentToDelete(document);
     setIsDeleteModalOpen(true);
@@ -403,7 +391,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     if (documentToDelete) {
       try {
         console.log('Confirming deletion for document:', documentToDelete.fileName);
-        
+
         // Call the parent's delete handler
         if (onDeleteDocument) {
           await onDeleteDocument(documentToDelete);
@@ -411,7 +399,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
           console.error('onDeleteDocument is not defined');
           throw new Error('Delete handler not available');
         }
-        
+
         console.log('Document deleted successfully from parent handler');
       } catch (error) {
         console.error('Failed to delete document in handleConfirmDelete:', error);
@@ -461,14 +449,48 @@ const DocumentList: React.FC<DocumentListProps> = ({
         </div>
 
         {activeTab !== 'archived' && (
-          <button
-            onClick={() => setShowNewButtons(!showNewButtons)}
-            className="w-40 h-10 flex items-center justify-center gap-2 bg-[#9B9A30] text-white rounded-lg px-4 py-2 hover:opacity-90 transition-colors shadow-md font-medium"
-            style={{ fontFamily: 'Inter, sans-serif' }}
-          >
-            <PlusIcon />
-            {t('DocumentsPage.new_button.label')}
-          </button>
+          <div className="relative" ref={newMenuRef}>
+            <button
+              onClick={() => setShowNewButtons(!showNewButtons)}
+              className="w-40 h-10 flex items-center justify-center gap-2 bg-[#9B9A30] text-white rounded-lg px-4 py-2 hover:opacity-90 transition-colors shadow-md font-medium"
+              style={{ fontFamily: 'Inter, sans-serif' }}
+            >
+              <PlusIcon />
+              {t('DocumentsPage.new_button.label')}
+            </button>
+
+            {showNewButtons && (
+              <div className="absolute left-0 top-full w-56 bg-card rounded-lg border border-border shadow-sm flex flex-col z-10">
+                <button
+                  onClick={() => {
+                    onCreateProject?.();
+                    setShowNewButtons(false);
+                  }}
+                  className="w-full px-4 py-3 text-left hover:bg-muted flex items-center gap-3 border-b border-border"
+                  style={{ fontFamily: 'Inter, sans-serif' }}
+                >
+                  <FolderPlusIcon />
+                  <span className="text-foreground font-medium text-xs">
+                    {t("DocumentsPage.new_button.project_label")}
+                  </span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    onNewDocument?.();
+                    setShowNewButtons(false);
+                  }}
+                  className="w-full px-4 py-3 text-left hover:bg-muted flex items-center gap-3"
+                  style={{ fontFamily: 'Inter, sans-serif' }}
+                >
+                  <DocumentPlusIcon />
+                  <span className="text-foreground font-medium text-xs">
+                    {t("DocumentsPage.new_button.document_label")}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
         )}
       </div>
 
@@ -485,6 +507,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
         onNewDocument={onNewDocument}
         onNewProject={onCreateProject}
         currentFolderId={folderNavigation.currentFolderId}
+        viewMode={viewMode}
+        onViewModeChange={setViewMode}
       />
 
       {/* Selection Action Bar */}
@@ -536,12 +560,27 @@ const DocumentList: React.FC<DocumentListProps> = ({
             <ArchiveIconLarge />
           </div>
           <p className="text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-            No archived documents yet.
+            {t('DocumentsPage.table.empty_archived.title')}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            Archive documents to save space and keep your workspace organized.
+            {t('DocumentsPage.table.empty_archived.message')}
           </p>
         </div>
+      )}
+
+      {/* empty shared with me state  */}
+      {activeTab === 'shared' && filteredDocuments.length === 0 && (
+      <div className="text-center py-12">
+        <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+          <Users size={32} className="text-muted-foreground" />
+        </div>
+        <p className="text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
+          {t('DocumentsPage.table.empty_shared.title')}
+        </p>
+        <p className="text-sm text-muted-foreground mt-1">
+          {t('DocumentsPage.table.empty_shared.message')}
+        </p>
+      </div>
       )}
 
       {/* Empty folder state */}
@@ -553,92 +592,66 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Non-empty state */}
-      {!isEmptyFolder && !(activeTab === 'archived' && isLoadingArchived) && filteredDocuments.length > 0 && (
+      {!isEmptyFolder && !(activeTab === 'archived' && isLoadingArchived ) &&  filteredDocuments.length > 0 && (
         <>
-          {/* Header with Select All checkbox */}
-          <div className="w-full h-10 bg-muted/30 px-6 sm:px-7 flex items-center mb-4">
-            {/* Select All Checkbox */}
-            {activeTab !== 'archived' && selectableCount > 0 && (
-              <div className="w-8 mr-2">
-                <input
-                  type="checkbox"
-                  checked={allSelected}
-                  ref={input => {
-                    if (input) {
-                      input.indeterminate = someSelected;
-                    }
-                  }}
-                  onChange={selectAllDocuments}
-                  className="w-4 h-4 rounded border-border cursor-pointer accent-[#9B9A30]"
-                  title="Select all (Ctrl+A)"
+          {/* Show header only in list view */}
+          {viewMode === 'list' && (
+            <DocumentListHeader />
+          )}
+
+          {/* List View */}
+          {viewMode === 'list' && (
+            <div className="w-full bg-card rounded-lg shadow-sm mb-6">
+              {filteredDocuments.length === 0 && !isInFolder ? (
+                <EmptyDocumentState
+                  documentsCount={documents.length}
+                  isInFolder={isInFolder}
+                  folderName={currentFolder?.fileName}
                 />
-              </div>
-            )}
-            
-            {/* File Name */}
-            <div className="flex-[2] min-w-0">
-              <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-                {t('DocumentsPage.table.name')}
-              </span>
+              ) : (
+                currentDocuments.map((doc) => (
+                  <DocumentListItem
+                    key={doc.id}
+                    document={doc}
+                    onDownload={onDownload}
+                    onFolderClick={onFolderClick!}
+                    onDeleteFolder={onDeleteFolder}
+                    onDeleteDocument={handleDeleteDocument}
+                    onArchiveSuccess={handleArchiveSuccess}
+                    onUnarchiveSuccess={handleUnarchiveSuccess}
+                    isArchived={isDocumentArchived(doc)}
+                  />
+                ))
+              )}
             </div>
+          )}
 
-            {/* File Type */}
-            <div className="flex-1 min-w-0 text-center">
-              <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-                {t('DocumentsPage.table.type')}
-              </span>
-            </div>
-
-            {/* File Size */}
-            <div className="flex-1 min-w-0 text-center">
-              <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-                {t('DocumentsPage.table.size')}
-              </span>
-            </div>
-
-            {/* Download */}
-            <div className="w-20 text-center">
-              <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-                {t('DocumentsPage.table.download')}
-              </span>
-            </div>
-
-            {/* Archive/Restore */}
-            <div className="w-20 text-center">
-              <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-                Archive
-              </span>
-            </div>
-
-            {/* Delete */}
-            <div className="w-20 text-center">
-              <span className="font-semibold text-base text-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-                Delete
-              </span>
-            </div>
-          </div>
-
-          <div className="w-full bg-card rounded-lg shadow-sm mb-6">
-            {currentDocuments.map((doc) => {
-              const isArchived = activeTab === 'archived' || isDocumentArchived(doc);
-              return (
-                <DocumentListItem
-                  key={doc.id}
-                  document={doc}
-                  onDownload={activeTab === 'archived' ? handleArchivedDownload : onDownload}
-                  onFolderClick={onFolderClick!}
-                  onDeleteFolder={onDeleteFolder}
-                  onDeleteDocument={handleDeleteDocument}
-                  onArchiveSuccess={handleArchiveSuccess}
-                  onUnarchiveSuccess={handleUnarchiveSuccess}
-                  isArchived={isArchived}
-                  isSelected={selectedDocIds.has(doc.id)}
-                  onSelectionChange={toggleDocumentSelection}
-                  showCheckbox={activeTab !== 'archived' && !isArchived}
+          {/* Tile View */}
+          {viewMode === 'tile' && (
+            <div className="w-full mb-6">
+              {filteredDocuments.length === 0 && !isInFolder ? (
+                <EmptyDocumentState
+                  documentsCount={documents.length}
+                  isInFolder={isInFolder}
+                  folderName={currentFolder?.fileName}
                 />
-              );
-            })}
-          </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+                  {currentDocuments.map((doc) => (
+                    <DocumentTileItem
+                      key={doc.id}
+                      document={doc}
+                      onDownload={onDownload}
+                      onFolderClick={onFolderClick!}
+                      onDeleteFolder={onDeleteFolder}
+                      onDeleteDocument={handleDeleteDocument}
+                      isArchived={isDocumentArchived(doc)}
+                    />
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Pagination */}
           {filteredDocuments.length > documentsPerPage && (
@@ -693,7 +706,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Empty state for main documents */}
-      {!isInFolder && activeTab !== 'archived' && filteredDocuments.length === 0 && !isLoadingArchived && (
+      {!isInFolder && activeTab !== 'archived' && activeTab !== 'shared' && filteredDocuments.length === 0 && !isLoadingArchived && (
         <EmptyDocumentState
           documentsCount={documents.length}
           isInFolder={isInFolder}
@@ -707,9 +720,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Ctrl</kbd>
           {' + '}
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">A</kbd>
-          {' to select all • '}
+          {' '}{t('DocumentsPage.keyboard_shortcuts.select_all')}{' • '}
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Esc</kbd>
-          {' to clear selection'}
+          {' '}{t('DocumentsPage.keyboard_shortcuts.clear_selection')}
         </div>
       )}
 
@@ -734,6 +747,18 @@ const PlusIcon: React.FC = () => (
   </svg>
 );
 
+const FolderPlusIcon: React.FC = () => (
+  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
+  </svg>
+);
+
+const DocumentPlusIcon: React.FC = () => (
+  <svg className="w-4 h-4 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+  </svg>
+);
+
 const ArchiveIconLarge: React.FC = () => (
   <svg className="w-8 h-8 text-muted-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4h4" />
@@ -753,4 +778,6 @@ const SpinnerIcon: React.FC = () => (
   </svg>
 );
 
+
 export default DocumentList;
+

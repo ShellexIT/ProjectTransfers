@@ -12,10 +12,38 @@ export interface Document {
   archived?: boolean;
   archivedAt?: Date;
   isCompressed?: boolean;
+  permission?: string; // 'owner' or 'view'
 }
 
 export class DocumentRepository {
   constructor(private readonly pool: Pool) { }
+
+  private readonly baseDocumentSelectQuery = `
+    d.id, 
+    d.user_id, 
+    d.document_name, 
+    d.mime_type, 
+    d.file_size, 
+    d.created_at, 
+    d.archived, 
+    d.archived_at,
+  `;
+
+  private mapDocumentToRow(row: any): Document {
+    return {
+      id: row.id,
+      userId: row.user_id,
+      documentName: row.document_name,
+      mimeType: row.mime_type,
+      fileSize: row.file_size,
+      fileContent: row.file_content,
+      createdAt: row.created_at,
+      archived: row.archived,
+      archivedAt: row.archived_at,
+      isCompressed: row.is_compressed,
+      permission: row.permission
+    };
+  } 
 
   public async saveDocument(
     userId: number,
@@ -48,10 +76,21 @@ export class DocumentRepository {
 
   public async getUserDocuments(userId: number, limit?: number): Promise<Document[]> {
     let query = `
-      SELECT id, user_id, document_name, mime_type, file_size, created_at, archived, archived_at
-      FROM "document"
-      WHERE user_id = $1 AND archived = FALSE
-      ORDER BY created_at DESC
+      SELECT 
+        ${this.baseDocumentSelectQuery}
+        CASE 
+          WHEN d.user_id = $1 THEN 'owner'
+          ELSE ds.permission
+        END as permission,
+        CASE 
+          WHEN d.user_id = $1 THEN d.created_at
+          ELSE ds.shared_at
+        END as sort_date
+      FROM "document" d
+      LEFT JOIN "document_share" ds ON d.id = ds.document_id AND ds.shared_with_user_id = $1
+      WHERE (d.user_id = $1 OR ds.shared_with_user_id = $1) 
+        AND d.archived = FALSE
+      ORDER BY sort_date DESC
     `;
 
     const params = [userId];
@@ -62,41 +101,29 @@ export class DocumentRepository {
     }
 
     const result = await this.pool.query(query, params);
-    return result.rows.map(row => ({
-      id: row.id,
-      userId: row.user_id,
-      documentName: row.document_name,
-      mimeType: row.mime_type,
-      fileSize: row.file_size,
-      createdAt: row.created_at,
-      archived: row.archived,
-      archivedAt: row.archived_at
-    }));
+    return result.rows.map(row => (this.mapDocumentToRow(row)));
   }
 
   public async getDocument(id: number, userId: number): Promise<Document | null> {
     const query = `
-      SELECT id, user_id, document_name, file_content, mime_type, file_size, created_at, archived, archived_at, is_compressed
-      FROM "document"
-      WHERE id = $1 AND user_id = $2
+      SELECT 
+      ${this.baseDocumentSelectQuery}
+        d.is_compressed,
+        d.file_content, 
+        CASE 
+          WHEN d.user_id = $2 THEN 'owner'
+          ELSE ds.permission
+        END as permission
+      FROM "document" d
+      LEFT JOIN "document_share" ds ON d.id = ds.document_id AND ds.shared_with_user_id = $2
+      WHERE d.id = $1 AND (d.user_id = $2 OR ds.shared_with_user_id = $2)
     `;
 
     const result = await this.pool.query(query, [id, userId]);
     if (result.rows.length === 0) return null;
 
     const row = result.rows[0];
-    return {
-      id: row.id,
-      userId: row.user_id,
-      documentName: row.document_name,
-      fileContent: row.file_content,
-      mimeType: row.mime_type,
-      fileSize: row.file_size,
-      createdAt: row.created_at,
-      archived: row.archived,
-      archivedAt: row.archived_at,
-      isCompressed: row.is_compressed
-    };
+    return this.mapDocumentToRow(row);
   }
 
   public async getDashboardStats(userId: number): Promise<{ totalDocuments: number; completedToday: number }> {
@@ -142,17 +169,19 @@ export class DocumentRepository {
     documentId: number,
     userId: number,
     fileContent: Buffer,
-    isCompressed: boolean
+    isCompressed: boolean,
+    compressedSize?: number
   ): Promise<void> {
     const query = `
       UPDATE "document"
       SET archived = TRUE,
           archived_at = CURRENT_TIMESTAMP,
           is_compressed = $3,
-          file_content = $4
+          file_content = $4,
+          file_size = COALESCE($5, file_size)
       WHERE id = $1 AND user_id = $2
     `;
-    await this.pool.query(query, [documentId, userId, isCompressed, fileContent]);
+    await this.pool.query(query, [documentId, userId, isCompressed, fileContent, compressedSize]);
   }
 
   public async unarchiveDocument(
@@ -183,12 +212,13 @@ export class DocumentRepository {
 
   public async getArchivedDocuments(userId: number, limit?: number): Promise<Document[]> {
     let query = `
-      SELECT id, user_id, document_name, mime_type, file_size, created_at, archived, archived_at, is_compressed
-      FROM "document"
+      SELECT 
+        ${this.baseDocumentSelectQuery}
+        d.is_compressed
+      FROM "document" d
       WHERE user_id = $1 AND archived = TRUE
       ORDER BY archived_at DESC
     `;
-
     const params = [userId];
 
     if (limit) {
@@ -197,17 +227,7 @@ export class DocumentRepository {
     }
 
     const result = await this.pool.query(query, params);
-    return result.rows.map(row => ({
-      id: row.id,
-      userId: row.user_id,
-      documentName: row.document_name,
-      mimeType: row.mime_type,
-      fileSize: row.file_size,
-      createdAt: row.created_at,
-      archived: row.archived,
-      archivedAt: row.archived_at,
-      isCompressed: row.is_compressed
-    }));
+    return result.rows.map(row => (this.mapDocumentToRow(row)));
   }
 
   public async getArchiveStats(userId: number): Promise<{
@@ -252,13 +272,71 @@ export class DocumentRepository {
       ORDER BY created_at ASC
     `;
     const result = await this.pool.query(query, [userId]);
-    return result.rows.map(row => ({
-      id: row.id,
-      userId: row.user_id,
-      documentName: row.document_name,
-      mimeType: row.mime_type,
-      fileSize: row.file_size,
-      createdAt: row.created_at
-    }));
+    return result.rows.map(row => (this.mapDocumentToRow(row)));
+  }
+    // Document sharing methods
+
+  // Share a document with another user (owner only)
+  public async shareDocument(
+    documentId: number,
+    ownerUserId: number,
+    sharedWithUserId: number
+  ): Promise<void> {
+    // Verify owner actually owns the document
+    const ownerCheck = `SELECT id FROM "document" WHERE id = $1 AND user_id = $2`;
+    const ownerResult = await this.pool.query(ownerCheck, [documentId, ownerUserId]);
+    
+    if (ownerResult.rows.length === 0) {
+      throw new Error('Document not found or user is not the owner');
+    }
+
+    // Insert share record (UNIQUE constraint prevents duplicates)
+    const query = `
+      INSERT INTO "document_share" (document_id, owner_user_id, shared_with_user_id, permission)
+      VALUES ($1, $2, $3, 'view')
+      ON CONFLICT (document_id, shared_with_user_id) DO NOTHING
+    `;
+    await this.pool.query(query, [documentId, ownerUserId, sharedWithUserId]);
+  }
+
+  // Get documents shared WITH this user
+  public async getSharedDocuments(userId: number, limit?: number): Promise<Document[]> {
+    let query = `
+      SELECT ${this.baseDocumentSelectQuery}
+      FROM "document" d
+      INNER JOIN "document_share" ds ON d.id = ds.document_id
+      WHERE ds.shared_with_user_id = $1 AND d.archived = FALSE
+      ORDER BY ds.shared_at DESC
+    `;
+
+    const params = [userId];
+
+    if (limit) {
+      query += ` LIMIT $2`;
+      params.push(limit);
+    }
+
+    const result = await this.pool.query(query, params);
+    return result.rows.map(row => (this.mapDocumentToRow(row)));
+  }
+
+  // Check if user has access to document (owner or shared)
+  public async isUserAuthorizedForDocument(documentId: number, userId: number): Promise<boolean> {
+    const query = `
+      SELECT 1 FROM "document"
+      WHERE id = $1 
+        AND (user_id = $2 OR id IN (
+          SELECT document_id FROM "document_share" WHERE shared_with_user_id = $2
+        ))
+      LIMIT 1
+    `;
+    const result = await this.pool.query(query, [documentId, userId]);
+    return result.rows.length > 0;
+  }
+
+  // Revoke share access
+  public async revokeShare(documentId: number, sharedWithUserId: number): Promise<void> {
+    const query = `DELETE FROM "document_share" WHERE document_id = $1 AND shared_with_user_id = $2`;
+    await this.pool.query(query, [documentId, sharedWithUserId]);
   }
 }
