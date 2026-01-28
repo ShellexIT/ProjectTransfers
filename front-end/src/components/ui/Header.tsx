@@ -4,11 +4,13 @@ import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import SettingsModal from "../SettingsModal";
 import { useLanguageContext } from "../../context/LanguageContext";
+import { useAuthContext } from "../../context/authContext";
 
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const navigate = useNavigate();
   const { t } = useLanguageContext();
+  const { user } = useAuthContext();
 
   const handleLogout = async () => {
     try {
@@ -67,7 +69,15 @@ export default function Header({ location }: { location?: string }) {
               <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
             </button>
             <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-              SA
+              {(() => {
+                if (!user?.username) return 'SA';
+                const nameParts = user.username.trim().split(' ');
+                if (nameParts.length === 1) {
+                  return nameParts[0].charAt(0).toUpperCase();
+                } else {
+                  return (nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase();
+                }
+              })()}
             </div>
           </div>
         </div>
