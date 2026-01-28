@@ -14,7 +14,7 @@ const createInitialDocumentState = (
   isCompleted: false,
   formData: {
     ...initialFormData,
-    fileName: doc.fileName.replace(".docx", "_generated.docx"),
+    fileName: doc.fileName.replace(/\.[^.]+$/, ""),
     fileType: doc.fileType || initialFormData.fileType,
     documentType: doc.documentType || initialFormData.documentType,
   },
