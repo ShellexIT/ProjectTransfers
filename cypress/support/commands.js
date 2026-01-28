@@ -45,3 +45,12 @@ Cypress.Commands.add('shouldBeVisibleForVideo', (selector, pauseAfter = 500) => 
   cy.get(selector).should('be.visible');
   cy.wait(pauseAfter);
 });
+
+Cypress.Commands.add('getShareableDocumentByName', (documentName) => {
+  return cy.contains('span', documentName)
+    .parent()
+    .parent()
+    .within(() => {
+      cy.contains('button', 'Share').click();
+    });
+});
