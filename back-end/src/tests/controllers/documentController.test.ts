@@ -449,7 +449,48 @@ describe("DocumentController", () => {
   });
 
   describe("downloadDocument", () => {
-    it("should download a document successfully", async () => {
+    it("should download a document successfully without adding extra .docx extension", async () => {
+      const userId = 1;
+      const documentId = 1;
+      const fileContent = Buffer.from("test content");
+
+      (mockRequest as any).userId = userId;
+      mockRequest.params = { id: documentId.toString() };
+
+      const mockDocument = {
+        id: documentId,
+        documentName: "Test Document.docx",
+        fileContent,
+        mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        fileSize: fileContent.length,
+        createdAt: new Date(),
+      };
+
+      (container.documentService.getDocument as any).mockResolvedValueOnce(
+        mockDocument
+      );
+
+      await documentController.downloadDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.getDocument).toHaveBeenCalledWith(
+        documentId,
+        userId
+      );
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        "Content-Type",
+        mockDocument.mimeType
+      );
+      expect(mockResponse.setHeader).toHaveBeenCalledWith(
+        "Content-Disposition",
+        `attachment; filename="Test Document.docx"`
+      );
+      expect(mockResponse.send).toHaveBeenCalledWith(fileContent);
+    });
+
+    it("should add .docx extension when document name does not have it", async () => {
       const userId = 1;
       const documentId = 1;
       const fileContent = Buffer.from("test content");
@@ -485,7 +526,7 @@ describe("DocumentController", () => {
       );
       expect(mockResponse.setHeader).toHaveBeenCalledWith(
         "Content-Disposition",
-        `attachment; filename="${mockDocument.documentName}.docx"`
+        `attachment; filename="Test Document.docx"`
       );
       expect(mockResponse.send).toHaveBeenCalledWith(fileContent);
     });
@@ -802,6 +843,7 @@ describe("DocumentController", () => {
       expect(container.documentService.deleteDocument).not.toHaveBeenCalled();
     });
   });
+
     describe("shareDocument", () => {
     it("should successfully share a document with a single user", async () => {
       const userId = 1;

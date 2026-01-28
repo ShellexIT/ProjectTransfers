@@ -5,8 +5,15 @@
             "title": "Paramètres",
             "language_selector": "Langue d'affichage",
             "save": "Sauvegarder"
+        },
+        "logout_confirm": {
+        "title": "Confirmer la Déconnexion",
+        "message": "Êtes-vous sûr de vouloir vous déconnecter? Toutes les modifications non sauvegardées seront perdues.",
+        "confirm": "Déconnexion",
+        "cancel": "Annuler"
         }
     },
+
     "Dashboard": {
         "recent": {
             "title": "Documents Récents",
@@ -25,6 +32,9 @@
         "stats": {
             "processed": "Documents Traités",
             "today": "Terminés aujourd'hui"
+        },
+        "drafts": {
+            "title": "Reprendre mon travail"
         }
     },
     "TemplatesPage": {
@@ -90,6 +100,10 @@
             "create": "Créer",
             "cancel": "Annuler"
         },
+        "keyboard_shortcuts": {
+            "select_all": "pour tout sélectionner",
+            "clear_selection": "pour effacer la sélection"
+        },
         "table": {
             "name": "Nom du Document",
             "type": "Type",
@@ -107,7 +121,18 @@
             "empty_shared": {
                 "title": "Aucun Document Partagé",
                 "message": "Lorsque quelqu'un partage un document avec vous, il apparaîtra ici."
+            },
+            "empty_archived": {
+                "title": "Aucun document archivé pour le moment.",
+                "message": "Archivez des documents pour économiser de l'espace et garder votre espace de travail organisé."
             }
+        },
+        "archive_modal": {
+            "title": "Archiver le Document",
+            "question": "Êtes-vous sûr de vouloir archiver ce document?",
+            "message": "Le document sera compressé et déplacé vers vos archives. Vous pouvez le restaurer à tout moment depuis l'onglet \"Archivés\".",
+            "confirm": "Archiver",
+            "cancel": "Annuler"
         },
         "sharing_modal": {
             "initial": {
@@ -168,7 +193,7 @@
         "title": "Profil",
         "subtitle": "Voir les détails du compte",
         "profile_image": "Image de profil",
-        "upload_image": "Téléverser l’image",
+        "upload_image": "Téléverser l'image",
         "no_image": "Aucune image",
         "name": "Nom",
         "email": "E-mail",

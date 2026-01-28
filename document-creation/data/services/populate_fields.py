@@ -64,37 +64,104 @@ async def populate_fields(document_content: UploadFile, data: dict):
         write_log("ERROR", f"Failed to load document: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to load document: {str(e)}")
 
-def _replace_keep_formatting(paragraph, placeholder_code, value):
-    # Ignore the runs for now, replace in the whole paragraph text
-    for match in re.findall(r'\$\{([^}]+)\}', paragraph.text):
-        if f"${{{match.strip()}}}" == placeholder_code:
-            # Now in here we will replace the placeholder while keeping the formatting
-            inline = paragraph.runs
-            # Loop through each run
-            for i in range(len(inline)):
-                # Small workaround to replace text in runs, I will just replace the "${" as that always keeps as run itself
-                # The run keeps being like: ${, placeholder, }
-                print(f"Run text before replacement: '{inline[i].text}'")
-                if(inline[i].text == "${"):
-                    inline[i].text = ""
-                elif(inline[i].text == "}" or inline[i].text == "} "): # Handle case with space after }
-                    inline[i].text = ""
-                elif(inline[i].text == placeholder_code.strip("${}")):
-                    inline[i].text = value
 
-                # Also if the run contains the whole placeholder
-                elif(placeholder_code in inline[i].text):
-                    inline[i].text = inline[i].text.replace(placeholder_code, value)
+def _replace_keep_formatting(paragraph, placeholder_code, value):
+    """
+    Replace placeholder in paragraph while attempting to keep formatting.
+    
+    This function handles the case where Word splits placeholders across multiple runs.
+    For example, "${Year}" might be split as: "$" + "{Ye" + "ar}"
+    """
+    # Check if this placeholder exists in the paragraph
+    if placeholder_code not in paragraph.text:
+        return
+    
+    print(f"Found placeholder '{placeholder_code}' in paragraph text: '{paragraph.text}'")
+    
+    runs = paragraph.runs
+    if not runs:
+        return
+    
+    # First, try simple replacement if placeholder is entirely within one run
+    for run in runs:
+        if placeholder_code in run.text:
+            print(f"Simple replacement in run: '{run.text}'")
+            run.text = run.text.replace(placeholder_code, value)
+            return
+    
+    # If we get here, the placeholder is split across multiple runs
+    # We need to find and replace it carefully
+    
+    # Build the full text and track character positions to runs
+    char_positions = []  # List of (run_index, char_index_in_run)
+    for run_idx, run in enumerate(runs):
+        for char_idx in range(len(run.text)):
+            char_positions.append((run_idx, char_idx))
+    
+    full_text = paragraph.text
+    
+    # Find where the placeholder starts in the full text
+    placeholder_start = full_text.find(placeholder_code)
+    if placeholder_start == -1:
+        return
+    
+    placeholder_end = placeholder_start + len(placeholder_code)
+    
+    # Safety check
+    if placeholder_end > len(char_positions):
+        print(f"Warning: Placeholder extends beyond tracked positions")
+        return
+    
+    # Get the run info for start and end of placeholder
+    start_run_idx, start_char_idx = char_positions[placeholder_start]
+    end_run_idx, end_char_idx = char_positions[placeholder_end - 1]
+    
+    print(f"Placeholder spans runs {start_run_idx} to {end_run_idx}")
+    
+    # Now we need to:
+    # 1. In the first run: keep text before placeholder, add the value
+    # 2. In middle runs: clear them entirely
+    # 3. In the last run: keep text after placeholder
+    
+    if start_run_idx == end_run_idx:
+        # Placeholder is in a single run (but we already checked this above)
+        run = runs[start_run_idx]
+        run.text = run.text[:start_char_idx] + value + run.text[end_char_idx + 1:]
+    else:
+        # Placeholder spans multiple runs
+        
+        # Handle the first run - keep text before placeholder start, add value
+        first_run = runs[start_run_idx]
+        text_before = first_run.text[:start_char_idx]
+        first_run.text = text_before + value
+        print(f"First run ({start_run_idx}): '{text_before}' + value = '{first_run.text}'")
+        
+        # Handle middle runs - clear them completely
+        for mid_idx in range(start_run_idx + 1, end_run_idx):
+            print(f"Clearing middle run ({mid_idx}): '{runs[mid_idx].text}'")
+            runs[mid_idx].text = ""
+        
+        # Handle the last run - keep text after placeholder end
+        # Also remove leading space if the text_after starts with a space
+        # This fixes issues like "2026-01- 27" becoming "2026-01-27"
+        last_run = runs[end_run_idx]
+        text_after = last_run.text[end_char_idx + 1:]
+        
+        # Check if we should remove leading space from text_after
+        # Only do this if text_before ends with a separator (like "-") and text_after starts with space
+        if text_after.startswith(" ") and text_before and text_before[-1] in "-/.:":
+            text_after = text_after.lstrip(" ")
+            print(f"Removed leading space from text_after")
+        
+        last_run.text = text_after
+        print(f"Last run ({end_run_idx}): keeping after = '{text_after}'")
+
 
 def _scan_table(table, placeholder_code, value):
     for row in table.rows:
         for cell in row.cells:
             # Instead of replacing the whole cell text we will do it per run to preserve formatting
             for paragraph in cell.paragraphs:
-                for match in re.findall(r'\$\{([^}]+)\}', paragraph.text):
-                    if f"${{{match.strip()}}}" == placeholder_code:
-                        _replace_keep_formatting(paragraph, placeholder_code, value)
-                        print(f"Table Cell: Replacing placeholder '{placeholder_code}' with value '{value}'")
-
-
-
+                if placeholder_code in paragraph.text:
+                    _replace_keep_formatting(paragraph, placeholder_code, value)
+                    print(f"Table Cell: Replacing placeholder '{placeholder_code}' with value '{value}'")

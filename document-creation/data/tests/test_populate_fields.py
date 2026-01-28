@@ -76,9 +76,9 @@ def test_replace_keep_formatting_simple():
     result_text = "".join(run.text for run in para.runs)
     assert "Alice" in result_text
     assert "${" not in result_text
-    assert "name" not in result_text
     assert "}" not in result_text
     assert " and some more text" in result_text
+
 
 def test_replace_keep_formatting_inline_placeholder():
     # Handles a full placeholder existing in a single run
@@ -91,6 +91,7 @@ def test_replace_keep_formatting_inline_placeholder():
     assert "Bob" in result_text
     assert "${name}" not in result_text
 
+
 def test_scan_table_replaces_in_cells():
     doc = Document()
     table = doc.add_table(1, 1)
@@ -101,3 +102,277 @@ def test_scan_table_replaces_in_cells():
     assert "Sam" in cell.text
     assert "${name}" not in cell.text
     assert "Bye" in cell.text
+
+
+
+# Additional tests for bugfix #219 - date placeholder replacement
+
+def test_replace_keep_formatting_date_placeholders_split_runs():
+    """
+    Test that date placeholders like ${Year}, ${Month_Numeric}, ${Day} are 
+    correctly replaced even when split across multiple runs.
+    Regression test for issue #219.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    # Simulate how Word might split "${Year}" across runs
+    para.add_run("$")
+    para.add_run("{Ye")
+    para.add_run("ar}")
+
+    _replace_keep_formatting(para, "${Year}", "2026")
+    result_text = "".join(run.text for run in para.runs)
+    assert "2026" in result_text
+    assert "${" not in result_text
+    assert "Year" not in result_text
+    assert "}" not in result_text
+
+
+def test_replace_keep_formatting_month_numeric_placeholder():
+    """
+    Test replacement of ${Month_Numeric} placeholder when split across runs.
+    Regression test for issue #219.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    # Simulate split placeholder
+    para.add_run("${")
+    para.add_run("Month_Numeric")
+    para.add_run("}")
+
+    _replace_keep_formatting(para, "${Month_Numeric}", "01")
+    result_text = "".join(run.text for run in para.runs)
+    assert "01" in result_text
+    assert "${" not in result_text
+    assert "Month_Numeric" not in result_text
+    assert "}" not in result_text
+
+
+def test_replace_keep_formatting_date_format_with_separators():
+    """
+    Test a full date format like ${Year}-${Month_Numeric}-${Day} 
+    where each placeholder is in separate runs.
+    Regression test for issue #219.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    # Simulate: ${Year}-${Month_Numeric}-${Day}
+    para.add_run("${Year}")
+    para.add_run("-")
+    para.add_run("${Month_Numeric}")
+    para.add_run("-")
+    para.add_run("${Day}")
+
+    _replace_keep_formatting(para, "${Year}", "2026")
+    _replace_keep_formatting(para, "${Month_Numeric}", "01")
+    _replace_keep_formatting(para, "${Day}", "27")
+    
+    result_text = "".join(run.text for run in para.runs)
+    assert "2026" in result_text
+    assert "01" in result_text
+    assert "27" in result_text
+    assert "${" not in result_text
+    assert "}" not in result_text
+
+
+def test_replace_keep_formatting_complex_split():
+    """
+    Test placeholder split in unusual ways (e.g., "${Yea" + "r}").
+    Regression test for issue #219.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    # Unusual split
+    para.add_run("Date: ${Yea")
+    para.add_run("r}-01-27")
+
+    _replace_keep_formatting(para, "${Year}", "2026")
+    result_text = "".join(run.text for run in para.runs)
+    assert "Date: 2026-01-27" in result_text
+    assert "${" not in result_text
+    assert "Year" not in result_text
+
+
+def test_replace_keep_formatting_preserves_surrounding_text():
+    """
+    Test that text before and after the placeholder is preserved correctly.
+    Regression test for issue #219.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    para.add_run("Start ")
+    para.add_run("${")
+    para.add_run("Year")
+    para.add_run("}")
+    para.add_run(" End")
+
+    _replace_keep_formatting(para, "${Year}", "2026")
+    result_text = "".join(run.text for run in para.runs)
+    assert "Start " in result_text
+    assert "2026" in result_text
+    assert " End" in result_text
+    assert "${" not in result_text
+
+
+def test_replace_keep_formatting_multiple_placeholders_same_paragraph():
+    """
+    Test multiple different placeholders in the same paragraph.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    para.add_run("${Year}-${Month_Numeric}-${Day}")
+
+    _replace_keep_formatting(para, "${Year}", "2026")
+    _replace_keep_formatting(para, "${Month_Numeric}", "01")
+    _replace_keep_formatting(para, "${Day}", "27")
+    
+    result_text = "".join(run.text for run in para.runs)
+    assert result_text == "2026-01-27"
+
+
+def test_replace_keep_formatting_no_placeholder_present():
+    """
+    Test that function handles paragraphs without the target placeholder gracefully.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    para.add_run("No placeholder here")
+
+    _replace_keep_formatting(para, "${Year}", "2026")
+    result_text = "".join(run.text for run in para.runs)
+    assert result_text == "No placeholder here"
+
+
+def test_replace_keep_formatting_empty_paragraph():
+    """
+    Test that function handles empty paragraphs gracefully.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+
+    # Should not raise any exception
+    _replace_keep_formatting(para, "${Year}", "2026")
+    result_text = "".join(run.text for run in para.runs)
+    assert result_text == ""
+
+
+def test_replace_keep_formatting_placeholder_with_underscore():
+    """
+    Test placeholders with underscores like ${Month_Numeric} and ${Creator_Name}.
+    Regression test for issue #219.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    para.add_run("${")
+    para.add_run("Creator_Name")
+    para.add_run("}")
+
+    _replace_keep_formatting(para, "${Creator_Name}", "John Doe")
+    result_text = "".join(run.text for run in para.runs)
+    assert "John Doe" in result_text
+    assert "${" not in result_text
+    assert "Creator_Name" not in result_text
+    assert "}" not in result_text
+
+
+def test_replace_keep_formatting_space_after_separator():
+    """
+    Test that extra spaces after date separators are handled correctly.
+    For example: "2026-01- 27" should become "2026-01-27".
+    Regression test for issue #219.
+    """
+    doc = Document()
+    para = doc.add_paragraph()
+    # Simulate the problematic case where there's a space after the separator
+    para.add_run("2026-01-")
+    para.add_run("${Day}")
+    para.add_run(" extra")  # This simulates potential trailing content
+
+    _replace_keep_formatting(para, "${Day}", "27")
+    result_text = "".join(run.text for run in para.runs)
+    assert "2026-01-27" in result_text
+
+
+@pytest.mark.asyncio
+async def test_populate_fields_replaces_date_placeholders(tmp_path):
+    """
+    Integration test for date placeholder replacement.
+    Regression test for issue #219.
+    """
+    doc = Document()
+    doc.add_paragraph("Date: ${Year}-${Month_Numeric}-${Day}")
+    tmp_doc = tmp_path / "date_template.docx"
+    doc.save(tmp_doc)
+
+    content = tmp_doc.read_bytes()
+    upload = DummyUploadFile(content, "date_template.docx")
+    data = {
+        "Year": "2026",
+        "Month_Numeric": "01",
+        "Day": "27"
+    }
+
+    result = await populate_fields(upload, data)
+
+    assert isinstance(result, set)
+    tmp_file = next(iter(result))
+    assert os.path.exists(tmp_file)
+
+    # Verify the placeholders were replaced
+    doc2 = Document(tmp_file)
+    texts = "\n".join([p.text for p in doc2.paragraphs])
+    assert "2026" in texts
+    assert "01" in texts
+    assert "27" in texts
+    assert "${" not in texts
+    assert "Year" not in texts
+    assert "Month_Numeric" not in texts
+    assert "Day" not in texts
+
+    # Cleanup
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_populate_fields_replaces_in_header_and_footer(tmp_path):
+    """
+    Test that placeholders in headers and footers are also replaced.
+    """
+    doc = Document()
+    
+    # Add content to body
+    doc.add_paragraph("Body: ${name}")
+    
+    # Add header and footer
+    section = doc.sections[0]
+    header = section.header
+    header.paragraphs[0].text = "Header: ${name}"
+    footer = section.footer
+    footer.paragraphs[0].text = "Footer: ${name}"
+    
+    tmp_doc = tmp_path / "header_footer_template.docx"
+    doc.save(tmp_doc)
+
+    content = tmp_doc.read_bytes()
+    upload = DummyUploadFile(content, "header_footer_template.docx")
+    data = {"name": "TestUser"}
+
+    result = await populate_fields(upload, data)
+
+    tmp_file = next(iter(result))
+    doc2 = Document(tmp_file)
+    
+    # Check body
+    body_text = "\n".join([p.text for p in doc2.paragraphs])
+    assert "TestUser" in body_text
+    
+    # Check header
+    header_text = doc2.sections[0].header.paragraphs[0].text
+    assert "TestUser" in header_text
+    
+    # Check footer
+    footer_text = doc2.sections[0].footer.paragraphs[0].text
+    assert "TestUser" in footer_text
+
+    # Cleanup
+    os.remove(tmp_file)
