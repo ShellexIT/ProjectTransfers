@@ -129,6 +129,42 @@ describe('Documents page test', () => {
         ],
       },
     }).as('documentsList');
+
+    cy.intercept('GET', '**/api/project-folders', {
+      statusCode: 200,
+      body: {
+        success: true,
+        data: [
+          {
+            id: 1,
+            name: 'General',
+            description: 'Default project for documents',
+            isDefault: true,
+            createdAt: '2025-01-01T00:00:00Z',
+            updatedAt: '2025-01-01T00:00:00Z',
+            documentCount: 0,
+          },
+        ],
+      },
+    }).as('projectFolders');
+
+    cy.intercept('POST', '**/api/project-folders', req => {
+      req.reply({
+        statusCode: 201,
+        body: {
+          success: true,
+          data: {
+            id: 2,
+            name: req.body?.name || 'Test Project',
+            description: req.body?.description ?? null,
+            isDefault: false,
+            createdAt: '2025-01-02T00:00:00Z',
+            updatedAt: '2025-01-02T00:00:00Z',
+            documentCount: 0,
+          },
+        },
+      });
+    }).as('createProject');
   
   });
 
@@ -200,6 +236,7 @@ describe('Documents page test', () => {
       .should('be.visible')
       .and('not.be.disabled')
       .click();
+      cy.wait('@createProject');
     cy.contains('h2', 'Create New Project').should('not.exist');
     cy.contains('span', 'Test Project', { timeout: 3000 }).should('be.visible');
   });
