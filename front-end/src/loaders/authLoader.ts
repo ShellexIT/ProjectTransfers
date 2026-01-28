@@ -27,7 +27,7 @@ async function getAuthStatus() {
 
 export async function requireAuthLoader() {
   try {
-    const { user,} = await getAuthStatus();
+    const { user } = await getAuthStatus();
 
     if (user) {
       return user;
@@ -55,7 +55,7 @@ export async function requireNotAuthLoader() {
 
     // If the user is authenticated, redirect them to the dashboard
     if (user) {
-      return redirect("/ls");
+      return redirect("/dashboard");
     }
   } catch (error: unknown) {
     // User not authenticated, allow access to the page
