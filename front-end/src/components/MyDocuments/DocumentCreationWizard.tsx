@@ -75,6 +75,14 @@ const DocumentCreationWizard: React.FC = () => {
   
 
   const projectFolderDocuments = useMemo(() => {
+    const sizeByProjectId = new Map<string, number>();
+    documents.forEach((doc) => {
+      if (doc.type === "folder") return;
+      const projectId = doc.projectId || defaultProjectId;
+      const size = doc.fileSize ?? 0;
+      sizeByProjectId.set(projectId, (sizeByProjectId.get(projectId) || 0) + size);
+    })
+    
     return projects
       .filter((p) => !p.isDefault)
       .map((p) => ({
@@ -85,10 +93,12 @@ const DocumentCreationWizard: React.FC = () => {
         projectId: p.id,
         projectName: p.name,
         createdAt: new Date(p.createdAt || Date.now()),
+        fileSize: sizeByProjectId.get(p.id) || 0,
+        sizeFormatted: formatBytes(sizeByProjectId.get(p.id) || 0),
         type: "folder" as const,
         parentId: undefined
       }));
-  }, [projects]);
+  }, [projects, documents, defaultProjectId]);
 
   const projectById = useMemo(() => {
     const map = new Map<string, { id: string; name: string }>();
@@ -112,6 +122,7 @@ const DocumentCreationWizard: React.FC = () => {
           type: "document",
           parentId: doc.parentId ? doc.parentId.toString() : undefined,
           backendId: doc.id,
+          fileSize: doc.fileSize ?? 0,
           sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
           permission: doc.userId === userData.id ? 'owner' : 'viewer',
         })

@@ -145,6 +145,9 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     if (document.blob && typeof document.blob.size === 'number') {
       return formatBytes(document.blob.size);
     }
+    if (typeof document.fileSize === 'number') {
+      return formatBytes(document.fileSize);
+    }
     return 'N/A';
   };
   const isOwner = document.permission === 'owner';
@@ -226,9 +229,9 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           <span
             className={`font-normal text-base block truncate ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
             style={{ fontFamily: 'Inter, sans-serif' }}
-            title={isFolder ? '' : (document.sizeFormatted || (document.blob ? `${document.blob.size} bytes` : ''))}
+            title={(document.sizeFormatted || (document.blob ? `${document.blob.size} bytes` : ''))}
           >
-            {isFolder ? '—' : getDisplaySize()}
+            {getDisplaySize()}
           </span>
         </div>
 

@@ -132,6 +132,7 @@ export const useDocumentCreation = () => {
         projectId: formData.projectId,
         projectName: 'General',
         createdAt: new Date(),
+        fileSize: blob.size,
         blob: blob,
         // Add parentId to track folder hierarchy
         parentId: formData.parentId,

@@ -61,6 +61,9 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
     if (document.blob && typeof document.blob.size === 'number') {
       return formatBytes(document.blob.size);
     }
+    if (typeof document.fileSize === 'number') {
+      return formatBytes(document.fileSize);
+    }
     return 'N/A';
   };
 
@@ -98,12 +101,12 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
             {isFolder ? 'Folder' : document.fileType || '—'}
           </span>
         </div>
-        {!isFolder && (
+        
           <div className="flex justify-between items-center text-sm text-muted-foreground px-2">
             <span>Size:</span>
             <span className="font-medium text-foreground">{getDisplaySize()}</span>
           </div>
-        )}
+        
       </div>
       {/* archived and shared t */}
       <div className="flex flex-row justify-start w-full gap-2 mb-3 px-2">
