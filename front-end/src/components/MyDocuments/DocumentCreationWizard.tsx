@@ -13,6 +13,7 @@ import NewProjectModal from "../ProjectCreation/NewProjectModal";
 import { useLoaderData, useLocation } from "react-router-dom";
 import { documentApiService } from "../../services/documentApi";
 import type { User } from "../../context/authContext";
+import { Draft } from "../../services/draftService";
 
 import Header from "../ui/Header";
 
@@ -31,10 +32,11 @@ const DocumentCreationWizard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFileType, setSelectedFileType] = useState("");
   const [selectedProject, setSelectedProject] = useState("default");
-  const [activeTab, setActiveTab] = useState<"all" | "active" | "archived"| "shared">(
+  const [activeTab, setActiveTab] = useState<"all" | "active" | "archived" | "shared">(
     "all"
   );
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
+  const [draftToResume, setDraftToResume] = useState<Draft | null>(null);
 
   const [folderNavigation, setFolderNavigation] = useState<FolderNavigation>({
     currentFolderId: null,
@@ -190,6 +192,12 @@ const DocumentCreationWizard: React.FC = () => {
       handleNewDocument();
     } else if (action === "newProject") {
       setShowNewProjectModal(true);
+    } else if (action === "resumeDraft") {
+      const draft = navState.draft as Draft;
+      if (draft) {
+        setDraftToResume(draft);
+        setCurrentStep("initial");
+      }
     }
 
     // Clear the navigation state so the action isn't retriggered on refresh/navigation
@@ -444,6 +452,7 @@ const DocumentCreationWizard: React.FC = () => {
             setFormData={setFormData}
             currentFolderName={folderNavigation.breadcrumbs.length > 1 ? folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name : null}
             onNextMultiple={handleMultipleDocumentsSelect}
+            resumeDraft={draftToResume}
           />
         )}
 
