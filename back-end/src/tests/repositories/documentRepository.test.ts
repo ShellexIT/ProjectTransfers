@@ -29,6 +29,8 @@ describe("DocumentRepository", () => {
     it("should insert a document into the database and return the created document", async () => {
       const userId = 1;
       const documentName = "Test Document";
+      const projectId = 10;
+      const parentId = 20;
       const fileContent = Buffer.from("test content");
       const fileSize = fileContent.length;
 
@@ -36,6 +38,8 @@ describe("DocumentRepository", () => {
         id: 1,
         user_id: userId,
         document_name: documentName,
+        project_id: projectId,
+        parent_id: parentId,
         mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         file_size: fileSize,
         created_at: new Date(),
@@ -48,6 +52,8 @@ describe("DocumentRepository", () => {
       const result = await documentRepository.saveDocument(
         userId,
         documentName,
+        projectId,
+        parentId,
         fileContent,
         fileSize
       );
@@ -56,6 +62,8 @@ describe("DocumentRepository", () => {
         id: mockRow.id,
         userId: mockRow.user_id,
         documentName: mockRow.document_name,
+        projectId: mockRow.project_id,
+        parentId: mockRow.parent_id,
         mimeType: mockRow.mime_type,
         fileSize: mockRow.file_size,
         createdAt: mockRow.created_at,
@@ -63,20 +71,22 @@ describe("DocumentRepository", () => {
 
       expect(pool.query).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO \"document\""),
-        [userId, documentName, fileContent, fileSize]
+        [userId, projectId, parentId, documentName, fileContent, fileSize]
       );
     });
 
     it("should handle database errors during document creation", async () => {
       const userId = 1;
       const documentName = "Test Document";
+      const projectId = null;
+      const parentId = null;
       const fileContent = Buffer.from("test content");
       const fileSize = fileContent.length;
 
       (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
 
       await expect(
-        documentRepository.saveDocument(userId, documentName, fileContent, fileSize)
+        documentRepository.saveDocument(userId, documentName, projectId, parentId, fileContent, fileSize)
       ).rejects.toThrow("Database error");
     });
   });

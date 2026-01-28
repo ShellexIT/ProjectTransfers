@@ -24,6 +24,8 @@ describe("DocumentService", () => {
     it("should store a document with correct parameters", async () => {
       const userId = 1;
       const documentName = "Test Document";
+      const projectId = null;
+      const parentId = null;
       const fileBuffer = Buffer.from("test file content");
       const expectedFileSize = fileBuffer.length;
 
@@ -41,12 +43,16 @@ describe("DocumentService", () => {
       const result = await documentService.storeGeneratedDocument(
         userId,
         documentName,
+        projectId,
+        parentId,
         fileBuffer
       );
 
       expect(mockDocumentRepository.saveDocument).toHaveBeenCalledWith(
         userId,
         documentName,
+        projectId,
+        parentId,
         fileBuffer,
         expectedFileSize
       );
@@ -56,6 +62,8 @@ describe("DocumentService", () => {
     it("should calculate file size correctly from buffer", async () => {
       const userId = 1;
       const documentName = "Large Document";
+      const projectId = null;
+      const parentId = null;
       const fileBuffer = Buffer.alloc(5000); // 5KB buffer
       const expectedFileSize = 5000;
 
@@ -73,12 +81,16 @@ describe("DocumentService", () => {
       await documentService.storeGeneratedDocument(
         userId,
         documentName,
+        projectId,
+        parentId,
         fileBuffer
       );
 
       expect(mockDocumentRepository.saveDocument).toHaveBeenCalledWith(
         userId,
         documentName,
+        projectId,
+        parentId,
         fileBuffer,
         expectedFileSize
       );
@@ -87,6 +99,8 @@ describe("DocumentService", () => {
     it("should handle empty buffer", async () => {
       const userId = 1;
       const documentName = "Empty Document";
+      const projectId = null;
+      const parentId = null;
       const fileBuffer = Buffer.from("");
 
       const mockDocument = {
@@ -103,12 +117,16 @@ describe("DocumentService", () => {
       const result = await documentService.storeGeneratedDocument(
         userId,
         documentName,
+        projectId,
+        parentId,
         fileBuffer
       );
 
       expect(mockDocumentRepository.saveDocument).toHaveBeenCalledWith(
         userId,
         documentName,
+        projectId,
+        parentId,
         fileBuffer,
         0
       );
@@ -118,6 +136,8 @@ describe("DocumentService", () => {
     it("should propagate repository errors", async () => {
       const userId = 1;
       const documentName = "Test Document";
+      const projectId = null;
+      const parentId = null;
       const fileBuffer = Buffer.from("test content");
 
       mockDocumentRepository.saveDocument.mockRejectedValueOnce(
@@ -125,7 +145,7 @@ describe("DocumentService", () => {
       );
 
       await expect(
-        documentService.storeGeneratedDocument(userId, documentName, fileBuffer)
+        documentService.storeGeneratedDocument(userId, documentName, projectId, parentId, fileBuffer)
       ).rejects.toThrow("Database error");
     });
   });

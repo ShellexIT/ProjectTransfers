@@ -55,6 +55,13 @@ const mockArchiveController = {
   archiveOldDocuments: vi.fn((req, res) => res.status(200).send({ archivedCount: 0 })),
 };
 
+const mockProjectFolderController = {
+  getProjects: vi.fn((req, res) => res.status(200).send([])),
+  createProject: vi.fn((req, res) => res.status(201).send({ id: 1 })),
+  updateProject: vi.fn((req, res) => res.status(200).send({ success: true })),
+  deleteProject: vi.fn((req, res) => res.status(200).send({ success: true })),
+};
+
 vi.mock('../container', () => ({
   container: {
     sessionRepository: {
@@ -64,6 +71,7 @@ vi.mock('../container', () => ({
     azureAdController: mockAzureAdController,
     documentController: mockDocumentController,
     archiveController: mockArchiveController,
+    projectFolderController: mockProjectFolderController,
     resolve: vi.fn((service: string) => {
       if (service === "SessionService") {
         return {
