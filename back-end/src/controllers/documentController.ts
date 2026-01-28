@@ -100,9 +100,8 @@ export class DocumentController {
     }
   }
 
-  async downloadDocument(req: Request, res: Response) {
+ async downloadDocument(req: Request, res: Response) {
     try {
-      // Changed from req.session?.userId to req.userId
       const userId = (req as any).userId;
       const documentId = Number.parseInt(req.params.id);
 
@@ -122,8 +121,13 @@ export class DocumentController {
         });
       }
 
+      // Fix: Check if documentName already ends with .docx
+      const filename = document.documentName.endsWith('.docx') 
+        ? document.documentName 
+        : `${document.documentName}.docx`;
+
       res.setHeader('Content-Type', document.mimeType);
-      res.setHeader('Content-Disposition', `attachment; filename="${document.documentName}.docx"`);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.send(document.fileContent);
     } catch (error: any) {
       console.error('Download document error:', error);

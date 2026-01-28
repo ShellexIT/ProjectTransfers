@@ -136,7 +136,8 @@ export const useDocumentCreation = () => {
         // Add parentId to track folder hierarchy
         parentId: formData.parentId,
         // Explicitly set type
-        type: 'document'
+        type: 'document',
+        permission: 'owner'
       };
 
       console.log(' FINAL CREATED DOCUMENT:', createdDocument);

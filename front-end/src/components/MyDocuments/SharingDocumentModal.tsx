@@ -45,7 +45,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
             .then(() => {
                 setStatus('success');
             }).catch(() => {
-                setStatus('error');
+                setStatus('error');              
             });
     }
 
@@ -80,6 +80,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 {t('DocumentsPage.sharing_modal.success.message', { documentName: docName })}
             </p>
             <button
+                id="close-success-modal-button"
                 onClick={handleClose}
                 className="bg-secondary text-white px-4 py-2 rounded hover:bg-secondary/80"
             >
@@ -97,6 +98,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 {t('DocumentsPage.sharing_modal.error.message', { documentName: document.fileName })}
             </p>
             <button
+                id="close-error-modal-button"
                 onClick={handleClose}
                 className="bg-secondary text-white px-4 py-2 rounded hover:bg-secondary/80"
             >
@@ -115,6 +117,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 </h2>
 
                 <button
+                    id="exit-initial-modal-button"
                     onClick={handleClose}
                     className="text-2xl align-right font-bold text-foreground">
                     <X />
@@ -138,12 +141,13 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 </div>
             </div>
 
-            <div className="my-2 flex flex-wrap gap-1" >
+            <div className="my-2 flex flex-wrap gap-1" id="selected-users-container">
                 {selectedUsers.length > 0 && selectedUsers.map(user => {
                     const selectedUser = users.find(u => u.id === user);
                     if (!selectedUser) return null;
                     return (
                         <div
+                           id="selected-user-item"
                             key={selectedUser.id}
                             className="px-4 rounded py-2 bg-secondary/10 hover:bg-secondary/20  min-w-0 cursor-pointer gap-2 flex"
                         >
@@ -161,9 +165,12 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 })}
             </div>
 
-            <div className="my-2 bg-card border border-border rounded-(--radius) max-h-60 overflow-y-auto z-10 w-full overflow-x-ellipsis">
+            <div 
+            id="users-list-container"
+            className="my-2 bg-card border border-border rounded-(--radius) max-h-60 overflow-y-auto z-10 w-full overflow-x-ellipsis">
                 {filteredUsers && filteredUsers.map(user => (
                     <div
+                       id='user-item-container'
                         onClick={() => {
                             if (!selectedUsers.includes(user.id)) {
                                 setSelectedUsers([...selectedUsers, user.id]);
@@ -171,9 +178,12 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
 
                         }}
                         key={user.id}
+
                         className="px-4 py-2 hover:bg-muted cursor-pointer flex flex-row justify-between items-center "
                     >
-                        <div className="flex min-w-0 flex-col justify-between">
+                        <div 
+                        id='user-info-container'
+                        className="flex min-w-0 flex-col justify-between">
                             <span className="font-medium text-foreground overflow-ellipsis truncate">{user.displayName}</span>
                             <span className="text-sm text-muted-foreground truncate">{user.email}</span>
                         </div>
@@ -197,6 +207,7 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                 className="flex justify-end gap-2"
             >
                 <button
+                    id='cancel-sharing-button'
                     className="bg-muted text-foreground px-4 py-2 rounded hover:bg-muted/50"
                     onClick={onClose}
                 >
