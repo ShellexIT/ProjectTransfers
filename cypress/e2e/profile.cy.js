@@ -112,7 +112,9 @@ describe("Profile Page", () => {
       contents: Cypress.Buffer.from("fake-image"),
       fileName: "avatar.png",
       mimeType: "image/png",
-    });
+    },
+    { force: true }
+);
 
     cy.contains("No image").should("not.exist");
     cy.get('img[alt="profile preview"]').should("be.visible");
