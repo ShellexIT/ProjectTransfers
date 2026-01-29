@@ -6,6 +6,7 @@ import { router } from './routes';
 import { AuthProvider } from './context/authContext';
 import { LanguageProvider } from './context/LanguageContext';
 import { UserPreferencesProvider } from './context/UserPreferencesContext';
+import './styles/view-transitions.css';
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>

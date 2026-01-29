@@ -7,7 +7,6 @@ import { useUserPreferences } from "./context/UserPreferencesContext";
 function App() {
   const { preferences } = useUserPreferences();
   
-  // Show browser warning when closing tab (if enabled)
   useTabCloseWarning(preferences.tabCloseWarningEnabled);
 
   return (
