@@ -125,5 +125,31 @@ CREATE TABLE IF NOT EXISTS "draft" (
 
 CREATE INDEX IF NOT EXISTS draft_user_id_idx ON "draft"(user_id);
 
+-- Migration: Add template favorites functionality
+-- This migration adds a table to track user favorite templates
+
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS "template_favorite" (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    template_name TEXT NOT NULL,
+    template_path TEXT NOT NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(user_id, template_name, template_path)
+);
+
+CREATE INDEX IF NOT EXISTS template_favorite_user_id_idx ON "template_favorite"(user_id);
+CREATE INDEX IF NOT EXISTS template_favorite_template_name_idx ON "template_favorite"(template_name);
+CREATE INDEX IF NOT EXISTS template_favorite_created_at_idx ON "template_favorite"(created_at DESC);
+
+COMMENT ON TABLE "template_favorite" IS 'Stores user favorite templates';
+COMMENT ON COLUMN "template_favorite".user_id IS 'Reference to the user who favorited the template';
+COMMENT ON COLUMN "template_favorite".template_name IS 'Name of the favorited template file';
+COMMENT ON COLUMN "template_favorite".template_path IS 'Full path of the favorited template';
+COMMENT ON COLUMN "template_favorite".created_at IS 'When the template was favorited';
+
+COMMIT;
+
 
 

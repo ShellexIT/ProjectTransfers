@@ -15,6 +15,14 @@ export interface Document {
   permission?: string; // 'owner' or 'view'
 }
 
+export interface TemplateFavorite {
+  id: number;
+  userId: number;
+  templateName: string;
+  templatePath: string;
+  createdAt: Date;
+}
+
 export class DocumentRepository {
   constructor(private readonly pool: Pool) { }
 
@@ -338,5 +346,153 @@ export class DocumentRepository {
   public async revokeShare(documentId: number, sharedWithUserId: number): Promise<void> {
     const query = `DELETE FROM "document_share" WHERE document_id = $1 AND shared_with_user_id = $2`;
     await this.pool.query(query, [documentId, sharedWithUserId]);
+  }
+
+  /**
+   * Add a template to user's favorites
+   */
+  public async addTemplateFavorite(
+    userId: number,
+    templateName: string,
+    templatePath: string
+  ): Promise<TemplateFavorite> {
+    const query = `
+      INSERT INTO "template_favorite" (user_id, template_name, template_path, created_at)
+      VALUES ($1, $2, $3, NOW())
+      RETURNING id, user_id, template_name, template_path, created_at
+    `;
+
+    try {
+      const result = await this.pool.query(query, [userId, templateName, templatePath]);
+      
+      if (result.rowCount === 0) {
+        throw new Error("Failed to add favorite");
+      }
+
+      return this.mapRowToTemplateFavorite(result.rows[0]);
+    } catch (error: any) {
+      if (error.code === "23505") {
+        throw new Error("Template already in favorites");
+      }
+      throw error;
+    }
+  }
+
+  /**
+   * Remove a template from user's favorites
+   */
+  public async removeTemplateFavorite(
+    userId: number,
+    templateName: string,
+    templatePath: string
+  ): Promise<boolean> {
+    const query = `
+      DELETE FROM "template_favorite"
+      WHERE user_id = $1 AND template_name = $2 AND template_path = $3
+    `;
+
+    const result = await this.pool.query(query, [userId, templateName, templatePath]);
+    return (result.rowCount ?? 0) > 0;
+  }
+
+  /**
+   * Get all favorite templates for a user
+   */
+  public async getUserTemplateFavorites(userId: number): Promise<TemplateFavorite[]> {
+    const query = `
+      SELECT id, user_id, template_name, template_path, created_at
+      FROM "template_favorite"
+      WHERE user_id = $1
+      ORDER BY created_at DESC
+    `;
+
+    const result = await this.pool.query(query, [userId]);
+    return result.rows.map(this.mapRowToTemplateFavorite);
+  }
+
+  /**
+   * Check if a template is favorited by a user
+   */
+  public async isTemplateFavorite(
+    userId: number,
+    templateName: string,
+    templatePath: string
+  ): Promise<boolean> {
+    const query = `
+      SELECT EXISTS(
+        SELECT 1 FROM "template_favorite"
+        WHERE user_id = $1 AND template_name = $2 AND template_path = $3
+      ) as is_favorite
+    `;
+
+    const result = await this.pool.query(query, [userId, templateName, templatePath]);
+    return result.rows[0].is_favorite;
+  }
+
+  /**
+   * Get favorite status for multiple templates (batch check)
+   */
+  public async getTemplateFavoriteStatus(
+    userId: number,
+    templates: Array<{ name: string; path: string }>
+  ): Promise<Record<string, boolean>> {
+    if (templates.length === 0) {
+      return {};
+    }
+
+    // Create a unique key for each template
+    const templateKeys = templates.map(t => `${t.path}/${t.name}`);
+    
+    const query = `
+      SELECT template_name, template_path
+      FROM "template_favorite"
+      WHERE user_id = $1
+      AND CONCAT(template_path, '/', template_name) = ANY($2::text[])
+    `;
+
+    const result = await this.pool.query(query, [userId, templateKeys]);
+    
+    const favoriteMap: Record<string, boolean> = {};
+    
+    // Initialize all as false
+    templates.forEach(t => {
+      const key = `${t.path}/${t.name}`;
+      favoriteMap[key] = false;
+    });
+    
+    // Set favorited ones to true
+    result.rows.forEach(row => {
+      const key = `${row.template_path}/${row.template_name}`;
+      favoriteMap[key] = true;
+    });
+
+    return favoriteMap;
+  }
+
+  /**
+   * Get count of favorites for a user
+   */
+  public async getTemplateFavoriteCount(userId: number): Promise<number> {
+    const query = `
+      SELECT COUNT(*) as count
+      FROM "template_favorite"
+      WHERE user_id = $1
+    `;
+
+    const result = await this.pool.query(query, [userId]);
+    return parseInt(result.rows[0].count, 10);
+  }
+
+  /**
+   * Map database row to TemplateFavorite object
+   */
+  private mapRowToTemplateFavorite(row: any): TemplateFavorite {
+    return {
+      id: row.id,
+      userId: row.user_id,
+      templateName: row.template_name,
+      templatePath: row.template_path,
+      createdAt: row.created_at,
+    };
   }
 }

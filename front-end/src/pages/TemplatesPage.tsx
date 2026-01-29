@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { Plus, Search, X, ChevronLeft } from "lucide-react";
+import { Plus, Search, X, ChevronLeft, Star } from "lucide-react";
 import { useLoaderData, useNavigate} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
@@ -13,6 +13,7 @@ import {
 } from "../components/ui/table";
 import { Button } from "../components/ui/button";
 import { templateApiService} from "../services/dataFetchingApi";
+import { templateFavoriteApi } from "../services/templateFavoriteApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
 import Header from "../components/ui/Header";
@@ -34,6 +35,8 @@ export default function TemplatePage() {
   const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
   const [templateType, setTemplateType] = useState<string>("");
+  const [favoriteStatus, setFavoriteStatus] = useState<Record<string, boolean>>({});
+  const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
 
   type FolderNode = {
     name: string;
@@ -44,23 +47,97 @@ export default function TemplatePage() {
   const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>({});
   const [currentPath, setCurrentPath] = useState<string[]>([]);
 
+  // Load favorite status when templates change
+  useEffect(() => {
+    async function loadFavoriteStatus() {
+      if (templates.length === 0) return;
+
+      setIsLoadingFavorites(true);
+      try {
+        const templateList = templates.map(t => ({
+          name: t.fileName,
+          path: t.filePath,
+        }));
+
+        const status = await templateFavoriteApi.getFavoriteStatus(templateList);
+        setFavoriteStatus(status);
+
+        // Update templates with favorite status
+        setTemplates(prevTemplates =>
+          prevTemplates.map(t => ({
+            ...t,
+            isFavorite: status[`${t.filePath}/${t.fileName}`] || false,
+          }))
+        );
+      } catch (error) {
+        console.error("Error loading favorite status:", error);
+      } finally {
+        setIsLoadingFavorites(false);
+      }
+    }
+
+    loadFavoriteStatus();
+  }, [templates.length]); // Only re-run when template count changes
+
+  const handleToggleFavorite = async (
+    template: SourceDocument,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation(); // Prevent row click
+
+    try {
+      const result = await templateFavoriteApi.toggleFavorite(
+        template.fileName,
+        template.filePath
+      );
+
+      const key = `${template.filePath}/${template.fileName}`;
+      
+      // Update favorite status
+      setFavoriteStatus(prev => ({
+        ...prev,
+        [key]: result.isFavorite,
+      }));
+
+      // Update template's isFavorite field
+      setTemplates(prevTemplates =>
+        prevTemplates.map(t =>
+          t.id === template.id ? { ...t, isFavorite: result.isFavorite } : t
+        )
+      );
+    } catch (error) {
+      console.error("Error toggling favorite:", error);
+      // Optionally show error toast/notification
+    }
+  };
+
   const filteredTemplatesList = useCallback(
     (term: string) => {
       let list = templates;
+
+      // Filter by active tab (all vs favorites)
+      if (activeTab === "favs") {
+        list = list.filter((tmpl: SourceDocument) => tmpl.isFavorite === true);
+      }
+
+      // Filter by search term
       if (term !== "") {
         list = list.filter((tmpl: SourceDocument) =>
           tmpl.fileName.toLowerCase().includes(term.toLowerCase())
         );
       }
+
+      // Filter by template type
       if (templateType && templateType !== "") {
         list = list.filter((tmpl: SourceDocument) => {
           const ft = (tmpl.fileType || "").toLowerCase();
           return ft === templateType.toLowerCase();
         });
       }
+
       return list;
     },
-    [templates, templateType]
+    [templates, templateType, activeTab]
   );
 
   const tabsStyling = (tabName: "all" | "favs") => ({
@@ -76,10 +153,8 @@ export default function TemplatePage() {
   useEffect(() => {
     async function fetchTemplates() {
       try {
-        //const temp = await templateApiService.getTemplates();
         const templateDocs = await templateApiService.getAllTemplates();
         console.log("Fetched templates:", templateDocs);
-        // Here you would typically set the fetched documents to state
         setTemplates(templateDocs);
       } catch (error) {
         console.error("Error fetching documents:", error);
@@ -151,7 +226,7 @@ export default function TemplatePage() {
 
     sortTree(root);
     setRootFolders(root);
-  }, [filteredTemplatesList, activeTab, searchTerm]);
+  }, [filteredTemplatesList, searchTerm]);
 
   return (
     <div
@@ -237,7 +312,7 @@ export default function TemplatePage() {
           </div>
 
           <p style={{ margin: "0.5rem", color: "var(--muted-foreground)", fontWeight: 600 }}>
-            {templates.length} {t("TemplatesPage.total_templates")}
+            {filteredTemplatesList(searchTerm).length} {t("TemplatesPage.total_templates")}
           </p>
 
           <div
@@ -252,7 +327,8 @@ export default function TemplatePage() {
               <Table style={{ backgroundColor: "var(--card)", color: "var(--card-foreground)" }}>
                 <TableHeader>
                   <TableRow>
-                    <TableHead style={{ width: "40%" }}>{t("TemplatesPage.table.name")}</TableHead>
+                    <TableHead style={{ width: "5%" }}></TableHead>
+                    <TableHead style={{ width: "35%" }}>{t("TemplatesPage.table.name")}</TableHead>
                     <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.type")}</TableHead>
                     <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.size")}</TableHead>
                     <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.last_modified")}</TableHead>
@@ -261,10 +337,12 @@ export default function TemplatePage() {
                 </TableHeader>
 
                 <TableBody>
-                  {Object.keys(rootFolders).length === 0 && (
+                  {Object.keys(rootFolders).length === 0 && !isLoadingFavorites && (
                     <TableRow>
-                      <TableCell colSpan={5} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
-                        {t("TemplatesPage.table.no_templates")}
+                      <TableCell colSpan={6} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
+                        {activeTab === "favs" 
+                          ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
+                          : t("TemplatesPage.table.no_templates")}
                       </TableCell>
                     </TableRow>
                   )}
@@ -289,8 +367,10 @@ export default function TemplatePage() {
                     if (!node) {
                       elems.push(
                         <TableRow key="no-node">
-                          <TableCell colSpan={5}> 
-                            {t("TemplatesPage.table.no_templates")}
+                          <TableCell colSpan={6}> 
+                            {activeTab === "favs" 
+                              ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
+                              : t("TemplatesPage.table.no_templates")}
                           </TableCell>
                         </TableRow>
                       );
@@ -299,7 +379,7 @@ export default function TemplatePage() {
 
                     elems.push(
                       <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
-                        <TableCell colSpan={5} style={{ fontWeight: 500 }}>
+                        <TableCell colSpan={6} style={{ fontWeight: 500 }}>
                           {currentPath.length === 0 ? null : (
                             <span
                               role="button"
@@ -323,6 +403,7 @@ export default function TemplatePage() {
                           style={{ cursor: "pointer", fontWeight: 600, color: "var(--foreground)" }}
                           onClick={() => setCurrentPath([...currentPath, ck])}
                         >
+                          <TableCell></TableCell>
                           <TableCell colSpan={5}>
                             <span style={{ paddingLeft: `16px` }}>{ck}</span>
                             <span style={{ color: "var(--muted-foreground)", marginLeft: "0.5rem" }}>
@@ -334,8 +415,32 @@ export default function TemplatePage() {
                     });
 
                     node.files.forEach((row, i) => {
+                      const isFav = row.isFavorite || false;
+                      
                       elems.push(
                         <TableRow key={`file-${i}`} className="bg-card">
+                          <TableCell style={{ textAlign: "center" }}>
+                            <button
+                              onClick={(e) => handleToggleFavorite(row, e)}
+                              style={{
+                                background: "none",
+                                border: "none",
+                                cursor: "pointer",
+                                padding: "0.25rem",
+                                display: "flex",
+                                alignItems: "center",
+                                justifyContent: "center",
+                              }}
+                              title={isFav ? "Remove from favorites" : "Add to favorites"}
+                            >
+                              <Star
+                                size={18}
+                                fill={isFav ? "var(--tab-highlight)" : "none"}
+                                stroke={isFav ? "var(--tab-highlight)" : "var(--muted-foreground)"}
+                                style={{ transition: "all 0.2s" }}
+                              />
+                            </button>
+                          </TableCell>
                           <TableCell style={{ paddingLeft: `16px` }}>
                             {row.fileName}
                           </TableCell>

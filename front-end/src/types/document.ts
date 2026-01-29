@@ -29,6 +29,7 @@ export interface SourceDocument {
   folder?: string;
   language?: string;
   sizeFormatted?: string;
+  isFavorite?: boolean;
 }
 
 export interface GeneratedDocument {
