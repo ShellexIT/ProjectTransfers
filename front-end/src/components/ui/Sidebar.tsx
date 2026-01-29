@@ -16,9 +16,12 @@ import { useLanguageContext } from "../../context/LanguageContext";
 export default function Sidebar() {
     const navigate = useNavigate();
     const location = useLocation();
-    const [isOpen, setIsOpen] = useState(true);
+    const [isOpen, setIsOpen] = useState(() => {
+        const saved = localStorage.getItem("sidebarOpen");
+        return saved !== null ? JSON.parse(saved) : true;
+    });
     const { t } = useLanguageContext();
-    
+
 
     // Dark mode state
     const [theme, setTheme] = useState(
@@ -26,7 +29,7 @@ export default function Sidebar() {
     );
 
     const toggleSidebar = () => {
-        setIsOpen((prev) => !prev);
+        setIsOpen((prev: boolean) => !prev);
     };
 
     const toggleTheme = () => {
@@ -44,18 +47,22 @@ export default function Sidebar() {
         }
     }, [theme]);
 
+    useEffect(() => {
+        localStorage.setItem("sidebarOpen", JSON.stringify(isOpen));
+    }, [isOpen]);
+
     const linkStyling = (path: string) =>
         `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-muted ${
             location.pathname === path 
-                ? "bg-muted text-foreground font-medium" 
-                : "text-muted-foreground hover:text-foreground"
+            ? "bg-muted text-foreground font-medium"
+            : "text-muted-foreground hover:text-foreground"
         }`;
 
     return (
         <div
             className={`bg-card border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${
                 isOpen ? "w-64" : "w-16"
-            }`}
+                }`}
         >
             {/* Header */}
             <div className="flex flex-row items-center justify-between">
@@ -73,7 +80,7 @@ export default function Sidebar() {
                         </p>
                     </div>
                 )}
-                <div 
+                <div
                     onClick={toggleSidebar}
                     className="cursor-pointer p-1 rounded hover:bg-muted transition-colors"
                 >
@@ -89,7 +96,7 @@ export default function Sidebar() {
             <div className="flex flex-col py-4 gap-1 flex-1">
                 {isOpen && (
                     <p className="font-semibold tracking-widest text-muted-foreground text-xs mb-2 px-2">
-                       {t("sidebar.menu")}
+                        {t("sidebar.menu")}
                     </p>
                 )}
 
@@ -117,7 +124,7 @@ export default function Sidebar() {
                     {isOpen && <span className="px-2">{t("sidebar.documents")}</span>}
                 </div>
 
-                {/* Upload Template moved to Templates page button */} 
+                {/* Upload Template moved to Templates page button */}
             </div>
 
             {/* Bottom Section */}
