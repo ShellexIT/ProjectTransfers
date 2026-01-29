@@ -150,7 +150,6 @@ useEffect(() => {
     async function fetchTemplates() {
       try {
         const templateDocs = await templateApiService.getAllTemplates();
-        console.log("Fetched templates:", templateDocs);
         setTemplates(templateDocs);
         setFavoritesLoaded(false); // Reset so favorites reload
       } catch (error) {
