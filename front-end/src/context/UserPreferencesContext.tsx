@@ -16,7 +16,9 @@ export interface UserPreferences {
 interface UserPreferencesContextType {
   preferences: UserPreferences;
   updatePreference: <K extends keyof UserPreferences>(
+    // eslint-disable-next-line no-unused-vars
     key: K,
+    // eslint-disable-next-line no-unused-vars
     value: UserPreferences[K]
   ) => void;
 }
