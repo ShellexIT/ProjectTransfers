@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react";
+import React, { useEffect, useState, useCallback } from "react";
 import { Plus, Search, X, ChevronLeft, Star } from "lucide-react";
 import { useLoaderData, useNavigate} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
