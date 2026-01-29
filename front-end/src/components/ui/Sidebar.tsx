@@ -29,7 +29,7 @@ export default function Sidebar() {
     );
 
     const toggleSidebar = () => {
-        setIsOpen((prev) => !prev);
+        setIsOpen((prev: boolean) => !prev);
     };
 
     const toggleTheme = () => {
