@@ -17,12 +17,24 @@ import { useViewTransitionNavigate } from "../../hooks/useViewTransitionNavigate
 export default function Sidebar() {
   const navigateWithTransition = useViewTransitionNavigate();
   const location = useLocation();
-  const [isOpen, setIsOpen] = useState(true);
+  
+  // Persist sidebar state in localStorage (from staging)
+  const [isOpen, setIsOpen] = useState(() => {
+    const saved = localStorage.getItem("sidebarOpen");
+    return saved !== null ? JSON.parse(saved) : true;
+  });
+  
   const { t } = useLanguageContext();
-
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
 
-  const toggleSidebar = () => setIsOpen((prev) => !prev);
+  // Save sidebar state to localStorage (from staging)
+  const toggleSidebar = () => {
+    setIsOpen((prev: boolean) => {
+      const newValue = !prev;
+      localStorage.setItem("sidebarOpen", JSON.stringify(newValue));
+      return newValue;
+    });
+  };
 
   const toggleTheme = () => {
     const newTheme = theme === "light" ? "dark" : "light";

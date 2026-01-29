@@ -1,4 +1,5 @@
-import React, { useState } from "react";
+import React, { useState, useMemo, useCallback } from "react";
+import { useAutoSave } from "../../hooks/useAutoSave";
 
 interface DynamicPlaceholderFormProps {
   placeholders: string[];
@@ -8,6 +9,15 @@ interface DynamicPlaceholderFormProps {
   templateName: string;
   isSubmitting?: boolean;
   currentUserName?: string;
+  language?: string;
+  initialData?: Record<string, string>;
+  selectedDocumentFormData?: any;
+  initialDraftId?: number | null;
+  batchContext?: {
+    templates: Array<{ id: string; name: string; formData: any }>;
+    currentIndex: number;
+  };
+  enableAutoSave?: boolean;
 }
 
 // Helper functions defined OUTSIDE the component
@@ -21,6 +31,23 @@ const getDateFieldType = (
   return null;
 };
 
+const getMonthName = (
+  month: number,
+  language?: string,
+  format: "long" | "short" = "long"
+): string => {
+  try {
+    // Default to en-US if language is not provided or invalid
+    const locale = (language || "").toLowerCase().startsWith("fr")
+      ? "fr-FR"
+      : "en-US";
+    const date = new Date(2000, month - 1);
+    return date.toLocaleString(locale, { month: format });
+  } catch {
+    return month.toString().padStart(2, "0");
+  }
+};
+
 const groupPlaceholders = (placeholders: string[]) => {
   const dateFields: { year?: string; month?: string; day?: string } = {};
   const otherFields: string[] = [];
@@ -28,9 +55,6 @@ const groupPlaceholders = (placeholders: string[]) => {
   placeholders.forEach((placeholder) => {
     const dateType = getDateFieldType(placeholder);
     if (dateType) {
-      // If we don't already have a placeholder for this date part, store it.
-      // If we do have one (e.g. both Month_Full and Month_Abbreviated),
-      // treat the duplicate as a normal field so it will be rendered.
       if (!dateFields[dateType]) {
         dateFields[dateType] = placeholder;
       } else {
@@ -41,11 +65,52 @@ const groupPlaceholders = (placeholders: string[]) => {
     }
   });
 
+  // If we don't have a year, we can't show a valid date picker in this UI.
+  // Move any identified month/day fields back to otherFields so they are rendered as text inputs.
+  if (!dateFields.year) {
+    if (dateFields.month) {
+      otherFields.push(dateFields.month);
+      delete dateFields.month;
+    }
+    if (dateFields.day) {
+      otherFields.push(dateFields.day);
+      delete dateFields.day;
+    }
+  }
+
   return { dateFields, otherFields };
 };
 
-const getInitialDateValue = (placeholders: string[]): string => {
+const getInitialDateValue = (
+  placeholders: string[],
+  initialData?: Record<string, string>
+): string => {
   const { dateFields } = groupPlaceholders(placeholders);
+
+  // If we have initial data, try to reconstruct the date from it first
+  if (initialData) {
+    if (dateFields.year && dateFields.month && dateFields.day) {
+      const year = initialData[dateFields.year];
+      const month = initialData[dateFields.month];
+      const day = initialData[dateFields.day];
+      if (year && month && day) {
+        return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
+      }
+    } else if (dateFields.year && dateFields.month) {
+      const year = initialData[dateFields.year];
+      const month = initialData[dateFields.month];
+      if (year && month) {
+        return `${year}-${month.padStart(2, "0")}`;
+      }
+    } else if (dateFields.year) {
+      const year = initialData[dateFields.year];
+      if (year) {
+        return year;
+      }
+    }
+  }
+
+  // Fallback to today's date (auto-population feature)
   const today = new Date();
 
   // If we have all three date fields, return full date (YYYY-MM-DD)
@@ -71,7 +136,8 @@ const getInitialDateValue = (placeholders: string[]): string => {
 
 const getInitialFormData = (
   placeholders: string[],
-  userName?: string
+  userName?: string,
+  language?: string
 ): Record<string, string> => {
   const initialData: Record<string, string> = {};
   placeholders.forEach((placeholder) => {
@@ -86,9 +152,24 @@ const getInitialFormData = (
     initialData[dateFields.year] = today.getFullYear().toString();
   }
   if (dateFields.month) {
-    initialData[dateFields.month] = (today.getMonth() + 1)
-      .toString()
-      .padStart(2, "0");
+    const lower = dateFields.month.toLowerCase();
+    if (lower.includes("full") || lower.includes("name")) {
+      initialData[dateFields.month] = getMonthName(
+        today.getMonth() + 1,
+        language,
+        "long"
+      );
+    } else if (lower.includes("short")) {
+      initialData[dateFields.month] = getMonthName(
+        today.getMonth() + 1,
+        language,
+        "short"
+      );
+    } else {
+      initialData[dateFields.month] = (today.getMonth() + 1)
+        .toString()
+        .padStart(2, "0");
+    }
   }
   if (dateFields.day) {
     initialData[dateFields.day] = today.getDate().toString().padStart(2, "0");
@@ -122,16 +203,60 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   templateName,
   isSubmitting = false,
   currentUserName,
+  language,
+  initialData,
+  selectedDocumentFormData,
+  batchContext,
+  initialDraftId,
+  enableAutoSave = true,
 }) => {
   // Initialize form data with date fields pre-populated
-  const [formData, setFormData] = useState<Record<string, string>>(() =>
-    getInitialFormData(placeholders, currentUserName)
+  const [formData, setFormData] = useState<Record<string, string>>(() => {
+    if (initialData) return initialData;
+    return getInitialFormData(placeholders, currentUserName, language);
+  });
+
+  // Initialize date value with draft data or today's date
+  const [dateValue, setDateValue] = useState<string>(() =>
+    getInitialDateValue(placeholders, initialData)
   );
 
-  // Initialize date value with today's date
-  const [dateValue, setDateValue] = useState<string>(() =>
-    getInitialDateValue(placeholders)
-  );
+  // Draft ID state for auto-save
+  const [draftId, setDraftId] = useState<number | null>(initialDraftId || null);
+
+  // Memoize form data for auto-save to prevent unnecessary re-renders
+  const currentFormDataForSave = useMemo(() => {
+    if (batchContext) {
+      return {
+        type: 'batch-separate',
+        templates: batchContext.templates,
+        currentIndex: batchContext.currentIndex,
+        data: { [batchContext.currentIndex]: formData },
+        lastModified: new Date().toISOString()
+      };
+    }
+    return {
+      type: 'single',
+      templateName,
+      data: formData,
+      selectedDocumentFormData,
+      lastModified: new Date().toISOString()
+    };
+  }, [formData, templateName, selectedDocumentFormData, batchContext]);
+
+  // Callback for when draft is created
+  const handleDraftCreated = useCallback((id: number) => {
+    console.log("[DynamicPlaceholderForm] Draft created with ID:", id);
+    setDraftId(id);
+  }, []);
+
+  // Auto-save hook integration
+  const { status: saveStatus, lastSaved } = useAutoSave({
+    formData: currentFormDataForSave,
+    enabled: enableAutoSave,
+    draftId: draftId,
+    onDraftCreated: handleDraftCreated,
+  });
 
   const handleChange = (placeholder: string, value: string) => {
     setFormData((prev) => ({
@@ -254,9 +379,30 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
     >
       {/* Header */}
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-foreground mb-2">
-          Fill Template Data
-        </h2>
+        <div className="flex items-center justify-between mb-2">
+          <h2 className="text-2xl font-bold text-foreground">
+            Fill Template Data
+          </h2>
+          {/* Auto-save status indicator */}
+          {enableAutoSave && (
+            <div className="text-sm text-muted-foreground">
+              {saveStatus === "saving" && (
+                <span className="flex items-center gap-2">
+                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#9B9A30]"></div>
+                  Saving...
+                </span>
+              )}
+              {saveStatus === "saved" && lastSaved && (
+                <span className="text-green-600">
+                  ✓ Saved {new Date(lastSaved).toLocaleTimeString()}
+                </span>
+              )}
+              {saveStatus === "error" && (
+                <span className="text-destructive">Failed to save</span>
+              )}
+            </div>
+          )}
+        </div>
         <p className="text-sm text-muted-foreground">
           Template:{" "}
           <span className="font-medium text-foreground">{templateName}</span>

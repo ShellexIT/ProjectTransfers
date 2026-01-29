@@ -31,6 +31,9 @@
         "stats": {
             "processed": "Documents Processed",
             "today": "  Completed Today"
+        },
+        "drafts": {
+            "title": "Continue where you left off"
         }
     },
     "TemplatesPage": {
