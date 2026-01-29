@@ -5,13 +5,16 @@ import { RouterProvider } from 'react-router-dom';
 import { router } from './routes';
 import { AuthProvider } from './context/authContext';
 import { LanguageProvider } from './context/LanguageContext';
+import { UserPreferencesProvider } from './context/UserPreferencesContext';
 
 createRoot(document.getElementById('root')!).render(
   <React.StrictMode>
-    <LanguageProvider>
-      <AuthProvider>
-        <RouterProvider router={router} />
-      </AuthProvider>
-    </LanguageProvider>
+    <UserPreferencesProvider>
+      <LanguageProvider>
+        <AuthProvider>
+          <RouterProvider router={router} />
+        </AuthProvider>
+      </LanguageProvider>
+    </UserPreferencesProvider>
   </React.StrictMode>
 );
