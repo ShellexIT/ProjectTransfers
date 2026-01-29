@@ -197,7 +197,7 @@ class TemplateFavoriteApiService {
    * Helper: Create a unique key for template
    */
   createTemplateKey(templateName: string, templatePath: string): string {
-    return `${templatePath}/${templateName}`;
+    return templatePath;
   }
 }
 

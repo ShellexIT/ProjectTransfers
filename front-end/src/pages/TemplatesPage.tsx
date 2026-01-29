@@ -47,37 +47,32 @@ export default function TemplatePage() {
   const [rootFolders, setRootFolders] = useState<Record<string, FolderNode>>({});
   const [currentPath, setCurrentPath] = useState<string[]>([]);
 
-  // Load favorite status when templates change
-  useEffect(() => {
-    async function loadFavoriteStatus() {
-      if (templates.length === 0) return;
+  const [favoritesLoaded, setFavoritesLoaded] = useState(false);
 
-      setIsLoadingFavorites(true);
-      try {
-        const templateList = templates.map(t => ({
-          name: t.fileName,
-          path: t.filePath,
-        }));
+// Load favorite status ONCE when templates are first loaded
+useEffect(() => {
+  async function loadFavoriteStatus() {
+    if (templates.length === 0 || favoritesLoaded) return;
 
-        const status = await templateFavoriteApi.getFavoriteStatus(templateList);
-        setFavoriteStatus(status);
+    setIsLoadingFavorites(true);
+    try {
+      const templateList = templates.map(t => ({
+        name: t.fileName,
+        path: t.filePath,
+      }));
 
-        // Update templates with favorite status
-        setTemplates(prevTemplates =>
-          prevTemplates.map(t => ({
-            ...t,
-            isFavorite: status[`${t.filePath}/${t.fileName}`] || false,
-          }))
-        );
-      } catch (error) {
-        console.error("Error loading favorite status:", error);
-      } finally {
-        setIsLoadingFavorites(false);
-      }
+      const status = await templateFavoriteApi.getFavoriteStatus(templateList);
+      setFavoriteStatus(status);
+      setFavoritesLoaded(true);
+    } catch (error) {
+      console.error("Error loading favorite status:", error);
+    } finally {
+      setIsLoadingFavorites(false);
     }
+  }
 
-    loadFavoriteStatus();
-  }, [templates.length]); // Only re-run when template count changes
+  loadFavoriteStatus();
+}, [templates.length, favoritesLoaded]);
 
   const handleToggleFavorite = async (
     template: SourceDocument,
@@ -91,7 +86,8 @@ export default function TemplatePage() {
         template.filePath
       );
 
-      const key = `${template.filePath}/${template.fileName}`;
+      const key = template.filePath;
+      // const isFavorite = favoriteStatus[key];
       
       // Update favorite status
       setFavoriteStatus(prev => ({
@@ -117,7 +113,7 @@ export default function TemplatePage() {
 
       // Filter by active tab (all vs favorites)
       if (activeTab === "favs") {
-        list = list.filter((tmpl: SourceDocument) => tmpl.isFavorite === true);
+        list = list.filter((tmpl: SourceDocument) => favoriteStatus[tmpl.filePath] === true);
       }
 
       // Filter by search term
@@ -156,6 +152,7 @@ export default function TemplatePage() {
         const templateDocs = await templateApiService.getAllTemplates();
         console.log("Fetched templates:", templateDocs);
         setTemplates(templateDocs);
+        setFavoritesLoaded(false); // Reset so favorites reload
       } catch (error) {
         console.error("Error fetching documents:", error);
       }
@@ -415,7 +412,7 @@ export default function TemplatePage() {
                     });
 
                     node.files.forEach((row, i) => {
-                      const isFav = row.isFavorite || false;
+                      const isFav = favoriteStatus[row.filePath] || false;
                       
                       elems.push(
                         <TableRow key={`file-${i}`} className="bg-card">

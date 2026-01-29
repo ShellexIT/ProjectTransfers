@@ -440,30 +440,28 @@ export class DocumentRepository {
       return {};
     }
 
-    // Create a unique key for each template
-    const templateKeys = templates.map(t => `${t.path}/${t.name}`);
+    // Use path directly - it already includes the filename
+    const templatePaths = templates.map(t => t.path);
     
     const query = `
-      SELECT template_name, template_path
+      SELECT template_path
       FROM "template_favorite"
       WHERE user_id = $1
-      AND CONCAT(template_path, '/', template_name) = ANY($2::text[])
+      AND template_path = ANY($2::text[])
     `;
 
-    const result = await this.pool.query(query, [userId, templateKeys]);
+    const result = await this.pool.query(query, [userId, templatePaths]);
     
     const favoriteMap: Record<string, boolean> = {};
     
-    // Initialize all as false
+    // Initialize all as false using path as key
     templates.forEach(t => {
-      const key = `${t.path}/${t.name}`;
-      favoriteMap[key] = false;
+      favoriteMap[t.path] = false;
     });
     
     // Set favorited ones to true
     result.rows.forEach(row => {
-      const key = `${row.template_path}/${row.template_name}`;
-      favoriteMap[key] = true;
+      favoriteMap[row.template_path] = true;
     });
 
     return favoriteMap;
