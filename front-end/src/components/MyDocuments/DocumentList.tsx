@@ -83,6 +83,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
         projectId: 'default',
         projectName: 'General',
         createdAt: new Date(doc.createdAt),
+        fileSize: doc.fileSize,
         type: 'document',
         parentId: undefined,
         backendId: doc.id,
