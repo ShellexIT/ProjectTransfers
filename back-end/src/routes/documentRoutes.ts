@@ -12,7 +12,7 @@ const upload = multer({
   }
 });
 
-const { documentController, archiveController } = container;
+const { documentController, archiveController, templateFavoriteController } = container;
 
 const asyncHandler = <T = any>(
   fn: (req: Request, res: Response, next?: NextFunction) => Promise<T>
@@ -31,8 +31,6 @@ router.post(
 router.post(
   "/upload-doc",
   dataFetchingUploadProxy
-  // asyncHandler(documentController.uploadTemplate.bind(documentController)) Maybe we can use this later if we want to store uploads PER users
-
 );
 
 // Get user's documents
@@ -58,8 +56,6 @@ router.delete(
   "/:id",
   asyncHandler(documentController.deleteDocument.bind(documentController))
 );
-
-// Archive endpoints
 
 // Archive a single document
 router.post(
@@ -101,6 +97,42 @@ router.get(
 router.post(
   "/archive-old",
   asyncHandler(archiveController.archiveOldDocuments.bind(archiveController))
+);
+
+// Get all user's favorite templates
+router.get(
+  "/templates/favorites",
+  asyncHandler((req, res) => container.templateFavoriteController.getUserFavorites(req, res))
+);
+
+// Get favorite count
+router.get(
+  "/templates/favorites/count",
+  asyncHandler((req, res) => container.templateFavoriteController.getFavoriteCount(req, res))
+);
+
+// Add template to favorites
+router.post(
+  "/templates/favorites",
+  asyncHandler((req, res) => container.templateFavoriteController.addFavorite(req, res))
+);
+
+// Toggle favorite status
+router.post(
+  "/templates/favorites/toggle",
+  asyncHandler((req, res) => container.templateFavoriteController.toggleFavorite(req, res))
+);
+
+// Check favorite status for multiple templates
+router.post(
+  "/templates/favorites/status",
+  asyncHandler((req, res) => container.templateFavoriteController.getFavoriteStatus(req, res))
+);
+
+// Remove template from favorites
+router.delete(
+  "/templates/favorites",
+  asyncHandler((req, res) => container.templateFavoriteController.removeFavorite(req, res))
 );
 
 // Share document with users
