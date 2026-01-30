@@ -10,6 +10,8 @@ import { DocumentService } from "./services/documentService";
 import { DocumentController } from "./controllers/documentController";
 import { ArchiveService } from "./services/archiveService";
 import { ArchiveController } from "./controllers/archiveController";
+import { TemplateFavoriteService } from "./services/templateFavoriteService";
+import { TemplateFavoriteController } from "./controllers/templateFavoriteController";
 
 import { AzureAdService } from "./services/azureAdService";
 import { AzureAdController } from "./controllers/azureAdController";
@@ -36,6 +38,7 @@ const authService = new AuthService(
 );
 const documentService = new DocumentService(documentRepository);
 const archiveService = new ArchiveService(documentRepository);
+const templateFavoriteService = new TemplateFavoriteService(documentRepository);
 const draftService = new DraftService(draftRepository);
 
 // Azure AD Authentication Service
@@ -59,6 +62,7 @@ try {
 const authController = new AuthController();
 const documentController = new DocumentController();
 const archiveController = new ArchiveController();
+const templateFavoriteController = new TemplateFavoriteController();
 const draftController = new DraftController();
 
 // Azure AD Controller
@@ -111,6 +115,8 @@ export const container = {
   documentController,
   archiveService,
   archiveController,
+  templateFavoriteService,
+  templateFavoriteController,
   azureAdService,
   profileRepository,
   draftRepository,
@@ -127,5 +133,6 @@ if (process.env.NODE_ENV !== 'test') {
   console.log('[Container] Services:', {
     authService: 'initialized',
     azureAdService: azureAdService ? 'initialized' : 'disabled',
+    templateFavoriteService: 'initialized',
   });
 }
