@@ -168,7 +168,9 @@ describe('Document Sharing Functionality', () => {
 
     it('should show a badge next to shared documents in the dashboard', () => {
         cy.visit('/dashboard');
+        cy.wait('@authMe');
         cy.wait('@documentStats');
+        cy.wait('@documentsList');
         
                cy.contains('p', 'Client Contract.docx').should('exist')
                .parent()
