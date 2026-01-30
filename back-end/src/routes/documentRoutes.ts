@@ -102,37 +102,37 @@ router.post(
 // Get all user's favorite templates
 router.get(
   "/templates/favorites",
-  asyncHandler(templateFavoriteController.getUserFavorites.bind(templateFavoriteController))
+  asyncHandler((req, res) => container.templateFavoriteController.getUserFavorites(req, res))
 );
 
 // Get favorite count
 router.get(
   "/templates/favorites/count",
-  asyncHandler(templateFavoriteController.getFavoriteCount.bind(templateFavoriteController))
+  asyncHandler((req, res) => container.templateFavoriteController.getFavoriteCount(req, res))
 );
 
 // Add template to favorites
 router.post(
   "/templates/favorites",
-  asyncHandler(templateFavoriteController.addFavorite.bind(templateFavoriteController))
+  asyncHandler((req, res) => container.templateFavoriteController.addFavorite(req, res))
 );
 
 // Toggle favorite status
 router.post(
   "/templates/favorites/toggle",
-  asyncHandler(templateFavoriteController.toggleFavorite.bind(templateFavoriteController))
+  asyncHandler((req, res) => container.templateFavoriteController.toggleFavorite(req, res))
 );
 
 // Check favorite status for multiple templates
 router.post(
   "/templates/favorites/status",
-  asyncHandler(templateFavoriteController.getFavoriteStatus.bind(templateFavoriteController))
+  asyncHandler((req, res) => container.templateFavoriteController.getFavoriteStatus(req, res))
 );
 
 // Remove template from favorites
 router.delete(
   "/templates/favorites",
-  asyncHandler(templateFavoriteController.removeFavorite.bind(templateFavoriteController))
+  asyncHandler((req, res) => container.templateFavoriteController.removeFavorite(req, res))
 );
 
 // Share document with users
