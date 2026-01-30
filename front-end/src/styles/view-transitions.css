@@ -1,0 +1,143 @@
+/* ============================================
+   View Transitions CSS
+   Add this to your index.css or import separately
+   ============================================ */
+
+/* Enable View Transitions */
+@view-transition {
+  navigation: auto;
+}
+
+/* ============================================
+   Default: Fade Transition
+   ============================================ */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.25s;
+  animation-timing-function: ease-in-out;
+}
+
+::view-transition-old(root) {
+  animation-name: fade-out;
+}
+
+::view-transition-new(root) {
+  animation-name: fade-in;
+}
+
+@keyframes fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* ============================================
+   Slide Left Transition
+   ============================================ */
+html[data-transition="slide-left"] ::view-transition-old(root) {
+  animation-name: slide-out-left;
+}
+
+html[data-transition="slide-left"] ::view-transition-new(root) {
+  animation-name: slide-in-left;
+}
+
+@keyframes slide-out-left {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ============================================
+   Slide Right Transition
+   ============================================ */
+html[data-transition="slide-right"] ::view-transition-old(root) {
+  animation-name: slide-out-right;
+}
+
+html[data-transition="slide-right"] ::view-transition-new(root) {
+  animation-name: slide-in-right;
+}
+
+@keyframes slide-out-right {
+  from {
+    opacity: 1;
+    transform: translateX(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateX(30px);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(-30px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+/* ============================================
+   Slide Up Transition
+   ============================================ */
+html[data-transition="slide-up"] ::view-transition-old(root) {
+  animation-name: slide-out-up;
+}
+
+html[data-transition="slide-up"] ::view-transition-new(root) {
+  animation-name: slide-in-up;
+}
+
+@keyframes slide-out-up {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-20px);
+  }
+}
+
+@keyframes slide-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0.01s !important;
+  }
+}

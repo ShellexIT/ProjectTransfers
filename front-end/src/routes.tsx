@@ -1,11 +1,9 @@
 // src/routes.tsx
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import App from './App';
-// import { RegisterPage } from './pages/Auth/RegisterPage';
 import { LoginPage } from './pages/Auth/LoginPage';
 import { RequestPasswordResetPage } from './pages/Auth/RequestPasswordResetPage';
 import { ResetPasswordPage } from './pages/Auth/ResetPasswordPage';
-// import { VerifyEmailPage } from './pages/Auth/VerifyEmailPage';
 import ShellexDashboard from './pages/Dashboard';
 import TemplatePage from './pages/TemplatesPage';
 import MyDocumentsPage from './pages/MyDocumentsPage';
@@ -13,64 +11,64 @@ import { Form } from './pages/Form';
 import UploadTemplatePage from './pages/UploadTemplatePage';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 import ProfilePage from './pages/ProfilePage';
+import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
 
 export const router = createBrowserRouter([
   {
     element: <App />,
+    errorElement: <RouteErrorBoundary />,
     children: [
-
-      // Default route → redirect to /dashboard
+      // Default route
       {
         index: true,
         loader: requireAuthLoader,
         element: <Navigate to="/dashboard" replace />,
       },
 
-      // Dashboard route (Azure redirect can safely land here)
+      // Protected routes
       {
         path: "/dashboard",
         loader: requireAuthLoader,
         element: <ShellexDashboard />,
+        errorElement: <RouteErrorBoundary />,
       },
-
       {
         path: "/templates",
         loader: requireAuthLoader,
         element: <TemplatePage />,
+        errorElement: <RouteErrorBoundary />,
       },
       {
         path: "/myDocuments",
         loader: requireAuthLoader,
         element: <MyDocumentsPage />,
+        errorElement: <RouteErrorBoundary />,
       },
       {
         path: "/upload-template",
         loader: requireAuthLoader,
         element: <UploadTemplatePage />,
+        errorElement: <RouteErrorBoundary />,
       },
-
       {
         path: "/form",
         loader: requireAuthLoader,
         element: <Form />,
+        errorElement: <RouteErrorBoundary />,
       },
       {
         path: "/profile",
         loader: requireAuthLoader,
         element: <ProfilePage />,
+        errorElement: <RouteErrorBoundary />,
       },
 
-      // ---------- Auth Pages ----------
+      // Auth pages
       {
         path: "/login",
         loader: requireNotAuthLoader,
         element: <LoginPage />,
       },
-      // {
-      //   path: "/register",
-      //   loader: requireNotAuthLoader,
-      //   element: <RegisterPage />,
-      // },
       {
         path: "/forgot-password",
         loader: requireNotAuthLoader,
@@ -81,16 +79,11 @@ export const router = createBrowserRouter([
         loader: requireNotAuthLoader,
         element: <ResetPasswordPage />,
       },
-      // {
-      //   path: "/verify-email",
-      //   loader: requireNotAuthLoader,
-      //   element: <VerifyEmailPage />,
-      // },
     ],
   },
 
   {
     path: "*",
-    element: <h2 style={{ padding: "2rem" }}>404 - Page Not Found</h2>,
+    element: <RouteErrorBoundary />,
   },
 ]);
