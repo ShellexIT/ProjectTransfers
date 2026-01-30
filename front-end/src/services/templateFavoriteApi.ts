@@ -192,13 +192,6 @@ class TemplateFavoriteApiService {
       throw error;
     }
   }
-
-  /**
-   * Helper: Create a unique key for template
-   */
-  createTemplateKey(templateName: string, templatePath: string): string {
-    return templatePath;
-  }
 }
 
 export const templateFavoriteApi = new TemplateFavoriteApiService();
