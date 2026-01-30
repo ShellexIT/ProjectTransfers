@@ -91,7 +91,9 @@ export const useDocumentCreation = () => {
         document_name: formData.fileName,
         file: sourceFile,
         data: formData.placeholderData || {},
-        userId: user.id
+        userId: user.id,
+        projectId: formData.projectId,
+        parentId: formData.parentId
       };
 
       console.log('Sending document generation request...');
@@ -130,6 +132,7 @@ export const useDocumentCreation = () => {
         projectId: formData.projectId,
         projectName: 'General',
         createdAt: new Date(),
+        fileSize: blob.size,
         blob: blob,
         // Add parentId to track folder hierarchy
         parentId: formData.parentId,

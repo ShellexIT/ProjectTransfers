@@ -10,12 +10,16 @@ import { DocumentService } from "./services/documentService";
 import { DocumentController } from "./controllers/documentController";
 import { ArchiveService } from "./services/archiveService";
 import { ArchiveController } from "./controllers/archiveController";
+import { ProjectFolderController } from "./controllers/projectFolderController";
 import { TemplateFavoriteService } from "./services/templateFavoriteService";
 import { TemplateFavoriteController } from "./controllers/templateFavoriteController";
 
 import { AzureAdService } from "./services/azureAdService";
 import { AzureAdController } from "./controllers/azureAdController";
 import { ProfileRepository } from "./repositories/profileRepository";
+import { ProjectFolderRepository } from "./repositories/projectFolderRepository";
+
+
 import { DraftRepository } from "./repositories/draftRepository";
 import { DraftService } from "./services/draftService";
 import { DraftController } from "./controllers/draftController";
@@ -27,6 +31,7 @@ const emailVerificationRepository = new EmailVerificationRepository(pool);
 const passwordResetRepository = new PasswordResetRepository(pool);
 const documentRepository = new DocumentRepository(pool);
 const profileRepository = new ProfileRepository(pool);
+const projectFolderRepository = new ProjectFolderRepository(pool);
 const draftRepository = new DraftRepository(pool);
 
 // Service
@@ -62,6 +67,7 @@ try {
 const authController = new AuthController();
 const documentController = new DocumentController();
 const archiveController = new ArchiveController();
+const projectFolderController = new ProjectFolderController();
 const templateFavoriteController = new TemplateFavoriteController();
 const draftController = new DraftController();
 
@@ -115,6 +121,8 @@ export const container = {
   documentController,
   archiveService,
   archiveController,
+  projectFolderRepository,
+  projectFolderController,
   templateFavoriteService,
   templateFavoriteController,
   azureAdService,

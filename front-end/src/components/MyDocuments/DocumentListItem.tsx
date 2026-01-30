@@ -145,10 +145,13 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     if (document.blob && typeof document.blob.size === 'number') {
       return formatBytes(document.blob.size);
     }
+    if (typeof document.fileSize === 'number') {
+      return formatBytes(document.fileSize);
+    }
     return 'N/A';
   };
   const isOwner = document.permission === 'owner';
-
+  const showSharedBadge = !isFolder && document.permission === 'viewer';
 
   return (
     <>
@@ -203,7 +206,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             </span>
           )}
 
-          {!isOwner && (
+          {showSharedBadge && (
             <span className="px-2 py-0.5 text-xs rounded-full truncate bg-blue-100 text-blue-700 dark:bg-orange-900/30 dark:text-blue-400 font-medium whitespace-nowrap">
               { t('DocumentsPage.table.badge_shared') }
             </span>
@@ -226,9 +229,9 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           <span
             className={`font-normal text-base block truncate ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
             style={{ fontFamily: 'Inter, sans-serif' }}
-            title={isFolder ? '' : (document.sizeFormatted || (document.blob ? `${document.blob.size} bytes` : ''))}
+            title={(document.sizeFormatted || (document.blob ? `${document.blob.size} bytes` : ''))}
           >
-            {isFolder ? '—' : getDisplaySize()}
+            {getDisplaySize()}
           </span>
         </div>
 

@@ -3,6 +3,8 @@ export interface CreateDocumentRequest {
   file: File;
   data: Record<string, any>;
   userId: number;
+  projectId?: string;
+  parentId?: string;
 }
 
 class DocumentApiService {
@@ -14,6 +16,12 @@ class DocumentApiService {
     formData.append('file', request.file);
     formData.append('data', JSON.stringify(request.data || {}));
     formData.append('userId', request.userId.toString());
+    if (request.projectId) {
+      formData.append('projectId', request.projectId);
+    }
+    if (request.parentId) {
+      formData.append('parentId', request.parentId);
+    }
 
     console.log('Sending document creation request to:', `${this.baseUrl}/document/create`);
     console.log('Request details:', {

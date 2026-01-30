@@ -87,6 +87,8 @@ describe("DocumentController", () => {
       expect(container.documentService.storeGeneratedDocument).toHaveBeenCalledWith(
         userId,
         documentName,
+        null,
+        null,
         fileBuffer
       );
       expect(mockResponse.status).toHaveBeenCalledWith(201);
@@ -129,6 +131,8 @@ describe("DocumentController", () => {
       expect(container.documentService.storeGeneratedDocument).toHaveBeenCalledWith(
         userId,
         documentName,
+        null,
+        null,
         fileBuffer
       );
       expect(mockResponse.status).toHaveBeenCalledWith(201);

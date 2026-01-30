@@ -110,6 +110,49 @@ $$ LANGUAGE plpgsql;
 
 COMMIT;
 
+-- Project Folder Table
+BEGIN;
+DO $$
+BEGIN
+IF NOT EXISTS (
+  SELECT 1 FROM information_schema.tables 
+  WHERE table_name = 'project_folder'
+) THEN
+  EXECUTE '
+    CREATE TABLE IF NOT EXISTS "project_folder" (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+      name TEXT NOT NULL,
+      is_default BOOLEAN NOT NULL DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE(user_id, name)
+    )';
+END IF;
+
+IF NOT EXISTS (
+  SELECT 1 FROM information_schema.columns 
+  WHERE table_name = 'document' AND column_name = 'project_id'
+) THEN
+  EXECUTE '
+    ALTER TABLE "document" 
+    ADD COLUMN project_id INTEGER REFERENCES "project_folder"(id) ON DELETE SET NULL';
+END IF;
+
+IF NOT EXISTS (
+  SELECT 1 FROM information_schema.columns
+  WHERE table_name = 'document' AND column_name = 'parent_id'
+) THEN
+  EXECUTE 'ALTER TABLE "document" ADD COLUMN parent_id INTEGER REFERENCES "document"(id) ON DELETE SET NULL';
+END IF;
+
+-- Indexes
+  EXECUTE 'CREATE INDEX IF NOT EXISTS project_folder_user_id_idx ON "project_folder"(user_id)';
+  EXECUTE 'CREATE UNIQUE INDEX IF NOT EXISTS project_folder_user_default_idx ON "project_folder"(user_id) WHERE is_default = TRUE';
+  EXECUTE 'CREATE INDEX IF NOT EXISTS document_project_id_idx ON "document"(project_id)';
+END $$;
+
+COMMIT;
 
 -- Drafts table migration
 

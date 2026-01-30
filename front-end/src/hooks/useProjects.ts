@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import type { Project } from '../types/document';
+import { projectFolderApiService } from '../services/projectFolderApi';
 
 export const useProjects = () => {
   const [projects, setProjects] = useState<Project[]>([]);
@@ -10,65 +11,58 @@ export const useProjects = () => {
     loadProjects();
   }, []);
 
-  const loadProjects = () => {
+  const loadProjects = async () => {
     setIsLoading(true);
     try {
-
-      const defaultProject: Project = {
-        id: 'default',
-        name: 'General',
-        description: 'Default project for documents',
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-        documentCount: 0
-      };
-      setProjects([defaultProject]);
+      const projects = await projectFolderApiService.getProjects();
+      setProjects(projects);
     } catch (err) {
       setError('Failed to load projects');
       console.error('Error loading projects:', err);
     } finally {
       setIsLoading(false);
     }
-  };
+    
+  }
 
-  const createProject = (name: string, description?: string): Project => {
-    const newProject: Project = {
-      id: `project-${Date.now()}`,
-      name,
-      description,
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-      documentCount: 0
-    };
+  
 
-    const updatedProjects = [...projects, newProject];
-    setProjects(updatedProjects);
+  const createProject = async (name: string, description?: string): Promise<Project> => {
+    const newProject = await projectFolderApiService.createProject(name, description);
+
+    if (!newProject) {
+      throw new Error('Failed to create project');
+    } 
+
+    setProjects((prev) => [...prev, newProject]);
     return newProject;
   };
 
-  const updateProject = (id: string, updates: Partial<Project>): void => {
-    const updatedProjects = projects.map(project =>
-      project.id === id ? { ...project, ...updates, updatedAt: new Date().toISOString() } : project
-    );
+  const updateProject = async (id: string, updates: Partial<Project>): Promise<void> => {
+    const updated = await projectFolderApiService.updateProject(id, updates);
 
-    setProjects(updatedProjects);
-  };
+    if (!updated) {
+      return;
+    }
+    setProjects((prev) => prev.map(project => project.id === id ? { ...project, ...updated } : project));
+  }
 
-  const deleteProject = (id: string): void => {
-    if (id === 'default') {
+  const deleteProject = async (id: string): Promise<void> => {
+    const project = projects.find((p) => p.id === id);
+    if (project?.isDefault) {
       throw new Error('Cannot delete the default project');
     }
 
-    const updatedProjects = projects.filter(project => project.id !== id);
-    setProjects(updatedProjects);
-  };
+    await projectFolderApiService.deleteProject(id);
+    setProjects((prev) => prev.filter(project => project.id !== id));
+  }
 
   const incrementProjectDocumentCount = (projectId: string): void => {
     const project = projects.find(p => p.id === projectId);
     if (project) {
-      updateProject(projectId, { documentCount: project.documentCount + 1 });
+      setProjects((prev) => prev.map(p => p.id === projectId ? { ...p, documentCount: p.documentCount + 1 } : p));
     }
-  };
+  }
 
   return {
     projects,

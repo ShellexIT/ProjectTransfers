@@ -4,6 +4,8 @@ import { Pool } from "pg";
 export interface Document {
   id: number;
   userId: number;
+  projectId?: number;
+  parentId?: number;
   documentName: string;
   fileContent?: Buffer;
   mimeType: string;
@@ -30,6 +32,8 @@ export class DocumentRepository {
     d.id, 
     d.user_id, 
     d.document_name, 
+    d.project_id,
+    d.parent_id,
     d.mime_type, 
     d.file_size, 
     d.created_at, 
@@ -42,6 +46,8 @@ export class DocumentRepository {
       id: row.id,
       userId: row.user_id,
       documentName: row.document_name,
+      projectId: row.project_id,
+      parentId: row.parent_id,
       mimeType: row.mime_type,
       fileSize: row.file_size,
       fileContent: row.file_content,
@@ -56,17 +62,21 @@ export class DocumentRepository {
   public async saveDocument(
     userId: number,
     documentName: string,
+    projectId: number | null,
+    parentId: number | null,
     fileContent: Buffer,
     fileSize: number
   ): Promise<Document> {
     const query = `
-      INSERT INTO "document" (user_id, document_name, file_content, file_size)
-      VALUES ($1, $2, $3, $4)
-      RETURNING id, user_id, document_name, mime_type, file_size, created_at
+      INSERT INTO "document" (user_id, project_id, parent_id, document_name, file_content, file_size)
+      VALUES ($1, $2, $3, $4, $5, $6)
+      RETURNING id, user_id, project_id, parent_id, document_name, mime_type, file_size, created_at
     `;
 
     const result = await this.pool.query(query, [
       userId,
+      projectId,
+      parentId,
       documentName,
       fileContent,
       fileSize
@@ -75,6 +85,8 @@ export class DocumentRepository {
     return {
       id: result.rows[0].id,
       userId: result.rows[0].user_id,
+      projectId: result.rows[0].project_id,
+      parentId: result.rows[0].parent_id,
       documentName: result.rows[0].document_name,
       mimeType: result.rows[0].mime_type,
       fileSize: result.rows[0].file_size,

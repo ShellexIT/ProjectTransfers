@@ -22,6 +22,12 @@ describe('Document Sharing Functionality', () => {
             },
         }).as('documentStats');
 
+        // Dashboard also fetches drafts; stub it so the Promise.all in fetchData resolves
+        cy.intercept('GET', '/api/drafts', {
+            statusCode: 200,
+            body: { data: [] },
+        }).as('drafts');
+
         cy.intercept('GET', 'api/auth/users', {
             statusCode: 200,
             body: [{
@@ -168,9 +174,12 @@ describe('Document Sharing Functionality', () => {
 
     it('should show a badge next to shared documents in the dashboard', () => {
         cy.visit('/dashboard');
+        cy.wait('@authMe');
         cy.wait('@documentStats');
+        cy.wait('@documentsList').its('response.statusCode').should('be.equal', 200);
+        cy.wait('@drafts');
         
-               cy.contains('p', 'Client Contract.docx').should('exist')
+               cy.contains('p', 'Client Contract.docx', { timeout: 10000 }).should('exist')
                .parent()
                .parent()
                 .parent()

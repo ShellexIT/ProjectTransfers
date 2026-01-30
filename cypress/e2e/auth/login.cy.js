@@ -6,7 +6,12 @@ describe('Login Page', () => {
   const INVALID_PASSWORD = 'wrongpassword';
 
   beforeEach(() => {
+    cy.intercept('GET', '**/api/auth/me', {
+      statusCode: 401,
+      body: { error: 'Unauthorized' },
+    }).as('authMe');
     cy.visit('/login');
+    cy.wait('@authMe');
     cy.pauseForVideo(500);
   });
 

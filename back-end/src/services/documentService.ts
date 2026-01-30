@@ -7,12 +7,16 @@ export class DocumentService {
   public async storeGeneratedDocument(
     userId: number,
     documentName: string,
+    projectId: number | null,
+    parentId: number | null,
     fileBuffer: Buffer
   ) {
     const fileSize = fileBuffer.length;
     return await this.documentRepository.saveDocument(
       userId,
       documentName,
+      projectId,
+      parentId,
       fileBuffer,
       fileSize
     );

@@ -11,6 +11,7 @@ export interface Project {
   id: string;
   name: string;
   description?: string;
+  isDefault: boolean;
   createdAt: string;
   updatedAt: string;
   documentCount: number;
@@ -40,6 +41,7 @@ export interface GeneratedDocument {
   projectId: string;
   projectName: string;
   createdAt: Date;
+  fileSize: number;
   sizeFormatted?: string;
   blob?: Blob;
   type?: 'document' | 'folder';
