@@ -17,6 +17,9 @@ import { ProfileRepository } from "./repositories/profileRepository";
 import { ProjectFolderRepository } from "./repositories/projectFolderRepository";
 
 
+import { DraftRepository } from "./repositories/draftRepository";
+import { DraftService } from "./services/draftService";
+import { DraftController } from "./controllers/draftController";
 
 // Repositories
 const userRepository = new UserRepository(pool);
@@ -26,15 +29,18 @@ const passwordResetRepository = new PasswordResetRepository(pool);
 const documentRepository = new DocumentRepository(pool);
 const profileRepository = new ProfileRepository(pool);
 const projectFolderRepository = new ProjectFolderRepository(pool);
+const draftRepository = new DraftRepository(pool);
+
 // Service
 const authService = new AuthService(
   userRepository,
   sessionRepository,
   emailVerificationRepository,
-  passwordResetRepository 
+  passwordResetRepository
 );
 const documentService = new DocumentService(documentRepository);
 const archiveService = new ArchiveService(documentRepository);
+const draftService = new DraftService(draftRepository);
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -58,6 +64,8 @@ const authController = new AuthController();
 const documentController = new DocumentController();
 const archiveController = new ArchiveController();
 const projectFolderController = new ProjectFolderController();
+const draftController = new DraftController();
+
 // Azure AD Controller
 let azureAdController: AzureAdController;
 if (azureAdService) {
@@ -82,7 +90,7 @@ if (azureAdService) {
       res.status(503).json({ error: 'Azure AD authentication is not configured' });
     },
     health: async (req: any, res: any) => {
-      res.status(200).json({ 
+      res.status(200).json({
         status: 'disabled',
         azureAdConfigured: false,
         message: 'Azure AD authentication is not configured'
@@ -99,7 +107,7 @@ export const container = {
   sessionRepository,
   emailVerificationRepository,
   passwordResetRepository,
-  
+
   // Services
   authService,
   authController,
@@ -112,8 +120,11 @@ export const container = {
   projectFolderController,
   azureAdService,
   profileRepository,
-  
+  draftRepository,
+  draftService,
+
   // Controllers
+  draftController,
   azureAdController,
 };
 

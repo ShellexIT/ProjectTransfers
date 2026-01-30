@@ -20,6 +20,10 @@ import {
   TableBody,
   TableCell,
 } from "../ui/table";
+import { Draft, draftApiService } from "../../services/draftService";
+import {
+  templateApiService,
+} from "../../services/dataFetchingApi";
 import DynamicPlaceholderForm from "./DynamicPlaceholderForm";
 import ConsolidatedPlaceholderForm from "./ConsolidatedPlaceholderForm";
 import type {
@@ -37,6 +41,7 @@ interface DocumentSelectionFormPropsExtended extends DocumentSelectionFormProps 
   currentFolderName?: string | null;
   // eslint-disable-next-line no-unused-vars
   getFolderIdForProject?: (projectId: string) => string | undefined;
+  resumeDraft?: Draft | null;
   onNextMultiple?: (
     // eslint-disable-next-line no-unused-vars
     documents: Array<{
@@ -62,6 +67,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   projects = [],
   getFolderIdForProject,
   currentFolderName,
+  resumeDraft,
 }) => {
   const { user } = useAuthContext();
   const { templates: documents, folders, isLoading, error } = useTemplates();
@@ -94,6 +100,25 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   const existingFileNames = useExistingFileNames();
   const namingConflicts = useNamingConflicts(documentsProcessingState, existingFileNames);
 
+  // Wrapped submission handlers to include draft deletion
+  const wrappedOnNext = useCallback(async (sourceDocument: SourceDocument, placeholderData?: Record<string, string>, formData?: DocumentFormData) => {
+    await onNext(sourceDocument, placeholderData, formData);
+    if (resumeDraft?.id) {
+      console.log("Deleting resumed draft after individual completion:", resumeDraft.id);
+      draftApiService.deleteDraft(resumeDraft.id).catch(err => console.error("Failed to delete draft:", err));
+    }
+  }, [onNext, resumeDraft]);
+
+  const wrappedOnNextMultiple = useCallback(async (docs: any[]) => {
+    if (onNextMultiple) {
+      await onNextMultiple(docs);
+    }
+    if (resumeDraft?.id) {
+      console.log("Deleting resumed draft after multiple completion:", resumeDraft.id);
+      draftApiService.deleteDraft(resumeDraft.id).catch(err => console.error("Failed to delete draft:", err));
+    }
+  }, [onNextMultiple, resumeDraft]);
+
   const {
     handleGenerateForms,
     handleExtractPlaceholders,
@@ -112,14 +137,102 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     setRepeatedFieldsState,
     currentFormIndex,
     isProcessingCompletion,
-    onNext,
-    onNextMultiple,
+    onNext: wrappedOnNext,
+    onNextMultiple: wrappedOnNextMultiple,
     setFormData,
   });
 
+  // Handle resuming a draft
+  const hasAttemptedResumeRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    if (!resumeDraft || documents.length === 0 || documentsProcessingState.length === 0) return;
+
+    if (hasAttemptedResumeRef.current === resumeDraft.id) return;
+    hasAttemptedResumeRef.current = resumeDraft.id;
+
+    console.log('Resuming draft into hooks:', resumeDraft);
+    const { formData: draftData } = resumeDraft;
+    const type = draftData.type || 'single';
+
+    if (type === 'single') {
+      const templateName = draftData.templateName;
+      if (!templateName) return;
+
+      const matchingDoc = documents.find(d => d.fileName === templateName);
+      if (matchingDoc) {
+        updateDocumentState(matchingDoc.id, {
+          isSelected: true,
+          formData: draftData.selectedDocumentFormData || {},
+          initialData: draftData.data,
+        });
+        setCurrentFormIndex(0);
+      }
+    } else if (type === 'consolidated' || type === 'batch-separate') {
+      const templates = draftData.templates as { id: string, name: string, formData?: any }[];
+      if (templates && templates.length > 0) {
+        const templateDataMap = new Map(templates.map(t => [t.name, t]));
+        const templateNames = new Set(templates.map(t => t.name));
+
+        documents.forEach(doc => {
+          const draftTemplate = templateDataMap.get(doc.fileName);
+          if (draftTemplate) {
+            updateDocumentState(doc.id, {
+              isSelected: true,
+              formData: draftTemplate.formData || {},
+            });
+          }
+        });
+
+        if (type === 'consolidated') {
+          setRepeatedFieldsState(prev => ({
+            ...prev,
+            hasRepeatedFields: true,
+            initialData: draftData.data,
+            userChoice: 'consolidate',
+            showCommonForm: true,
+          }));
+
+          // Trigger placeholder fetch for batch
+          const docsToFetch = documents.filter(d => templateNames.has(d.fileName));
+          if (docsToFetch.length > 0) {
+            (async () => {
+              setIsCheckingRepeatedFields(true);
+              try {
+                const results = await Promise.all(docsToFetch.map(d =>
+                  templateApiService.getPlaceholdersForTemplate(d.fileName, d.language)
+                ));
+                docsToFetch.forEach((doc, idx) => {
+                  updateDocumentState(doc.id, {
+                    placeholders: results[idx].placeholders,
+                    showForm: true,
+                  });
+                });
+              } finally {
+                setIsCheckingRepeatedFields(false);
+              }
+            })();
+          }
+        } else {
+          // batch-separate
+          const savedIndex = draftData.currentIndex || 0;
+          templates.forEach((t, idx) => {
+            const matchingDoc = documents.find(d => d.fileName === t.name);
+            if (matchingDoc && idx <= savedIndex) {
+              updateDocumentState(matchingDoc.id, {
+                initialData: draftData.data?.[idx],
+              });
+            }
+          });
+          setCurrentFormIndex(savedIndex);
+        }
+      }
+    }
+  }, [resumeDraft, documents, documentsProcessingState.length, updateDocumentState, setRepeatedFieldsState]);
+
   const selectedCount = getSelectedDocuments().length;
 
-  // Build a nested folder tree from template paths - use useMemo instead of useEffect
+  // Build a nested folder tree from template paths
   const rootFolders = useMemo(() => {
     const makeNode = (name: string): FolderNode => ({ name, children: {}, files: [] });
     const root: Record<string, FolderNode> = {};
@@ -178,7 +291,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     return root;
   }, [filteredDocumentStates]);
 
-  // Document selection helpers
   const normalizeFileName = (name: string) =>
     name.replace(/\.[^.]+$/i, "").trim().toLowerCase();
 
@@ -218,14 +330,16 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
       const currentState = getDocumentState(sourceDocument.id);
       if (currentState) {
         const isSelecting = !currentState.isSelected;
-
         let updates: Partial<DocumentProcessingState> = {
           isSelected: isSelecting,
         };
 
         if (isSelecting) {
           const baseFileName = sourceDocument.fileName.replace(/\.[^.]+$/, "");
-          const uniqueFileName = generateUniqueFileName(baseFileName, sourceDocument.id);
+          const uniqueFileName = generateUniqueFileName(
+            baseFileName,
+            sourceDocument.id
+          );
           updates.formData = {
             ...currentState.formData,
             fileName: uniqueFileName,
@@ -269,7 +383,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     ) {
       processCompletedDocuments(selectedDocuments);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentFormIndex, isProcessingCompletion, documentsProcessingState, getSelectedDocuments, processCompletedDocuments]);
 
   // Auto-extract placeholders
@@ -277,10 +390,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     if (currentFormIndex < 0 || isExtractingRef.current) return;
 
     const selectedDocuments = getSelectedDocuments();
-    if (currentFormIndex >= selectedDocuments.length) return;
-
     const docState = selectedDocuments[currentFormIndex];
-    if (!docState.showForm && !docState.isCompleted && !docState.isExtracting) {
+    if (docState && !docState.showForm && !docState.isCompleted && !docState.isExtracting) {
       isExtractingRef.current = true;
       handleExtractPlaceholders(docState.document).finally(() => {
         isExtractingRef.current = false;
@@ -289,8 +400,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   }, [currentFormIndex, documentsProcessingState, getSelectedDocuments, handleExtractPlaceholders]);
 
   const shouldShowFormSequence = currentFormIndex >= 0;
-  const currentDocument = shouldShowFormSequence 
-    ? getSelectedDocuments()[currentFormIndex] || null 
+  const currentDocument = shouldShowFormSequence
+    ? getSelectedDocuments()[currentFormIndex] || null
     : null;
 
   const progress = {
@@ -336,8 +447,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             {shouldShowFormSequence
               ? `Fill Template Data (${progress.current} of ${progress.total})`
               : isCheckingRepeatedFields
-              ? "Checking for Common Fields..."
-              : `Select Template${selectedCount > 0 ? ` (${selectedCount} selected)` : ""}`}
+                ? "Checking for Common Fields..."
+                : `Select Template${selectedCount > 0 ? ` (${selectedCount} selected)` : ""}`}
           </h1>
           {currentFolderName && !shouldShowFormSequence && !isCheckingRepeatedFields && (
             <span className="text-sm text-muted-foreground bg-muted px-3 py-1 rounded-full">
@@ -391,11 +502,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 documentName: docState.document.fileName,
                 placeholders: docState.placeholders,
                 uniquePlaceholders,
+                formData: docState.formData,
               };
             })}
             onSubmit={handleConsolidatedFormSubmit}
             onCancel={handleCommonFormCancel}
             currentUserName={user?.username || ""}
+            initialData={repeatedFieldsState.initialData}
+          // initialDraftId removed
           />
         </div>
       )}
@@ -507,6 +621,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               templateName={currentDocument.document.fileName}
               isSubmitting={isLoading}
               currentUserName={user?.username || ""}
+              language={currentDocument.document.language}
+              initialData={currentDocument.initialData}
+              selectedDocumentFormData={currentDocument.formData}
+              initialDraftId={selectedCount === 1 ? resumeDraft?.id : undefined}
+              enableAutoSave={selectedCount === 1}
             />
           ) : (
             <div className="text-center py-12">
@@ -655,19 +774,17 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                               elems.push(
                                 <React.Fragment key={`file-${row.id || i}`}>
                                   <TableRow
-                                    className={`bg-card cursor-pointer ${
-                                      isSelected ? "border-[#9B9A30] bg-[#9B9A30]/5" : ""
-                                    }`}
+                                    className={`bg-card cursor-pointer ${isSelected ? "border-[#9B9A30] bg-[#9B9A30]/5" : ""
+                                      }`}
                                     onClick={() => handleDocumentSelect(row)}
                                   >
                                     <TableCell style={{ paddingLeft: `16px` }}>
                                       <div className="flex items-center gap-2">
                                         <div
-                                          className={`w-4 h-4 rounded border flex items-center justify-center ${
-                                            isSelected
-                                              ? "bg-[#9B9A30] border-[#9B9A30]"
-                                              : "bg-card border-border"
-                                          }`}
+                                          className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected
+                                            ? "bg-[#9B9A30] border-[#9B9A30]"
+                                            : "bg-card border-border"
+                                            }`}
                                         >
                                           {isSelected && (
                                             <svg
@@ -720,11 +837,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                                     e.target.value + ".docx"
                                                   )
                                                 }
-                                                className={`w-full h-9 px-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm ${
-                                                  namingConflicts[row.id]
-                                                    ? "border-destructive focus:ring-destructive"
-                                                    : "border-border"
-                                                }`}
+                                                className={`w-full h-9 px-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm ${namingConflicts[row.id]
+                                                  ? "border-destructive focus:ring-destructive"
+                                                  : "border-border"
+                                                  }`}
                                                 placeholder="Enter file name"
                                                 required
                                               />
@@ -776,7 +892,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                   )}
                 </div>
 
-                {/* Action Buttons */}
                 <div className="flex flex-col sm:flex-row gap-4 justify-end">
                   <button
                     type="button"

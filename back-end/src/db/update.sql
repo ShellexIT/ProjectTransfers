@@ -153,3 +153,20 @@ END IF;
 END $$;
 
 COMMIT;
+
+-- Drafts table migration
+
+-- Drafts table migration
+
+-- Drafts table migration
+CREATE TABLE IF NOT EXISTS "draft" (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    form_data JSONB NOT NULL DEFAULT '{}',
+    last_modified TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS draft_user_id_idx ON "draft"(user_id);
+
+
+
