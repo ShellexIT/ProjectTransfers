@@ -1,5 +1,7 @@
 # ShellexDocumentAutomation
-**Release 1 can be found <u>[here](https://drive.google.com/file/d/1PttC5kMrS3qibt_fZd7nc7WepKZssYLn/view?usp=sharing)</u>** 
+**Release 1 can be found <u>[here](https://drive.google.com/file/d/1PttC5kMrS3qibt_fZd7nc7WepKZssYLn/view?usp=sharing)</u>**
+
+**Release 2 can be found <u>[here](https://drive.google.com/file/d/1M3qOGxfnvMIMEfUy72Sa34A_kwSQuMlk/view?usp=sharing)</u>**
 ## Project Information 
 
 Our SOEN 490 project provides a solution for various automation operations revolving around documents. 
