@@ -18,7 +18,7 @@ module.exports = defineConfig({
       openMode: 0
     },
     experimentalMemoryManagement: true,
-    numTestsKeptInMemory: 5,
+    numTestsKeptInMemory: 10, // Increased for more test files
     setupNodeEvents(on, config) {
       // Optimize Chrome for faster CI execution
       on('before:browser:launch', (browser, launchOptions = {}) => {

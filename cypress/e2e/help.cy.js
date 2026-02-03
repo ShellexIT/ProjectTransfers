@@ -1,5 +1,8 @@
 describe('Help Page', () => {
   beforeEach(() => {
+    // Clear any previous intercepts to avoid conflicts
+    cy.intercept('GET', '**/api/auth/me').as('authMe');
+    
     // Mock the authentication endpoint
     cy.intercept('GET', '**/api/auth/me', {
       statusCode: 200,
@@ -11,11 +14,11 @@ describe('Help Page', () => {
           emailVerified: true,
         },
       },
-    }).as('authMe');
+    }).as('authMeHelp');
 
     // Visit the dashboard first (since help button is in header)
     cy.visit('/dashboard');
-    cy.wait('@authMe');
+    cy.wait('@authMeHelp');
   });
 
   describe('Help Button Navigation', () => {
@@ -36,7 +39,7 @@ describe('Help Page', () => {
     beforeEach(() => {
       // Navigate to help page
       cy.visit('/help');
-      cy.wait('@authMe');
+      cy.wait('@authMeHelp');
     });
 
     it('should display the help page header with title', () => {
@@ -234,7 +237,7 @@ describe('Help Page', () => {
   describe('Accessibility', () => {
     beforeEach(() => {
       cy.visit('/help');
-      cy.wait('@authMe');
+      cy.wait('@authMeHelp');
     });
 
 
