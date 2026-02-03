@@ -269,8 +269,8 @@
                 "description": "Téléchargez des fichiers de support pour vos documents. Gérez les pièces jointes et les documents de référence aux côtés de vos documents."
             },
             "export": {
-                "title": "Formats d'Exportation Multiples",
-                "description": "Générez des documents dans divers formats, y compris DOCX et PDF. Téléchargez ou partagez dans le format qui convient le mieux à vos besoins."
+                "title": "Exporter des Documents",
+                "description": "Générez des documents au format .docx. Téléchargez ou partagez avec vos collègues."
             }
         },
         "tips": {
@@ -296,7 +296,7 @@
             "title": "Dépannage",
             "q1": {
                 "question": "Pourquoi mes espaces réservés ne sont-ils pas remplacés ?",
-                "answer": "Assurez-vous que vos espaces réservés dans le modèle utilisent le format correct : {{nom_espace_réservé}} avec des accolades doubles et sans espaces. Les noms d'espaces réservés doivent correspondre exactement aux champs du formulaire."
+                "answer": "Assurez-vous que vos espaces réservés dans le modèle utilisent le format correct : ${nom_espace_réservé} avec des accolades doubles et sans espaces. Les noms d'espaces réservés doivent correspondre exactement aux champs du formulaire."
             },
             "q2": {
                 "question": "Comment récupérer un brouillon perdu ?",

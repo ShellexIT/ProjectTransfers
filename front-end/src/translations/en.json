@@ -241,7 +241,7 @@
             "step1": {
                 "title": "Upload Your Template",
                 "description": "Start by uploading a Word document template (.docx) with placeholders in the format {{placeholder_name}}.",
-                "example": "Example: \"Dear {{client_name}}, your project {{project_id}} is ready.\""
+                "example": "Example: \"Dear ${client_name}, your project ${project_id} is ready.\""
             },
             "step2": {
                 "title": "Create a Document",
@@ -275,8 +275,8 @@
                 "description": "Upload supporting files for your documents. Manage attachments and reference materials alongside your documents."
             },
             "export": {
-                "title": "Multiple Export Formats",
-                "description": "Generate documents in various formats including DOCX and PDF. Download or share in the format that works best for your needs."
+                "title": "Export Documents",
+                "description": "Generate documents in .docx format. Download or share to colleagues."
             }
         },
         "tips": {
@@ -302,7 +302,7 @@
             "title": "Troubleshooting",
             "q1": {
                 "question": "Why are my placeholders not being replaced?",
-                "answer": "Ensure your placeholders in the template use the correct format: {{placeholder_name}} with double curly braces and no spaces. The placeholder names must match exactly with the form fields."
+                "answer": "Ensure your placeholders in the template use the correct format: ${placeholder_name} with double curly braces and no spaces. The placeholder names must match exactly with the form fields."
             },
             "q2": {
                 "question": "How do I recover a lost draft?",
