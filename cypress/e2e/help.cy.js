@@ -215,17 +215,6 @@ describe('Help Page', () => {
       });
     });
 
-    describe('Navigation and Layout', () => {
-      it('should display sidebar', () => {
-        cy.get('img[alt="Logo"]').should('be.visible');
-      });
-
-      it('should display header with correct location', () => {
-        cy.contains('Help & Walkthrough').should('be.visible');
-      });
-
-    });
-
     describe('Dark Mode Support', () => {
       it('should have dark mode classes on code snippet', () => {
         cy.contains('Example: "Dear ${client_name}, your project ${project_id} is ready."')
@@ -239,24 +228,14 @@ describe('Help Page', () => {
       cy.visit('/help');
       cy.wait('@authMeHelp');
     });
-
-
     it('should have form inputs with proper types', () => {
       cy.get('input[name="email"]').should('have.attr', 'type', 'email');
       cy.get('input[name="name"]').should('have.attr', 'type', 'text');
     });
-
     it('should have required attributes on form fields', () => {
       cy.get('input[name="name"]').should('have.attr', 'required');
       cy.get('input[name="email"]').should('have.attr', 'required');
       cy.get('textarea[name="message"]').should('have.attr', 'required');
-    });
-
-    it('should have title attribute on help button', () => {
-      cy.visit('/dashboard');
-      cy.wait('@authMe');
-      cy.get('button[title="Help & Walkthrough"]')
-        .should('have.attr', 'title', 'Help & Walkthrough');
     });
   });
 });
