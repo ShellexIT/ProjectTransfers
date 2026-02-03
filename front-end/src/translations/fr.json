@@ -225,5 +225,100 @@
             "dark": "Mode Sombre"
         },
         "profile": "Profil"
+    },
+    "HelpPage": {
+        "location": "Aide et Guide",
+        "title": "Aide et Guide de l'Utilisateur",
+        "subtitle": "Apprenez à utiliser Shellex Automatisation de Documents pour rationaliser votre processus de création de documents.",
+        "getting_started": {
+            "title": "Commencer",
+            "step1": {
+                "title": "Téléchargez Votre Modèle",
+                "description": "Commencez par télécharger un modèle de document Word (.docx) avec des espaces réservés au format {{nom_espace_réservé}}.",
+                "example": "Exemple : \"Cher ${nom_client}, votre projet ${id_projet} est prêt.\""
+            },
+            "step2": {
+                "title": "Créez un Document",
+                "description": "Naviguez vers \"Mes Documents\", sélectionnez un modèle et remplissez le formulaire avec vos données. Le système générera automatiquement votre document."
+            },
+            "step3": {
+                "title": "Télécharger et Partager",
+                "description": "Téléchargez votre document complété ou partagez-le directement avec les membres de l'équipe via la fonctionnalité de partage."
+            }
+        },
+        "features": {
+            "title": "Fonctionnalités Principales",
+            "templates": {
+                "title": "Gestion des Modèles",
+                "description": "Téléchargez, gérez et organisez vos modèles de documents. Marquez vos favoris pour un accès rapide et catégorisez par type (devis, factures, etc.)."
+            },
+            "projects": {
+                "title": "Organisation des Projets",
+                "description": "Créez des projets pour regrouper des documents liés. Gardez vos documents organisés par client, projet ou toute structure personnalisée."
+            },
+            "drafts": {
+                "title": "Sauvegarde Automatique des Brouillons",
+                "description": "Ne perdez jamais votre travail ! Le système enregistre automatiquement votre progression pendant que vous remplissez les formulaires. Reprenez là où vous vous êtes arrêté à tout moment."
+            },
+            "sharing": {
+                "title": "Partage de Documents",
+                "description": "Partagez des documents avec les membres de l'équipe directement depuis la plateforme. Contrôlez l'accès et collaborez efficacement."
+            },
+            "upload": {
+                "title": "Gestion des Fichiers",
+                "description": "Téléchargez des fichiers de support pour vos documents. Gérez les pièces jointes et les documents de référence aux côtés de vos documents."
+            },
+            "export": {
+                "title": "Formats d'Exportation Multiples",
+                "description": "Générez des documents dans divers formats, y compris DOCX et PDF. Téléchargez ou partagez dans le format qui convient le mieux à vos besoins."
+            }
+        },
+        "tips": {
+            "title": "Conseils et Meilleures Pratiques",
+            "tip1": {
+                "title": "Utilisez des Noms d'Espaces Réservés Cohérents",
+                "description": "Lors de la création de modèles, utilisez des noms d'espaces réservés clairs et cohérents dans tous vos documents. Cela rend le remplissage du formulaire plus intuitif."
+            },
+            "tip2": {
+                "title": "Organisez avec des Projets",
+                "description": "Créez des projets pour différents clients ou initiatives. Cela garde votre espace de travail organisé et facilite la recherche de documents connexes."
+            },
+            "tip3": {
+                "title": "Marquez Vos Modèles les Plus Utilisés comme Favoris",
+                "description": "Marquez les modèles fréquemment utilisés comme favoris pour un accès rapide depuis la page Modèles."
+            },
+            "tip4": {
+                "title": "Sauvegardes Régulières",
+                "description": "Bien que le système enregistre automatiquement votre travail, envisagez de télécharger périodiquement les documents importants comme sauvegarde."
+            }
+        },
+        "troubleshooting": {
+            "title": "Dépannage",
+            "q1": {
+                "question": "Pourquoi mes espaces réservés ne sont-ils pas remplacés ?",
+                "answer": "Assurez-vous que vos espaces réservés dans le modèle utilisent le format correct : {{nom_espace_réservé}} avec des accolades doubles et sans espaces. Les noms d'espaces réservés doivent correspondre exactement aux champs du formulaire."
+            },
+            "q2": {
+                "question": "Comment récupérer un brouillon perdu ?",
+                "answer": "Naviguez vers le Tableau de bord et consultez la section \"Reprendre mon travail\". Tous vos brouillons sauvegardés automatiquement y sont stockés. Cliquez sur un brouillon pour reprendre l'édition."
+            },
+            "q3": {
+                "question": "La génération de document prend trop de temps",
+                "answer": "Les modèles volumineux ou les documents complexes peuvent prendre quelques instants à traiter. S'il faut plus de 30 secondes, essayez d'actualiser la page et de réessayer. Vérifiez également votre connexion Internet."
+            },
+            "q4": {
+                "question": "Comment supprimer un document ou un modèle ?",
+                "answer": "Naviguez vers la page \"Mes Documents\" ou \"Modèles\", trouvez l'élément que vous souhaitez supprimer, et cliquez sur l'icône de suppression (corbeille). Confirmez la suppression lorsque vous y êtes invité. Note : Cette action ne peut pas être annulée."
+            },
+            "q5": {
+                "question": "Puis-je utiliser des images dans mes modèles ?",
+                "answer": "Oui, vous pouvez inclure des images dans vos modèles Word. Les images intégrées dans le modèle seront conservées dans les documents générés. Cependant, les espaces réservés d'images dynamiques ne sont actuellement pas pris en charge."
+            }
+        },
+        "support": {
+            "title": "Besoin de Plus d'Aide ?",
+            "description": "Si vous n'avez pas trouvé la réponse à votre question, notre équipe d'assistance est là pour vous aider.",
+            "contact": "Contactez votre administrateur système ou votre équipe de support informatique pour une assistance supplémentaire."
+        }
     }
 }

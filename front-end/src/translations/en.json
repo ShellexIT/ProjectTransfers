@@ -231,5 +231,100 @@
             "dark": "Dark Mode"
         },
         "profile": "Profile"
+    },
+    "HelpPage": {
+        "location": "Help & Walkthrough",
+        "title": "Help & User Guide",
+        "subtitle": "Learn how to use Shellex Document Automation to streamline your document creation process.",
+        "getting_started": {
+            "title": "Getting Started",
+            "step1": {
+                "title": "Upload Your Template",
+                "description": "Start by uploading a Word document template (.docx) with placeholders in the format {{placeholder_name}}.",
+                "example": "Example: \"Dear {{client_name}}, your project {{project_id}} is ready.\""
+            },
+            "step2": {
+                "title": "Create a Document",
+                "description": "Navigate to \"My Documents\", select a template, and fill in the form with your data. The system will generate your document automatically."
+            },
+            "step3": {
+                "title": "Download & Share",
+                "description": "Download your completed document or share it directly with team members through the sharing feature."
+            }
+        },
+        "features": {
+            "title": "Key Features",
+            "templates": {
+                "title": "Template Management",
+                "description": "Upload, manage, and organize your document templates. Mark favorites for quick access and categorize by type (quotes, invoices, etc.)."
+            },
+            "projects": {
+                "title": "Project Organization",
+                "description": "Create projects to group related documents together. Keep your documents organized by client, project, or any custom structure."
+            },
+            "drafts": {
+                "title": "Auto-Save Drafts",
+                "description": "Never lose your work! The system automatically saves your progress as you fill in forms. Resume where you left off at any time."
+            },
+            "sharing": {
+                "title": "Document Sharing",
+                "description": "Share documents with team members directly from the platform. Control access and collaborate efficiently."
+            },
+            "upload": {
+                "title": "File Management",
+                "description": "Upload supporting files for your documents. Manage attachments and reference materials alongside your documents."
+            },
+            "export": {
+                "title": "Multiple Export Formats",
+                "description": "Generate documents in various formats including DOCX and PDF. Download or share in the format that works best for your needs."
+            }
+        },
+        "tips": {
+            "title": "Tips & Best Practices",
+            "tip1": {
+                "title": "Use Consistent Placeholder Names",
+                "description": "When creating templates, use clear and consistent placeholder names across all your documents. This makes form filling more intuitive."
+            },
+            "tip2": {
+                "title": "Organize with Projects",
+                "description": "Create projects for different clients or initiatives. This keeps your workspace organized and makes it easier to find related documents."
+            },
+            "tip3": {
+                "title": "Favorite Your Most-Used Templates",
+                "description": "Mark frequently used templates as favorites for quick access from the Templates page."
+            },
+            "tip4": {
+                "title": "Regular Backups",
+                "description": "While the system auto-saves your work, consider downloading important documents periodically as a backup."
+            }
+        },
+        "troubleshooting": {
+            "title": "Troubleshooting",
+            "q1": {
+                "question": "Why are my placeholders not being replaced?",
+                "answer": "Ensure your placeholders in the template use the correct format: {{placeholder_name}} with double curly braces and no spaces. The placeholder names must match exactly with the form fields."
+            },
+            "q2": {
+                "question": "How do I recover a lost draft?",
+                "answer": "Navigate to the Dashboard and check the \"Continue where you left off\" section. All your auto-saved drafts are stored there. Click on a draft to resume editing."
+            },
+            "q3": {
+                "question": "The document generation is taking too long",
+                "answer": "Large templates or complex documents may take a few moments to process. If it takes more than 30 seconds, try refreshing the page and attempting again. Check your internet connection as well."
+            },
+            "q4": {
+                "question": "How do I delete a document or template?",
+                "answer": "Navigate to \"My Documents\" or \"Templates\" page, find the item you want to delete, and click on the delete icon (trash can). Confirm the deletion when prompted. Note: This action cannot be undone."
+            },
+            "q5": {
+                "question": "Can I use images in my templates?",
+                "answer": "Yes, you can include images in your Word templates. Images embedded in the template will be preserved in the generated documents. However, dynamic image placeholders are not currently supported."
+            }
+        },
+        "support": {
+            "title": "Need More Help?",
+            "description": "If you couldn't find the answer to your question, our support team is here to help.",
+            "contact": "Contact your system administrator or IT support team for additional assistance."
+        }
     }
 }
