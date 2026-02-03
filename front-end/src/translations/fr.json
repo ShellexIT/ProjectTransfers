@@ -234,7 +234,7 @@
             "title": "Commencer",
             "step1": {
                 "title": "Téléchargez Votre Modèle",
-                "description": "Commencez par télécharger un modèle de document Word (.docx) avec des espaces réservés au format {{nom_espace_réservé}}.",
+                "description": "Commencez par télécharger un modèle de document Word (.docx) avec des espaces réservés au format ${nom_espace_réservé}.",
                 "example": "Exemple : \"Cher ${nom_client}, votre projet ${id_projet} est prêt.\""
             },
             "step2": {

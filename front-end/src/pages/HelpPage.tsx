@@ -61,9 +61,9 @@ export default function HelpPage() {
                     {getText('HelpPage.getting_started.step1.title', 'Upload Your Template')}
                   </h3>
                   <p className="text-muted-foreground mb-3">
-                    {getText('HelpPage.getting_started.step1.description', 'Start by uploading a Word document template (.docx) with placeholders in the format {{placeholder_name}}.')}
+                    {getText('HelpPage.getting_started.step1.description', 'Start by uploading a Word document template (.docx) with placeholders in the format ${placeholder_name}.')}
                   </p>
-                  <div className="bg-muted/50 rounded p-3 text-sm font-mono">
+                  <div className="bg-slate-100 dark:bg-slate-800 border border-slate-300 dark:border-slate-600 rounded p-4 text-sm font-mono text-slate-900 dark:text-slate-100">
                     {getText('HelpPage.getting_started.step1.example', 'Example: "Dear ${client_name}, your project ${project_id} is ready."')}
                   </div>
                 </div>

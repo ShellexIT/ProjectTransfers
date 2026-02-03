@@ -240,7 +240,7 @@
             "title": "Getting Started",
             "step1": {
                 "title": "Upload Your Template",
-                "description": "Start by uploading a Word document template (.docx) with placeholders in the format {{placeholder_name}}.",
+                "description": "Start by uploading a Word document template (.docx) with placeholders in the format ${placeholder_name}.",
                 "example": "Example: \"Dear ${client_name}, your project ${project_id} is ready.\""
             },
             "step2": {
