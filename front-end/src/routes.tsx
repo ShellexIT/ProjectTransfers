@@ -11,6 +11,7 @@ import { Form } from './pages/Form';
 import UploadTemplatePage from './pages/UploadTemplatePage';
 import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 import ProfilePage from './pages/ProfilePage';
+import HelpPage from './pages/HelpPage';
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
 
 export const router = createBrowserRouter([
@@ -60,6 +61,12 @@ export const router = createBrowserRouter([
         path: "/profile",
         loader: requireAuthLoader,
         element: <ProfilePage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/help",
+        loader: requireAuthLoader,
+        element: <HelpPage />,
         errorElement: <RouteErrorBoundary />,
       },
 

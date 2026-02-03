@@ -1,4 +1,4 @@
-import { FileText, Settings, LogOut } from "lucide-react";
+import { FileText, Settings, LogOut, HelpCircle } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -34,6 +34,11 @@ export default function Header({ location }: { location?: string }) {
     console.log("Open settings modal");
   };
 
+  const handleHelpClick = () => {
+    navigate("/help");
+  };
+
+
 
   return (
     <>
@@ -59,6 +64,13 @@ export default function Header({ location }: { location?: string }) {
             </div>
           </div>
           <div className="flex items-center gap-4">
+            <button 
+              className="p-2 hover:bg-muted rounded-lg transition-colors"
+              onClick={handleHelpClick}
+              title="Help & Walkthrough"
+            >
+              <HelpCircle className="w-5 h-5 text-foreground" />
+            </button>
             <button className="p-2 hover:bg-muted rounded-lg transition-colors">
               <Settings
                 className="w-5 h-5 text-foreground"
