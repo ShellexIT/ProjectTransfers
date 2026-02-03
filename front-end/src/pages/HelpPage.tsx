@@ -1,7 +1,5 @@
-import { useLoaderData } from 'react-router-dom';
 import Sidebar from '../components/ui/Sidebar';
 import Header from '../components/ui/Header';
-import { useAuthContext, type User } from '../context/authContext';
 import { useLanguageContext } from '../context/LanguageContext';
 import { 
   FileText, 
@@ -16,7 +14,6 @@ import {
 } from 'lucide-react';
 
 export default function HelpPage() {
-  const loadUser = useLoaderData() as User;
   const { t } = useLanguageContext();
 
   const getText = (key: string, fallback: string): string => {
