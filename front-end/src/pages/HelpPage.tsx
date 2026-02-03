@@ -1,6 +1,7 @@
 import Sidebar from '../components/ui/Sidebar';
 import Header from '../components/ui/Header';
 import { useLanguageContext } from '../context/LanguageContext';
+import { useForm, ValidationError } from '@formspree/react';
 import { 
   FileText, 
   FolderPlus, 
@@ -15,6 +16,7 @@ import {
 
 export default function HelpPage() {
   const { t } = useLanguageContext();
+  const [state, handleSubmit] = useForm("xgozdzyj");
 
   const getText = (key: string, fallback: string): string => {
     const translated = t(key);
@@ -301,17 +303,100 @@ export default function HelpPage() {
             </section>
 
             {/* Need More Help Section */}
-            <section className="bg-primary/5 border border-primary/20 rounded-lg p-6 text-center">
-              <LifeBuoy className="w-12 h-12 text-primary mx-auto mb-3" />
-              <h3 className="text-xl font-semibold text-foreground mb-2">
-                {getText('HelpPage.support.title', 'Need More Help?')}
-              </h3>
-              <p className="text-muted-foreground mb-4">
+            <section className="bg-primary/5 border border-primary/20 rounded-lg p-6">
+              <div className="flex items-center justify-center gap-3 mb-3">
+                <LifeBuoy className="w-12 h-12 text-primary" />
+                <h3 className="text-xl font-semibold text-foreground">
+                  {getText('HelpPage.support.title', 'Need More Help?')}
+                </h3>
+              </div>
+              <p className="text-muted-foreground mb-6 text-center">
                 {getText('HelpPage.support.description', 'If you couldn\'t find the answer to your question, our support team is here to help.')}
               </p>
-              <p className="text-sm text-muted-foreground">
-                {getText('HelpPage.support.contact', 'Contact your system administrator or IT support team for additional assistance.')}
-              </p>
+
+              {state.succeeded ? (
+                <div className="bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg p-4 text-center">
+                  <p className="text-green-700 dark:text-green-300 font-medium">
+                    {getText('HelpPage.support.contact_form.success_message', 'Thank you for contacting us! We\'ll get back to you soon.')}
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={handleSubmit} className="max-w-2xl mx-auto space-y-4">
+                  {/* Name Field */}
+                  <div>
+                    <label htmlFor="name" className="block text-sm font-medium text-foreground mb-1">
+                      {getText('HelpPage.support.contact_form.name_label', 'Your Name')}
+                    </label>
+                    <input
+                      id="name"
+                      type="text"
+                      name="name"
+                      required
+                      placeholder={getText('HelpPage.support.contact_form.name_placeholder', 'John Doe')}
+                      className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    />
+                    <ValidationError 
+                      prefix="Name" 
+                      field="name"
+                      errors={state.errors}
+                      className="text-red-500 text-sm mt-1"
+                    />
+                  </div>
+
+                  {/* Email Field */}
+                  <div>
+                    <label htmlFor="email" className="block text-sm font-medium text-foreground mb-1">
+                      {getText('HelpPage.support.contact_form.email_label', 'Email Address')}
+                    </label>
+                    <input
+                      id="email"
+                      type="email" 
+                      name="email"
+                      required
+                      placeholder={getText('HelpPage.support.contact_form.email_placeholder', 'your.email@example.com')}
+                      className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                    />
+                    <ValidationError 
+                      prefix="Email" 
+                      field="email"
+                      errors={state.errors}
+                      className="text-red-500 text-sm mt-1"
+                    />
+                  </div>
+
+                  {/* Message Field */}
+                  <div>
+                    <label htmlFor="message" className="block text-sm font-medium text-foreground mb-1">
+                      {getText('HelpPage.support.contact_form.message_label', 'Message')}
+                    </label>
+                    <textarea
+                      id="message"
+                      name="message"
+                      required
+                      rows={5}
+                      placeholder={getText('HelpPage.support.contact_form.message_placeholder', 'Describe your issue or question...')}
+                      className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+                    />
+                    <ValidationError 
+                      prefix="Message" 
+                      field="message"
+                      errors={state.errors}
+                      className="text-red-500 text-sm mt-1"
+                    />
+                  </div>
+
+                  {/* Submit Button */}
+                  <button 
+                    type="submit" 
+                    disabled={state.submitting}
+                    className="w-full bg-primary text-primary-foreground font-medium py-3 px-6 rounded-lg hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    {state.submitting 
+                      ? getText('HelpPage.support.contact_form.submitting_button', 'Sending...') 
+                      : getText('HelpPage.support.contact_form.submit_button', 'Send Message')}
+                  </button>
+                </form>
+              )}
             </section>
           </div>
         </main>

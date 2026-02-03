@@ -318,7 +318,18 @@
         "support": {
             "title": "Besoin de Plus d'Aide ?",
             "description": "Si vous n'avez pas trouvé la réponse à votre question, notre équipe d'assistance est là pour vous aider.",
-            "contact": "Contactez votre administrateur système ou votre équipe de support informatique pour une assistance supplémentaire."
+            "contact_form": {
+                "name_label": "Votre Nom",
+                "name_placeholder": "Jean Dupont",
+                "email_label": "Adresse Email",
+                "email_placeholder": "votre.email@exemple.com",
+                "message_label": "Message",
+                "message_placeholder": "Décrivez votre problème ou question...",
+                "submit_button": "Envoyer le Message",
+                "submitting_button": "Envoi en cours...",
+                "success_message": "Merci de nous avoir contactés ! Nous vous répondrons bientôt.",
+                "error_message": "Une erreur s'est produite lors de l'envoi de votre message. Veuillez réessayer."
+            }
         }
     }
 }

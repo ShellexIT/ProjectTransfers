@@ -324,7 +324,18 @@
         "support": {
             "title": "Need More Help?",
             "description": "If you couldn't find the answer to your question, our support team is here to help.",
-            "contact": "Contact your system administrator or IT support team for additional assistance."
+            "contact_form": {
+                "name_label": "Your Name",
+                "name_placeholder": "John Doe",
+                "email_label": "Email Address",
+                "email_placeholder": "your.email@example.com",
+                "message_label": "Message",
+                "message_placeholder": "Describe your issue or question...",
+                "submit_button": "Send Message",
+                "submitting_button": "Sending...",
+                "success_message": "Thank you for contacting us! We'll get back to you soon.",
+                "error_message": "There was an error submitting your message. Please try again."
+            }
         }
     }
 }
