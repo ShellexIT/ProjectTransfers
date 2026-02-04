@@ -2,6 +2,7 @@
 import { Request, Response } from 'express';
 import { container } from '../container';
 import type { MulterFile } from '../types/express-multer';
+import type { DataFetchingErrorResponse, DataFetchingDeleteResponse } from '../types/dataFetching';
 
 
 export class DocumentController {
@@ -284,6 +285,164 @@ export class DocumentController {
     }
   }
 
+  // Download template file from data-fetching service
+  async downloadTemplate(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      const { filename, relative_path } = req.query;
+
+      if (!filename || typeof filename !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'Filename is required'
+        });
+      }
+
+      // Build URL for data-fetching service
+      const DATA_FETCHING_URL = 'http://sda-data-fetching:5000';
+      const url = new URL('/download-doc', DATA_FETCHING_URL);
+      url.searchParams.append('filename', filename);
+      
+      if (relative_path && typeof relative_path === 'string') {
+        url.searchParams.append('relative_path', relative_path);
+      }
+
+      console.info(`[Download Template] User ${userId} downloading: ${filename}`);
+
+      // Make request to data-fetching service
+      const response = await fetch(url.toString(), {
+        method: 'GET',
+        headers: {
+          'x-internal-service': 'sda-back-end'
+        }
+      });
+
+      if (!response.ok) {
+        // Handle error from data-fetching service
+        const errorData = await response.json() as DataFetchingErrorResponse;
+        console.warn(`[Download Template] Failed: ${errorData.error}`);
+        return res.status(response.status).json({
+          success: false,
+          message: errorData.error || 'Failed to download template'
+        });
+      }
+
+      // Stream file back to client
+      const buffer = Buffer.from(await response.arrayBuffer());
+      
+      // Set appropriate headers for Word document download
+      res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+      res.setHeader('Content-Length', buffer.length.toString());
+      
+      return res.send(buffer);
+    } catch (error: any) {
+      console.error('[Download Template] Error:', error);
+      
+      // Handle network errors (service unreachable)
+      if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
+        return res.status(502).json({
+          success: false,
+          message: 'Data-fetching service is unavailable'
+        });
+      }
+      
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to download template',
+        error: error.message
+      });
+    }
+  }
+
+  // Delete template file via data-fetching service
+  async deleteTemplate(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      const { filename, relative_path } = req.query;
+
+      if (!filename || typeof filename !== 'string') {
+        return res.status(400).json({
+          success: false,
+          message: 'Filename is required'
+        });
+      }
+
+      // Build URL for data-fetching service
+      const DATA_FETCHING_URL = 'http://sda-data-fetching:5000';
+      const url = new URL('/delete-doc', DATA_FETCHING_URL);
+      url.searchParams.append('filename', filename);
+      
+      if (relative_path && typeof relative_path === 'string') {
+        url.searchParams.append('relative_path', relative_path);
+      }
+
+      console.info(`[Delete Template] User ${userId} deleting: ${filename}`);
+
+      // Make DELETE request to data-fetching service
+      const response = await fetch(url.toString(), {
+        method: 'DELETE',
+        headers: {
+          'x-internal-service': 'sda-back-end'
+        }
+      });
+
+      if (!response.ok) {
+        // Handle error from data-fetching service
+        const errorData = await response.json() as DataFetchingErrorResponse;
+        console.warn(`[Delete Template] Failed: ${errorData.error}`);
+        return res.status(response.status).json({
+          success: false,
+          message: errorData.error || 'Failed to delete template'
+        });
+      }
+
+      // Return success response
+      const deleteData = await response.json() as DataFetchingDeleteResponse;
+      console.info(`[Delete Template] Success: ${deleteData.filename}`);
+      
+      return res.status(200).json({
+        success: true,
+        message: 'Template deleted successfully',
+        data: {
+          filename: deleteData.filename,
+          path: deleteData.path
+        }
+      });
+    } catch (error: any) {
+      console.error('[Delete Template] Error:', error);
+      
+      // Handle network errors (service unreachable)
+      if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
+        return res.status(502).json({
+          success: false,
+          message: 'Data-fetching service is unavailable'
+        });
+      }
+      
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to delete template',
+        error: error.message
+      });
+    }
+  }
 
 }
 
