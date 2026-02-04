@@ -1,3 +1,5 @@
+const { count } = require("console");
+
 describe('Documents page test', () => {
   const templatesResponse = {
     templates: [
@@ -35,17 +37,17 @@ describe('Documents page test', () => {
       },
     }).as('authMe');
 
-    cy.intercept('GET', '**/data-fetching-api/health', {
-      statusCode: 200,
-      body: {
-        status: 'ok',
-        service: 'template-api',
-        version: '1.0.0',
-        timestamp: '2025-01-01T00:00:00Z',
-      },
-    }).as('templatesHealth');
+    // cy.intercept('GET', '**/data-fetching-api/health', {
+    //   statusCode: 200,
+    //   body: {
+    //     status: 'ok',
+    //     service: 'template-api',
+    //     version: '1.0.0',
+    //     timestamp: '2025-01-01T00:00:00Z',
+    //   },
+    // }).as('templatesHealth');
 
-    cy.intercept('GET', '**/data-fetching-api/templates*', {
+    cy.intercept('GET', '**/data-fetching/templates*', {
       statusCode: 200,
       body: templatesResponse,
     }).as('templatesList');
@@ -61,7 +63,7 @@ describe('Documents page test', () => {
       });
     }).as('downloadTemplate');
 
-    cy.intercept('POST', '**/document-creation-api/document/create', req => {
+    cy.intercept('POST', '**/document-creation/document/create', req => {
       req.reply({
         statusCode: 200,
         body: templateSize,
@@ -76,30 +78,30 @@ describe('Documents page test', () => {
       statusCode: 200,
       body: {
         success: true,
-          data: [
-            {
-              id: 101,
-              userId: 1,
-              documentName: 'Archived Document 1.docx',
-              mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-              fileSize: 204800,
-              createdAt: '2024-12-01T12:00:00Z',
-              archived: true,
-              archivedAt: '2025-01-10T12:00:00Z',
-              isCompressed: true
-            },
-            {
-              id: 102,
-              userId: 1,
-              documentName: 'Archived Document 2.docx',
-              mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-              fileSize: 307200,
-              createdAt: '2024-12-05T15:30:00Z',
-              archived: true,
-              archivedAt: '2025-01-12T09:45:00Z',
-              isCompressed: false
-            },
-          ],
+        data: [
+          {
+            id: 101,
+            userId: 1,
+            documentName: 'Archived Document 1.docx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            fileSize: 204800,
+            createdAt: '2024-12-01T12:00:00Z',
+            archived: true,
+            archivedAt: '2025-01-10T12:00:00Z',
+            isCompressed: true
+          },
+          {
+            id: 102,
+            userId: 1,
+            documentName: 'Archived Document 2.docx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            fileSize: 307200,
+            createdAt: '2024-12-05T15:30:00Z',
+            archived: true,
+            archivedAt: '2025-01-12T09:45:00Z',
+            isCompressed: false
+          },
+        ],
       },
     }).as('archivedDocuments');
 
@@ -129,6 +131,7 @@ describe('Documents page test', () => {
         ],
       },
     }).as('documentsList');
+
 
     cy.intercept('GET', '**/api/project-folders', {
       statusCode: 200,
@@ -165,7 +168,69 @@ describe('Documents page test', () => {
         },
       });
     }).as('createProject');
-  
+
+    cy.intercept('GET', '**/api/data-fetching/health', {
+      statusCode: 200,
+      body: {
+        status: 'ok',
+        service: 'data-fetching-api',
+        version: '1.0.0',
+        timestamp: '2025-01-01T00:00:00Z',
+      },
+    }).as('dataFetchingHealth');
+
+    cy.intercept('GET', '**/api/data-fetching/templates/Project%20Template%2006.docx?language=english', {
+      statusCode: 200,
+      body: {
+        placeholder_data: {
+          placeholders: [
+            'ClientName',
+            'ProjectDate',
+            'Project Number',
+            'Creator Name',
+          ],
+        },
+        message: 'Placeholder data fetched',
+      },
+    }).as('placeholderDataFetch');
+    
+    cy.intercept('POST', '/api/data-fetching/extract-placeholders', (req) => {
+      req.reply({
+        statusCode: 200,
+        body: {
+          placeholders: ['ClientName', 'Month_Full','Year', 'Project Number', 'Creator Name' ],
+          message: 'Placeholders extracted successfully',
+          count: 4,
+        },
+      });
+    }).as('extractPlaceholders');
+
+    cy.intercept('POST', 'api/drafts', (req) => {
+      req.reply({
+        statusCode: 201,
+        body: {
+          success: true,
+          data: {
+            id: 301,
+            documentId: 201,
+            userId: 1,
+            content: '',
+            createdAt: '2025-01-15T10:00:00Z',
+            updatedAt: new Date().toISOString(),
+          },
+        },
+      });
+    }).as('createDraft');
+
+    cy.intercept('GET', '**/api/data-fetching/templates/Project%20Template%2006.docx', {
+      statusCode: 200,
+      body: templateSize,
+      headers: {
+        'content-type': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        'content-length': `${templateSize.length}`,
+      },
+    }).as('downloadTemplateFinal');
+
   });
 
   it('allows typing in the documents search bar', () => {
@@ -236,100 +301,154 @@ describe('Documents page test', () => {
       .should('be.visible')
       .and('not.be.disabled')
       .click();
-      cy.wait('@createProject');
+    cy.wait('@createProject');
     cy.contains('h2', 'Create New Project').should('not.exist');
     cy.contains('span', 'Test Project', { timeout: 3000 }).should('be.visible');
   });
-  /*
+
+
   it('completes the document creation process', () => {
     cy.visit('/myDocuments');
     cy.wait('@authMe');
 
-    // creating new project first
     cy.contains('button', 'New').click();
     cy.contains('button', 'Create New Project').click();
     cy.get('input[placeholder="Enter project name"]').type('Test Project');
     cy.contains('button', 'Create').click();
     cy.contains('span', 'Test Project', { timeout: 3000 }).should('be.visible');
-  
 
-  cy.contains('button', 'New').click();
-  cy.contains('button', 'Create New Document').click();
-
-  cy.wait('@templatesHealth');
-  cy.wait('@templatesList');
-
-  // On the create document page
-  cy.contains('h1', 'Select Template').should('be.visible');
-  cy.contains('h2', 'Available Templates').should('be.visible');
-  cy.contains('h3', 'Project Template 01.docx').should('be.visible');
-
-  cy.contains('button', '2').click();
-  cy.contains('h3', 'Project Template 06.docx').should('be.visible');
-
-  cy.contains('button', 'Next →').click();
-  cy.contains('h3', 'Project Template 12.docx').should('be.visible');
-
-  cy.contains('button', '← Previous').click();
-  cy.contains('h3', 'Project Template 06.docx').should('be.visible').click();
-
-  cy.contains('label', 'Project & Location *')
-    .parent()
-    .find('select')
-    .select('Test Project (Folder)');
- 
-  cy.contains('label', 'Output File Name *')
-    .parent()
-    .find('input')
-    .type('Test Document');
-  
-  cy.contains('label', 'File Type *')
-    .parent()
-    .find('select')
-    .select('Report');
-
-  cy.contains('button', 'Cancel').click();
-  cy.contains('h1', 'Select Template').should('not.exist');
-
-  cy.contains('button', 'New').click();
-  cy.contains('button', 'Create New Document').click();
-  cy.wait('@templatesHealth');
-  cy.wait('@templatesList');
-
-  cy.contains('h3', 'Project Template 01.docx').click();
-  
-  cy.contains('label', 'Project & Location *')
-    .parent()
-    .find('select')
-    .select('Test Project (Folder)');
-
-  cy.contains('label', 'Output File Name *')
-    .parent()
-    .find('input')
-    .clear()
-    .type('Test Document');
-
-    cy.contains('label', 'File Type *')
+    cy.startDocumentCreation('Projects');
+    cy.contains('span', 'Project Template 06.docx').should('be.visible').click();
+    cy.contains('label', 'Destination Folder *')
       .parent()
       .find('select')
-      .select('Proposal');
-    
-      cy.contains('button', 'Generate Document')
-        .should('be.visible')
-        .and('not.be.disabled')
-        .click();
+      .select('Test Project');
 
-    cy.wait('@downloadTemplate');
+    cy.contains('label', 'Output File Name *')
+      .parent()
+      .find('input')
+      .clear()
+      .type('Test Document');
+
+    cy.contains('button', 'Generate Forms (1)').click();
+    cy.wait('@placeholderDataFetch');
+    cy.wait('@extractPlaceholders');
+
+    cy.wait("@createDraft");
+
+    // Fill in placeholder data
+    cy.get('input[id="field-ClientName"]').type('Acme Corporation');
+    cy.get('input[id="field-Project Number"]').type('PRJ-12345');
+    cy.get('input[id="field-Creator Name"]').type('Jane Smith');
+
+    cy.contains('button', 'Generate Document').click();
+    cy.wait('@downloadTemplateFinal');
     cy.wait('@createDocument');
-  
+
+
+ 
+    cy.intercept('GET', '**/api/documents/list*',{
+      statusCode: 200,
+      body: {
+        success: true,
+        data: [
+          {
+            id: 201,
+            userId: 1,
+            documentName: 'Project Proposal.docx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            fileSize: 512000,
+            createdAt: '2025-01-05T10:00:00Z',
+            permission: 'owner',
+          },
+          {
+            id: 202,
+            userId: 3,
+            documentName: 'Client Contract.docx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            fileSize: 256000,
+            createdAt: '2025-01-07T14:30:00Z',
+            permission: 'viewer',
+          },
+          {
+            id: 301,
+            userId: 1,
+            documentName: 'Test Document.docx',
+            mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            fileSize: 204800,
+            createdAt: new Date().toISOString(),
+            permission: 'owner',
+            projectName: 'Test Project',
+            projectId: 2,
+          },
+          
+        ],
+      },
+    }).as('documentsListRefresh');
+    cy.wait('@archivedDocuments');
+    cy.wait('@documentsListRefresh');
+   
+
+    cy.contains('h1', 'Select Template').should('not.exist');
+    cy.contains('span', 'Test Project', { timeout: 5000 }).should('be.visible').click();
+    cy.contains('span', 'Test Document.docx', { timeout: 5000 }).should('be.visible');
+  });
+
+
+  it('allows canceling document creation', () => {
+    cy.visit('/myDocuments');
+    cy.wait('@authMe');
+
+    cy.startDocumentCreation('Agreements');
+    cy.contains('span', 'Client Agreement 03.docx').should('be.visible').click();
+
+    cy.contains('button', 'Cancel').click();
     cy.contains('h1', 'Select Template').should('not.exist');
 
-    cy.get('body').should('not.contain', 'Test Document.docx');
+    cy.contains('button', 'New').should('be.visible');
 
-    cy.contains('span', 'Test Project').click();
-    cy.contains('span', 'Test Document', { timeout: 3000 }).should('be.visible');
-});
-*/
+  });
+
+
+
+  it('handles documents with no placeholders', () => {
+    cy.visit('/myDocuments');
+    cy.wait('@authMe');
+
+    cy.startDocumentCreation('Projects');
+    cy.contains('span', 'Project Template 01.docx').should('be.visible').click();
+    // cy.contains('button', 'Generate Forms (1)').click();
+    
+    cy.intercept('GET', '/api/data-fetching/templates/Project%20Template%2001.docx?language=english', (req) => {
+      req.reply({
+        statusCode: 200,
+        body: {
+          placeholders: [],
+          message: 'No placeholders found',
+          count: 0,
+        },
+      });
+    }).as('placeholderDataFetchNone');
+
+    cy.intercept('POST', '/api/data-fetching/extract-placeholders', (req) => {
+      req.reply({
+        statusCode: 200,
+        body: {
+          placeholders: [],
+          message: 'Placeholders extracted successfully',
+          count: 0,
+        },
+      });
+    }).as('extractPlaceholdersNone');
+
+    cy.contains('button', 'Generate Forms (1)').click();
+    cy.wait('@placeholderDataFetchNone');
+    cy.wait('@extractPlaceholdersNone'); 
+
+    cy.contains('No fillable fields were detected in this template.').should('be.visible');
+    cy.contains('button', 'Generate Document').should('be.visible')
+  });
+
 
   it('allows viewing of documents shared with the user', () => {
     cy.visit('/myDocuments');
