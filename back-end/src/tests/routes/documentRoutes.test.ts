@@ -12,7 +12,9 @@ vi.mock("../../container", () => {
     getDashboardStats: vi.fn(),
     deleteDocument: vi.fn(),
     shareDocument: vi.fn(),           
-    getSharedDocuments: vi.fn(),      
+    getSharedDocuments: vi.fn(),
+    downloadTemplate: vi.fn(),
+    deleteTemplate: vi.fn(),
   };
 
   const archiveController = {

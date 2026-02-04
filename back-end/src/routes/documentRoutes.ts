@@ -33,6 +33,18 @@ router.post(
   dataFetchingUploadProxy
 );
 
+// Download template file from data-fetching service
+router.get(
+  "/templates/download",
+  asyncHandler(documentController.downloadTemplate.bind(documentController))
+);
+
+// Delete template file via data-fetching service
+router.delete(
+  "/templates/delete",
+  asyncHandler(documentController.deleteTemplate.bind(documentController))
+);
+
 // Get user's documents
 router.get(
   "/list",

@@ -209,6 +209,95 @@ class TemplateApiService {
   }
 
   /**
+   * Download template file from back-end service
+   * @param filename - The template filename (e.g., "template.docx")
+   * @param relativePath - Optional relative path to the template (e.g., "Invoices")
+   */
+  async downloadTemplateFromBackend(filename: string, relativePath?: string): Promise<void> {
+    try {
+      console.log('Downloading template:', { filename, relativePath });
+
+      const params = new URLSearchParams();
+      params.append('filename', filename);
+      if (relativePath) {
+        params.append('relative_path', relativePath);
+      }
+
+      const url = `/api/documents/templates/download?${params.toString()}`;
+      console.log('Download URL:', url);
+
+      const response = await fetch(url, {
+        method: 'GET',
+        credentials: 'include', // Include session cookie
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Download failed:', errorText);
+        throw new Error(`Failed to download template: ${response.status} ${response.statusText}`);
+      }
+
+      // Get the blob from response
+      const blob = await response.blob();
+      console.log('Download successful, size:', blob.size);
+
+      // Create a temporary link and trigger download
+      const downloadUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = downloadUrl;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      
+      // Clean up the blob URL
+      window.URL.revokeObjectURL(downloadUrl);
+      
+    } catch (error) {
+      console.error('Error downloading template:', error);
+      throw error;
+    }
+  }
+
+  /**
+   * Delete template file via back-end service
+   * @param filename - The template filename to delete
+   * @param relativePath - Optional relative path to the template
+   */
+  async deleteTemplateFromBackend(filename: string, relativePath?: string): Promise<void> {
+    try {
+      console.log('Deleting template:', { filename, relativePath });
+
+      const params = new URLSearchParams();
+      params.append('filename', filename);
+      if (relativePath) {
+        params.append('relative_path', relativePath);
+      }
+
+      const url = `/api/documents/templates/delete?${params.toString()}`;
+      console.log('Delete URL:', url);
+
+      const response = await fetch(url, {
+        method: 'DELETE',
+        credentials: 'include', // Include session cookie
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        console.error('Delete failed:', errorText);
+        throw new Error(`Failed to delete template: ${response.status} ${response.statusText}`);
+      }
+
+      const result = await response.json();
+      console.log('Delete successful:', result);
+      
+    } catch (error) {
+      console.error('Error deleting template:', error);
+      throw error;
+    }
+  }
+
+  /**
    * Health check 
    */
   async healthCheck(): Promise<{ status: string }> {

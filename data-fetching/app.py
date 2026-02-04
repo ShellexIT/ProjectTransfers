@@ -2,7 +2,7 @@ from fastapi.middleware.cors import CORSMiddleware
 import datetime
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import JSONResponse
-from routers import upload_router, templates_router, placeholders_router
+from routers import upload_router, templates_router, placeholders_router, download_router, delete_router
 
 app = FastAPI(
     title="Data Fetching Service",
@@ -10,10 +10,12 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# Register routers (upload + templates + placeholders router)
+# Register routers (upload + templates + placeholders + download + delete router)
 app.include_router(upload_router)
 app.include_router(templates_router)
 app.include_router(placeholders_router)
+app.include_router(download_router)
+app.include_router(delete_router)
 
 # Add CORS middleware - MUST be added before other middleware
 app.add_middleware(
@@ -45,7 +47,7 @@ async def root():
     return {
         "message": "Data Fetching Service is running",
         "version": "1.0.0",
-        "endpoints": "GET /templates, GET /templates/{name}, POST /upload-doc, POST /extract-placeholders, GET /health"
+        "endpoints": "GET /templates, GET /templates/{name}, POST /upload-doc, POST /extract-placeholders, GET /download-doc, DELETE /delete-doc, GET /health"
     }
 
 # Add OPTIONS handler for CORS preflight
