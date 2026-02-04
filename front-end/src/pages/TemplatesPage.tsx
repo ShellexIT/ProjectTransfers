@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { Plus, Search, X, ChevronLeft, Star } from "lucide-react";
+import { Plus, Search, X, ChevronLeft, Star, Download, Trash2 } from "lucide-react";
 import { useLoaderData, useNavigate} from "react-router-dom";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
@@ -37,6 +37,8 @@ export default function TemplatePage() {
   const [templateType, setTemplateType] = useState<string>("");
   const [favoriteStatus, setFavoriteStatus] = useState<Record<string, boolean>>({});
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
+  const [isDeleting, setIsDeleting] = useState<string | null>(null);
+  const [isDownloading, setIsDownloading] = useState<string | null>(null);
 
   type FolderNode = {
     name: string;
@@ -73,6 +75,111 @@ useEffect(() => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   loadFavoriteStatus();
 }, [templates.length, favoritesLoaded]);
+
+  /**
+   * Extract relative path from full file path
+   * Example: "sharedFiles/Invoices/template.docx" -> "Invoices"
+   * Example: "sharedFiles\\Quotes\\FR\\template.docx" -> "Quotes\\FR"
+   */
+  const extractRelativePath = (filePath: string, fileName: string): string | undefined => {
+    if (!filePath) return undefined;
+    
+    // Normalize path separators
+    const normalizedPath = filePath.replace(/\\/g, '/');
+    
+    // Remove "sharedFiles/" or "sharedfiles/" prefix if present
+    let pathWithoutPrefix = normalizedPath;
+    if (normalizedPath.toLowerCase().startsWith('sharedfiles/')) {
+      pathWithoutPrefix = normalizedPath.substring('sharedfiles/'.length);
+    }
+    
+    // Remove filename from the end
+    const parts = pathWithoutPrefix.split('/');
+    const lastPart = parts[parts.length - 1];
+    
+    // Check if last part is the filename
+    if (lastPart.toLowerCase() === fileName.toLowerCase()) {
+      parts.pop();
+    }
+    
+    // Join remaining parts
+    const relativePath = parts.join('/');
+    return relativePath || undefined;
+  };
+
+  const handleDownloadTemplate = async (
+    template: SourceDocument,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation(); // Prevent row click
+
+    try {
+      setIsDownloading(template.id);
+      
+      const filename = template.fileName;
+      const relativePath = extractRelativePath(template.filePath, template.fileName);
+      
+      console.log('Downloading:', { filename, relativePath });
+      
+      await templateApiService.downloadTemplateFromBackend(filename, relativePath);
+      
+      // Show success message
+      alert(t("TemplatesPage.table.download_success"));
+      
+    } catch (error) {
+      console.error('Error downloading template:', error);
+      alert(t("TemplatesPage.table.download_error"));
+    } finally {
+      setIsDownloading(null);
+    }
+  };
+
+  const handleDeleteTemplate = async (
+    template: SourceDocument,
+    e: React.MouseEvent
+  ) => {
+    e.stopPropagation(); // Prevent row click
+
+    // Show confirmation dialog
+    const confirmMessage = `${t("TemplatesPage.table.delete_confirm")}\n\nTemplate: ${template.fileName}`;
+    const confirmed = window.confirm(confirmMessage);
+    
+    if (!confirmed) {
+      return; // User cancelled
+    }
+
+    try {
+      setIsDeleting(template.id);
+      
+      const filename = template.fileName;
+      const relativePath = extractRelativePath(template.filePath, template.fileName);
+      
+      console.log('Deleting:', { filename, relativePath });
+      
+      await templateApiService.deleteTemplateFromBackend(filename, relativePath);
+      
+      // Remove from templates list
+      setTemplates(prevTemplates => 
+        prevTemplates.filter(t => t.id !== template.id)
+      );
+      
+      // Remove from favorites if present
+      setFavoriteStatus(prev => {
+        const updated = { ...prev };
+        delete updated[template.filePath];
+        return updated;
+      });
+      
+      // Show success message
+      alert(t("TemplatesPage.table.delete_success"));
+      
+    } catch (error) {
+      console.error('Error deleting template:', error);
+      alert(t("TemplatesPage.table.delete_error"));
+    } finally {
+      setIsDeleting(null);
+    }
+  };
 
   const handleToggleFavorite = async (
     template: SourceDocument,
@@ -324,18 +431,19 @@ useEffect(() => {
                 <TableHeader>
                   <TableRow>
                     <TableHead style={{ width: "5%" }}></TableHead>
-                    <TableHead style={{ width: "35%" }}>{t("TemplatesPage.table.name")}</TableHead>
+                    <TableHead style={{ width: "30%" }}>{t("TemplatesPage.table.name")}</TableHead>
                     <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.type")}</TableHead>
                     <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.size")}</TableHead>
-                    <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.last_modified")}</TableHead>
-                    <TableHead style={{ width: "20%" }}>{t("TemplatesPage.table.language")}</TableHead>
+                    <TableHead style={{ width: "15%" }}>{t("TemplatesPage.table.last_modified")}</TableHead>
+                    <TableHead style={{ width: "15%" }}>{t("TemplatesPage.table.language")}</TableHead>
+                    <TableHead style={{ width: "15%", textAlign: "center" }}>{t("TemplatesPage.table.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
 
                 <TableBody>
                   {Object.keys(rootFolders).length === 0 && !isLoadingFavorites && (
                     <TableRow>
-                      <TableCell colSpan={6} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
+                      <TableCell colSpan={7} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
                         {activeTab === "favs" 
                           ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
                           : t("TemplatesPage.table.no_templates")}
@@ -360,35 +468,35 @@ useEffect(() => {
                     };
 
                     const node = getNodeAtPath(currentPath);
-                    if (!node) {
+                      if (!node) {
+                        elems.push(
+                          <TableRow key="no-node">
+                            <TableCell colSpan={7}> 
+                              {activeTab === "favs" 
+                                ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
+                                : t("TemplatesPage.table.no_templates")}
+                            </TableCell>
+                          </TableRow>
+                        );
+                        return elems;
+                      }
+
                       elems.push(
-                        <TableRow key="no-node">
-                          <TableCell colSpan={6}> 
-                            {activeTab === "favs" 
-                              ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
-                              : t("TemplatesPage.table.no_templates")}
+                        <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
+                          <TableCell colSpan={7} style={{ fontWeight: 500 }}>
+                            {currentPath.length === 0 ? null : (
+                              <span
+                                role="button"
+                                onClick={() => setCurrentPath(currentPath.slice(0, -1))}
+                                style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+                              >
+                                <ChevronLeft size={16} style={{ marginRight: "0.5rem" }} />
+                                {currentPath.join(" / ")}
+                              </span>
+                            )}
                           </TableCell>
                         </TableRow>
                       );
-                      return elems;
-                    }
-
-                    elems.push(
-                      <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
-                        <TableCell colSpan={6} style={{ fontWeight: 500 }}>
-                          {currentPath.length === 0 ? null : (
-                            <span
-                              role="button"
-                              onClick={() => setCurrentPath(currentPath.slice(0, -1))}
-                              style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
-                            >
-                              <ChevronLeft size={16} style={{ marginRight: "0.5rem" }} />
-                              {currentPath.join(" / ")}
-                            </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
 
                     const childKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b));
                     childKeys.forEach((ck) => {
@@ -446,6 +554,74 @@ useEffect(() => {
                             {formatLastOpenedDate(row.lastModified)}
                           </TableCell>
                           <TableCell>{row.language}</TableCell>
+                          <TableCell>
+                            <div style={{ 
+                              display: "flex", 
+                              gap: "0.5rem", 
+                              justifyContent: "center",
+                              alignItems: "center" 
+                            }}>
+                              {/* Download Button */}
+                              <button
+                                onClick={(e) => handleDownloadTemplate(row, e)}
+                                disabled={isDownloading === row.id || isDeleting === row.id}
+                                title={t("TemplatesPage.table.download")}
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  cursor: isDownloading === row.id || isDeleting === row.id ? "not-allowed" : "pointer",
+                                  padding: "0.25rem",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  color: isDownloading === row.id ? "var(--muted-foreground)" : "var(--foreground)",
+                                  transition: "all 0.2s",
+                                  opacity: isDownloading === row.id || isDeleting === row.id ? 0.5 : 1,
+                                }}
+                                onMouseEnter={(e) => {
+                                  if (isDownloading !== row.id && isDeleting !== row.id) {
+                                    e.currentTarget.style.color = "var(--tab-highlight)";
+                                  }
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.color = "var(--foreground)";
+                                }}
+                              >
+                                <Download size={16} />
+                              </button>
+
+                              {/* Delete Button */}
+                              <button
+                                onClick={(e) => handleDeleteTemplate(row, e)}
+                                disabled={isDownloading === row.id || isDeleting === row.id}
+                                title={t("TemplatesPage.table.delete")}
+                                style={{
+                                  background: "none",
+                                  border: "none",
+                                  cursor: isDownloading === row.id || isDeleting === row.id ? "not-allowed" : "pointer",
+                                  padding: "0.25rem",
+                                  display: "flex",
+                                  alignItems: "center",
+                                  justifyContent: "center",
+                                  color: isDeleting === row.id ? "var(--muted-foreground)" : "var(--destructive)",
+                                  transition: "all 0.2s",
+                                  opacity: isDownloading === row.id || isDeleting === row.id ? 0.5 : 1,
+                                }}
+                                onMouseEnter={(e) => {
+                                  if (isDownloading !== row.id && isDeleting !== row.id) {
+                                    e.currentTarget.style.color = "var(--destructive)";
+                                    e.currentTarget.style.transform = "scale(1.1)";
+                                  }
+                                }}
+                                onMouseLeave={(e) => {
+                                  e.currentTarget.style.color = "var(--destructive)";
+                                  e.currentTarget.style.transform = "scale(1)";
+                                }}
+                              >
+                                <Trash2 size={16} />
+                              </button>
+                            </div>
+                          </TableCell>
                         </TableRow>
                       );
                     });
