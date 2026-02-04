@@ -500,17 +500,6 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
-  const handleDeleteProject = async (projectId: string) => {
-    try {
-      await deleteProject(projectId);
-      if (selectedProject === projectId) setSelectedProject(defaultProjectId);
-      if (formData.projectId === projectId) setFormData(prev => ({ ...prev, projectId: defaultProjectId }));
-      fetchUserDocuments();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to delete project");
-    }
-  };
-
   const handleCancel = (): void => setCurrentStep('idle');
 
 
