@@ -156,6 +156,13 @@
                 "message": "Une erreur s'est produite lors du partage du document \"{{documentName}}\". Veuillez réessayer.",
                 "close_button": "Fermer"
             }
+        },
+        "placeholder_form": {
+            "no_placeholders": {
+                "title": "Prêt à Générer",
+                "main":"Aucun champ remplissable n'a été détecté dans ce modèle.",
+                "sub":"Vous pouvez procéder à la génération du document tel quel, ou annuler et sélectionner un autre modèle."
+            }
         }
     },
     "UploadPage": {

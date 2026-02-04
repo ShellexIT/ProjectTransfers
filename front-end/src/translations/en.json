@@ -154,6 +154,13 @@
                 "message": "An error occurred while sharing the document \" {{documentName}}\", please try again.",
                 "close_button": "Close"
             }
+        },
+        "placeholder_form": {
+            "no_placeholders": {
+                "title": "Ready to Generate",
+                "main":"No fillable fields were detected in this template.",
+                "sub":"You can proceed to generate the document as-is, or cancel and select a different template."
+            }
         }
     },
     "UploadPage": {

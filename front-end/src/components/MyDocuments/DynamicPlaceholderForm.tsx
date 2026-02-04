@@ -1,6 +1,7 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { CheckCircle2 } from "lucide-react";
+import { useLanguageContext } from "../../context/LanguageContext";
 
 interface DynamicPlaceholderFormProps {
   placeholders: string[];
@@ -211,6 +212,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   initialDraftId,
   enableAutoSave = true,
 }) => {
+  const { t } = useLanguageContext();
   // Initialize form data with date fields pre-populated
   const [formData, setFormData] = useState<Record<string, string>>(() => {
     if (initialData) return initialData;
@@ -382,7 +384,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-2xl font-bold text-foreground">
-            {placeholders.length === 0 ? "Ready to Generate" : "Fill Template Data"}
+            {placeholders.length === 0 ? t("DocumentsPage.placeholder_form.no_placeholders.title"): "Fill Template Data"}
           </h2>
           {/* Auto-save status indicator */}
           {enableAutoSave && (
@@ -421,8 +423,8 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
         {placeholders.length === 0 ? (
           <div className="flex flex-col text-xl text-center items-center text-muted-foreground py-10">
             <CheckCircle2 className="w-12 h-12 text-green-600" />
-            <span>No fillable fields were detected in this template.</span>
-            <span>You can proceed to generate the document as-is, or cancel to select a different file.</span>
+            <span>{t('DocumentsPage.placeholder_form.no_placeholders.main')}</span>
+            <span>{t('DocumentsPage.placeholder_form.no_placeholders.sub')}</span>
           </div>
         ) : (
           <div className="space-y-4 mb-6">
