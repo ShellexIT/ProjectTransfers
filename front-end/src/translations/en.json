@@ -56,7 +56,18 @@
             "size": "Size",
             "last_modified": "Last Modified",
             "language": "Language",
+            "actions": "Actions",
+            "download": "Download template",
+            "delete": "Delete template",
+            "downloading": "Downloading...",
+            "deleting": "Deleting...",
+            "delete_confirm": "Are you sure you want to delete this template? This action cannot be undone.",
+            "download_success": "Template downloaded successfully",
+            "delete_success": "Template deleted successfully",
+            "download_error": "Failed to download template. Please try again.",
+            "delete_error": "Failed to delete template. Please try again.",
             "no_templates": "No templates available. Upload a new template to get started.",
+            "no_favorites": "No favorite templates",
             "folders": "Folders",
             "files": "Files"
         }

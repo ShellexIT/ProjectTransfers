@@ -1182,4 +1182,468 @@ describe("DocumentController", () => {
       });
     });
   });
+
+  describe("downloadTemplate", () => {
+    beforeEach(() => {
+      // Mock global fetch
+      global.fetch = vi.fn();
+    });
+
+    it("should download template successfully with filename only", async () => {
+      const userId = 1;
+      const filename = "test.docx";
+      const mockFileContent = "mock file content";
+      const mockArrayBuffer = new ArrayBuffer(mockFileContent.length);
+      const view = new Uint8Array(mockArrayBuffer);
+      for (let i = 0; i < mockFileContent.length; i++) {
+        view[i] = mockFileContent.charCodeAt(i);
+      }
+
+      (mockRequest as any).userId = userId;
+      mockRequest.query = { filename };
+
+      const mockFetchResponse = {
+        ok: true,
+        status: 200,
+        arrayBuffer: vi.fn().mockResolvedValue(mockArrayBuffer),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://sda-data-fetching:5000/download-doc?filename=test.docx",
+        expect.objectContaining({
+          method: "GET",
+          headers: { "x-internal-service": "sda-back-end" }
+        })
+      );
+      expect(mockResponse.setHeader).toHaveBeenCalledWith("Content-Type", "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+      expect(mockResponse.setHeader).toHaveBeenCalledWith("Content-Disposition", `attachment; filename="${filename}"`);
+      expect(mockResponse.setHeader).toHaveBeenCalledWith("Content-Length", mockFileContent.length.toString());
+      expect(mockResponse.send).toHaveBeenCalled();
+    });
+
+    it("should download template with relative_path", async () => {
+      const userId = 1;
+      const filename = "test.docx";
+      const relativePath = "templates/legal";
+      const mockBuffer = Buffer.from("mock file content");
+
+      (mockRequest as any).userId = userId;
+      mockRequest.query = { filename, relative_path: relativePath };
+
+      const mockFetchResponse = {
+        ok: true,
+        status: 200,
+        arrayBuffer: vi.fn().mockResolvedValue(mockBuffer.buffer),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://sda-data-fetching:5000/download-doc?filename=test.docx&relative_path=templates%2Flegal",
+        expect.any(Object)
+      );
+    });
+
+    it("should return 401 when no session exists", async () => {
+      mockRequest.query = { filename: "test.docx" };
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized"
+      });
+    });
+
+    it("should return 400 when filename is missing", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = {};
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Filename is required"
+      });
+    });
+
+    it("should return 404 when file not found", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "nonexistent.docx" };
+
+      const mockFetchResponse = {
+        ok: false,
+        status: 404,
+        json: vi.fn().mockResolvedValue({
+          error: "File not found",
+          status_code: 404,
+          timestamp: "2026-02-04T12:00:00"
+        }),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "File not found"
+      });
+    });
+
+    it("should return 415 when file type is invalid", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "test.exe" };
+
+      const mockFetchResponse = {
+        ok: false,
+        status: 415,
+        json: vi.fn().mockResolvedValue({
+          error: "Only .doc and .docx files are allowed",
+          status_code: 415,
+          timestamp: "2026-02-04T12:00:00"
+        }),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(415);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Only .doc and .docx files are allowed"
+      });
+    });
+
+    it("should return 400 for path traversal attempts", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "test.docx", relative_path: "../../etc" };
+
+      const mockFetchResponse = {
+        ok: false,
+        status: 400,
+        json: vi.fn().mockResolvedValue({
+          error: "Path traversal detected",
+          status_code: 400,
+          timestamp: "2026-02-04T12:00:00"
+        }),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Path traversal detected"
+      });
+    });
+
+    it("should return 502 when data-fetching service is unreachable", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "test.docx" };
+
+      const error = new Error("fetch failed");
+      (error as any).code = "ECONNREFUSED";
+      (global.fetch as any).mockRejectedValueOnce(error);
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(502);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Data-fetching service is unavailable"
+      });
+    });
+
+    it("should return 500 for unexpected errors", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "test.docx" };
+
+      const error = new Error("Unexpected error");
+      (global.fetch as any).mockRejectedValueOnce(error);
+
+      await documentController.downloadTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to download template",
+        error: "Unexpected error"
+      });
+    });
+  });
+
+  describe("deleteTemplate", () => {
+    beforeEach(() => {
+      // Mock global fetch
+      global.fetch = vi.fn();
+    });
+
+    it("should delete template successfully", async () => {
+      const userId = 1;
+      const filename = "test.docx";
+
+      (mockRequest as any).userId = userId;
+      mockRequest.query = { filename };
+
+      const mockFetchResponse = {
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          message: "deleted",
+          filename: "test.docx",
+          path: "/sharedFiles/test.docx"
+        }),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://sda-data-fetching:5000/delete-doc?filename=test.docx",
+        expect.objectContaining({
+          method: "DELETE",
+          headers: { "x-internal-service": "sda-back-end" }
+        })
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Template deleted successfully",
+        data: {
+          filename: "test.docx",
+          path: "/sharedFiles/test.docx"
+        }
+      });
+    });
+
+    it("should delete template with relative_path", async () => {
+      const userId = 1;
+      const filename = "test.docx";
+      const relativePath = "templates/legal";
+
+      (mockRequest as any).userId = userId;
+      mockRequest.query = { filename, relative_path: relativePath };
+
+      const mockFetchResponse = {
+        ok: true,
+        status: 200,
+        json: vi.fn().mockResolvedValue({
+          message: "deleted",
+          filename: "test.docx",
+          path: "/sharedFiles/templates/legal/test.docx"
+        }),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(global.fetch).toHaveBeenCalledWith(
+        "http://sda-data-fetching:5000/delete-doc?filename=test.docx&relative_path=templates%2Flegal",
+        expect.any(Object)
+      );
+    });
+
+    it("should return 401 when no session exists", async () => {
+      mockRequest.query = { filename: "test.docx" };
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized"
+      });
+    });
+
+    it("should return 400 when filename is missing", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = {};
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Filename is required"
+      });
+    });
+
+    it("should return 404 when file not found", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "nonexistent.docx" };
+
+      const mockFetchResponse = {
+        ok: false,
+        status: 404,
+        json: vi.fn().mockResolvedValue({
+          error: "File not found",
+          status_code: 404,
+          timestamp: "2026-02-04T12:00:00"
+        }),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(404);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "File not found"
+      });
+    });
+
+    it("should return 415 for invalid file type", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "test.exe" };
+
+      const mockFetchResponse = {
+        ok: false,
+        status: 415,
+        json: vi.fn().mockResolvedValue({
+          error: "Only .doc and .docx files are allowed",
+          status_code: 415,
+          timestamp: "2026-02-04T12:00:00"
+        }),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(415);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Only .doc and .docx files are allowed"
+      });
+    });
+
+    it("should return 400 for path traversal attempts", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "test.docx", relative_path: "../../etc" };
+
+      const mockFetchResponse = {
+        ok: false,
+        status: 400,
+        json: vi.fn().mockResolvedValue({
+          error: "Path traversal detected",
+          status_code: 400,
+          timestamp: "2026-02-04T12:00:00"
+        }),
+      };
+
+      (global.fetch as any).mockResolvedValueOnce(mockFetchResponse);
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Path traversal detected"
+      });
+    });
+
+    it("should return 502 when data-fetching service is unreachable", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "test.docx" };
+
+      const error = new Error("fetch failed");
+      (error as any).code = "ECONNREFUSED";
+      (global.fetch as any).mockRejectedValueOnce(error);
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(502);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Data-fetching service is unavailable"
+      });
+    });
+
+    it("should return 500 for unexpected errors", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.query = { filename: "test.docx" };
+
+      const error = new Error("Unexpected error");
+      (global.fetch as any).mockRejectedValueOnce(error);
+
+      await documentController.deleteTemplate(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to delete template",
+        error: "Unexpected error"
+      });
+    });
+  });
 });

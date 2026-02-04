@@ -57,7 +57,18 @@
             "type": "Type",
             "size": "Taille",
             "language": "Langue",
+            "actions": "Actions",
+            "download": "Télécharger le modèle",
+            "delete": "Supprimer le modèle",
+            "downloading": "Téléchargement...",
+            "deleting": "Suppression...",
+            "delete_confirm": "Êtes-vous sûr de vouloir supprimer ce modèle ? Cette action est irréversible.",
+            "download_success": "Modèle téléchargé avec succès",
+            "delete_success": "Modèle supprimé avec succès",
+            "download_error": "Échec du téléchargement du modèle. Veuillez réessayer.",
+            "delete_error": "Échec de la suppression du modèle. Veuillez réessayer.",
             "no_templates": "Aucun modèle disponible. Téléchargez un nouveau modèle pour commencer.",
+            "no_favorites": "Aucun modèle favori",
             "folders": "Dossiers",
             "files": "Fichiers"
         }
