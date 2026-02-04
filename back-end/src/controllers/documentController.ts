@@ -306,24 +306,18 @@ export class DocumentController {
         });
       }
 
-      // Build URL for data-fetching service
-      const DATA_FETCHING_URL = 'http://sda-data-fetching:5000';
-      const url = new URL('/download-doc', DATA_FETCHING_URL);
-      url.searchParams.append('filename', filename);
-      
-      if (relative_path && typeof relative_path === 'string') {
-        url.searchParams.append('relative_path', relative_path);
-      }
-
       console.info(`[Download Template] User ${userId} downloading: ${filename}`);
 
-      // Make request to data-fetching service
-      const response = await fetch(url.toString(), {
-        method: 'GET',
-        headers: {
-          'x-internal-service': 'sda-back-end'
+      // Make request to data-fetching service using shared utility
+      const { requestToDataFetching } = await import('../utils/dataFetchingClient');
+      const response = await requestToDataFetching(
+        '/download-doc',
+        'GET',
+        {
+          filename,
+          relative_path: typeof relative_path === 'string' ? relative_path : undefined
         }
-      });
+      );
 
       if (!response.ok) {
         // Handle error from data-fetching service
@@ -384,24 +378,18 @@ export class DocumentController {
         });
       }
 
-      // Build URL for data-fetching service
-      const DATA_FETCHING_URL = 'http://sda-data-fetching:5000';
-      const url = new URL('/delete-doc', DATA_FETCHING_URL);
-      url.searchParams.append('filename', filename);
-      
-      if (relative_path && typeof relative_path === 'string') {
-        url.searchParams.append('relative_path', relative_path);
-      }
-
       console.info(`[Delete Template] User ${userId} deleting: ${filename}`);
 
-      // Make DELETE request to data-fetching service
-      const response = await fetch(url.toString(), {
-        method: 'DELETE',
-        headers: {
-          'x-internal-service': 'sda-back-end'
+      // Make DELETE request to data-fetching service using shared utility
+      const { requestToDataFetching } = await import('../utils/dataFetchingClient');
+      const response = await requestToDataFetching(
+        '/delete-doc',
+        'DELETE',
+        {
+          filename,
+          relative_path: typeof relative_path === 'string' ? relative_path : undefined
         }
-      });
+      );
 
       if (!response.ok) {
         // Handle error from data-fetching service
