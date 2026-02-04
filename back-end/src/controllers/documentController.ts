@@ -152,7 +152,7 @@ export class DocumentController {
         });
       }
 
-      if (isNaN(documentId) || !Number.isInteger(documentId) || documentId <= 0) {
+      if (Number.isNaN(documentId) || !Number.isInteger(documentId) || documentId <= 0) {
         return res.status(400).json({
           success: false,
           message: 'Invalid document ID'
