@@ -606,14 +606,18 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 }}
               ></div>
             </div>
-
+          
+          {currentDocument.showForm && currentDocument.placeholders.length !== 0 && (
             <p className="text-sm text-muted-foreground">
               Please fill in the form data for this template. You'll proceed to
               the next document after submitting.
             </p>
+          )}
+            
           </div>
 
-          {currentDocument.showForm && currentDocument.placeholders.length > 0 ? (
+          {/* {currentDocument.showForm && currentDocument.placeholders.length > 0 ? ( */}
+          {currentDocument.showForm ? (
             <DynamicPlaceholderForm
               placeholders={currentDocument.placeholders}
               onSubmit={(data) => handleDynamicFormSubmit(currentDocument.document.id, data)}
