@@ -100,24 +100,41 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   const existingFileNames = useExistingFileNames();
   const namingConflicts = useNamingConflicts(documentsProcessingState, existingFileNames);
 
+  // Track the active draft ID (either resumed or newly created)
+  const [activeDraftId, setActiveDraftId] = useState<number | null>(resumeDraft?.id ?? null);
+  const activeDraftIdRef = useRef<number | null>(resumeDraft?.id ?? null);
+
+  // Sync ref with state
+  useEffect(() => {
+    activeDraftIdRef.current = activeDraftId;
+  }, [activeDraftId]);
+
+  // Callback for child components to report new draft creation
+  const handleDraftChange = useCallback((id: number) => {
+    console.log("Active draft ID updated:", id);
+    setActiveDraftId(id);
+  }, []);
+
   // Wrapped submission handlers to include draft deletion
   const wrappedOnNext = useCallback(async (sourceDocument: SourceDocument, placeholderData?: Record<string, string>, formData?: DocumentFormData) => {
     await onNext(sourceDocument, placeholderData, formData);
-    if (resumeDraft?.id) {
-      console.log("Deleting resumed draft after individual completion:", resumeDraft.id);
-      draftApiService.deleteDraft(resumeDraft.id).catch(err => console.error("Failed to delete draft:", err));
+    const draftIdToDelete = activeDraftIdRef.current;
+    if (draftIdToDelete) {
+      console.log("Deleting active draft after individual completion:", draftIdToDelete);
+      draftApiService.deleteDraft(draftIdToDelete).catch(err => console.error("Failed to delete draft:", err));
     }
-  }, [onNext, resumeDraft]);
+  }, [onNext]);
 
   const wrappedOnNextMultiple = useCallback(async (docs: any[]) => {
     if (onNextMultiple) {
       await onNextMultiple(docs);
     }
-    if (resumeDraft?.id) {
-      console.log("Deleting resumed draft after multiple completion:", resumeDraft.id);
-      draftApiService.deleteDraft(resumeDraft.id).catch(err => console.error("Failed to delete draft:", err));
+    const draftIdToDelete = activeDraftIdRef.current;
+    if (draftIdToDelete) {
+      console.log("Deleting active draft after multiple completion:", draftIdToDelete);
+      draftApiService.deleteDraft(draftIdToDelete).catch(err => console.error("Failed to delete draft:", err));
     }
-  }, [onNextMultiple, resumeDraft]);
+  }, [onNextMultiple]);
 
   const {
     handleGenerateForms,
@@ -577,6 +594,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             initialData={repeatedFieldsState.initialData}
             draftId={resumeDraft?.id}
             enableAutoSave={true}
+            onDraftChange={handleDraftChange}
           />
         </div>
       )}
@@ -693,6 +711,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               selectedDocumentFormData={currentDocument.formData}
               initialDraftId={resumeDraft?.id}
               enableAutoSave={true}
+              onDraftChange={handleDraftChange}
               batchContext={selectedCount > 1 ? {
                 templates: getSelectedDocuments().map(doc => ({
                   id: doc.document.id,

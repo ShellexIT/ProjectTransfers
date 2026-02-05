@@ -24,6 +24,8 @@ interface ConsolidatedPlaceholderFormProps {
   };
   draftId?: number;
   enableAutoSave?: boolean;
+  // eslint-disable-next-line no-unused-vars
+  onDraftChange?: (id: number) => void;
 }
 
 // Helper functions (same as DynamicPlaceholderForm)
@@ -127,7 +129,7 @@ const formatPlaceholderLabel = (placeholder: string): string => {
 
 const ConsolidatedPlaceholderForm: React.FC<
   ConsolidatedPlaceholderFormProps
-> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData, draftId, enableAutoSave }) => {
+> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData, draftId, enableAutoSave, onDraftChange }) => {
   console.log("[ConsolidatedPlaceholderForm] Rendered");
   // Initialize form data for common fields
   const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
@@ -372,7 +374,10 @@ const ConsolidatedPlaceholderForm: React.FC<
   const handleDraftCreated = React.useCallback((id: number) => {
     console.log("[ConsolidatedPlaceholderForm] Draft created with ID:", id);
     setLocalDraftId(id);
-  }, []);
+    if (onDraftChange) {
+      onDraftChange(id);
+    }
+  }, [onDraftChange]);
 
   // Enable auto-save
   const { status: saveStatus, lastSaved } = useAutoSave({

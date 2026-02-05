@@ -16,9 +16,11 @@ interface DynamicPlaceholderFormProps {
   batchContext?: {
     templates: Array<{ id: string; name: string; formData: any }>;
     currentIndex: number;
-    allData?: Record<number, Record<string, string>>; // All saved data from draft
+    allData?: Record<number, Record<string, string>>;
   };
   enableAutoSave?: boolean;
+  // eslint-disable-next-line no-unused-vars
+  onDraftChange?: (id: number) => void;
 }
 
 // Helper functions defined OUTSIDE the component
@@ -210,6 +212,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   batchContext,
   initialDraftId,
   enableAutoSave = true,
+  onDraftChange,
 }) => {
   // Initialize form data with date fields pre-populated
   const [formData, setFormData] = useState<Record<string, string>>(() => {
@@ -255,7 +258,10 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   const handleDraftCreated = useCallback((id: number) => {
     console.log("[DynamicPlaceholderForm] Draft created with ID:", id);
     setDraftId(id);
-  }, []);
+    if (onDraftChange) {
+      onDraftChange(id);
+    }
+  }, [onDraftChange]);
 
   // Auto-save hook integration
   const { status: saveStatus, lastSaved } = useAutoSave({
