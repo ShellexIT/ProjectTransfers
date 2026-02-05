@@ -7,7 +7,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { useNavigate, useLoaderData } from "react-router-dom";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
