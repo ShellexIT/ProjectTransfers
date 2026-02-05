@@ -4,9 +4,10 @@ import {
   Clock,
   CheckCircle,
   Settings,
+  Trash2,
 } from "lucide-react";
 import { useNavigate, useLoaderData } from "react-router-dom";
-import { useEffect, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
@@ -59,6 +60,20 @@ export default function ShellexDashboard() {
       fetchData();
     }
   }, [userData]);
+
+  const handleDeleteDraft = async (e: React.MouseEvent, draftId: number) => {
+    e.stopPropagation();
+
+    if (window.confirm("Are you sure you want to delete this draft? This action cannot be undone.")) {
+      try {
+        await draftApiService.deleteDraft(draftId);
+        setRecentDrafts(prev => prev.filter(d => d.id !== draftId));
+      } catch (error) {
+        console.error("Failed to delete draft:", error);
+        alert("Failed to delete draft. Please try again.");
+      }
+    }
+  };
 
   const statsList = [
     {
@@ -170,9 +185,19 @@ export default function ShellexDashboard() {
                             <span className="text-[10px] uppercase tracking-wider font-bold text-amber-600 bg-amber-600/10 px-2 py-0.5 rounded">
                               {isBatch ? "Batch Draft" : "Draft"}
                             </span>
-                            <span className="text-xs font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
-                              Resume →
-                            </span>
+
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs font-medium text-primary opacity-0 group-hover:opacity-100 transition-opacity">
+                                Resume →
+                              </span>
+                              <button
+                                onClick={(e) => handleDeleteDraft(e, draft.id)}
+                                className="p-1.5 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors opacity-0 group-hover:opacity-100"
+                                title="Delete draft"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </button>
+                            </div>
                           </div>
                         </div>
                       );
@@ -306,8 +331,8 @@ export default function ShellexDashboard() {
               </div>
             </div>
           </div>
-        </main>
-      </div>
-    </div>
+        </main >
+      </div >
+    </div >
   );
 }

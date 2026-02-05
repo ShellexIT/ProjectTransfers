@@ -15,7 +15,7 @@ export const useFormGeneration = ({
   onNextMultiple,
   setFormData,
 }: any) => {
-  
+
   const detectRepeatedFields = useCallback((selectedDocuments: DocumentProcessingState[]): RepeatedField[] => {
     const documentsWithPlaceholders = selectedDocuments.filter(
       (doc) => doc.placeholders?.length > 0
@@ -274,5 +274,6 @@ export const useFormGeneration = ({
     handleDynamicFormSubmit,
     handleDynamicFormCancel,
     processCompletedDocuments,
+    detectRepeatedFields,
   };
 };

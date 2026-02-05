@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { RepeatedField } from "../../types/document";
-// import { useAutoSave } from "../../hooks/useAutoSave";
+import { useAutoSave } from "../../hooks/useAutoSave";
 
 interface DocumentPlaceholders {
   documentId: string;
@@ -22,8 +22,10 @@ interface ConsolidatedPlaceholderFormProps {
     common: Record<string, string>;
     documents: Record<string, Record<string, string>>;
   };
-
-  // initialDraftId removed
+  draftId?: number;
+  enableAutoSave?: boolean;
+  // eslint-disable-next-line no-unused-vars
+  onDraftChange?: (id: number) => void;
 }
 
 // Helper functions (same as DynamicPlaceholderForm)
@@ -127,12 +129,12 @@ const formatPlaceholderLabel = (placeholder: string): string => {
 
 const ConsolidatedPlaceholderForm: React.FC<
   ConsolidatedPlaceholderFormProps
-> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData }) => {
+> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData, draftId, enableAutoSave, onDraftChange }) => {
   console.log("[ConsolidatedPlaceholderForm] Rendered");
   // Initialize form data for common fields
   const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
     () => {
-      if (initialData?.common) return initialData.common;
+      // Always start with auto-filled data
       const initialDataMap: Record<string, string> = {};
       const today = new Date();
 
@@ -140,29 +142,24 @@ const ConsolidatedPlaceholderForm: React.FC<
         const placeholder = field.placeholder;
         const lowerField = placeholder.toLowerCase();
 
-        // Auto-populate creator/author fields
         if (
           currentUserName &&
           (lowerField.includes("creator") || lowerField.includes("author"))
         ) {
           initialDataMap[placeholder] = currentUserName;
-        }
-        // Auto-populate date fields
-        else if (lowerField.includes("year")) {
+        } else if (lowerField.includes("year")) {
           initialDataMap[placeholder] = today.getFullYear().toString();
         } else if (lowerField.includes("month")) {
-          // Use language from first document as default for common fields
-          const docLanguage = documents[0]?.language;
           if (lowerField.includes("full") || lowerField.includes("name")) {
             initialDataMap[placeholder] = getMonthName(
               today.getMonth() + 1,
-              docLanguage,
+              undefined,
               "long"
             );
           } else if (lowerField.includes("short")) {
             initialDataMap[placeholder] = getMonthName(
               today.getMonth() + 1,
-              docLanguage,
+              undefined,
               "short"
             );
           } else {
@@ -171,24 +168,27 @@ const ConsolidatedPlaceholderForm: React.FC<
               .padStart(2, "0");
           }
         } else if (lowerField.includes("day")) {
-          initialDataMap[placeholder] = today
-            .getDate()
-            .toString()
-            .padStart(2, "0");
+          initialDataMap[placeholder] = today.getDate().toString().padStart(2, "0");
         } else {
           initialDataMap[placeholder] = "";
         }
       });
 
+      // Overlay initialData if present
+      if (initialData?.common) {
+        Object.entries(initialData.common).forEach(([key, value]) => {
+          if (value) initialDataMap[key] = value;
+        });
+      }
       return initialDataMap;
     }
   );
+
 
   // Initialize form data for document-specific fields
   const [documentFormData, setDocumentFormData] = useState<
     Record<string, Record<string, string>>
   >(() => {
-    if (initialData?.documents) return initialData.documents;
     const initialDataMap: Record<string, Record<string, string>> = {};
     const today = new Date();
 
@@ -234,10 +234,19 @@ const ConsolidatedPlaceholderForm: React.FC<
           initialDataMap[doc.documentId][placeholder] = "";
         }
       });
+
+      // Overlay initialData if present for this document
+      if (initialData?.documents?.[doc.documentId]) {
+        Object.entries(initialData.documents[doc.documentId]).forEach(([key, value]) => {
+          if (value) initialDataMap[doc.documentId][key] = value;
+        });
+      }
     });
 
     return initialDataMap;
   });
+
+
 
   // Date picker states for common fields
   const [commonDateValue, setCommonDateValue] = useState<string>(() => {
@@ -340,6 +349,43 @@ const ConsolidatedPlaceholderForm: React.FC<
   });
 
 
+
+  // Draft ID state for auto-save
+  const [localDraftId, setLocalDraftId] = useState<number | null>(draftId || null);
+
+  // Prepare data for auto-save
+  const currentFormDataForSave = React.useMemo(() => {
+    return {
+      type: 'consolidated',
+      templates: documents.map(d => ({
+        id: d.documentId,
+        name: d.documentName,
+        formData: d.formData, // Save formData (options) so we can restore filename etc.
+      })),
+      data: {
+        common: commonFormData,
+        documents: documentFormData
+      },
+      lastModified: new Date().toISOString()
+    };
+  }, [commonFormData, documentFormData, documents]);
+
+  // Callback for when draft is created
+  const handleDraftCreated = React.useCallback((id: number) => {
+    console.log("[ConsolidatedPlaceholderForm] Draft created with ID:", id);
+    setLocalDraftId(id);
+    if (onDraftChange) {
+      onDraftChange(id);
+    }
+  }, [onDraftChange]);
+
+  // Enable auto-save
+  const { status: saveStatus, lastSaved } = useAutoSave({
+    draftId: localDraftId,
+    formData: currentFormDataForSave,
+    enabled: enableAutoSave,
+    onDraftCreated: handleDraftCreated
+  });
 
   const handleCommonFieldChange = (placeholder: string, value: string) => {
     setCommonFormData((prev) => ({
@@ -505,24 +551,24 @@ const ConsolidatedPlaceholderForm: React.FC<
       style={{ fontFamily: "Inter, sans-serif" }}
     >
       {/* Header */}
-      <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">
-          Fill All Template Data
-        </h2>
-        <p className="text-sm text-gray-600 mb-3">
-          Fill common fields once, then complete template-specific fields for
-          each document.
-        </p>
-        <div className="flex gap-2 text-xs">
-          <span className="bg-blue-100 text-blue-800 px-3 py-1 rounded-full font-medium">
-            {commonFields.length} Common Field
-            {commonFields.length !== 1 ? "s" : ""}
-          </span>
-          <span className="bg-gray-100 text-gray-800 px-3 py-1 rounded-full font-medium">
-            {documents.length} Template{documents.length !== 1 ? "s" : ""}
-          </span>
+      <div className="mb-6 flex justify-between items-start">
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900 mb-2">
+            Fill Consolidated Data
+          </h2>
+          <p className="text-gray-600">
+            Fill common fields once, and specific fields for each document.
+          </p>
         </div>
+        {enableAutoSave && (
+          <div className="text-sm text-gray-500 italic mt-1">
+            {saveStatus === 'saving' && 'Saving draft...'}
+            {saveStatus === 'saved' && lastSaved && `Saved ${lastSaved.toLocaleTimeString()}`}
+            {saveStatus === 'error' && <span className="text-red-500">Error saving draft</span>}
+          </div>
+        )}
       </div>
+
 
       {/* Auto-Save Indicator */}
       {/* Auto-Save Indicator Removed */}

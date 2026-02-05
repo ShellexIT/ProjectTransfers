@@ -100,24 +100,41 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   const existingFileNames = useExistingFileNames();
   const namingConflicts = useNamingConflicts(documentsProcessingState, existingFileNames);
 
+  // Track the active draft ID (either resumed or newly created)
+  const [activeDraftId, setActiveDraftId] = useState<number | null>(resumeDraft?.id ?? null);
+  const activeDraftIdRef = useRef<number | null>(resumeDraft?.id ?? null);
+
+  // Sync ref with state
+  useEffect(() => {
+    activeDraftIdRef.current = activeDraftId;
+  }, [activeDraftId]);
+
+  // Callback for child components to report new draft creation
+  const handleDraftChange = useCallback((id: number) => {
+    console.log("Active draft ID updated:", id);
+    setActiveDraftId(id);
+  }, []);
+
   // Wrapped submission handlers to include draft deletion
   const wrappedOnNext = useCallback(async (sourceDocument: SourceDocument, placeholderData?: Record<string, string>, formData?: DocumentFormData) => {
     await onNext(sourceDocument, placeholderData, formData);
-    if (resumeDraft?.id) {
-      console.log("Deleting resumed draft after individual completion:", resumeDraft.id);
-      draftApiService.deleteDraft(resumeDraft.id).catch(err => console.error("Failed to delete draft:", err));
+    const draftIdToDelete = activeDraftIdRef.current;
+    if (draftIdToDelete) {
+      console.log("Deleting active draft after individual completion:", draftIdToDelete);
+      draftApiService.deleteDraft(draftIdToDelete).catch(err => console.error("Failed to delete draft:", err));
     }
-  }, [onNext, resumeDraft]);
+  }, [onNext]);
 
   const wrappedOnNextMultiple = useCallback(async (docs: any[]) => {
     if (onNextMultiple) {
       await onNextMultiple(docs);
     }
-    if (resumeDraft?.id) {
-      console.log("Deleting resumed draft after multiple completion:", resumeDraft.id);
-      draftApiService.deleteDraft(resumeDraft.id).catch(err => console.error("Failed to delete draft:", err));
+    const draftIdToDelete = activeDraftIdRef.current;
+    if (draftIdToDelete) {
+      console.log("Deleting active draft after multiple completion:", draftIdToDelete);
+      draftApiService.deleteDraft(draftIdToDelete).catch(err => console.error("Failed to delete draft:", err));
     }
-  }, [onNextMultiple, resumeDraft]);
+  }, [onNextMultiple]);
 
   const {
     handleGenerateForms,
@@ -127,6 +144,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     handleDynamicFormSubmit,
     handleDynamicFormCancel,
     processCompletedDocuments,
+    detectRepeatedFields, // Exposed from hook
   } = useFormGeneration({
     documentsProcessingState,
     getSelectedDocuments,
@@ -185,14 +203,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
         });
 
         if (type === 'consolidated') {
-          setRepeatedFieldsState(prev => ({
-            ...prev,
-            hasRepeatedFields: true,
-            initialData: draftData.data,
-            userChoice: 'consolidate',
-            showCommonForm: true,
-          }));
-
           // Trigger placeholder fetch for batch
           const docsToFetch = documents.filter(d => templateNames.has(d.fileName));
           if (docsToFetch.length > 0) {
@@ -202,12 +212,65 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 const results = await Promise.all(docsToFetch.map(d =>
                   templateApiService.getPlaceholdersForTemplate(d.fileName, d.language)
                 ));
+
+                // Construct temp doc states for detection
+                const tempDocStates = docsToFetch.map((doc, idx) => ({
+                  document: doc,
+                  placeholders: results[idx].placeholders || [],
+                  formData: {}, // Placeholder
+                  placeholderData: {},
+                  isSelected: true,
+                  isCompleted: false,
+                  showForm: false,
+                  isExtracting: false
+                } as DocumentProcessingState));
+
+                // Detect repeated fields using fresh placeholders
+                const repeatedFields = detectRepeatedFields(tempDocStates);
+
+                // Update document states in UI
                 docsToFetch.forEach((doc, idx) => {
                   updateDocumentState(doc.id, {
                     placeholders: results[idx].placeholders,
                     showForm: true,
                   });
                 });
+
+                // Remap initialData.documents keys from saved IDs to current IDs
+                // because document IDs might have changed or be different in the current session
+                const remappedData = { ...draftData.data };
+                if (remappedData && remappedData.documents) {
+                  const remappedDocuments: Record<string, any> = {};
+                  const savedTemplates = draftData.templates as { id: string, name: string }[] || [];
+                  const savedIdToNameMap = new Map(savedTemplates.map(t => [t.id, t.name]));
+
+                  Object.entries(remappedData.documents).forEach(([savedId, data]) => {
+                    const templateName = savedIdToNameMap.get(savedId);
+                    if (templateName) {
+                      // Find current document with this name
+                      const currentDoc = docsToFetch.find(d => d.fileName === templateName);
+                      if (currentDoc) {
+                        remappedDocuments[currentDoc.id] = data;
+                      }
+                    } else {
+                      // Fallback: if savedId is somehow the name itself or we can't find map
+                      // Try to find if savedId corresponds to a current ID directly (unlikely if IDs changed)
+                      remappedDocuments[savedId] = data;
+                    }
+                  });
+                  remappedData.documents = remappedDocuments;
+                }
+
+                // Set repeated fields state with detected fields and restored data
+                setRepeatedFieldsState(prev => ({
+                  ...prev,
+                  hasRepeatedFields: true,
+                  fields: repeatedFields, // Set the detected fields
+                  initialData: remappedData, // Use remapped data
+                  userChoice: 'consolidate',
+                  showCommonForm: true,
+                }));
+
               } finally {
                 setIsCheckingRepeatedFields(false);
               }
@@ -216,15 +279,35 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
         } else {
           // batch-separate
           const savedIndex = draftData.currentIndex || 0;
-          templates.forEach((t, idx) => {
-            const matchingDoc = documents.find(d => d.fileName === t.name);
-            if (matchingDoc && idx <= savedIndex) {
-              updateDocumentState(matchingDoc.id, {
-                initialData: draftData.data?.[idx],
-              });
-            }
-          });
-          setCurrentFormIndex(savedIndex);
+
+          // Extract placeholders for all selected templates to prevent stuck state
+          const docsToFetch = documents.filter(d => templateNames.has(d.fileName));
+
+          if (docsToFetch.length > 0) {
+            (async () => {
+              try {
+                const results = await Promise.all(docsToFetch.map(d =>
+                  templateApiService.getPlaceholdersForTemplate(d.fileName, d.language)
+                ));
+
+                docsToFetch.forEach((doc, idx) => {
+                  const templateIndex = templates.findIndex(t => t.name === doc.fileName);
+                  updateDocumentState(doc.id, {
+                    placeholders: results[idx].placeholders,
+                    showForm: templateIndex === savedIndex,  // Only show form for current template
+                    isCompleted: templateIndex < savedIndex,  // Mark previous templates as completed
+                    placeholderData: draftData.data?.[templateIndex] || {},  // Set saved data
+                    initialData: draftData.data?.[templateIndex],  // Set initial data for form
+                  });
+                });
+
+                // Set the current form index to resume where user left off
+                setCurrentFormIndex(savedIndex);
+              } catch (err) {
+                console.error('Failed to extract placeholders during batch-separate resume:', err);
+              }
+            })();
+          }
         }
       }
     }
@@ -509,7 +592,9 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             onCancel={handleCommonFormCancel}
             currentUserName={user?.username || ""}
             initialData={repeatedFieldsState.initialData}
-          // initialDraftId removed
+            draftId={resumeDraft?.id}
+            enableAutoSave={true}
+            onDraftChange={handleDraftChange}
           />
         </div>
       )}
@@ -628,8 +713,18 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               language={currentDocument.document.language}
               initialData={currentDocument.initialData}
               selectedDocumentFormData={currentDocument.formData}
-              initialDraftId={selectedCount === 1 ? resumeDraft?.id : undefined}
-              enableAutoSave={selectedCount === 1}
+              initialDraftId={resumeDraft?.id}
+              enableAutoSave={true}
+              onDraftChange={handleDraftChange}
+              batchContext={selectedCount > 1 ? {
+                templates: getSelectedDocuments().map(doc => ({
+                  id: doc.document.id,
+                  name: doc.document.fileName,
+                  formData: doc.formData
+                })),
+                currentIndex: currentFormIndex,
+                allData: resumeDraft?.formData?.data || {}
+              } : undefined}
             />
           ) : (
             <div className="text-center py-12">
