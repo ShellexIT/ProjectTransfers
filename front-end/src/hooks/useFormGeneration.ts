@@ -274,5 +274,6 @@ export const useFormGeneration = ({
     handleDynamicFormSubmit,
     handleDynamicFormCancel,
     processCompletedDocuments,
+    detectRepeatedFields,
   };
 };

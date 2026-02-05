@@ -127,6 +127,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     handleDynamicFormSubmit,
     handleDynamicFormCancel,
     processCompletedDocuments,
+    detectRepeatedFields, // Exposed from hook
   } = useFormGeneration({
     documentsProcessingState,
     getSelectedDocuments,
@@ -185,14 +186,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
         });
 
         if (type === 'consolidated') {
-          setRepeatedFieldsState(prev => ({
-            ...prev,
-            hasRepeatedFields: true,
-            initialData: draftData.data,
-            userChoice: 'consolidate',
-            showCommonForm: true,
-          }));
-
           // Trigger placeholder fetch for batch
           const docsToFetch = documents.filter(d => templateNames.has(d.fileName));
           if (docsToFetch.length > 0) {
@@ -202,12 +195,65 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 const results = await Promise.all(docsToFetch.map(d =>
                   templateApiService.getPlaceholdersForTemplate(d.fileName, d.language)
                 ));
+
+                // Construct temp doc states for detection
+                const tempDocStates = docsToFetch.map((doc, idx) => ({
+                  document: doc,
+                  placeholders: results[idx].placeholders || [],
+                  formData: {}, // Placeholder
+                  placeholderData: {},
+                  isSelected: true,
+                  isCompleted: false,
+                  showForm: false,
+                  isExtracting: false
+                } as DocumentProcessingState));
+
+                // Detect repeated fields using fresh placeholders
+                const repeatedFields = detectRepeatedFields(tempDocStates);
+
+                // Update document states in UI
                 docsToFetch.forEach((doc, idx) => {
                   updateDocumentState(doc.id, {
                     placeholders: results[idx].placeholders,
                     showForm: true,
                   });
                 });
+
+                // Remap initialData.documents keys from saved IDs to current IDs
+                // because document IDs might have changed or be different in the current session
+                const remappedData = { ...draftData.data };
+                if (remappedData && remappedData.documents) {
+                  const remappedDocuments: Record<string, any> = {};
+                  const savedTemplates = draftData.templates as { id: string, name: string }[] || [];
+                  const savedIdToNameMap = new Map(savedTemplates.map(t => [t.id, t.name]));
+
+                  Object.entries(remappedData.documents).forEach(([savedId, data]) => {
+                    const templateName = savedIdToNameMap.get(savedId);
+                    if (templateName) {
+                      // Find current document with this name
+                      const currentDoc = docsToFetch.find(d => d.fileName === templateName);
+                      if (currentDoc) {
+                        remappedDocuments[currentDoc.id] = data;
+                      }
+                    } else {
+                      // Fallback: if savedId is somehow the name itself or we can't find map
+                      // Try to find if savedId corresponds to a current ID directly (unlikely if IDs changed)
+                      remappedDocuments[savedId] = data;
+                    }
+                  });
+                  remappedData.documents = remappedDocuments;
+                }
+
+                // Set repeated fields state with detected fields and restored data
+                setRepeatedFieldsState(prev => ({
+                  ...prev,
+                  hasRepeatedFields: true,
+                  fields: repeatedFields, // Set the detected fields
+                  initialData: remappedData, // Use remapped data
+                  userChoice: 'consolidate',
+                  showCommonForm: true,
+                }));
+
               } finally {
                 setIsCheckingRepeatedFields(false);
               }
@@ -529,7 +575,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             onCancel={handleCommonFormCancel}
             currentUserName={user?.username || ""}
             initialData={repeatedFieldsState.initialData}
-          // initialDraftId removed
+            draftId={resumeDraft?.id}
+            enableAutoSave={true}
           />
         </div>
       )}
