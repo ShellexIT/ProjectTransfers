@@ -16,6 +16,7 @@ interface DynamicPlaceholderFormProps {
   batchContext?: {
     templates: Array<{ id: string; name: string; formData: any }>;
     currentIndex: number;
+    allData?: Record<number, Record<string, string>>; // All saved data from draft
   };
   enableAutoSave?: boolean;
 }
@@ -227,11 +228,17 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   // Memoize form data for auto-save to prevent unnecessary re-renders
   const currentFormDataForSave = useMemo(() => {
     if (batchContext) {
+      // Get existing draft data if resuming - preserve all previously saved data
+      const existingData = batchContext.allData || {};
+
       return {
         type: 'batch-separate',
         templates: batchContext.templates,
         currentIndex: batchContext.currentIndex,
-        data: { [batchContext.currentIndex]: formData },
+        data: {
+          ...existingData,  // Preserve all previously saved data from other templates
+          [batchContext.currentIndex]: formData  // Update current template data
+        },
         lastModified: new Date().toISOString()
       };
     }

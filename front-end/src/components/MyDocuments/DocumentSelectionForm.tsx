@@ -216,15 +216,35 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
         } else {
           // batch-separate
           const savedIndex = draftData.currentIndex || 0;
-          templates.forEach((t, idx) => {
-            const matchingDoc = documents.find(d => d.fileName === t.name);
-            if (matchingDoc && idx <= savedIndex) {
-              updateDocumentState(matchingDoc.id, {
-                initialData: draftData.data?.[idx],
-              });
-            }
-          });
-          setCurrentFormIndex(savedIndex);
+
+          // Extract placeholders for all selected templates to prevent stuck state
+          const docsToFetch = documents.filter(d => templateNames.has(d.fileName));
+
+          if (docsToFetch.length > 0) {
+            (async () => {
+              try {
+                const results = await Promise.all(docsToFetch.map(d =>
+                  templateApiService.getPlaceholdersForTemplate(d.fileName, d.language)
+                ));
+
+                docsToFetch.forEach((doc, idx) => {
+                  const templateIndex = templates.findIndex(t => t.name === doc.fileName);
+                  updateDocumentState(doc.id, {
+                    placeholders: results[idx].placeholders,
+                    showForm: templateIndex === savedIndex,  // Only show form for current template
+                    isCompleted: templateIndex < savedIndex,  // Mark previous templates as completed
+                    placeholderData: draftData.data?.[templateIndex] || {},  // Set saved data
+                    initialData: draftData.data?.[templateIndex],  // Set initial data for form
+                  });
+                });
+
+                // Set the current form index to resume where user left off
+                setCurrentFormIndex(savedIndex);
+              } catch (err) {
+                console.error('Failed to extract placeholders during batch-separate resume:', err);
+              }
+            })();
+          }
         }
       }
     }
@@ -624,8 +644,17 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               language={currentDocument.document.language}
               initialData={currentDocument.initialData}
               selectedDocumentFormData={currentDocument.formData}
-              initialDraftId={selectedCount === 1 ? resumeDraft?.id : undefined}
-              enableAutoSave={selectedCount === 1}
+              initialDraftId={resumeDraft?.id}
+              enableAutoSave={true}
+              batchContext={selectedCount > 1 ? {
+                templates: getSelectedDocuments().map(doc => ({
+                  id: doc.document.id,
+                  name: doc.document.fileName,
+                  formData: doc.formData
+                })),
+                currentIndex: currentFormIndex,
+                allData: resumeDraft?.formData?.data || {}
+              } : undefined}
             />
           ) : (
             <div className="text-center py-12">
