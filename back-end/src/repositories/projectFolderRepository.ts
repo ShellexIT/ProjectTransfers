@@ -101,19 +101,45 @@ export class ProjectFolderRepository {
   }
 
   public async deleteProject(userId: number, projectId: number): Promise<boolean> {
-    const check = await this.pool.query(
-      `SELECT is_default FROM "project_folder" WHERE id = $1 AND user_id = $2`,
-      [projectId, userId]
-    );
-    if (check.rows.length === 0) return false;
-    if (check.rows[0].is_default) {
-      throw new Error("Cannot delete the default project");
-    }
+    const client = await this.pool.connect();
 
-    const result = await this.pool.query(
-      `DELETE FROM "project_folder" WHERE id = $1 AND user_id = $2`,
-      [projectId, userId]
-    );
-    return (result.rowCount ?? 0) > 0;
+    try {
+      await client.query('BEGIN');
+
+      const check = await client.query(
+        `SELECT is_default FROM "project_folder" WHERE id = $1 AND user_id = $2`,
+        [projectId, userId]
+      );
+
+      if (check.rows.length === 0) {
+        await client.query('ROLLBACK');
+        return false;
+      }
+
+      if (check.rows[0].is_default) {
+        await client.query('ROLLBACK');
+        throw new Error("Cannot delete the default project");
+      }
+
+      // Delete all documents in this project first
+      await client.query(
+        `DELETE FROM "document" WHERE project_id = $1 AND user_id = $2`,
+        [projectId, userId]
+      );
+
+      const result = await client.query(
+        `DELETE FROM "project_folder" WHERE id = $1 AND user_id = $2`,
+        [projectId, userId]
+      );
+
+      await client.query('COMMIT');
+      return (result.rowCount ?? 0) > 0;
+
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
   }
 }

@@ -7,13 +7,12 @@
             "save": "Sauvegarder"
         },
         "logout_confirm": {
-        "title": "Confirmer la Déconnexion",
-        "message": "Êtes-vous sûr de vouloir vous déconnecter? Toutes les modifications non sauvegardées seront perdues.",
-        "confirm": "Déconnexion",
-        "cancel": "Annuler"
+            "title": "Confirmer la Déconnexion",
+            "message": "Êtes-vous sûr de vouloir vous déconnecter? Toutes les modifications non sauvegardées seront perdues.",
+            "confirm": "Déconnexion",
+            "cancel": "Annuler"
         }
     },
-
     "Dashboard": {
         "recent": {
             "title": "Documents Récents",
@@ -111,6 +110,18 @@
             "create": "Créer",
             "cancel": "Annuler"
         },
+        "delete_project_modal": {
+            "title": "Supprimer le Dossier du Projet",
+            "confirmation_message": "Êtes-vous sûr de vouloir supprimer le dossier \"{{projectName}}\"?",
+            "warning_label": "Avertissement",
+            "documents_warning": "Ce dossier contient {{documentCount}} {{documents}}. Tous les documents de ce dossier seront également supprimés.",
+            "documents_singular": "document",
+            "documents_plural": "documents",
+            "irreversible_action": "Cette action ne peut pas être annulée.",
+            "cancel": "Annuler",
+            "deleting": "Suppression...",
+            "delete_button": "Supprimer le Dossier"
+        },
         "keyboard_shortcuts": {
             "select_all": "pour tout sélectionner",
             "clear_selection": "pour effacer la sélection"
@@ -166,6 +177,13 @@
                 "title": "Erreur de Partage",
                 "message": "Une erreur s'est produite lors du partage du document \"{{documentName}}\". Veuillez réessayer.",
                 "close_button": "Fermer"
+            }
+        },
+        "placeholder_form": {
+            "no_placeholders": {
+                "title": "Prêt à Générer",
+                "main": "Aucun champ remplissable n'a été détecté dans ce modèle.",
+                "sub": "Vous pouvez procéder à la génération du document tel quel, ou annuler et sélectionner un autre modèle."
             }
         }
     },

@@ -7,10 +7,10 @@
             "save": "Save Changes"
         },
         "logout_confirm": {
-        "title": "Confirm Logout",
-        "message": "Are you sure you want to log out? Any unsaved changes will be lost.",
-        "confirm": "Logout",
-        "cancel": "Cancel"
+            "title": "Confirm Logout",
+            "message": "Are you sure you want to log out? Any unsaved changes will be lost.",
+            "confirm": "Logout",
+            "cancel": "Cancel"
         }
     },
     "Dashboard": {
@@ -110,6 +110,18 @@
             "create": "Create",
             "cancel": "Cancel"
         },
+        "delete_project_modal": {
+            "title": "Delete Project Folder",
+            "confirmation_message": "Are you sure you want to delete the folder \"{{projectName}}\"?",
+            "warning_label": "Warning",
+            "documents_warning": "This folder contains {{documentCount}} {{documents}}. All documents in this folder will also be deleted.",
+            "documents_singular": "document",
+            "documents_plural": "documents",
+            "irreversible_action": "This action cannot be undone.",
+            "cancel": "Cancel",
+            "deleting": "Deleting...",
+            "delete_button": "Delete Folder"
+        },
         "keyboard_shortcuts": {
             "select_all": "to select all",
             "clear_selection": "to clear selection"
@@ -164,6 +176,13 @@
                 "title": "Error",
                 "message": "An error occurred while sharing the document \" {{documentName}}\", please try again.",
                 "close_button": "Close"
+            }
+        },
+        "placeholder_form": {
+            "no_placeholders": {
+                "title": "Ready to Generate",
+                "main": "No fillable fields were detected in this template.",
+                "sub": "You can proceed to generate the document as-is, or cancel and select a different template."
             }
         }
     },

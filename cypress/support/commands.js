@@ -54,3 +54,20 @@ Cypress.Commands.add('getShareableDocumentByName', (documentName) => {
       cy.contains('button', 'Share').click();
     });
 });
+
+Cypress.Commands.add('startDocumentCreation', (templateSection) => {
+  
+  cy.contains('button', 'New').click();
+  cy.contains('button', 'Create New Document').click();
+
+  cy.wait('@dataFetchingHealth');
+  cy.wait('@templatesList');
+
+  // On the create document page
+  cy.contains('h1', 'Select Template').should('be.visible');
+  cy.contains('h2', 'Available Templates').should('be.visible');
+
+  cy.contains('td', templateSection).should('be.visible').click();
+ 
+
+});

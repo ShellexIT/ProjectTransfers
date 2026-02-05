@@ -257,21 +257,21 @@ const DocumentList: React.FC<DocumentListProps> = ({
   useEffect(() => {
   if(!showNewButtons) return;
 
-  const handleClickOutside = (event: MouseEvent | TouchEvent) => {
-    const target = event.target as Node | null;
+    const handleClickOutside = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node | null;
     if(target && newMenuRef.current?.contains(target)) {
-      return;
-    }
-    setShowNewButtons(false);
-  };
-  document.addEventListener('mousedown', handleClickOutside);
-  document.addEventListener('touchstart', handleClickOutside);
+        return;
+      }
+      setShowNewButtons(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('touchstart', handleClickOutside);
 
-  return () => {
-    document.removeEventListener('mousedown', handleClickOutside);
-    document.removeEventListener('touchstart', handleClickOutside);
-  };
-}, [showNewButtons]);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('touchstart', handleClickOutside);
+    };
+  }, [showNewButtons]);
 
   // Handle individual document archive success
   const handleArchiveSuccess = (documentId: string) => {
@@ -414,6 +414,13 @@ const DocumentList: React.FC<DocumentListProps> = ({
         setIsDeleteModalOpen(false);
         setDocumentToDelete(null);
       }
+    }
+  };
+
+  // Handle folder deletion 
+  const handleDeleteFolder = (folder: GeneratedDocument) => {
+    if (onDeleteFolder) {
+      onDeleteFolder(folder);
     }
   };
 
@@ -571,17 +578,17 @@ const DocumentList: React.FC<DocumentListProps> = ({
 
       {/* empty shared with me state  */}
       {activeTab === 'shared' && filteredDocuments.length === 0 && (
-      <div className="text-center py-12">
-        <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-          <Users size={32} className="text-muted-foreground" />
+        <div className="text-center py-12">
+          <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
+            <Users size={32} className="text-muted-foreground" />
+          </div>
+          <p className="text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
+            {t('DocumentsPage.table.empty_shared.title')}
+          </p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {t('DocumentsPage.table.empty_shared.message')}
+          </p>
         </div>
-        <p className="text-muted-foreground" style={{ fontFamily: 'Inter, sans-serif' }}>
-          {t('DocumentsPage.table.empty_shared.title')}
-        </p>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t('DocumentsPage.table.empty_shared.message')}
-        </p>
-      </div>
       )}
 
       {/* Empty folder state */}
@@ -616,11 +623,24 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     document={doc}
                     onDownload={onDownload}
                     onFolderClick={onFolderClick!}
-                    onDeleteFolder={onDeleteFolder}
+                    onDeleteFolder={handleDeleteFolder} 
                     onDeleteDocument={handleDeleteDocument}
                     onArchiveSuccess={handleArchiveSuccess}
                     onUnarchiveSuccess={handleUnarchiveSuccess}
                     isArchived={isDocumentArchived(doc)}
+                    isSelected={selectedDocIds.has(doc.id)}
+                    onSelectionChange={(documentId) => {
+                      setSelectedDocIds(prev => {
+                        const newSet = new Set(prev);
+                        if (newSet.has(documentId)) {
+                          newSet.delete(documentId);
+                        } else {
+                          newSet.add(documentId);
+                        }
+                        return newSet;
+                      });
+                    }}
+                    showCheckbox={true}
                   />
                 ))
               )}
@@ -644,7 +664,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                       document={doc}
                       onDownload={onDownload}
                       onFolderClick={onFolderClick!}
-                      onDeleteFolder={onDeleteFolder}
+                      onDeleteFolder={handleDeleteFolder} 
                       onDeleteDocument={handleDeleteDocument}
                       isArchived={isDocumentArchived(doc)}
                     />
@@ -781,4 +801,3 @@ const SpinnerIcon: React.FC = () => (
 
 
 export default DocumentList;
-
