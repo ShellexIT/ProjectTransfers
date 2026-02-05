@@ -10,6 +10,7 @@ import type {
 import { useDocumentCreation } from "../../hooks/useDocumentCreation";
 import { useProjects } from "../../hooks/useProjects";
 import NewProjectModal from "../ProjectCreation/NewProjectModal";
+import DeleteProjectModal from "../ProjectCreation/DeleteProjectModal";
 import { useLoaderData, useLocation } from "react-router-dom";
 import { documentApiService } from "../../services/documentApi";
 import type { User } from "../../context/authContext";
@@ -43,6 +44,18 @@ const DocumentCreationWizard: React.FC = () => {
     breadcrumbs: [{ id: null, name: "All Documents" }],
   });
 
+  const [deleteProjectModal, setDeleteProjectModal] = useState<{
+    isOpen: boolean;
+    projectId: string | null;
+    projectName: string;
+    documentCount: number;
+  }>({
+    isOpen: false,
+    projectId: null,
+    projectName: '',
+    documentCount: 0
+  });
+
   const {
     projects,
     createProject,
@@ -61,11 +74,11 @@ const DocumentCreationWizard: React.FC = () => {
       Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i]
     );
   };
-  
+
 
 
   // Listen for archive/unarchive events to refresh documents
-  
+
 
   const defaultProject = useMemo(() => {
     return projects.find((p) => p.isDefault) || projects.find((p) => p.id === "default");
@@ -74,7 +87,7 @@ const DocumentCreationWizard: React.FC = () => {
   const defaultProjectId = defaultProject?.id || "default";
   const defaultProjectName = defaultProject?.name || "General";
 
-  
+
 
   const projectFolderDocuments = useMemo(() => {
     const sizeByProjectId = new Map<string, number>();
@@ -84,7 +97,7 @@ const DocumentCreationWizard: React.FC = () => {
       const size = doc.fileSize ?? 0;
       sizeByProjectId.set(projectId, (sizeByProjectId.get(projectId) || 0) + size);
     })
-    
+
     return projects
       .filter((p) => !p.isDefault)
       .map((p) => ({
@@ -119,7 +132,7 @@ const DocumentCreationWizard: React.FC = () => {
           fileType: "docx",
           documentType: "document",
           projectId: doc.projectId ? doc.projectId.toString() : defaultProjectId,
-          projectName: projectById.get(doc.projectId?.toString() || defaultProjectId)?.name || defaultProjectName ,
+          projectName: projectById.get(doc.projectId?.toString() || defaultProjectId)?.name || defaultProjectName,
           createdAt: new Date(doc.createdAt),
           type: "document",
           parentId: doc.parentId ? doc.parentId.toString() : undefined,
@@ -140,7 +153,7 @@ const DocumentCreationWizard: React.FC = () => {
     fetchUserDocuments();
   }, [fetchUserDocuments]);
 
-useEffect(() => {
+  useEffect(() => {
     const handleDocumentArchived = () => {
       console.log('Document archived, refreshing list...');
       fetchUserDocuments();
@@ -198,7 +211,7 @@ useEffect(() => {
   };
 
 
-    
+
 
   const handleBreadcrumbClick = (breadcrumbIndex: number) => {
     const newBreadcrumbs = folderNavigation.breadcrumbs.slice(
@@ -280,17 +293,58 @@ useEffect(() => {
   };
 
   const handleDeleteFolder = async (folder: GeneratedDocument) => {
-    try {
-      if (folder.projectId && folder.projectId !== defaultProjectId) await deleteProject(folder.projectId);
+    if (folder.type === "folder" && folder.projectId) {
+      const project = projects.find(p => p.id === folder.projectId);
+      if (project) {
+        setDeleteProjectModal({
+          isOpen: true,
+          projectId: folder.projectId,
+          projectName: project.name,
+          documentCount: project.documentCount || 0
+        });
+      }
+    }
+  };
 
-  
-      if (folderNavigation.currentFolderId === folder.id) {
+  const handleConfirmDeleteProject = async () => {
+    if (!deleteProjectModal.projectId) return;
+
+    try {
+      await deleteProject(deleteProjectModal.projectId);
+
+      if (folderNavigation.currentFolderId === `folder-${deleteProjectModal.projectId}`) {
         handleBreadcrumbClick(folderNavigation.breadcrumbs.length - 2);
       }
+
       fetchUserDocuments();
+
+      if (selectedProject === deleteProjectModal.projectId) {
+        setSelectedProject(defaultProjectId);
+      }
+
+      if (formData.projectId === deleteProjectModal.projectId) {
+        setFormData(prev => ({ ...prev, projectId: defaultProjectId }));
+      }
+
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to delete folder");
+      alert(err instanceof Error ? err.message : "Failed to delete project");
+    } finally {
+      setDeleteProjectModal({
+        isOpen: false,
+        projectId: null,
+        projectName: '',
+        documentCount: 0
+      });
     }
+  };
+
+  const handleCancelDeleteProject = () => {
+    setDeleteProjectModal({
+      isOpen: false,
+      projectId: null,
+      projectName: '',
+      documentCount: 0
+    });
   };
 
   const handleDeleteDocument = async (document: GeneratedDocument) => {
@@ -446,17 +500,6 @@ useEffect(() => {
     }
   };
 
-  const handleDeleteProject = async (projectId: string) => {
-    try {
-      await deleteProject(projectId);
-      if (selectedProject === projectId) setSelectedProject(defaultProjectId);
-      if (formData.projectId === projectId) setFormData(prev => ({ ...prev, projectId: defaultProjectId }));
-      fetchUserDocuments();
-    } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to delete project");
-    }
-  };
-
   const handleCancel = (): void => setCurrentStep('idle');
 
 
@@ -483,7 +526,7 @@ useEffect(() => {
             onNewDocument={handleNewDocument}
             onDownload={handleDownload}
             onCreateProject={handleCreateProject}
-            onDeleteProject={handleDeleteProject}
+            onDeleteProject={handleConfirmDeleteProject}
             onDeleteFolder={handleDeleteFolder}
             onFolderClick={handleFolderClick}
             folderNavigation={folderNavigation}
@@ -526,6 +569,15 @@ useEffect(() => {
           isOpen={showNewProjectModal}
           onClose={() => setShowNewProjectModal(false)}
           onCreateProject={handleSaveNewProject}
+        />
+
+        {/* DELETE PROJECT MODAL */}
+        <DeleteProjectModal
+          isOpen={deleteProjectModal.isOpen}
+          onClose={handleCancelDeleteProject}
+          onDeleteProject={handleConfirmDeleteProject}
+          projectName={deleteProjectModal.projectName}
+          documentCount={deleteProjectModal.documentCount}
         />
 
       </main>

@@ -18,9 +18,11 @@ vi.mock("pg", () => {
 describe("ProjectFolderRepository", () => {
   let pool: Pool;
   let repository: ProjectFolderRepository;
+  let mockClient: any;
 
   beforeEach(() => {
     pool = new Pool();
+    mockClient = (pool as any).connect(); 
     repository = new ProjectFolderRepository(pool);
     vi.clearAllMocks();
   });
@@ -184,48 +186,107 @@ describe("ProjectFolderRepository", () => {
     it("should return false when project does not exist", async () => {
       const userId = 1;
       const projectId = 99;
-
-      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+      mockClient.query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({ rows: [] });
 
       const result = await repository.deleteProject(userId, projectId);
 
       expect(result).toBe(false);
+      expect(mockClient.query).toHaveBeenNthCalledWith(1, 'BEGIN');
+      expect(mockClient.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("SELECT is_default"),
+        [projectId, userId]
+      );
+      expect(mockClient.query).toHaveBeenNthCalledWith(3, 'ROLLBACK');
     });
 
     it("should throw when deleting default project", async () => {
       const userId = 1;
       const projectId = 1;
 
-      (pool.query as any).mockResolvedValueOnce({
-        rows: [{ is_default: true }],
-      });
+      mockClient.query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [{ is_default: true }],
+        })
+        .mockResolvedValueOnce({ rows: [] });
 
       await expect(repository.deleteProject(userId, projectId)).rejects.toThrow(
         "Cannot delete the default project"
       );
+
+      expect(mockClient.query).toHaveBeenNthCalledWith(1, 'BEGIN');
+      expect(mockClient.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("SELECT is_default"),
+        [projectId, userId]
+      );
+      expect(mockClient.query).toHaveBeenNthCalledWith(3, 'ROLLBACK');
     });
 
     it("should delete a non-default project", async () => {
       const userId = 1;
       const projectId = 2;
 
-      (pool.query as any)
-        .mockResolvedValueOnce({ rows: [{ is_default: false }] })
-        .mockResolvedValueOnce({ rowCount: 1 });
+      mockClient.query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [{ is_default: false }]
+        })
+        .mockResolvedValueOnce({
+          rows: [],
+          rowCount: 1
+        })
+        .mockResolvedValueOnce({
+          rows: [],
+          rowCount: 1
+        })
+        .mockResolvedValueOnce({ rows: [] });
 
       const result = await repository.deleteProject(userId, projectId);
 
       expect(result).toBe(true);
-      expect(pool.query).toHaveBeenNthCalledWith(
-        1,
+
+      expect(mockClient.query).toHaveBeenNthCalledWith(1, 'BEGIN');
+      expect(mockClient.query).toHaveBeenNthCalledWith(
+        2,
         expect.stringContaining("SELECT is_default"),
         [projectId, userId]
       );
-      expect(pool.query).toHaveBeenNthCalledWith(
-        2,
+      expect(mockClient.query).toHaveBeenNthCalledWith(
+        3,
+        expect.stringContaining("DELETE FROM \"document\""),
+        [projectId, userId]
+      );
+      expect(mockClient.query).toHaveBeenNthCalledWith(
+        4,
         expect.stringContaining("DELETE FROM \"project_folder\""),
         [projectId, userId]
       );
+      expect(mockClient.query).toHaveBeenNthCalledWith(5, 'COMMIT');
+    });
+
+    it("should rollback on error", async () => {
+      const userId = 1;
+      const projectId = 2;
+
+      mockClient.query
+        .mockResolvedValueOnce({ rows: [] })
+        .mockResolvedValueOnce({
+          rows: [{ is_default: false }]
+        })
+        .mockRejectedValueOnce(new Error("Database error"))
+        .mockResolvedValueOnce({ rows: [] });
+
+      await expect(repository.deleteProject(userId, projectId)).rejects.toThrow(
+        "Database error"
+      );
+
+      expect(mockClient.query).toHaveBeenCalledWith('ROLLBACK');
+      expect(mockClient.query).not.toHaveBeenCalledWith('COMMIT');
     });
   });
 });
