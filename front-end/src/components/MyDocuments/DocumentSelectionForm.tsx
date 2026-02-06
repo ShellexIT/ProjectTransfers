@@ -377,7 +377,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   }, [filteredDocumentStates]);
 
   const normalizeFileName = (name: string) =>
-    name.replace(/\.[^.]+$/i, "").trim().toLowerCase();
+    name.trim().toLowerCase();
 
   const generateUniqueFileName = useCallback(
     (baseName: string, excludeDocumentId?: string): string => {
