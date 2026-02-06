@@ -275,11 +275,14 @@ useEffect(() => {
 
     // Show summary message
     if (failedCount === 0) {
-      alert(`Successfully downloaded ${successCount} template(s)`);
+      alert(t("TemplatesPage.table.bulk_download_success", { count: String(successCount) }));
     } else {
       alert(
-        `Downloaded ${successCount} template(s) successfully.\n\n` +
-        `Failed to download ${failedCount} template(s):\n${failedTemplates.join('\n')}`
+        t("TemplatesPage.table.bulk_download_partial", { 
+          successCount: String(successCount), 
+          failedCount: String(failedCount), 
+          failedFiles: failedTemplates.join(', ') 
+        })
       );
     }
 
@@ -293,10 +296,19 @@ useEffect(() => {
     const selectedIds = Array.from(selectedTemplates);
     const templatesToDelete = templates.filter(t => selectedIds.includes(t.id));
     
-    // Show confirmation dialog
+    // Show confirmation dialog with name limiting
+    const templateNames = templatesToDelete.map(t => t.fileName);
+    const displayNames = templateNames.slice(0, 10);
+    const remainingCount = templateNames.length - 10;
+    const namesList = displayNames.map(name => `• ${name}`).join('\n');
+    const moreText = remainingCount > 0 
+      ? `\n${t("TemplatesPage.table.bulk_delete_confirm_more", { count: String(remainingCount) })}`
+      : '';
+
     const confirmMessage = 
-      `Are you sure you want to delete ${templatesToDelete.length} template(s)?\n\n` +
-      `Templates:\n${templatesToDelete.map(t => `• ${t.fileName}`).join('\n')}`;
+      `${t("TemplatesPage.table.bulk_delete_confirm_message", { count: String(templatesToDelete.length) })}\n\n` +
+      `${t("TemplatesPage.table.bulk_delete_confirm_warning")}\n\n` +
+      `${t("TemplatesPage.table.bulk_delete_confirm_list")}\n${namesList}${moreText}`;
     
     const confirmed = window.confirm(confirmMessage);
     
@@ -342,11 +354,14 @@ useEffect(() => {
 
     // Show summary message
     if (failedCount === 0) {
-      alert(`Successfully deleted ${successCount} template(s)`);
+      alert(t("TemplatesPage.table.bulk_delete_success", { count: String(successCount) }));
     } else {
       alert(
-        `Deleted ${successCount} template(s) successfully.\n\n` +
-        `Failed to delete ${failedCount} template(s):\n${failedTemplates.join('\n')}`
+        t("TemplatesPage.table.bulk_delete_partial", { 
+          successCount: String(successCount), 
+          failedCount: String(failedCount), 
+          failedFiles: failedTemplates.join(', ') 
+        })
       );
     }
 
@@ -578,7 +593,7 @@ useEffect(() => {
               }}
             >
               <span style={{ fontWeight: 500, color: "var(--foreground)" }}>
-                {selectedTemplates.size} template(s) selected
+                {t("TemplatesPage.table.selected_count", { count: String(selectedTemplates.size) })}
               </span>
               <div style={{ display: "flex", gap: "0.5rem" }}>
                 <Button
@@ -600,7 +615,7 @@ useEffect(() => {
                   className="hover:opacity-90 transition-opacity"
                 >
                   <Download size={16} />
-                  <span>Bulk Download ({selectedTemplates.size})</span>
+                  <span>{t("TemplatesPage.table.bulk_download", { count: String(selectedTemplates.size) })}</span>
                 </Button>
                 <Button
                   onClick={handleBulkDelete}
@@ -621,7 +636,7 @@ useEffect(() => {
                   className="hover:opacity-90 transition-opacity"
                 >
                   <Trash2 size={16} />
-                  <span>Bulk Delete ({selectedTemplates.size})</span>
+                  <span>{t("TemplatesPage.table.bulk_delete", { count: String(selectedTemplates.size) })}</span>
                 </Button>
               </div>
             </div>
