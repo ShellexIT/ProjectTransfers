@@ -894,8 +894,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                             // Calculate select all state
                             const filesInCurrentFolder = node.files;
                             const allFilesSelected = filesInCurrentFolder.length > 0 && 
-                              filesInCurrentFolder.every(f => getDocumentState(f.id)?.isSelected);
-                            const someFilesSelected = filesInCurrentFolder.some(f => getDocumentState(f.id)?.isSelected);
+                              filesInCurrentFolder.every((f: SourceDocument) => getDocumentState(f.id)?.isSelected);
+                            const someFilesSelected = filesInCurrentFolder.some((f: SourceDocument) => getDocumentState(f.id)?.isSelected);
                             const isIndeterminate = someFilesSelected && !allFilesSelected;
 
                             // Breadcrumb row with select all checkbox
