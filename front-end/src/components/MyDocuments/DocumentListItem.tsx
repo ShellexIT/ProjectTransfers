@@ -192,25 +192,60 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         {/* File/Folder Name with Icons */}
         <div className="flex-[2] min-w-0 flex items-center gap-3 px-6">
           {isFolder ? <FolderIcon /> : <FileIcon />}
-          <span
-            className={`font-normal text-base block truncate flex-1 ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
-            style={{ fontFamily: 'Inter, sans-serif' }}
-            title={document.fileName}
-          >
-            {document.fileName}
-          </span>
-          {/* Archived Badge */}
-          {isArchived && (
-            <span className="px-2 py-0.5 text-xs rounded-full truncate bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
-             { t('DocumentsPage.table.badge_archived') }
-            </span>
-          )}
 
-          {showSharedBadge && (
-            <span className="px-2 py-0.5 text-xs rounded-full truncate bg-blue-100 text-blue-700 dark:bg-orange-900/30 dark:text-blue-400 font-medium whitespace-nowrap">
-              { t('DocumentsPage.table.badge_shared') }
-            </span>
-          )}
+          <div className="flex flex-col min-w-0 flex-1">
+            <div className="flex items-center gap-2">
+              <span
+                className={`font-normal text-base block truncate ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
+                style={{ fontFamily: 'Inter, sans-serif' }}
+                title={document.fileName}
+              >
+                {document.fileName}
+              </span>
+              {/* Archived Badge */}
+              {isArchived && (
+                <span className="px-2 py-0.5 text-xs rounded-full truncate bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
+                  {t('DocumentsPage.table.badge_archived')}
+                </span>
+              )}
+              {/* Shared Badge */}
+              {showSharedBadge && (
+                <span className="px-2 py-0.5 text-xs rounded-full truncate bg-blue-100 text-blue-700 dark:bg-orange-900/30 dark:text-blue-400 font-medium whitespace-nowrap">
+                  {t('DocumentsPage.table.badge_shared')}
+                </span>
+              )}
+            </div>
+
+            {/* Date Display */}
+            {!isFolder && (
+              <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
+                {(() => {
+                  const formatDate = (date: Date | string | undefined) => {
+                    if (!date) return '';
+                    return new Date(date).toLocaleString();
+                  };
+
+                  if (isArchived && document.archivedAt) {
+                    return (
+                      <>
+                        <span>Created: {formatDate(document.createdAt)}</span>
+                        <span>•</span>
+                        <span>Archived: {formatDate(document.archivedAt)}</span>
+                      </>
+                    );
+                  }
+
+                  if (showSharedBadge && document.sharedAt) {
+                    return (
+                      <span>Shared: {formatDate(document.sharedAt)}</span>
+                    );
+                  }
+
+                  return <span>{formatDate(document.createdAt)}</span>;
+                })()}
+              </div>
+            )}
+          </div>
         </div>
 
         {/* File Type */}
@@ -298,12 +333,12 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
 
         <div className="w-24 flex justify-center">
           <button
-            disabled={isArchived|| !isOwner}
+            disabled={isArchived || !isOwner}
             onClick={onShare}
             className={` h-8 px-2 flex items-center justify-center  rounded transition-colors
               ${!isOwner ? " text-gray cursor-not-allowed bg-muted/30 opacity-60  dark:bg-muted/20" : "hover:bg-muted text-foreground"}
               `}
-            title= {`${!isOwner ? "Disabled share document" : "Share document"}`}>
+            title={`${!isOwner ? "Disabled share document" : "Share document"}`}>
             {t('DocumentsPage.table.share')}
           </button>
         </div>
