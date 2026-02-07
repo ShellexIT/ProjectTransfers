@@ -414,6 +414,10 @@ const DocumentCreationWizard: React.FC = () => {
       };
 
       setDocuments((prev) => [documentWithProject, ...prev]);
+
+      // Refresh the list from backend to ensure consistency
+      await fetchUserDocuments();
+
       setCurrentStep("idle");
     } catch (err) {
       console.error("Document creation failed:", err);
@@ -471,6 +475,9 @@ const DocumentCreationWizard: React.FC = () => {
           ...prev
         ];
       });
+
+      // Refresh the list from backend to ensure consistency
+      await fetchUserDocuments();
 
       setCurrentStep("idle");
 
