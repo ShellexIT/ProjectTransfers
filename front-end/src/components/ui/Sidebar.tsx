@@ -54,9 +54,10 @@ export default function Sidebar() {
   }, [theme]);
 
   const linkStyling = (path: string) =>
-    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-muted ${location.pathname === path || (path === "/admin" && location.pathname.startsWith("/admin"))
-      ? "bg-muted text-foreground font-medium"
-      : "text-muted-foreground hover:text-foreground"
+    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${
+      location.pathname === path
+        ? "bg-(--hovering) text-foreground font-medium"
+        : "text-muted-foreground hover:text-foreground"
     }`;
 
   return (
