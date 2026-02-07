@@ -244,6 +244,9 @@ const DocumentCreationWizard: React.FC = () => {
       projectId,
       parentId
     });
+
+    // Clear any previous draft state to prevent "ghost drafts"
+    setDraftToResume(null);
   };
 
   // If navigated here with a startAction in location.state, trigger it
@@ -419,6 +422,8 @@ const DocumentCreationWizard: React.FC = () => {
       await fetchUserDocuments();
 
       setCurrentStep("idle");
+      // Clear draft state after successful creation
+      setDraftToResume(null);
     } catch (err) {
       console.error("Document creation failed:", err);
       alert("Failed to create document. Please try again.");
@@ -480,6 +485,8 @@ const DocumentCreationWizard: React.FC = () => {
       await fetchUserDocuments();
 
       setCurrentStep("idle");
+      // Clear draft state after successful creation
+      setDraftToResume(null);
 
       console.log(`Successfully created ${createdDocuments.length} documents`);
     } catch (err) {
@@ -507,7 +514,10 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
-  const handleCancel = (): void => setCurrentStep('idle');
+  const handleCancel = (): void => {
+    setCurrentStep('idle');
+    setDraftToResume(null);
+  };
 
 
   return (
