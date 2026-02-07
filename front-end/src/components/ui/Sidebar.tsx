@@ -51,9 +51,9 @@ export default function Sidebar() {
   }, [theme]);
 
   const linkStyling = (path: string) =>
-    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-muted ${
+    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${
       location.pathname === path
-        ? "bg-muted text-foreground font-medium"
+        ? "bg-(--hovering) text-foreground font-medium"
         : "text-muted-foreground hover:text-foreground"
     }`;
 
