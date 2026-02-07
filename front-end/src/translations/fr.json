@@ -69,7 +69,19 @@
             "no_templates": "Aucun modèle disponible. Téléchargez un nouveau modèle pour commencer.",
             "no_favorites": "Aucun modèle favori",
             "folders": "Dossiers",
-            "files": "Fichiers"
+            "files": "Fichiers",
+            "selected_count": "{{count}} modèle(s) sélectionné(s)",
+            "bulk_download": "Téléchargement groupé ({{count}})",
+            "bulk_delete": "Suppression groupée ({{count}})",
+            "bulk_download_success": "{{count}} modèle(s) téléchargé(s) avec succès",
+            "bulk_download_partial": "{{successCount}} modèle(s) téléchargé(s) avec succès. Échec du téléchargement de {{failedCount}} : {{failedFiles}}",
+            "bulk_delete_confirm_title": "Supprimer Plusieurs Modèles",
+            "bulk_delete_confirm_message": "Êtes-vous sûr de vouloir supprimer {{count}} modèle(s) ?",
+            "bulk_delete_confirm_warning": "Cette action est irréversible.",
+            "bulk_delete_confirm_list": "Modèles à supprimer :",
+            "bulk_delete_confirm_more": "...et {{count}} de plus",
+            "bulk_delete_success": "{{count}} modèle(s) supprimé(s) avec succès",
+            "bulk_delete_partial": "{{successCount}} modèle(s) supprimé(s) avec succès. Échec de la suppression de {{failedCount}} : {{failedFiles}}"
         }
     },
     "DocumentsPage": {
@@ -184,6 +196,66 @@
                 "title": "Prêt à Générer",
                 "main": "Aucun champ remplissable n'a été détecté dans ce modèle.",
                 "sub": "Vous pouvez procéder à la génération du document tel quel, ou annuler et sélectionner un autre modèle."
+            }
+        },
+        "selection_form": {
+            "header": {
+                "fill_template_data": "Remplir les Données du Modèle ({{current}} sur {{total}})",
+                "checking_fields": "Vérification des Champs Communs...",
+                "select_template": "Sélectionner un Modèle",
+                "selected_count": "({{count}} sélectionné(s))",
+                "creating_in": "Création dans :",
+                "document_progress": "Document {{current}} sur {{total}}",
+                "extracting_placeholders": "Extraction des espaces réservés...",
+                "showing_templates": "Affichage de {{count}} modèles"
+            },
+            "loading": {
+                "extracting_and_checking": "Extraction des espaces réservés et vérification des champs communs...",
+                "analyzing_templates": "Analyse de {{count}} modèles sélectionnés"
+            },
+            "common_fields": {
+                "title": "Champs Communs Détectés",
+                "description": "Nous avons trouvé {{count}} champ(s) qui apparaissent dans plusieurs modèles. Souhaitez-vous les remplir une seule fois pour tous les modèles ?",
+                "section_title": "Champs Communs Trouvés :",
+                "appears_in": "apparaît dans {{count}} modèle(s)",
+                "cancel": "Annuler",
+                "fill_separately": "Remplir Tous Séparément",
+                "fill_once": "Remplir Une Seule Fois Pour Tous"
+            },
+            "progress": {
+                "processing": "Traitement :",
+                "instruction": "Veuillez remplir les données du formulaire pour ce modèle. Vous passerez au document suivant après la soumission."
+            },
+            "table": {
+                "all_folders": "Tous les Dossiers",
+                "root": "Racine",
+                "search_placeholder": "Rechercher des modèles par nom ou description...",
+                "available_templates": "Modèles Disponibles",
+                "set_destination": "Définir la destination pour {{count}} document(s) sélectionné(s) :",
+                "select_destination_placeholder": "Sélectionner le dossier de destination",
+                "apply_to_selected": "Appliquer à Tous les Sélectionnés",
+                "no_templates": "Aucun modèle trouvé. Essayez une recherche ou un filtre différent.",
+                "name": "Nom",
+                "type": "Type",
+                "size": "Taille",
+                "last_modified": "Dernière Modification",
+                "language": "Langue",
+                "no_templates_error": "Aucun modèle trouvé",
+                "folders_count": "{{count}} dossiers",
+                "files_count": "{{count}} fichiers"
+            },
+            "settings": {
+                "title": "Paramètres pour {{fileName}}",
+                "output_file_name": "Nom du Fichier de Sortie *",
+                "file_name_placeholder": "Entrez le nom du fichier",
+                "destination_folder": "Dossier de Destination *",
+                "destination_placeholder": "Sélectionner la destination",
+                "general_suffix": "(Général)"
+            },
+            "actions": {
+                "cancel": "Annuler",
+                "checking": "Vérification...",
+                "generate_forms": "Générer les Formulaires ({{count}})"
             }
         }
     },
