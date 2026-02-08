@@ -1,19 +1,37 @@
 import { FileText, Settings, LogOut, HelpCircle } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import SettingsModal from "../SettingsModal";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useAuthContext } from "../../context/authContext";
+import { fetchAvatar } from "../../api/profileApi";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const navigate = useNavigate();
   const { t } = useLanguageContext();
   const { user } = useAuthContext();
 
+  useEffect(() => {
+    let revoke: string | null = null;
+    async function loadAvatar() {
+      try {
+        const url = await fetchAvatar();
+        revoke = url;
+        setAvatarUrl(url);
+      } catch {
+        // No avatar available – fallback to initials
+      }
+    }
+    loadAvatar();
+    return () => {
+      if (revoke) URL.revokeObjectURL(revoke);
+    };
+  }, []);
 
   const handleLogout = async () => {
     try {
@@ -38,7 +56,15 @@ export default function Header({ location }: { location?: string }) {
     navigate("/help");
   };
 
-
+  const getInitials = () => {
+    if (!user?.username) return 'SA';
+    const nameParts = user.username.trim().split(' ');
+    if (nameParts.length === 1) {
+      return nameParts[0].charAt(0).toUpperCase();
+    } else {
+      return (nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase();
+    }
+  };
 
   return (
     <>
@@ -84,16 +110,19 @@ export default function Header({ location }: { location?: string }) {
             >
               <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
             </button>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
-              {(() => {
-                if (!user?.username) return 'SA';
-                const nameParts = user.username.trim().split(' ');
-                if (nameParts.length === 1) {
-                  return nameParts[0].charAt(0).toUpperCase();
-                } else {
-                  return (nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase();
-                }
-              })()}
+            <div
+              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground overflow-hidden cursor-pointer"
+              onClick={() => navigate("/profile")}
+            >
+              {avatarUrl ? (
+                <img
+                  src={avatarUrl}
+                  alt="Profile"
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                getInitials()
+              )}
             </div>
           </div>
         </div>
