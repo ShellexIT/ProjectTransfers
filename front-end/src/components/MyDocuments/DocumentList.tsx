@@ -28,6 +28,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   setActiveTab,
   onNewDocument,
   onDownload,
+  onPreview,
   onCreateProject,
   onFolderClick,
   folderNavigation,
@@ -622,6 +623,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     key={doc.id}
                     document={doc}
                     onDownload={onDownload}
+                    onPreview={onPreview}
                     onFolderClick={onFolderClick!}
                     onDeleteFolder={handleDeleteFolder} 
                     onDeleteDocument={handleDeleteDocument}

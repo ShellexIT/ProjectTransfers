@@ -39,6 +39,15 @@ const DocumentListHeader: React.FC = () => {
         </span>
       </div>
 
+      <div className="w-24 text-center">
+        <span
+          className="font-semibold text-base text-foreground block truncate"
+          style={{ fontFamily: 'Inter, sans-serif' }}
+        >
+          {t('DocumentsPage.table.preview')}
+        </span>
+      </div>
+
       {/* Download */}
       <div className="w-24 text-center">
         <span

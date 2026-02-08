@@ -82,6 +82,7 @@ export interface DocumentListProps {
   onNewDocument: () => void;
   // eslint-disable-next-line no-unused-vars
   onDownload: (doc: GeneratedDocument) => void;
+  onPreview: (doc: GeneratedDocument) => void;
   onCreateProject: () => void;
   // eslint-disable-next-line no-unused-vars 
   onDeleteProject: (projectId: string) => void;

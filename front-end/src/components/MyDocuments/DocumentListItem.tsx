@@ -8,6 +8,7 @@ export interface DocumentListItemProps {
   document: GeneratedDocument;
   // eslint-disable-next-line no-unused-vars
   onDownload: (doc: GeneratedDocument) => void;
+  onPreview: (doc: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
@@ -28,6 +29,7 @@ export interface DocumentListItemProps {
 const DocumentListItem: React.FC<DocumentListItemProps> = ({
   document,
   onDownload,
+  onPreview,
   onFolderClick,
   onDeleteFolder,
   onDeleteDocument,
@@ -74,6 +76,13 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
     e.stopPropagation();
     setShowArchiveConfirm(true);
   };
+
+  const handlePreviewClick = (e: React.MouseEvent) => {
+  e.stopPropagation();
+  if (!isArchived) {
+    onPreview(document);
+  }
+};
 
   const handleConfirmArchive = async () => {
     const backendId = (document as any).backendId;
@@ -152,6 +161,18 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   };
   const isOwner = document.permission === 'owner';
   const showSharedBadge = !isFolder && document.permission === 'viewer';
+
+  const PreviewIcon: React.FC = () => (
+  <svg className="w-5 h-5 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={2}
+      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+    />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
 
   return (
     <>
@@ -233,6 +254,20 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           >
             {getDisplaySize()}
           </span>
+        </div>
+
+        {/* Preview Column */}
+        <div className="w-24 flex justify-center items-center">
+          {!isFolder && (
+            <button
+              onClick={handlePreviewClick}
+              disabled={isArchived}
+              className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors disabled:opacity-50"
+              title={isArchived ? "Preview unavailable for archived document" : "Preview document"}
+            >
+              <PreviewIcon />
+            </button>
+          )}
         </div>
 
         {/* Download Column */}
