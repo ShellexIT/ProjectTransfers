@@ -15,6 +15,7 @@ vi.mock("../../container", () => ({
     profileRepository: {
       upsert: vi.fn(),
       findByUserId: vi.fn(),
+      findAvatarByUserId: vi.fn(),
     },
   },
 }));
@@ -59,12 +60,12 @@ describe("Profile Routes", () => {
     expect(container.profileRepository.upsert).toHaveBeenCalled();
   });
 
-  it("GET /api/profile should return profile", async () => {
+  it("GET /api/profile should return profile without avatar blob", async () => {
     (container.profileRepository.findByUserId as any).mockResolvedValueOnce({
       userId: 1,
       jobTitle: "Engineer",
       department: "R&D",
-      avatarMimeType: null,
+      avatarMimeType: "image/png",
       avatarData: null,
     });
 
@@ -74,32 +75,97 @@ describe("Profile Routes", () => {
       userId: 1,
       jobTitle: "Engineer",
       department: "R&D",
-      avatarMimeType: null,
+      avatarMimeType: "image/png",
       avatarData: null,
     });
+
+    // Should use findByUserId, NOT findAvatarByUserId
+    expect(container.profileRepository.findByUserId).toHaveBeenCalledWith(1);
+    expect(container.profileRepository.findAvatarByUserId).not.toHaveBeenCalled();
   });
 
-  it("GET /api/profile/avatar should return 404 when missing", async () => {
-    (container.profileRepository.findByUserId as any).mockResolvedValueOnce(null);
+  describe("GET /api/profile/avatar", () => {
+    it("should return 404 when no profile exists", async () => {
+      (container.profileRepository.findAvatarByUserId as any).mockResolvedValueOnce(null);
 
-    const response = await request(app).get("/api/profile/avatar").expect(404);
+      const response = await request(app).get("/api/profile/avatar").expect(404);
 
-    expect(response.text).toBe("");
-  });
-
-  it("GET /api/profile/avatar should return avatar when present", async () => {
-    const buffer = Buffer.from("avatar");
-    (container.profileRepository.findByUserId as any).mockResolvedValueOnce({
-      userId: 1,
-      jobTitle: null,
-      department: null,
-      avatarMimeType: "image/png",
-      avatarData: buffer,
+      expect(response.text).toBe("");
+      expect(container.profileRepository.findAvatarByUserId).toHaveBeenCalledWith(1);
     });
 
-    const response = await request(app).get("/api/profile/avatar").expect(200);
+    it("should return 404 when profile exists but no avatar", async () => {
+      (container.profileRepository.findAvatarByUserId as any).mockResolvedValueOnce({
+        avatarData: null,
+        avatarMimeType: null,
+      });
 
-    expect(response.headers["content-type"]).toContain("image/png");
-    expect(response.body).toEqual(buffer);
+      await request(app).get("/api/profile/avatar").expect(404);
+    });
+
+    it("should return avatar with correct content type", async () => {
+      const buffer = Buffer.from("avatar");
+      (container.profileRepository.findAvatarByUserId as any).mockResolvedValueOnce({
+        avatarData: buffer,
+        avatarMimeType: "image/png",
+      });
+
+      const response = await request(app).get("/api/profile/avatar").expect(200);
+
+      expect(response.headers["content-type"]).toContain("image/png");
+      expect(response.body).toEqual(buffer);
+    });
+
+    it("should return Cache-Control and ETag headers", async () => {
+      const buffer = Buffer.from("avatar");
+      (container.profileRepository.findAvatarByUserId as any).mockResolvedValueOnce({
+        avatarData: buffer,
+        avatarMimeType: "image/png",
+      });
+
+      const response = await request(app).get("/api/profile/avatar").expect(200);
+
+      expect(response.headers["cache-control"]).toBe("private, max-age=3600, must-revalidate");
+      expect(response.headers["etag"]).toBeDefined();
+    });
+
+    it("should return 304 when If-None-Match matches ETag", async () => {
+      const buffer = Buffer.from("avatar");
+
+      // First request to get the ETag
+      (container.profileRepository.findAvatarByUserId as any).mockResolvedValueOnce({
+        avatarData: buffer,
+        avatarMimeType: "image/png",
+      });
+
+      const firstResponse = await request(app).get("/api/profile/avatar").expect(200);
+      const etag = firstResponse.headers["etag"];
+
+      // Second request with If-None-Match
+      (container.profileRepository.findAvatarByUserId as any).mockResolvedValueOnce({
+        avatarData: buffer,
+        avatarMimeType: "image/png",
+      });
+
+      await request(app)
+        .get("/api/profile/avatar")
+        .set("If-None-Match", etag)
+        .expect(304);
+    });
+
+    it("should return 200 when If-None-Match does not match", async () => {
+      const buffer = Buffer.from("avatar");
+      (container.profileRepository.findAvatarByUserId as any).mockResolvedValueOnce({
+        avatarData: buffer,
+        avatarMimeType: "image/png",
+      });
+
+      const response = await request(app)
+        .get("/api/profile/avatar")
+        .set("If-None-Match", "stale-etag-value")
+        .expect(200);
+
+      expect(response.body).toEqual(buffer);
+    });
   });
 });
