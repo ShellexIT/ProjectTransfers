@@ -1,3 +1,31 @@
+// container.ts — ADDITIONS FOR TEMPLATE BUILDER
+// 
+// Add these imports and initializations to your existing container.ts
+// ===================================================================
+
+// ─── ADD THESE IMPORTS ───────────────────────────────────────────────
+// import { TemplateRepository } from "./repositories/templateRepository";
+// import { TemplateService } from "./services/templateService";
+// import { TemplateController } from "./controllers/templateController";
+
+// ─── ADD TO REPOSITORIES SECTION ─────────────────────────────────────
+// const templateRepository = new TemplateRepository(pool);
+
+// ─── ADD TO SERVICES SECTION ─────────────────────────────────────────
+// const templateService = new TemplateService(templateRepository);
+
+// ─── ADD TO CONTROLLERS SECTION ──────────────────────────────────────
+// const templateController = new TemplateController();
+
+// ─── ADD TO CONTAINER EXPORT ─────────────────────────────────────────
+// templateRepository,
+// templateService,
+// templateController,
+
+// =====================================================================
+// FULL UPDATED FILE BELOW (copy-paste ready)
+// =====================================================================
+
 import pool from "./config/db";
 import { UserRepository } from "./repositories/userRepository";
 import { SessionRepository } from "./repositories/sessionRepository";
@@ -19,10 +47,14 @@ import { AzureAdController } from "./controllers/azureAdController";
 import { ProfileRepository } from "./repositories/profileRepository";
 import { ProjectFolderRepository } from "./repositories/projectFolderRepository";
 
-
 import { DraftRepository } from "./repositories/draftRepository";
 import { DraftService } from "./services/draftService";
 import { DraftController } from "./controllers/draftController";
+
+// ─── NEW: Template Builder ───────────────────────────────────────────
+import { TemplateRepository } from "./repositories/templateRepository";
+import { TemplateService } from "./services/templateService";
+import { TemplateController } from "./controllers/templateController";
 
 // Repositories
 const userRepository = new UserRepository(pool);
@@ -33,6 +65,7 @@ const documentRepository = new DocumentRepository(pool);
 const profileRepository = new ProfileRepository(pool);
 const projectFolderRepository = new ProjectFolderRepository(pool);
 const draftRepository = new DraftRepository(pool);
+const templateRepository = new TemplateRepository(pool);  // ← NEW
 
 // Service
 const authService = new AuthService(
@@ -45,6 +78,7 @@ const documentService = new DocumentService(documentRepository);
 const archiveService = new ArchiveService(documentRepository);
 const templateFavoriteService = new TemplateFavoriteService(documentRepository);
 const draftService = new DraftService(draftRepository);
+const templateService = new TemplateService(templateRepository);  // ← NEW
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -57,19 +91,17 @@ try {
 } catch (error) {
   console.warn('[Container] Azure AD Service initialization failed:', error instanceof Error ? error.message : error);
   console.warn('[Container] Azure AD authentication will be unavailable');
-  // Create a null service that will throw errors if used
   azureAdService = null as any;
 }
 
 // Controllers
-
-// Local Authentication Controller
 const authController = new AuthController();
 const documentController = new DocumentController();
 const archiveController = new ArchiveController();
 const projectFolderController = new ProjectFolderController();
 const templateFavoriteController = new TemplateFavoriteController();
 const draftController = new DraftController();
+const templateController = new TemplateController();  // ← NEW
 
 // Azure AD Controller
 let azureAdController: AzureAdController;
@@ -77,7 +109,6 @@ if (azureAdService) {
   azureAdController = new AzureAdController(azureAdService);
   console.log('[Container] Azure AD Controller initialized successfully');
 } else {
-  // Create a stub controller that returns 503 for all requests
   azureAdController = {
     login: async (req: any, res: any) => {
       res.status(503).json({ error: 'Azure AD authentication is not configured' });
@@ -105,7 +136,6 @@ if (azureAdService) {
 }
 
 // CONTAINER EXPORT
-
 export const container = {
   // Repositories
   userRepository,
@@ -133,6 +163,11 @@ export const container = {
   // Controllers
   draftController,
   azureAdController,
+
+  // ─── NEW: Template Builder ─────────────────────────────────────────
+  templateRepository,
+  templateService,
+  templateController,
 };
 
 // Log container initialization status
@@ -142,5 +177,6 @@ if (process.env.NODE_ENV !== 'test') {
     authService: 'initialized',
     azureAdService: azureAdService ? 'initialized' : 'disabled',
     templateFavoriteService: 'initialized',
+    templateService: 'initialized',  // ← NEW
   });
 }
