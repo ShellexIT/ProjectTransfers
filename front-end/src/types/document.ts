@@ -81,8 +81,9 @@ export interface DocumentListProps {
   setActiveTab: (tab: 'all' | 'active' | 'archived' | 'shared') => void;
   onNewDocument: () => void;
   // eslint-disable-next-line no-unused-vars
-  onDownload: (_document: GeneratedDocument) => void;
-  onPreview: (_document: GeneratedDocument) => void;
+  onDownload: (doc: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onPreview: (doc: GeneratedDocument) => void;
   onCreateProject: () => void;
   // eslint-disable-next-line no-unused-vars 
   onDeleteProject: (projectId: string) => void;
@@ -94,7 +95,7 @@ export interface DocumentListProps {
   // eslint-disable-next-line no-unused-vars
   onBreadcrumbClick: (breadcrumbIndex: number) => void;
   // eslint-disable-next-line no-unused-vars
-  onDeleteDocument?: (_document: GeneratedDocument) => void;
+  onDeleteDocument?: (doc:GeneratedDocument) => void;
 }
 
 export interface FilterBarProps {

@@ -7,14 +7,15 @@ import { SharingDocumentModal } from './SharingDocumentModal';
 export interface DocumentListItemProps {
   document: GeneratedDocument;
   // eslint-disable-next-line no-unused-vars
-  onDownload: (_document: GeneratedDocument) => void;
-  onPreview: (_document: GeneratedDocument) => void;
+  onDownload: (doc: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onPreview: (doc: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteFolder?: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
-  onDeleteDocument?: (document: GeneratedDocument) => void;
+  onDeleteDocument?: (doc: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onArchiveSuccess?: (documentId: string) => void;
   // eslint-disable-next-line no-unused-vars
