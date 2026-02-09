@@ -308,14 +308,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 // Set the current form index to resume where user left off
                 setCurrentFormIndex(savedIndex);
               } catch (err) {
-                console.error('Failed to extract placeholders during batch-separate resume:', err);
+                console.error(t('DocumentsPage.errors.resume_failed'), err);
               }
             })();
           }
         }
       }
     }
-  }, [resumeDraft, documents, documentsProcessingState.length, updateDocumentState, setRepeatedFieldsState]);
+  }, [resumeDraft, documents, documentsProcessingState.length, updateDocumentState, setRepeatedFieldsState, t]);
 
   const selectedCount = getSelectedDocuments().length;
 
@@ -446,7 +446,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
         const state = getDocumentState(id);
         return state?.isSelected;
       });
-      
+
       toggleSelectAllInCurrentFolder(fileIds, !allSelected, generateUniqueFileName);
     },
     [getDocumentState, toggleSelectAllInCurrentFolder, generateUniqueFileName]
@@ -530,7 +530,9 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
       <div className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl p-6">
         <div className="flex justify-center items-center h-64">
           <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30]"></div>
-          <span className="ml-4 text-muted-foreground">Loading templates...</span>
+          <span className="ml-4 text-muted-foreground">
+            {t('DocumentsPage.selection_form.loading_templates')}
+          </span>
         </div>
       </div>
     );
@@ -540,13 +542,15 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     return (
       <div className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl p-6">
         <div className="text-center text-destructive py-12">
-          <p className="text-lg font-semibold">Error loading templates</p>
+          <p className="text-lg font-semibold">
+            {t('DocumentsPage.selection_form.error_loading_templates')}
+          </p>
           <p className="mt-2">{error}</p>
           <button
             onClick={() => window.location.reload()}
             className="mt-4 px-4 py-2 bg-[#9B9A30] text-white rounded hover:opacity-90"
           >
-            Retry
+            {t('DocumentsPage.selection_form.retry_button')}
           </button>
         </div>
       </div>
@@ -720,13 +724,13 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 }}
               ></div>
             </div>
-          
-          {currentDocument.showForm && currentDocument.placeholders.length !== 0 && (
-            <p className="text-sm text-muted-foreground">
-              {t("DocumentsPage.selection_form.progress.instruction")}
-            </p>
-          )}
-            
+
+            {currentDocument.showForm && currentDocument.placeholders.length !== 0 && (
+              <p className="text-sm text-muted-foreground">
+                {t("DocumentsPage.selection_form.progress.instruction")}
+              </p>
+            )}
+
           </div>
 
           {/* {currentDocument.showForm && currentDocument.placeholders.length > 0 ? ( */}
@@ -758,7 +762,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             <div className="text-center py-12">
               <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30] mx-auto mb-4"></div>
               <p className="text-muted-foreground">
-                Extracting placeholders from {currentDocument.document.fileName}...
+                {t('DocumentsPage.selection_form.extracting_placeholders_from', { fileName: currentDocument.document.fileName })}
               </p>
             </div>
           )}
@@ -891,7 +895,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
 
                             // Calculate select all state
                             const filesInCurrentFolder = node.files;
-                            const allFilesSelected = filesInCurrentFolder.length > 0 && 
+                            const allFilesSelected = filesInCurrentFolder.length > 0 &&
                               filesInCurrentFolder.every((f: SourceDocument) => getDocumentState(f.id)?.isSelected);
                             const someFilesSelected = filesInCurrentFolder.some((f: SourceDocument) => getDocumentState(f.id)?.isSelected);
                             const isIndeterminate = someFilesSelected && !allFilesSelected;
@@ -902,13 +906,12 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                 <TableCell className="pl-4">
                                   {filesInCurrentFolder.length > 0 && (
                                     <div
-                                      className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${
-                                        allFilesSelected
+                                      className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${allFilesSelected
                                           ? "bg-[#9B9A30] border-[#9B9A30]"
                                           : isIndeterminate
-                                          ? "bg-[#9B9A30]/50 border-[#9B9A30]"
-                                          : "bg-card border-border"
-                                      }`}
+                                            ? "bg-[#9B9A30]/50 border-[#9B9A30]"
+                                            : "bg-card border-border"
+                                        }`}
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         handleSelectAllInFolder(filesInCurrentFolder);

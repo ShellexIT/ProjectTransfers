@@ -334,7 +334,9 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
     );
 
     if (emptyFields.length > 0) {
-      alert(`Please fill in all required fields: ${emptyFields.join(", ")}`);
+      alert(t('DocumentsPage.placeholder_form.validation_doc.required_fields', {
+        fields: emptyFields.join(", ")
+      }));
       return;
     }
 
@@ -397,7 +399,9 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-2xl font-bold text-foreground">
-            {placeholders.length === 0 ? t("DocumentsPage.placeholder_form.no_placeholders.title"): "Fill Template Data"}
+            {placeholders.length === 0
+              ? t("DocumentsPage.placeholder_form.no_placeholders.title")
+              : t("DocumentsPage.placeholder_form.title")}
           </h2>
           {/* Auto-save status indicator */}
           {enableAutoSave && (
@@ -405,28 +409,34 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
               {saveStatus === "saving" && (
                 <span className="flex items-center gap-2">
                   <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#9B9A30]"></div>
-                  Saving...
+                  {t('DocumentsPage.placeholder_form.auto_save_doc.saving')}
                 </span>
               )}
               {saveStatus === "saved" && lastSaved && (
                 <span className="text-green-600">
-                  ✓ Saved {new Date(lastSaved).toLocaleTimeString()}
+                  ✓ {t('DocumentsPage.placeholder_form.auto_save_doc.saved', {
+                    time: new Date(lastSaved).toLocaleTimeString()
+                  })}
                 </span>
               )}
               {saveStatus === "error" && (
-                <span className="text-destructive">Failed to save</span>
+                <span className="text-destructive">
+                  {t('DocumentsPage.placeholder_form.auto_save_doc.error')}
+                </span>
               )}
             </div>
           )}
         </div>
         <p className="text-sm text-muted-foreground">
-          Template:{" "}
+          {t('DocumentsPage.placeholder_form.template_label')}{" "}
           <span className="font-medium text-foreground">{templateName}</span>
         </p>
         {placeholders.length > 0 && (
           <p className="text-sm text-muted-foreground mt-1">
-            Please fill in all {placeholders.length} field
-            {placeholders.length !== 1 ? "s" : ""} to generate your document
+            {t('DocumentsPage.placeholder_form.instructions', {
+              count: placeholders.length,
+              plural: placeholders.length !== 1 ? 's' : ''
+            })}
           </p>
         )}
       </div>
@@ -455,7 +465,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         htmlFor="date-picker"
                         className="block text-sm font-medium text-foreground mb-1"
                       >
-                        Date
+                        {t('DocumentsPage.placeholder_form.date_label')}
                         <span className="text-destructive ml-1">*</span>
                       </label>
 
@@ -500,13 +510,13 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         />
                       ) : null}
 
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Placeholders:{" "}
+                      <p className="text-xs text-gray-500 mt-1">
+                        {t('DocumentsPage.placeholder_form.placeholders_label')}{" "}
                         {[
                           dateFields.year && (
                             <code
                               key="year"
-                              className="bg-muted px-1 py-0.5 rounded mr-1 text-foreground"
+                              className="bg-gray-100 px-1 py-0.5 rounded"
                             >
                               ${"{" + dateFields.year + "}"}
                             </code>
@@ -514,7 +524,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                           dateFields.month && (
                             <code
                               key="month"
-                              className="bg-muted px-1 py-0.5 rounded mr-1 text-foreground"
+                              className="bg-gray-100 px-1 py-0.5 rounded"
                             >
                               ${"{" + dateFields.month + "}"}
                             </code>
@@ -522,7 +532,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                           dateFields.day && (
                             <code
                               key="day"
-                              className="bg-muted px-1 py-0.5 rounded text-foreground"
+                              className="bg-gray-100 px-1 py-0.5 rounded"
                             >
                               ${"{" + dateFields.day + "}"}
                             </code>
@@ -551,9 +561,9 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                             handleChange(placeholder, e.target.value)
                           }
                           className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground resize-y min-h-[80px] placeholder:text-muted-foreground"
-                          placeholder={`Enter ${formatPlaceholderLabel(
-                            placeholder
-                          ).toLowerCase()}`}
+                          placeholder={t('DocumentsPage.placeholder_form.placeholder_text', {
+                            field: formatPlaceholderLabel(placeholder).toLowerCase()
+                          })}
                           required
                         />
                       ) : (
@@ -565,17 +575,17 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                             handleChange(placeholder, e.target.value)
                           }
                           className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground placeholder:text-muted-foreground"
-                          placeholder={`Enter ${formatPlaceholderLabel(
-                            placeholder
-                          ).toLowerCase()}`}
+                          placeholder={t('DocumentsPage.placeholder_form.placeholder_text', {
+                            field: formatPlaceholderLabel(placeholder).toLowerCase()
+                          })}
                           required
                         />
                       )}
 
                       {/* Show placeholder name as helper text */}
-                      <p className="text-xs text-muted-foreground mt-1">
-                        Placeholder:{" "}
-                        <code className="bg-muted px-1 py-0.5 rounded text-foreground">
+                      <p className="text-xs text-gray-500 mt-1">
+                        {t('DocumentsPage.placeholder_form.placeholder_label')}{" "}
+                        <code className="bg-gray-100 px-1 py-0.5 rounded">
                           ${"{" + placeholder + "}"}
                         </code>
                       </p>
@@ -595,7 +605,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
             disabled={isSubmitting}
             className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
-            Cancel
+            {t('DocumentsPage.placeholder_form.cancel_button')}
           </button>
 
           <button
@@ -606,10 +616,10 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
             {isSubmitting ? (
               <>
                 <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                Generating...
+                {t('DocumentsPage.placeholder_form.generating_button')}
               </>
             ) : (
-              "Generate Document"
+              t('DocumentsPage.placeholder_form.generate_button')
             )}
           </button>
         </div>

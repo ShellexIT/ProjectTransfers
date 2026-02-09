@@ -14,7 +14,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
   onCreateProject
 }) => {
   const [projectName, setProjectName] = useState('');
-  const {t} = useLanguageContext();
+  const { t } = useLanguageContext();
 
   useEffect(() => {
     if (isOpen) {
@@ -67,7 +67,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
                   value={projectName}
                   onChange={(e) => setProjectName(e.target.value)}
                   className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground placeholder:text-muted-foreground"
-                  placeholder= {t("DocumentsPage.new_project_modal.input_placeholder")}
+                  placeholder={t("DocumentsPage.new_project_modal.input_placeholder")}
                   required
                   autoFocus
                 />
@@ -89,7 +89,7 @@ const NewProjectModal: React.FC<NewProjectModalProps> = ({
                 style={{ fontFamily: 'Inter, sans-serif' }}
                 disabled={!projectName.trim()}
               >
-                 {t("DocumentsPage.new_project_modal.create")}
+                {t("DocumentsPage.new_project_modal.create")}
               </button>
             </div>
           </form>
