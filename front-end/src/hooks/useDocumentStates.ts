@@ -61,6 +61,43 @@ export const useDocumentStates = (
     [documentsProcessingState]
   );
 
+  const toggleSelectAllInCurrentFolder = useCallback(
+    (
+      documentIds: string[],
+      shouldSelect: boolean,
+      // eslint-disable-next-line no-unused-vars
+      generateUniqueFileName: (baseName: string, excludeId?: string) => string
+    ) => {
+      setDocumentsProcessingState((prev) =>
+        prev.map((docState) => {
+          if (!documentIds.includes(docState.document.id)) {
+            return docState;
+          }
+          
+          if (shouldSelect) {
+            const baseFileName = docState.document.fileName.replace(/\.[^.]+$/, "");
+            const uniqueFileName = generateUniqueFileName(baseFileName, docState.document.id);
+            return {
+              ...docState,
+              isSelected: true,
+              formData: {
+                ...docState.formData,
+                fileName: uniqueFileName,
+                projectId: "default", // Auto-fill with default project
+              },
+            };
+          } else {
+            return {
+              ...docState,
+              isSelected: false,
+            };
+          }
+        })
+      );
+    },
+    []
+  );
+
   const filteredDocumentStates = useMemo(() => {
     return documentsProcessingState.filter((docState) => {
       const document = docState.document;
@@ -78,5 +115,6 @@ export const useDocumentStates = (
     updateDocumentState,
     getSelectedDocuments,
     filteredDocumentStates,
+    toggleSelectAllInCurrentFolder,
   };
 };

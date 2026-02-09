@@ -1,14 +1,16 @@
 import React from 'react';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 interface EmptyFolderStateProps {
   folderName: string;
   onSelectTemplate: () => void;
 }
 
-const EmptyFolderState: React.FC<EmptyFolderStateProps> = ({ 
-  folderName, 
-  onSelectTemplate 
+const EmptyFolderState: React.FC<EmptyFolderStateProps> = ({
+  folderName,
+  onSelectTemplate
 }) => {
+  const { t } = useLanguageContext();
   return (
     <div className="w-full py-16 text-center">
       <div className="max-w-md mx-auto">
@@ -16,22 +18,22 @@ const EmptyFolderState: React.FC<EmptyFolderStateProps> = ({
         <div className="flex justify-center mb-6">
           <FolderIcon />
         </div>
-        
+
         {/* Message */}
         <h3 className="text-lg font-semibold text-foreground mb-2" style={{ fontFamily: 'Inter, sans-serif' }}>
-          {folderName} is empty
+          {t("DocumentsPage.empty_folder_state.title", { folderName })}
         </h3>
         <p className="text-muted-foreground mb-8" style={{ fontFamily: 'Inter, sans-serif' }}>
-          Select a template to start working in this folder
+          {t("DocumentsPage.empty_folder_state.message")}
         </p>
-        
+
         {/* Select Template Button */}
         <button
           onClick={onSelectTemplate}
           className="h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors px-6"
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
-          Select Template
+          {t("DocumentsPage.empty_folder_state.select_template_button")}
         </button>
       </div>
     </div>

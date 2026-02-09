@@ -48,15 +48,17 @@ Cypress.Commands.add('shouldBeVisibleForVideo', (selector, pauseAfter = 500) => 
 
 Cypress.Commands.add('getShareableDocumentByName', (documentName) => {
   return cy.contains('span', documentName)
-    .parent()
-    .parent()
+    .parent() // First parent: div with flex items-center gap-2 (name + badges)
+    .parent() // Second parent: div.flex.flex-col.min-w-0.flex-1 (name + date container)
+    .parent() // Third parent: div.flex-[2] (icon + name/date container)
+    .parent() // Fourth parent: the row div
     .within(() => {
       cy.contains('button', 'Share').click();
     });
 });
 
 Cypress.Commands.add('startDocumentCreation', (templateSection) => {
-  
+
   cy.contains('button', 'New').click();
   cy.contains('button', 'Create New Document').click();
 
@@ -68,6 +70,6 @@ Cypress.Commands.add('startDocumentCreation', (templateSection) => {
   cy.contains('h2', 'Available Templates').should('be.visible');
 
   cy.contains('td', templateSection).should('be.visible').click();
- 
+
 
 });

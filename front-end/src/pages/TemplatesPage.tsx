@@ -39,6 +39,7 @@ export default function TemplatePage() {
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
+  const [selectedTemplates, setSelectedTemplates] = useState<Set<string>>(new Set());
 
   type FolderNode = {
     name: string;
@@ -186,32 +187,216 @@ useEffect(() => {
     e: React.MouseEvent
   ) => {
     e.stopPropagation(); // Prevent row click
-
     try {
       const result = await templateFavoriteApi.toggleFavorite(
         template.fileName,
         template.filePath
       );
-
       const key = template.filePath;
-      // const isFavorite = favoriteStatus[key];
       
       // Update favorite status
       setFavoriteStatus(prev => ({
         ...prev,
         [key]: result.isFavorite,
       }));
-
+      
       // Update template's isFavorite field
       setTemplates(prevTemplates =>
         prevTemplates.map(t =>
           t.id === template.id ? { ...t, isFavorite: result.isFavorite } : t
         )
       );
+      
+      // Check if we need to navigate back
+      // This happens when:
+      // 1. In favorites tab (activeTab === "favs")
+      // 2. When viewing a specific folder (currentPath.length > 0)
+      // 3. Right when a template unfavorited(result.isFavorite is false)
+      if (activeTab === "favs" && currentPath.length > 0 && !result.isFavorite) {
+        // Get the current node to check files in this folder
+        const getNodeAtPath = (path: string[]): FolderNode | null => {
+          if (!path || path.length === 0) return null;
+          let children = rootFolders;
+          let node: FolderNode | undefined;
+          for (let i = 0; i < path.length; i++) {
+            node = children[path[i]];
+            if (!node) return null;
+            children = node.children;
+          }
+          return node || null;
+        };
+        
+        const currentNode = getNodeAtPath(currentPath);
+        
+        // Count remaining favorites in current folder after this change
+        // to heck the files in the current node, excluding the one that was just unfavorited
+        const remainingFavoritesInFolder = currentNode?.files.filter(
+          t => t.id !== template.id // Exclude the one we just unfavorited
+        ).length || 0;
+        
+        // If no favorites remain in this folder, navigate back to root favorites
+        if (remainingFavoritesInFolder === 0) {
+          setCurrentPath([]); // Navigate back to root
+        }
+      }
     } catch (error) {
       console.error("Error toggling favorite:", error);
       // Optionally show error toast/notification
     }
+  };
+
+  const handleTemplateSelect = (templateId: string) => {
+    setSelectedTemplates(prev => {
+      const newSet = new Set(prev);
+      if (newSet.has(templateId)) {
+        newSet.delete(templateId);
+      } else {
+        newSet.add(templateId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleSelectAllInFolder = (files: SourceDocument[]) => {
+    const fileIds = files.map(f => f.id);
+    const allSelected = fileIds.every(id => selectedTemplates.has(id));
+
+    setSelectedTemplates(prev => {
+      const newSet = new Set(prev);
+      if (allSelected) {
+        // Deselect all files in this folder
+        fileIds.forEach(id => newSet.delete(id));
+      } else {
+        // Select all files in this folder
+        fileIds.forEach(id => newSet.add(id));
+      }
+      return newSet;
+    });
+  };
+
+  const handleBulkDownload = async () => {
+    if (selectedTemplates.size === 0) return;
+
+    const selectedIds = Array.from(selectedTemplates);
+    const templatesToDownload = templates.filter(t => selectedIds.includes(t.id));
+    
+    let successCount = 0;
+    let failedCount = 0;
+    const failedTemplates: string[] = [];
+
+    for (const template of templatesToDownload) {
+      try {
+        setIsDownloading(template.id);
+        
+        const filename = template.fileName;
+        const relativePath = extractRelativePath(template.filePath, template.fileName);
+        
+        await templateApiService.downloadTemplateFromBackend(filename, relativePath);
+        successCount++;
+        
+      } catch (error) {
+        console.error(`Error downloading template ${template.fileName}:`, error);
+        failedCount++;
+        failedTemplates.push(template.fileName);
+      } finally {
+        setIsDownloading(null);
+      }
+    }
+
+    // Show summary message
+    if (failedCount === 0) {
+      alert(t("TemplatesPage.table.bulk_download_success", { count: String(successCount) }));
+    } else {
+      alert(
+        t("TemplatesPage.table.bulk_download_partial", { 
+          successCount: String(successCount), 
+          failedCount: String(failedCount), 
+          failedFiles: failedTemplates.join(', ') 
+        })
+      );
+    }
+
+    // Clear selection after operation
+    setSelectedTemplates(new Set());
+  };
+
+  const handleBulkDelete = async () => {
+    if (selectedTemplates.size === 0) return;
+
+    const selectedIds = Array.from(selectedTemplates);
+    const templatesToDelete = templates.filter(t => selectedIds.includes(t.id));
+    
+    // Show confirmation dialog with name limiting
+    const templateNames = templatesToDelete.map(t => t.fileName);
+    const displayNames = templateNames.slice(0, 10);
+    const remainingCount = templateNames.length - 10;
+    const namesList = displayNames.map(name => `• ${name}`).join('\n');
+    const moreText = remainingCount > 0 
+      ? `\n${t("TemplatesPage.table.bulk_delete_confirm_more", { count: String(remainingCount) })}`
+      : '';
+
+    const confirmMessage = 
+      `${t("TemplatesPage.table.bulk_delete_confirm_message", { count: String(templatesToDelete.length) })}\n\n` +
+      `${t("TemplatesPage.table.bulk_delete_confirm_warning")}\n\n` +
+      `${t("TemplatesPage.table.bulk_delete_confirm_list")}\n${namesList}${moreText}`;
+    
+    const confirmed = window.confirm(confirmMessage);
+    
+    if (!confirmed) {
+      return; // User cancelled
+    }
+
+    let successCount = 0;
+    let failedCount = 0;
+    const failedTemplates: string[] = [];
+
+    for (const template of templatesToDelete) {
+      try {
+        setIsDeleting(template.id);
+        
+        const filename = template.fileName;
+        const relativePath = extractRelativePath(template.filePath, template.fileName);
+        
+        await templateApiService.deleteTemplateFromBackend(filename, relativePath);
+        
+        // Remove from templates list
+        setTemplates(prevTemplates => 
+          prevTemplates.filter(t => t.id !== template.id)
+        );
+        
+        // Remove from favorites if present
+        setFavoriteStatus(prev => {
+          const updated = { ...prev };
+          delete updated[template.filePath];
+          return updated;
+        });
+        
+        successCount++;
+        
+      } catch (error) {
+        console.error(`Error deleting template ${template.fileName}:`, error);
+        failedCount++;
+        failedTemplates.push(template.fileName);
+      } finally {
+        setIsDeleting(null);
+      }
+    }
+
+    // Show summary message
+    if (failedCount === 0) {
+      alert(t("TemplatesPage.table.bulk_delete_success", { count: String(successCount) }));
+    } else {
+      alert(
+        t("TemplatesPage.table.bulk_delete_partial", { 
+          successCount: String(successCount), 
+          failedCount: String(failedCount), 
+          failedFiles: failedTemplates.join(', ') 
+        })
+      );
+    }
+
+    // Clear selection after operation
+    setSelectedTemplates(new Set());
   };
 
   const filteredTemplatesList = useCallback(
@@ -331,6 +516,11 @@ useEffect(() => {
     setRootFolders(root);
   }, [filteredTemplatesList, searchTerm]);
 
+  // Clear selection when navigating folders
+  useEffect(() => {
+    setSelectedTemplates(new Set());
+  }, [currentPath]);
+
   return (
     <div
       className="flex flex-row min-h-screen"
@@ -418,6 +608,70 @@ useEffect(() => {
             {filteredTemplatesList(searchTerm).length} {t("TemplatesPage.total_templates")}
           </p>
 
+          {/* Bulk Actions Bar */}
+          {selectedTemplates.size > 0 && (
+            <div
+              style={{
+                margin: "0.5rem",
+                padding: "0.75rem 1rem",
+                backgroundColor: "var(--muted)",
+                borderRadius: "var(--radius)",
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "space-between",
+                gap: "1rem",
+              }}
+            >
+              <span style={{ fontWeight: 500, color: "var(--foreground)" }}>
+                {t("TemplatesPage.table.selected_count", { count: String(selectedTemplates.size) })}
+              </span>
+              <div style={{ display: "flex", gap: "0.5rem" }}>
+                <Button
+                  onClick={handleBulkDownload}
+                  disabled={isDownloading !== null || isDeleting !== null}
+                  style={{
+                    backgroundColor: "#9B9A30",
+                    color: "white",
+                    padding: "0.5rem 1rem",
+                    borderRadius: "var(--radius)",
+                    border: "none",
+                    cursor: isDownloading !== null || isDeleting !== null ? "not-allowed" : "pointer",
+                    opacity: isDownloading !== null || isDeleting !== null ? 0.6 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    fontFamily: "Inter, sans-serif",
+                  }}
+                  className="hover:opacity-90 transition-opacity"
+                >
+                  <Download size={16} />
+                  <span>{t("TemplatesPage.table.bulk_download", { count: String(selectedTemplates.size) })}</span>
+                </Button>
+                <Button
+                  onClick={handleBulkDelete}
+                  disabled={isDownloading !== null || isDeleting !== null}
+                  style={{
+                    backgroundColor: "var(--destructive)",
+                    color: "white",
+                    padding: "0.5rem 1rem",
+                    borderRadius: "var(--radius)",
+                    border: "none",
+                    cursor: isDownloading !== null || isDeleting !== null ? "not-allowed" : "pointer",
+                    opacity: isDownloading !== null || isDeleting !== null ? 0.6 : 1,
+                    display: "flex",
+                    alignItems: "center",
+                    gap: "0.5rem",
+                    fontFamily: "Inter, sans-serif",
+                  }}
+                  className="hover:opacity-90 transition-opacity"
+                >
+                  <Trash2 size={16} />
+                  <span>{t("TemplatesPage.table.bulk_delete", { count: String(selectedTemplates.size) })}</span>
+                </Button>
+              </div>
+            </div>
+          )}
+
           <div
             style={{
               margin: "0.5rem",
@@ -431,7 +685,8 @@ useEffect(() => {
                 <TableHeader>
                   <TableRow>
                     <TableHead style={{ width: "5%" }}></TableHead>
-                    <TableHead style={{ width: "30%" }}>{t("TemplatesPage.table.name")}</TableHead>
+                    <TableHead style={{ width: "5%" }}></TableHead>
+                    <TableHead style={{ width: "25%" }}>{t("TemplatesPage.table.name")}</TableHead>
                     <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.type")}</TableHead>
                     <TableHead style={{ width: "10%" }}>{t("TemplatesPage.table.size")}</TableHead>
                     <TableHead style={{ width: "15%" }}>{t("TemplatesPage.table.last_modified")}</TableHead>
@@ -481,8 +736,58 @@ useEffect(() => {
                         return elems;
                       }
 
+                      // Calculate select all state
+                      const filesInCurrentFolder = node.files;
+                      const allFilesSelected = filesInCurrentFolder.length > 0 && 
+                        filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
+                      const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
+                      const isIndeterminate = someFilesSelected && !allFilesSelected;
+
                       elems.push(
                         <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
+                          <TableCell style={{ textAlign: "center" }}>
+                            {filesInCurrentFolder.length > 0 && (
+                              <div
+                                className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${
+                                  allFilesSelected
+                                    ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                    : isIndeterminate
+                                    ? "bg-[var(--tab-highlight)]/50 border-[var(--tab-highlight)]"
+                                    : "border-[var(--muted-foreground)]"
+                                }`}
+                                style={{
+                                  backgroundColor: allFilesSelected 
+                                    ? "var(--tab-highlight)" 
+                                    : isIndeterminate 
+                                    ? "rgba(155, 154, 48, 0.5)"
+                                    : "transparent"
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSelectAllInFolder(filesInCurrentFolder);
+                                }}
+                              >
+                                {allFilesSelected && (
+                                  <svg
+                                    className="w-3 h-3 text-white"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={3}
+                                      d="M5 13l4 4L19 7"
+                                    />
+                                  </svg>
+                                )}
+                                {isIndeterminate && (
+                                  <div className="w-2 h-0.5 bg-white rounded" />
+                                )}
+                              </div>
+                            )}
+                          </TableCell>
                           <TableCell colSpan={7} style={{ fontWeight: 500 }}>
                             {currentPath.length === 0 ? null : (
                               <span
@@ -520,9 +825,49 @@ useEffect(() => {
 
                     node.files.forEach((row, i) => {
                       const isFav = favoriteStatus[row.filePath] || false;
+                      const isSelected = selectedTemplates.has(row.id);
                       
                       elems.push(
-                        <TableRow key={`file-${i}`} className="bg-card">
+                        <TableRow 
+                          key={`file-${i}`} 
+                          className="bg-card"
+                          style={{
+                            borderLeft: isSelected ? "2px solid var(--tab-highlight)" : "none",
+                            backgroundColor: isSelected ? "rgba(155, 154, 48, 0.05)" : "transparent"
+                          }}
+                        >
+                          <TableCell style={{ textAlign: "center" }}>
+                            <div
+                              className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${
+                                isSelected
+                                  ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                  : "border-[var(--muted-foreground)]"
+                              }`}
+                              style={{
+                                backgroundColor: isSelected ? "var(--tab-highlight)" : "transparent"
+                              }}
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                handleTemplateSelect(row.id);
+                              }}
+                            >
+                              {isSelected && (
+                                <svg
+                                  className="w-3 h-3 text-white"
+                                  fill="none"
+                                  stroke="currentColor"
+                                  viewBox="0 0 24 24"
+                                >
+                                  <path
+                                    strokeLinecap="round"
+                                    strokeLinejoin="round"
+                                    strokeWidth={3}
+                                    d="M5 13l4 4L19 7"
+                                  />
+                                </svg>
+                              )}
+                            </div>
+                          </TableCell>
                           <TableCell style={{ textAlign: "center" }}>
                             <button
                               onClick={(e) => handleToggleFavorite(row, e)}
