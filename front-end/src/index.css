@@ -17,9 +17,9 @@
 }
 
 .btn-hover-gray:hover {
-  background-color: #f3f4f6 !important;
+  background-color: var(--hovering) !important;
   /* gray-100 */
-  border-color: #d1d5db !important;
+  border-color: var(--hovering-border) !important;
   /* gray-300 */
 }
 
@@ -33,7 +33,7 @@
 :root {
   --background: oklch(0.9797 0.0026 286.3509);
   --background: #F6F6F6;
-  --background: white;
+  --background: #ffffff;
   --foreground: oklch(0.2785 0.0396 220.0656);
   --table-header: rgba(0, 0, 0, 0.19);
   --tab-highlight: #1B5AE3;
@@ -88,15 +88,19 @@
   --shadow-2xl: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.30);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
-  --hovering: oklch(0.9697 0.0017 247.8393);
+
+  /* --hovering: oklch(0.9697 0.0017 247.8393); */
+  --hovering: rgba(0, 0, 0, 0.05); 
+  --hovering-border: oklch(0.8717 0.0093 258.34);
 }
 
 .dark {
   /* --background: oklch(0.2398 0.0426 215.9532); */
-  --background: oklch(0.2042 0.0109 229.58);
+  --background: #131314;
   --foreground: oklch(0.9779 0 254.47);
   /* --card: oklch(0.2699 0.0478 215.3692); */
-  --card: #1a2226;
+  /* --card: #1e252b; */
+  --card: #282a2c;
   --card-foreground: oklch(0.9911 0 0);
   --popover: oklch(0.3001 0.0496 214.1637);
   --popover-foreground: oklch(0.9911 0 0);
@@ -105,8 +109,12 @@
   --secondary: oklch(0.2820 0.0910 267.9350);
   --secondary-foreground: oklch(0.9911 0 0);
   --muted: #1A4D55;
-
+  --tab-highlight: #478be6;
+  --tab-inactive: oklch(0.4522 0.0013 197.11);
+  
   --hovering: oklch(1 0 0 / 8%);
+  --hovering-border: oklch(1 0 0 / 15%);
+
   --muted-foreground: oklch(0.7498 0.0198 222.2419);
   --accent: oklch(0.6198 0.1098 99.6696);
   --accent-foreground: oklch(0.1518 0.0281 222.1681);
@@ -121,14 +129,18 @@
   --chart-3: oklch(0.6995 0.1597 149.9155);
   --chart-4: oklch(0.7527 0.1556 80.5737);
   --chart-5: oklch(0.7925 0.1341 51.4364);
-  --sidebar: oklch(0.1554 0.0343 237.7636);
+  
+  /* --sidebar: oklch(0.1554 0.0343 237.7636); */
+  --sidebar: #1C1C1D;
   --sidebar-foreground: oklch(0.9911 0 0);
+  /* --sidebar-foreground: oklch(0.985 0 0); */
   --sidebar-primary: oklch(0.6198 0.1098 99.6696);
   --sidebar-primary-foreground: oklch(0.1518 0.0281 222.1681);
   --sidebar-accent: oklch(0.6198 0.1098 99.6696);
   --sidebar-accent-foreground: oklch(0.1518 0.0281 222.1681);
   --sidebar-border: oklch(0.3010 0.0480 214.8711);
   --sidebar-ring: oklch(0.6198 0.1098 99.6696);
+
   --font-sans: Montserrat, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Fira Code, monospace;

@@ -42,7 +42,7 @@ export default function Header({ location }: { location?: string }) {
 
   return (
     <>
-      <header className="border-b border-border bg-card">
+      <header className="border-b border-border bg-sidebar">
         <div className="w-full px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
