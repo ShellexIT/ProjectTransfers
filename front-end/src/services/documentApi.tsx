@@ -84,7 +84,8 @@ class DocumentApiService {
   // Fetch user documents from backend
   async getUserDocuments(): Promise<any[]> {
     try {
-      const response = await fetch('/api/documents/list', {
+      // Add timestamp to prevent caching
+      const response = await fetch(`/api/documents/list?t=${Date.now()}`, {
         method: 'GET',
         credentials: 'include',
         headers: {

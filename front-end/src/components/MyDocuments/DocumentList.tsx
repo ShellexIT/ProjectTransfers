@@ -97,11 +97,11 @@ const DocumentList: React.FC<DocumentListProps> = ({
       setArchivedDocuments(transformedArchived);
       setHasLoadedArchived(true);
     } catch (error) {
-      console.error('Failed to fetch archived documents:', error);
+      console.error(t('DocumentsPage.errors.archive_fetch_failed'), error);
     } finally {
       setIsLoadingArchived(false);
     }
-  }, [hasLoadedArchived]);
+  }, [hasLoadedArchived, t, userData.id]);
 
   // Fetch archived documents on component mount to know archived status
   useEffect(() => {
@@ -256,11 +256,11 @@ const DocumentList: React.FC<DocumentListProps> = ({
   }, [selectAllDocuments]);
 
   useEffect(() => {
-  if(!showNewButtons) return;
+    if (!showNewButtons) return;
 
     const handleClickOutside = (event: MouseEvent | TouchEvent) => {
       const target = event.target as Node | null;
-    if(target && newMenuRef.current?.contains(target)) {
+      if (target && newMenuRef.current?.contains(target)) {
         return;
       }
       setShowNewButtons(false);
@@ -327,7 +327,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       .filter((id): id is number => id !== undefined);
 
     if (backendIds.length === 0) {
-      alert('No valid documents selected for archiving.');
+      alert(t('DocumentsPage.errors.no_valid_documents_for_archive'));
       return;
     }
 
@@ -355,13 +355,20 @@ const DocumentList: React.FC<DocumentListProps> = ({
         // Fetch updated archived documents
         await fetchArchivedDocuments(true);
 
-        alert(`Successfully archived ${result.success} document(s).${result.failed > 0 ? ` ${result.failed} failed.` : ''}`);
+        if (result.failed > 0) {
+          alert(t('DocumentsPage.archive_modal.batch_success_with_failures', {
+            success: result.success.toString(),
+            failed: result.failed.toString()
+          }));
+        } else {
+          alert(t('DocumentsPage.archive_modal.batch_success', { count: result.success.toString() }));
+        }
       } else {
-        alert('Failed to archive documents. Please try again.');
+        alert(t('DocumentsPage.errors.archive_failed'));
       }
     } catch (error) {
       console.error('Batch archive failed:', error);
-      alert('Failed to archive documents. Please try again.');
+      alert(t('DocumentsPage.errors.archive_failed'));
     } finally {
       setIsArchivingBatch(false);
     }
@@ -399,15 +406,15 @@ const DocumentList: React.FC<DocumentListProps> = ({
           await onDeleteDocument(documentToDelete);
         } else {
           console.error('onDeleteDocument is not defined');
-          throw new Error('Delete handler not available');
+          throw new Error(t('DocumentsPage.errors.delete_handler_not_available'));
         }
 
         console.log('Document deleted successfully from parent handler');
       } catch (error) {
         console.error('Failed to delete document in handleConfirmDelete:', error);
         // Show error but don't close modal if deletion failed
-        const errorMessage = error instanceof Error ? error.message : 'Failed to delete document';
-        alert(`Delete failed: ${errorMessage}`);
+        const errorMessage = error instanceof Error ? error.message : t('DocumentsPage.errors.delete_failed');
+        alert(`${t('DocumentsPage.errors.delete_failed_prefix')}: ${errorMessage}`);
         // Don't close modal on error, let user try again
         return;
       } finally {
@@ -525,13 +532,16 @@ const DocumentList: React.FC<DocumentListProps> = ({
         <div className="mb-4 p-3 bg-muted rounded-lg flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-foreground">
-              {selectedDocIds.size} document{selectedDocIds.size !== 1 ? 's' : ''} selected
+              {t('DocumentsPage.selection_bar.selected_count', {
+                count: selectedDocIds.size.toString(),
+                plural: selectedDocIds.size !== 1 ? 's' : ''
+              })}
             </span>
             <button
               onClick={clearSelection}
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Clear selection
+              {t('DocumentsPage.selection_bar.clear_selection')}
             </button>
           </div>
           <button
@@ -542,12 +552,12 @@ const DocumentList: React.FC<DocumentListProps> = ({
             {isArchivingBatch ? (
               <>
                 <SpinnerIcon />
-                Archiving...
+                {t('DocumentsPage.selection_bar.archiving')}
               </>
             ) : (
               <>
                 <ArchiveIconSmall />
-                Archive Selected
+                {t('DocumentsPage.selection_bar.archive_selected')}
               </>
             )}
           </button>
@@ -558,7 +568,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
       {activeTab === 'archived' && isLoadingArchived && (
         <div className="flex items-center justify-center py-12">
           <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary"></div>
-          <span className="ml-3 text-muted-foreground">Loading archived documents...</span>
+          <span className="ml-3 text-muted-foreground">
+            {t('DocumentsPage.loading_archived_documents')}
+          </span>
         </div>
       )}
 
@@ -601,7 +613,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Non-empty state */}
-      {!isEmptyFolder && !(activeTab === 'archived' && isLoadingArchived ) &&  filteredDocuments.length > 0 && (
+      {!isEmptyFolder && !(activeTab === 'archived' && isLoadingArchived) && filteredDocuments.length > 0 && (
         <>
           {/* Show header only in list view */}
           {viewMode === 'list' && (
@@ -625,7 +637,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     onDownload={onDownload}
                     onPreview={onPreview}
                     onFolderClick={onFolderClick!}
-                    onDeleteFolder={handleDeleteFolder} 
+                    onDeleteFolder={handleDeleteFolder}
                     onDeleteDocument={handleDeleteDocument}
                     onArchiveSuccess={handleArchiveSuccess}
                     onUnarchiveSuccess={handleUnarchiveSuccess}
@@ -667,7 +679,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                       onDownload={onDownload}
                       onPreview={onPreview}
                       onFolderClick={onFolderClick!}
-                      onDeleteFolder={handleDeleteFolder} 
+                      onDeleteFolder={handleDeleteFolder}
                       onDeleteDocument={handleDeleteDocument}
                       isArchived={isDocumentArchived(doc)}
                     />

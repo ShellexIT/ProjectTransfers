@@ -40,7 +40,9 @@ export interface GeneratedDocument {
   documentType: string;
   projectId: string;
   projectName: string;
-  createdAt: Date;
+  createdAt: Date | string;
+  archivedAt?: Date | string;
+  sharedAt?: Date | string;
   fileSize: number;
   sizeFormatted?: string;
   blob?: Blob;

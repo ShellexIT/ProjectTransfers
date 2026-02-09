@@ -15,13 +15,14 @@ import { useLoaderData, useLocation } from "react-router-dom";
 import { documentApiService } from "../../services/documentApi";
 import type { User } from "../../context/authContext";
 import { Draft } from "../../services/draftService";
-
+import { useLanguageContext } from "../../context/LanguageContext";
 import Header from "../ui/Header";
 import { renderAsync } from "docx-preview";
 import DocumentPreviewModal from "./DocumentPreviewModal";
 
 const DocumentCreationWizard: React.FC = () => {
   const userData = useLoaderData() as User;
+  const { t } = useLanguageContext();
 
   const [currentStep, setCurrentStep] = useState<"idle" | "initial">("idle");
   const [formData, setFormData] = useState<DocumentFormData>({
@@ -43,7 +44,7 @@ const DocumentCreationWizard: React.FC = () => {
 
   const [folderNavigation, setFolderNavigation] = useState<FolderNavigation>({
     currentFolderId: null,
-    breadcrumbs: [{ id: null, name: "All Documents" }],
+    breadcrumbs: [{ id: null, name: t("DocumentsPage.breadcrumbs.all_documents") }],
   });
 
   const [deleteProjectModal, setDeleteProjectModal] = useState<{
@@ -91,19 +92,13 @@ const DocumentCreationWizard: React.FC = () => {
     );
   };
 
-
-
   // Listen for archive/unarchive events to refresh documents
-
-
   const defaultProject = useMemo(() => {
     return projects.find((p) => p.isDefault) || projects.find((p) => p.id === "default");
   }, [projects]);
 
   const defaultProjectId = defaultProject?.id || "default";
-  const defaultProjectName = defaultProject?.name || "General";
-
-
+  const defaultProjectName = defaultProject?.name || t("DocumentsPage.default_project_name");
 
   const projectFolderDocuments = useMemo(() => {
     const sizeByProjectId = new Map<string, number>();
@@ -161,11 +156,9 @@ const DocumentCreationWizard: React.FC = () => {
       console.log("fetchUserDocuments()", transformedDocuments);
       setDocuments(transformedDocuments);
     } catch (error) {
-      console.error("Failed to fetch documents:", error);
+      console.error(t("DocumentsPage.errors.fetch_failed"), error);
     }
-  }, [defaultProjectId, defaultProjectName, projectById]);
-
-  
+  }, [defaultProjectId, defaultProjectName, projectById, userData.id, t]);
 
   useEffect(() => {
     fetchUserDocuments();
@@ -213,7 +206,6 @@ const DocumentCreationWizard: React.FC = () => {
     return [...projectFolderDocuments, ...normalized];
   }, [documents, projectFolderDocuments, projectById, defaultProjectId, defaultProjectName]);
 
-
   const handleCreateProject = () => {
     setShowNewProjectModal(true);
   };
@@ -224,12 +216,9 @@ const DocumentCreationWizard: React.FC = () => {
       setSelectedProject(newProject.id);
       setFormData((prev) => ({ ...prev, projectId: newProject.id }));
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to create project");
+      alert(err instanceof Error ? err.message : t("DocumentsPage.errors.project_creation_failed"));
     }
   };
-
-
-
 
   const handleBreadcrumbClick = (breadcrumbIndex: number) => {
     const newBreadcrumbs = folderNavigation.breadcrumbs.slice(
@@ -262,6 +251,9 @@ const DocumentCreationWizard: React.FC = () => {
       projectId,
       parentId
     });
+
+    // Clear any previous draft state to prevent "ghost drafts"
+    setDraftToResume(null);
   };
 
   // If navigated here with a startAction in location.state, trigger it
@@ -345,7 +337,7 @@ const DocumentCreationWizard: React.FC = () => {
       }
 
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to delete project");
+      alert(err instanceof Error ? err.message : t("DocumentsPage.errors.project_deletion_failed"));
     } finally {
       setDeleteProjectModal({
         isOpen: false,
@@ -366,7 +358,6 @@ const DocumentCreationWizard: React.FC = () => {
   };
 
   const handleDeleteDocument = async (document: GeneratedDocument) => {
-
     try {
       // try to delete using the document.id
       const documentId = parseInt(document.id);
@@ -389,10 +380,11 @@ const DocumentCreationWizard: React.FC = () => {
       console.log('Delete completed');
 
     } catch (error) {
-      console.error('Failed to delete document:', error);
-      alert('Failed to delete document');
+      console.error(t("DocumentsPage.errors.delete_failed"), error);
+      alert(t("DocumentsPage.errors.delete_failed"));
     }
   };
+
   // Handle single document creation
   const handleDocumentSelect = async (
     sourceDocument: SourceDocument,
@@ -424,7 +416,7 @@ const DocumentCreationWizard: React.FC = () => {
       const documentWithProject: GeneratedDocument = {
         ...createdDocument,
         projectId: targetProjectId,
-        projectName: project?.name || "General",
+        projectName: project?.name || t("DocumentsPage.default_project_name"),
         parentId: targetParentId,
         type: "document",
         id: createdDocument.id,
@@ -432,10 +424,16 @@ const DocumentCreationWizard: React.FC = () => {
       };
 
       setDocuments((prev) => [documentWithProject, ...prev]);
+
+      // Refresh the list from backend to ensure consistency
+      await fetchUserDocuments();
+
       setCurrentStep("idle");
+      // Clear draft state after successful creation
+      setDraftToResume(null);
     } catch (err) {
       console.error("Document creation failed:", err);
-      alert("Failed to create document. Please try again.");
+      alert(t("DocumentsPage.errors.document_creation_failed"));
     }
   };
 
@@ -472,7 +470,7 @@ const DocumentCreationWizard: React.FC = () => {
         createdDocuments.push({
           ...createdDocument,
           projectId: docData.formData.projectId,
-          projectName: project?.name || "General",
+          projectName: project?.name || t("DocumentsPage.default_project_name"),
           parentId: docData.formData.parentId,
           type: "document",
           id: createdDocument.id,
@@ -490,12 +488,17 @@ const DocumentCreationWizard: React.FC = () => {
         ];
       });
 
+      // Refresh the list from backend to ensure consistency
+      await fetchUserDocuments();
+
       setCurrentStep("idle");
+      // Clear draft state after successful creation
+      setDraftToResume(null);
 
       console.log(`Successfully created ${createdDocuments.length} documents`);
     } catch (err) {
       console.error("Multiple document creation failed:", err);
-      alert("Failed to create some documents. Please try again.");
+      alert(t("DocumentsPage.errors.multiple_document_creation_failed"));
     }
   };
 
@@ -514,11 +517,14 @@ const DocumentCreationWizard: React.FC = () => {
       }
     } catch (err) {
       console.error("Download failed:", err);
-      alert("Failed to download document. Please try again.");
+     alert(t("DocumentsPage.errors.download_failed"));
     }
   };
 
-  const handleCancel = (): void => setCurrentStep('idle');
+  const handleCancel = (): void => {
+    setCurrentStep('idle');
+    setDraftToResume(null);
+  };
 
   const closePreview = () => {
     setPreviewState((prev) => ({ ...prev, isOpen: false }));
@@ -529,7 +535,7 @@ const DocumentCreationWizard: React.FC = () => {
       setPreviewState({
         isOpen: true,
         isLoading: false,
-        error: "Preview is not available for archived documents.",
+        error: aler "Preview is not available for archived documents.",
         title: document.fileName,
         html: ""
       });
@@ -573,8 +579,7 @@ const DocumentCreationWizard: React.FC = () => {
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
       {/* Header */}
-      <Header location="My Documents" />
-
+      <Header location={t("DocumentsPage.location")} />
 
       {/* Main Content */}
       <main className="w-full h-full px-6 py-4">
@@ -627,7 +632,7 @@ const DocumentCreationWizard: React.FC = () => {
             <div className="bg-card rounded-lg shadow-xl p-8 max-w-md w-full mx-4 relative z-10 border border-border">
               <div className="flex flex-col items-center text-center">
                 <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary mb-4"></div>
-                <h3 className="text-lg font-semibold mb-2">Creating Document</h3>
+                <h3 className="text-lg font-semibold mb-2">{t("DocumentsPage.creating_document")}</h3>
               </div>
             </div>
           </div>

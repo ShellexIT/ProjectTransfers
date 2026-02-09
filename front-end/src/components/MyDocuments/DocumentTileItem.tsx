@@ -74,7 +74,7 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
     if (typeof document.fileSize === 'number') {
       return formatBytes(document.fileSize);
     }
-    return 'N/A';
+    return t('DocumentsPage.tile_item.size_not_available');
   };
 
   
@@ -120,22 +120,20 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
       {/* File Details */}
       <div className="w-full flex flex-col gap-1 mb-4">
         <div className="flex justify-between items-center text-sm text-muted-foreground px-2">
-          <span>Type:</span>
+          <span>{t('DocumentsPage.tile_item.type_label')}:</span>
           <span className="font-medium text-foreground">
-            {isFolder ? 'Folder' : document.fileType || '—'}
+            {isFolder ? t('DocumentsPage.tile_item.folder_type') : document.fileType || '—'}
           </span>
         </div>
-        
-          <div className="flex justify-between items-center text-sm text-muted-foreground px-2">
-            <span>Size:</span>
-            <span className="font-medium text-foreground">{getDisplaySize()}</span>
-          </div>
-        
+
+        <div className="flex justify-between items-center text-sm text-muted-foreground px-2">
+          <span>{t('DocumentsPage.tile_item.size_label')}:</span>
+          <span className="font-medium text-foreground">{getDisplaySize()}</span>
+        </div>
       </div>
       {/* archived and shared t */}
       <div className="flex flex-row justify-start w-full gap-2 mb-3 px-2">
         {isArchived && (
-          console.log('Rendering archived badge for document:', document),
           <span
             className="px-2 py-0.5 text-xs rounded-full bg-orange-100 text-orange-700 dark:bg-orange-900/30 dark:text-orange-400 font-medium whitespace-nowrap">
             {t('DocumentsPage.table.badge_archived')}
@@ -157,10 +155,10 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
           <button
             onClick={handleDeleteClick}
             className="flex items-center gap-2 px-4 py-2 text-sm text-destructive hover:bg-destructive/10 rounded transition-colors"
-            title="Delete folder"
+            title={t('DocumentsPage.tile_item.tooltips.delete_folder')}
           >
             <DeleteIcon />
-            Delete
+            {t('DocumentsPage.tile_item.delete_button')}
           </button>
         ) : (
           
@@ -177,10 +175,10 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
           <button
             onClick={handleDownloadClick}
             className="flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted rounded transition-colors"
-            title="Download document"
+            title={t('DocumentsPage.tile_item.tooltips.download_document')}
           >
             <DownloadIcon />
-            Download
+            {t('DocumentsPage.tile_item.download_button')}
           </button>
 
           </>

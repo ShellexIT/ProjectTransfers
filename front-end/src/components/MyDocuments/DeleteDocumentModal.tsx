@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 interface DeleteDocumentModalProps {
   isOpen: boolean;
@@ -14,6 +15,7 @@ const DeleteDocumentModal: React.FC<DeleteDocumentModalProps> = ({
   documentName
 }) => {
   const [isDeleting, setIsDeleting] = useState(false);
+  const { t } = useLanguageContext();
 
   useEffect(() => {
     if (isOpen) {
@@ -51,10 +53,10 @@ const DeleteDocumentModal: React.FC<DeleteDocumentModalProps> = ({
               className="text-xl font-bold text-foreground text-center mb-4"
               style={{ fontFamily: 'Inter, sans-serif' }}
             >
-              Delete File
+              {t("DocumentsPage.delete_document_modal.title")}
             </h2>
             <p className="text-foreground/80 text-center">
-              Are you sure you want to delete "{documentName}"?
+              {t("DocumentsPage.delete_document_modal.confirmation_message", { documentName })}
             </p>
           </div>
 
@@ -66,7 +68,7 @@ const DeleteDocumentModal: React.FC<DeleteDocumentModalProps> = ({
               style={{ fontFamily: 'Inter, sans-serif' }}
               disabled={isDeleting}
             >
-              No
+              {t("DocumentsPage.delete_document_modal.no_button")}
             </button>
             <button
               type="button"
@@ -81,10 +83,10 @@ const DeleteDocumentModal: React.FC<DeleteDocumentModalProps> = ({
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                   </svg>
-                  Deleting...
+                  {t("DocumentsPage.delete_document_modal.deleting")}
                 </>
               ) : (
-                'Yes'
+                t("DocumentsPage.delete_document_modal.yes_button")
               )}
             </button>
           </div>

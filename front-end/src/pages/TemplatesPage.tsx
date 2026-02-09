@@ -187,28 +187,58 @@ useEffect(() => {
     e: React.MouseEvent
   ) => {
     e.stopPropagation(); // Prevent row click
-
     try {
       const result = await templateFavoriteApi.toggleFavorite(
         template.fileName,
         template.filePath
       );
-
       const key = template.filePath;
-      // const isFavorite = favoriteStatus[key];
       
       // Update favorite status
       setFavoriteStatus(prev => ({
         ...prev,
         [key]: result.isFavorite,
       }));
-
+      
       // Update template's isFavorite field
       setTemplates(prevTemplates =>
         prevTemplates.map(t =>
           t.id === template.id ? { ...t, isFavorite: result.isFavorite } : t
         )
       );
+      
+      // Check if we need to navigate back
+      // This happens when:
+      // 1. In favorites tab (activeTab === "favs")
+      // 2. When viewing a specific folder (currentPath.length > 0)
+      // 3. Right when a template unfavorited(result.isFavorite is false)
+      if (activeTab === "favs" && currentPath.length > 0 && !result.isFavorite) {
+        // Get the current node to check files in this folder
+        const getNodeAtPath = (path: string[]): FolderNode | null => {
+          if (!path || path.length === 0) return null;
+          let children = rootFolders;
+          let node: FolderNode | undefined;
+          for (let i = 0; i < path.length; i++) {
+            node = children[path[i]];
+            if (!node) return null;
+            children = node.children;
+          }
+          return node || null;
+        };
+        
+        const currentNode = getNodeAtPath(currentPath);
+        
+        // Count remaining favorites in current folder after this change
+        // to heck the files in the current node, excluding the one that was just unfavorited
+        const remainingFavoritesInFolder = currentNode?.files.filter(
+          t => t.id !== template.id // Exclude the one we just unfavorited
+        ).length || 0;
+        
+        // If no favorites remain in this folder, navigate back to root favorites
+        if (remainingFavoritesInFolder === 0) {
+          setCurrentPath([]); // Navigate back to root
+        }
+      }
     } catch (error) {
       console.error("Error toggling favorite:", error);
       // Optionally show error toast/notification
