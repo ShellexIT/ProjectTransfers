@@ -1,4 +1,7 @@
-// src/routes.tsx
+// routes.tsx — UPDATED WITH TEMPLATE BUILDER ROUTES
+//
+// Add the two new route entries to your existing router configuration.
+
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import App from './App';
 import { LoginPage } from './pages/Auth/LoginPage';
@@ -13,6 +16,10 @@ import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 import ProfilePage from './pages/ProfilePage';
 import HelpPage from './pages/HelpPage';
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
+
+// ─── NEW: Template Builder Pages ─────────────────────────────────────
+import TemplateBuilderPage from './pages/TemplateBuilder/TemplateBuilderPage';
+import MyTemplatesPage from './pages/TemplateBuilder/MyTemplatesPage';
 
 export const router = createBrowserRouter([
   {
@@ -67,6 +74,20 @@ export const router = createBrowserRouter([
         path: "/help",
         loader: requireAuthLoader,
         element: <HelpPage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+
+      // ─── NEW: Template Builder Routes ────────────────────────────
+      {
+        path: "/template-builder",
+        loader: requireAuthLoader,
+        element: <TemplateBuilderPage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/my-templates",
+        loader: requireAuthLoader,
+        element: <MyTemplatesPage />,
         errorElement: <RouteErrorBoundary />,
       },
 
