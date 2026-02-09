@@ -90,7 +90,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       onArchiveSuccess?.(document.id);
     } catch (error) {
       console.error('Failed to archive document:', error);
-      alert('Failed to archive document. Please try again.');
+      alert(t('DocumentsPage.errors.archive_failed'));
     } finally {
       setIsArchiving(false);
     }
@@ -110,7 +110,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       onUnarchiveSuccess?.(document.id);
     } catch (error) {
       console.error('Failed to unarchive document:', error);
-      alert('Failed to unarchive document. Please try again.');
+      alert(t('DocumentsPage.errors.archive_failed'));
     } finally {
       setIsArchiving(false);
     }
@@ -253,9 +253,9 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           <span
             className={`font-normal text-base block truncate ${isArchived ? 'text-muted-foreground' : 'text-foreground'}`}
             style={{ fontFamily: 'Inter, sans-serif' }}
-            title={isFolder ? 'Folder' : document.fileType}
+            title={isFolder ? t('DocumentsPage.document_list_item.file_type_folder') : document.fileType}
           >
-            {isFolder ? 'Folder' : (document.fileType || '—')}
+            {isFolder ? t('DocumentsPage.document_list_item.file_type_folder') : (document.fileType || '—')}
           </span>
         </div>
 
@@ -276,7 +276,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             <button
               onClick={handleDownloadClick}
               className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
-              title="Download document"
+              title={t('DocumentsPage.document_list_item.tooltips.download_document')}
             >
               <DownloadIcon />
             </button>
@@ -291,7 +291,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 onClick={handleUnarchive}
                 disabled={isArchiving}
                 className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors disabled:opacity-50"
-                title="Restore from archive"
+                title={t('DocumentsPage.document_list_item.tooltips.restore_from_archive')}
               >
                 {isArchiving ? <SpinnerIcon /> : <RestoreIcon />}
               </button>
@@ -300,7 +300,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 onClick={handleArchiveClick}
                 disabled={isArchiving}
                 className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors disabled:opacity-50"
-                title="Archive document"
+                title={t('DocumentsPage.document_list_item.tooltips.archive_document')}
               >
                 {isArchiving ? <SpinnerIcon /> : <ArchiveIcon />}
               </button>
@@ -315,7 +315,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             <button
               onClick={handleDeleteFolderClick}
               className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
-              title="Delete folder"
+              title={t('DocumentsPage.document_list_item.tooltips.delete_folder')}
             >
               <DeleteIcon />
             </button>
@@ -323,7 +323,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             <button
               onClick={handleDeleteDocumentClick}
               className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
-              title="Delete document"
+              title={t('DocumentsPage.document_list_item.tooltips.delete_document')}
             >
               <DeleteIcon />
             </button>
@@ -338,7 +338,10 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
             className={` h-8 px-2 flex items-center justify-center  rounded transition-colors
               ${!isOwner ? " text-gray cursor-not-allowed bg-muted/30 opacity-60  dark:bg-muted/20" : "hover:bg-muted text-foreground"}
               `}
-            title={`${!isOwner ? "Disabled share document" : "Share document"}`}>
+            title={!isOwner
+              ? t('DocumentsPage.document_list_item.tooltips.disabled_share_document')
+              : t('DocumentsPage.document_list_item.tooltips.share_document')}
+          >
             {t('DocumentsPage.table.share')}
           </button>
         </div>
@@ -396,7 +399,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 {isArchiving ? (
                   <>
                     <SpinnerIcon />
-                    Archiving...
+                    {t('DocumentsPage.document_list_item.archiving_text')}
                   </>
                 ) : (
                   <>
