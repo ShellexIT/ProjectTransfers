@@ -235,6 +235,9 @@ const DocumentCreationWizard: React.FC = () => {
       projectId,
       parentId
     });
+
+    // Clear any previous draft state to prevent "ghost drafts"
+    setDraftToResume(null);
   };
 
   // If navigated here with a startAction in location.state, trigger it
@@ -405,7 +408,13 @@ const DocumentCreationWizard: React.FC = () => {
       };
 
       setDocuments((prev) => [documentWithProject, ...prev]);
+
+      // Refresh the list from backend to ensure consistency
+      await fetchUserDocuments();
+
       setCurrentStep("idle");
+      // Clear draft state after successful creation
+      setDraftToResume(null);
     } catch (err) {
       console.error("Document creation failed:", err);
       alert(t("DocumentsPage.errors.document_creation_failed"));
@@ -463,7 +472,12 @@ const DocumentCreationWizard: React.FC = () => {
         ];
       });
 
+      // Refresh the list from backend to ensure consistency
+      await fetchUserDocuments();
+
       setCurrentStep("idle");
+      // Clear draft state after successful creation
+      setDraftToResume(null);
 
       console.log(`Successfully created ${createdDocuments.length} documents`);
     } catch (err) {
@@ -491,7 +505,11 @@ const DocumentCreationWizard: React.FC = () => {
     }
   };
 
-  const handleCancel = (): void => setCurrentStep('idle');
+  const handleCancel = (): void => {
+    setCurrentStep('idle');
+    setDraftToResume(null);
+  };
+
 
   return (
     <div className="w-full min-h-screen bg-background text-foreground">

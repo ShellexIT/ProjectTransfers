@@ -191,6 +191,11 @@
             "empty_archived": {
                 "title": "No archived documents yet.",
                 "message": "Archive documents to save space and keep your workspace organized."
+            },
+            "datetime_labels": {
+                "created": "Created:",
+                "archived": "Archived:",
+                "shared": "Shared:"
             }
         },
         "archive_modal": {
