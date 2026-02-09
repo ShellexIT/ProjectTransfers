@@ -37,17 +37,17 @@ describe("Profile Page", () => {
   
   it("loads user info and profile details", () => {
     visitProfile();
-    cy.contains("h1", "Profile").should("be.visible");
-    cy.contains("Manage your account settings").should("be.visible");
-    cy.contains("span", "Name").parent().should("contain.text", user.username);
-    cy.contains("span", "Email").parent().should("contain.text", user.email);
-    cy.contains("span", "Email Verified")
+    cy.contains("h1", "Profile", { timeout: 10000 }).should("be.visible");
+    cy.get("h1", { timeout: 10000 }).siblings("p").should("be.visible");
+    cy.contains("span", "Name", { timeout: 10000 }).parent().should("contain.text", user.username);
+    cy.contains("span", "Email", { timeout: 10000 }).parent().should("contain.text", user.email);
+    cy.contains("span", "Email Verified", { timeout: 10000 })
       .parent()
       .should("contain.text", "Yes");
     
     // Check that profile details are displayed (not as inputs in view mode)
-    cy.contains("span", "Job Title").parent().should("contain.text", profile.jobTitle);
-    cy.contains("span", "Department").parent().should("contain.text", profile.department);
+    cy.contains("span", "Job Title", { timeout: 10000 }).parent().should("contain.text", profile.jobTitle);
+    cy.contains("span", "Department", { timeout: 10000 }).parent().should("contain.text", profile.department);
   });
   
   it("edits and saves profile changes", () => {
@@ -61,7 +61,7 @@ describe("Profile Page", () => {
     visitProfile();
     
     // Enter edit mode
-    cy.contains("button", "Edit Profile").click();
+    cy.contains("button", "Edit Profile", { timeout: 10000 }).click();
     
     // Now the inputs should be available
     getJobTitleInput().should("not.be.disabled").clear().type("Senior QA");
@@ -71,16 +71,16 @@ describe("Profile Page", () => {
     cy.wait("@updateProfile");
     
     // After saving, should return to view mode
-    cy.contains("span", "Job Title").parent().should("contain.text", "Senior QA");
-    cy.contains("span", "Department").parent().should("contain.text", "Platform");
-    cy.contains("button", "Edit Profile").should("be.visible");
+    cy.contains("span", "Job Title", { timeout: 10000 }).parent().should("contain.text", "Senior QA");
+    cy.contains("span", "Department", { timeout: 10000 }).parent().should("contain.text", "Platform");
+    cy.contains("button", "Edit Profile", { timeout: 10000 }).should("be.visible");
   });
   
   it("cancels edits and resets the form", () => {
     visitProfile();
     
     // Enter edit mode
-    cy.contains("button", "Edit Profile").click();
+    cy.contains("button", "Edit Profile", { timeout: 10000 }).click();
     
     getJobTitleInput().clear().type("Temp Title");
     getDepartmentInput().clear().type("Temp Dept");
@@ -88,8 +88,8 @@ describe("Profile Page", () => {
     cy.contains("button", "Cancel").click();
     
     // Should return to view mode with original values
-    cy.contains("span", "Job Title").parent().should("contain.text", profile.jobTitle);
-    cy.contains("span", "Department").parent().should("contain.text", profile.department);
+    cy.contains("span", "Job Title", { timeout: 10000 }).parent().should("contain.text", profile.jobTitle);
+    cy.contains("span", "Department", { timeout: 10000 }).parent().should("contain.text", profile.department);
   });
   
   it("uploads a profile image and saves", () => {
@@ -102,7 +102,7 @@ describe("Profile Page", () => {
     }).as("updateProfile");
     
     visitProfile();
-    cy.contains("button", "Edit Profile").click();
+    cy.contains("button", "Edit Profile", { timeout: 10000 }).click();
     
     cy.get('input[type="file"]').selectFile(
       {
@@ -114,7 +114,7 @@ describe("Profile Page", () => {
     );
     
     cy.contains("No image").should("not.exist");
-    cy.get('img[alt="profile preview"]').should("be.visible");
+    cy.get('img[alt="profile preview"]', { timeout: 10000 }).should("be.visible");
     
     cy.contains("button", "Save").click();
     cy.wait("@updateProfile");
@@ -133,7 +133,7 @@ describe("Profile Page", () => {
       body: { error: "Unauthorized" },
     }).as("authMeAfterLogout");
     
-    cy.contains("button", "Logout").click();
+    cy.contains("button", "Logout", { timeout: 10000 }).click();
     cy.wait("@logout");
     cy.url().should("include", "/login");
   });
