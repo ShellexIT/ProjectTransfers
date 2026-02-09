@@ -665,6 +665,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                       key={doc.id}
                       document={doc}
                       onDownload={onDownload}
+                      onPreview={onPreview}
                       onFolderClick={onFolderClick!}
                       onDeleteFolder={handleDeleteFolder} 
                       onDeleteDocument={handleDeleteDocument}
