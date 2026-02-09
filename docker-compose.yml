@@ -32,6 +32,8 @@ services:
       - ./back-end/src:/app/src
       - ./back-end/tsconfig.json:/app/tsconfig.json
       - ./monitoring/logs/back-end:/app/logs/back-end  # Mount log directory
+      - ./sharedFiles:/sharedFiles 
+
     profiles:
       - back-end-dev
       - dev
@@ -99,7 +101,6 @@ services:
       - "7000:7000"
     volumes:
       - ./front-end:/app
-      - /app/node_modules
       - ./sharedFiles:/app/public/sharedFiles
     profiles:
       - front-end
