@@ -510,6 +510,7 @@ const DocumentCreationWizard: React.FC = () => {
     setDraftToResume(null);
   };
 
+
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
       {/* Header */}

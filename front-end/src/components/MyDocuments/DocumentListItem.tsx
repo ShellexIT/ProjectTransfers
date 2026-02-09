@@ -193,6 +193,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         <div className="flex-[2] min-w-0 flex items-center gap-3 px-6">
           {isFolder ? <FolderIcon /> : <FileIcon />}
 
+
           <div className="flex flex-col min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <span
@@ -246,6 +247,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
               </div>
             )}
           </div>
+
         </div>
 
         {/* File Type */}
