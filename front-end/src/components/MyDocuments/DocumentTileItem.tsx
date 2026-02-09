@@ -5,8 +5,8 @@ import { useLanguageContext } from '../../context/LanguageContext';
 export interface DocumentTileItemProps {
   document: GeneratedDocument;
   // eslint-disable-next-line no-unused-vars
-  onDownload: (doc: GeneratedDocument) => void;
-  onPreview: (doc: GeneratedDocument) => void;
+  onDownload: (document: GeneratedDocument) => void;
+  onPreview: (document: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
