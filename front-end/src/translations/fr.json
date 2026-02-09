@@ -201,6 +201,7 @@
             "type": "Type",
             "size": "Taille",
             "download": "Télécharger",
+            "preview": "Aperçu",
             "status": "Statut",
             "no_documents": "Aucun document disponible. Téléchargez un nouveau document pour commencer.",
             "folders": "Dossiers",
