@@ -422,8 +422,9 @@ export default function TemplatePage() {
   const tabsStyling = (tabName: "all" | "favs") => ({
     display: "flex",
     padding: "0.25rem 1rem",
-    borderBottom: `3px solid ${activeTab === tabName ? "var(--tab-highlight)" : "var(--sidebar-section)"
-      }`,
+    borderBottom: `2px solid ${
+      activeTab === tabName ? "var(--tab-highlight)" : "var(--tab-inactive)"
+    }`,
     color: activeTab === tabName ? "var(--tab-highlight)" : "var(--foreground)",
     cursor: "pointer",
   });
@@ -528,7 +529,7 @@ export default function TemplatePage() {
         <main className="w-full h-screen px-6">
           {/* Tabs, search bar, and new template button */}
           <div className="flex justify-between items-center m-2 gap-3">
-            <div className="flex gap-6">
+            <div className="flex">
               <button style={tabsStyling("all")} onClick={() => setActiveTab("all")}>
                 {t("TemplatesPage.tabs.all")}
               </button>
@@ -668,9 +669,9 @@ export default function TemplatePage() {
 
                 <TableBody>
                   {Object.keys(rootFolders).length === 0 && !isLoadingFavorites && (
-                    <TableRow>
-                      <TableCell colSpan={8} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
-                        {activeTab === "favs"
+                    <TableRow className="pointer-events-none">
+                      <TableCell colSpan={7} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
+                        {activeTab === "favs" 
                           ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
                           : t("TemplatesPage.table.no_templates")}
                       </TableCell>
@@ -694,25 +695,18 @@ export default function TemplatePage() {
                     };
 
                     const node = getNodeAtPath(currentPath);
-                    if (!node) {
-                      elems.push(
-                        <TableRow key="no-node">
-                          <TableCell colSpan={8}>
-                            {activeTab === "favs"
-                              ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
-                              : t("TemplatesPage.table.no_templates")}
-                          </TableCell>
-                        </TableRow>
-                      );
-                      return elems;
-                    }
-
-                    // Calculate select all state
-                    const filesInCurrentFolder = node.files;
-                    const allFilesSelected = filesInCurrentFolder.length > 0 &&
-                      filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
-                    const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
-                    const isIndeterminate = someFilesSelected && !allFilesSelected;
+                      if (!node) {
+                        elems.push(
+                          <TableRow key="no-node" className="pointer-events-none">
+                            <TableCell colSpan={7}> 
+                              {activeTab === "favs" 
+                                ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
+                                : t("TemplatesPage.table.no_templates")}
+                            </TableCell>
+                          </TableRow>
+                        );
+                        return elems;
+                      }
 
                     elems.push(
                       <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
@@ -783,8 +777,7 @@ export default function TemplatePage() {
                           onClick={() => setCurrentPath([...currentPath, ck])}
                         >
                           <TableCell></TableCell>
-                          <TableCell></TableCell>
-                          <TableCell colSpan={6}>
+                          <TableCell colSpan={7}>
                             <span style={{ paddingLeft: `16px` }}>{ck}</span>
                             <span style={{ color: "var(--muted-foreground)", marginLeft: "0.5rem" }}>
                               ({Object.keys(child.children).length} {t("TemplatesPage.table.folders")}, {child.files.length} {t("TemplatesPage.table.files")})
