@@ -97,6 +97,20 @@
             "archived": "Archived",
             "shared": "Shared"
         },
+        "breadcrumbs": {
+            "all_documents": "All Documents"
+        },
+        "default_project_name": "General",
+        "creating_document": "Creating Document",
+        "errors": {
+            "fetch_failed": "Failed to fetch documents:",
+            "project_creation_failed": "Failed to create project",
+            "project_deletion_failed": "Failed to delete project",
+            "delete_failed": "Failed to delete document",
+            "document_creation_failed": "Failed to create document. Please try again.",
+            "multiple_document_creation_failed": "Failed to create some documents. Please try again.",
+            "download_failed": "Failed to download document. Please try again."
+        },
         "search_placeholder": "Search through your projects...",
         "filters": {
             "all": "All Types",
@@ -134,10 +148,29 @@
             "deleting": "Deleting...",
             "delete_button": "Delete Folder"
         },
+        "delete_document_modal": {
+            "title": "Delete File",
+            "confirmation_message": "Are you sure you want to delete \"{{documentName}}\"?",
+            "no_button": "No",
+            "yes_button": "Yes",
+            "deleting": "Deleting..."
+        },
+        "empty_folder_state": {
+            "title": "{{folderName}} is empty",
+            "message": "Select a template to start working in this folder",
+            "select_template_button": "Select Template"
+        },
         "keyboard_shortcuts": {
             "select_all": "to select all",
             "clear_selection": "to clear selection"
         },
+        "selection_bar": {
+            "selected_count": "{{count}} document{{plural}} selected",
+            "clear_selection": "Clear selection",
+            "archive_selected": "Archive Selected",
+            "archiving": "Archiving..."
+        },
+        "loading_archived_documents": "Loading archived documents...",
         "table": {
             "name": "Document Name",
             "type": "File Type",
@@ -165,7 +198,9 @@
             "question": "Are you sure you want to archive this document?",
             "message": "The document will be compressed and moved to your archive. You can restore it at any time from the \"Archived\" tab.",
             "confirm": "Archive",
-            "cancel": "Cancel"
+            "cancel": "Cancel",
+            "batch_success": "Successfully archived {{count}} document(s).",
+            "batch_success_with_failures": "Successfully archived {{success}} document(s). {{failed}} failed."
         },
         "sharing_modal": {
             "initial": {
@@ -187,14 +222,85 @@
             "error": {
                 "title": "Error",
                 "message": "An error occurred while sharing the document \" {{documentName}}\", please try again.",
-                "close_button": "Close"
+                "close_button": "Close",
+                "archive_fetch_failed": "Failed to fetch archived documents:",
+                "no_valid_documents_for_archive": "No valid documents selected for archiving.",
+                "archive_failed": "Failed to archive documents. Please try again.",
+                "delete_handler_not_available": "Delete handler not available",
+                "delete_failed_prefix": "Delete failed"
             }
+        },
+        "tile_item": {
+            "type_label": "Type",
+            "size_label": "Size",
+            "folder_type": "Folder",
+            "size_not_available": "N/A",
+            "delete_button": "Delete",
+            "download_button": "Download",
+            "tooltips": {
+                "delete_folder": "Delete folder",
+                "download_document": "Download document"
+            }
+        },
+        "document_list_item": {
+            "tooltips": {
+                "download_document": "Download document",
+                "restore_from_archive": "Restore from archive",
+                "archive_document": "Archive document",
+                "delete_folder": "Delete folder",
+                "delete_document": "Delete document",
+                "disabled_share_document": "Disabled share document",
+                "share_document": "Share document"
+            },
+            "file_type_folder": "Folder",
+            "archiving_text": "Archiving..."
         },
         "placeholder_form": {
             "no_placeholders": {
                 "title": "Ready to Generate",
                 "main": "No fillable fields were detected in this template.",
                 "sub": "You can proceed to generate the document as-is, or cancel and select a different template."
+            },
+            "title": "Fill Template Data",
+            "template_label": "Template:",
+            "instructions": "Please fill in all {{count}} field{{plural}} to generate your document",
+            "date_label": "Date",
+            "placeholders_label": "Placeholders:",
+            "placeholder_label": "Placeholder:",
+            "cancel_button": "Cancel",
+            "generating_button": "Generating...",
+            "generate_button": "Generate Document",
+            "validation_doc": {
+                "required_fields": "Please fill in all required fields: {{fields}}"
+            },
+            "auto_save_doc": {
+                "saving": "Saving...",
+                "saved": "Saved {{time}}",
+                "error": "Failed to save"
+            },
+            "note_labels": "Note: Field names are shown in as defined in your templates",
+            "consolidated": {
+                "title": "Fill Consolidated Data",
+                "description": "Fill common fields once, and specific fields for each document.",
+                "common_fields_title": "Common Fields (Applied to All Templates)",
+                "date_label": "Date",
+                "applied_to_all_templates": "Applied to all templates",
+                "used_in": "Used in: ",
+                "and_more": " and {{extraCount}} more",
+                "additional_fields": "{{count}} additional field{{plural}} specific to this template",
+                "placeholder": "Placeholder: ",
+                "cancel_button": "Cancel",
+                "generate_button": "Generate All Documents ({{count}})"
+            },
+            "placeholder_text": "Enter {{field}}",
+            "validation": {
+                "empty_common_fields": "Please fill in all common fields: {{fields}}",
+                "empty_document_fields": "Please fill in all fields for {{documentName}}: {{fields}}"
+            },
+            "auto_save": {
+                "saving": "Saving draft...",
+                "saved": "Saved {{time}}",
+                "error": "Error saving draft"
             }
         },
         "selection_form": {
@@ -211,6 +317,13 @@
             "loading": {
                 "extracting_and_checking": "Extracting placeholders and checking for common fields...",
                 "analyzing_templates": "Analyzing {{count}} selected templates"
+            },
+            "loading_templates": "Loading templates...",
+            "error_loading_templates": "Error loading templates",
+            "retry_button": "Retry",
+            "extracting_placeholders_from": "Extracting placeholders from {{fileName}}...",
+            "errors": {
+                "resume_failed": "Failed to resume draft:"
             },
             "common_fields": {
                 "title": "Common Fields Detected",

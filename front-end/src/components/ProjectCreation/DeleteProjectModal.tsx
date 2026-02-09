@@ -76,10 +76,10 @@ const DeleteProjectModal: React.FC<DeleteProjectModalProps> = ({
                         {documentCount > 0 && (
                             <div className="bg-muted/50 rounded-lg p-3 mb-4">
                                 <p className="text-foreground text-center text-sm">
-                                    <span className="font-semibold">{t("DocumentsPage.delete_project_modal.warning_label")}:</span> {t("DocumentsPage.delete_project_modal.documents_warning", { 
+                                    <span className="font-semibold">{t("DocumentsPage.delete_project_modal.warning_label")}:</span> {t("DocumentsPage.delete_project_modal.documents_warning", {
                                         documentCount: documentCount.toString(),
-                                        documents: documentCount !== 1 
-                                            ? t("DocumentsPage.delete_project_modal.documents_plural") 
+                                        documents: documentCount !== 1
+                                            ? t("DocumentsPage.delete_project_modal.documents_plural")
                                             : t("DocumentsPage.delete_project_modal.documents_singular")
                                     })}
                                 </p>
