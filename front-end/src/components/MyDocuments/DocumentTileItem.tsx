@@ -5,14 +5,14 @@ import { useLanguageContext } from '../../context/LanguageContext';
 export interface DocumentTileItemProps {
   document: GeneratedDocument;
   // eslint-disable-next-line no-unused-vars
-  onDownload: (document: GeneratedDocument) => void;
-  onPreview: (document: GeneratedDocument) => void;
+  onDownload: (_document: GeneratedDocument) => void;
+  onPreview: (_document: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteFolder?: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
-  onDeleteDocument?: (document: GeneratedDocument) => void;
+  onDeleteDocument?: (_document: GeneratedDocument) => void;
   isArchived?: boolean;
 
 }
