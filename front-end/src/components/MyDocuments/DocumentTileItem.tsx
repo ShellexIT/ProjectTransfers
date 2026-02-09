@@ -6,6 +6,7 @@ export interface DocumentTileItemProps {
   document: GeneratedDocument;
   // eslint-disable-next-line no-unused-vars
   onDownload: (doc: GeneratedDocument) => void;
+  onPreview: (doc: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
   onFolderClick: (folder: GeneratedDocument) => void;
   // eslint-disable-next-line no-unused-vars
@@ -19,6 +20,7 @@ export interface DocumentTileItemProps {
 const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
   document,
   onDownload,
+  onPreview,
   onFolderClick,
   onDeleteFolder,
   onDeleteDocument,
@@ -56,6 +58,13 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   };
 
+  const handlePreviewClick = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (!isArchived) {
+      onPreview(document);
+    }
+  };
+
   const getDisplaySize = (): string => {
     if (document.sizeFormatted) return document.sizeFormatted;
     if (document.blob && typeof document.blob.size === 'number') {
@@ -66,6 +75,20 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
     }
     return 'N/A';
   };
+
+  
+
+  const PreviewIcon: React.FC = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      strokeWidth={2}
+      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+    />
+    <circle cx="12" cy="12" r="3" />
+  </svg>
+);
 
   return (
     <div
@@ -139,6 +162,17 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
             Delete
           </button>
         ) : (
+          
+          <>
+          <button
+            onClick={handlePreviewClick}
+            disabled={isArchived}
+            className="flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted rounded transition-colors disabled:opacity-50"
+            title={isArchived ? "Preview unavailable for archived document" : "Preview document"}
+          >
+            <PreviewIcon />
+            Preview
+          </button>
           <button
             onClick={handleDownloadClick}
             className="flex items-center gap-2 px-4 py-2 text-sm text-foreground hover:bg-muted rounded transition-colors"
@@ -147,7 +181,10 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
             <DownloadIcon />
             Download
           </button>
+
+          </>
         )}
+
       </div>
     </div>
   );
