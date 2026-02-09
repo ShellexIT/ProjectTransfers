@@ -535,7 +535,7 @@ const DocumentCreationWizard: React.FC = () => {
       setPreviewState({
         isOpen: true,
         isLoading: false,
-        error: aler "Preview is not available for archived documents.",
+        error:"Preview is not available for archived documents.",
         title: document.fileName,
         html: ""
       });
