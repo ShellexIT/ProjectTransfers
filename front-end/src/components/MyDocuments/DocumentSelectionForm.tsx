@@ -11,6 +11,7 @@ import { useExistingFileNames } from "../../hooks/useExistingFileNames";
 import { useNamingConflicts } from "../../hooks/useNamingConflicts";
 import { useFormGeneration } from "../../hooks/useFormGeneration";
 import { useAuthContext } from "../../context/authContext";
+import { useLanguageContext } from "../../context/LanguageContext";
 import { ChevronLeft } from "lucide-react";
 import {
   Table,
@@ -70,6 +71,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   resumeDraft,
 }) => {
   const { user } = useAuthContext();
+  const { t } = useLanguageContext();
   const { templates: documents, folders, isLoading, error } = useTemplates();
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFolder, setSelectedFolder] = useState("all");
@@ -77,6 +79,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   const [currentFormIndex, setCurrentFormIndex] = useState(-1);
   const [isProcessingCompletion, setIsProcessingCompletion] = useState(false);
   const [isCheckingRepeatedFields, setIsCheckingRepeatedFields] = useState(false);
+  const [bulkDestinationFolder, setBulkDestinationFolder] = useState("");
   const [repeatedFieldsState, setRepeatedFieldsState] = useState<RepeatedFieldsState>({
     hasRepeatedFields: false,
     fields: [],
@@ -95,6 +98,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     updateDocumentState,
     getSelectedDocuments,
     filteredDocumentStates,
+    toggleSelectAllInCurrentFolder,
   } = useDocumentStates(documents, initialFormData, searchTerm, selectedFolder);
 
   const existingFileNames = useExistingFileNames();
@@ -375,7 +379,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   }, [filteredDocumentStates]);
 
   const normalizeFileName = (name: string) =>
-    name.replace(/\.[^.]+$/i, "").trim().toLowerCase();
+    name.trim().toLowerCase();
 
   const generateUniqueFileName = useCallback(
     (baseName: string, excludeDocumentId?: string): string => {
@@ -435,6 +439,19 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     [getDocumentState, updateDocumentState, generateUniqueFileName]
   );
 
+  const handleSelectAllInFolder = useCallback(
+    (filesInCurrentFolder: SourceDocument[]): void => {
+      const fileIds = filesInCurrentFolder.map(f => f.id);
+      const allSelected = fileIds.every(id => {
+        const state = getDocumentState(id);
+        return state?.isSelected;
+      });
+      
+      toggleSelectAllInCurrentFolder(fileIds, !allSelected, generateUniqueFileName);
+    },
+    [getDocumentState, toggleSelectAllInCurrentFolder, generateUniqueFileName]
+  );
+
   const handleDocumentSettingChange = useCallback(
     (documentId: string, field: keyof DocumentFormData, value: string) => {
       const currentState = getDocumentState(documentId);
@@ -453,6 +470,21 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
       updateDocumentState(documentId, { formData: updatedFormData });
     },
     [getDocumentState, updateDocumentState, getFolderIdForProject]
+  );
+
+  const handleBulkDestinationApply = useCallback(
+    () => {
+      if (!bulkDestinationFolder) return;
+
+      const selectedDocuments = getSelectedDocuments();
+      selectedDocuments.forEach((docState) => {
+        handleDocumentSettingChange(docState.document.id, "projectId", bulkDestinationFolder);
+      });
+
+      // Reset the bulk dropdown after applying
+      setBulkDestinationFolder("");
+    },
+    [bulkDestinationFolder, getSelectedDocuments, handleDocumentSettingChange]
   );
 
   // Watch for completion
@@ -528,26 +560,26 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
         <div className="flex items-center gap-4">
           <h1 className="text-xl font-bold text-foreground">
             {shouldShowFormSequence
-              ? `Fill Template Data (${progress.current} of ${progress.total})`
+              ? t("DocumentsPage.selection_form.header.fill_template_data", { current: String(progress.current), total: String(progress.total) })
               : isCheckingRepeatedFields
-                ? "Checking for Common Fields..."
-                : `Select Template${selectedCount > 0 ? ` (${selectedCount} selected)` : ""}`}
+                ? t("DocumentsPage.selection_form.header.checking_fields")
+                : `${t("DocumentsPage.selection_form.header.select_template")}${selectedCount > 0 ? ` ${t("DocumentsPage.selection_form.header.selected_count", { count: String(selectedCount) })}` : ""}`}
           </h1>
           {currentFolderName && !shouldShowFormSequence && !isCheckingRepeatedFields && (
             <span className="text-sm text-muted-foreground bg-muted px-3 py-1 rounded-full">
-              Creating in: {currentFolderName}
+              {t("DocumentsPage.selection_form.header.creating_in")} {currentFolderName}
             </span>
           )}
         </div>
         <div className="text-sm text-muted-foreground">
           {shouldShowFormSequence ? (
             <span className="font-medium">
-              Document {progress.current} of {progress.total}
+              {t("DocumentsPage.selection_form.header.document_progress", { current: String(progress.current), total: String(progress.total) })}
             </span>
           ) : isCheckingRepeatedFields ? (
-            <span className="font-medium">Extracting placeholders...</span>
+            <span className="font-medium">{t("DocumentsPage.selection_form.header.extracting_placeholders")}</span>
           ) : (
-            <>Showing {filteredDocumentStates.length} templates</>
+            <>{t("DocumentsPage.selection_form.header.showing_templates", { count: String(filteredDocumentStates.length) })}</>
           )}
         </div>
       </div>
@@ -558,10 +590,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
           <div className="text-center py-12">
             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-[#9B9A30] mx-auto mb-4" />
             <p className="text-muted-foreground">
-              Extracting placeholders and checking for common fields...
+              {t("DocumentsPage.selection_form.loading.extracting_and_checking")}
             </p>
             <p className="text-sm text-muted-foreground mt-2">
-              Analyzing {selectedCount} selected templates
+              {t("DocumentsPage.selection_form.loading.analyzing_templates", { count: String(selectedCount) })}
             </p>
           </div>
         </div>
@@ -608,16 +640,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
           <div className="p-6 border-b border-border">
             <div className="mb-6 bg-card border border-border rounded-lg p-6 shadow-sm">
               <h3 className="font-semibold text-foreground mb-3 text-lg">
-                Common Fields Detected
+                {t("DocumentsPage.selection_form.common_fields.title")}
               </h3>
               <p className="text-sm text-muted-foreground mb-4">
-                We found {repeatedFieldsState.fields.length} field
-                {repeatedFieldsState.fields.length !== 1 ? "s" : ""} that appear
-                in multiple templates. Would you like to fill them once for all templates?
+                {t("DocumentsPage.selection_form.common_fields.description", { count: String(repeatedFieldsState.fields.length) })}
               </p>
 
               <div className="bg-muted/50 rounded-lg border border-border p-4 mb-6">
-                <h4 className="font-medium text-foreground mb-3">Common Fields Found:</h4>
+                <h4 className="font-medium text-foreground mb-3">{t("DocumentsPage.selection_form.common_fields.section_title")}</h4>
                 <ul className="text-sm text-muted-foreground space-y-2">
                   {repeatedFieldsState.fields.map((field) => (
                     <li key={field.placeholder} className="flex items-start">
@@ -625,8 +655,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                         {"${" + field.placeholder + "}"}
                       </code>
                       <span className="text-muted-foreground">
-                        appears in {field.templates.length} template
-                        {field.templates.length !== 1 ? "s" : ""}
+                        {t("DocumentsPage.selection_form.common_fields.appears_in", { count: String(field.templates.length) })}
                       </span>
                     </li>
                   ))}
@@ -638,7 +667,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                   onClick={handleCommonFormCancel}
                   className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
                 >
-                  Cancel
+                  {t("DocumentsPage.selection_form.common_fields.cancel")}
                 </button>
                 <button
                   onClick={() => {
@@ -652,7 +681,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                   }}
                   className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
                 >
-                  Fill All Separately
+                  {t("DocumentsPage.selection_form.common_fields.fill_separately")}
                 </button>
                 <button
                   onClick={() => {
@@ -663,7 +692,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                   }}
                   className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
                 >
-                  Fill Once For All
+                  {t("DocumentsPage.selection_form.common_fields.fill_once")}
                 </button>
               </div>
             </div>
@@ -676,7 +705,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
           <div className="mb-6 bg-muted/50 border border-border rounded-lg p-4">
             <div className="flex items-center justify-between mb-3">
               <h3 className="font-semibold text-foreground">
-                Processing: {currentDocument.document.fileName}
+                {t("DocumentsPage.selection_form.progress.processing")} {currentDocument.document.fileName}
               </h3>
               <span className="text-sm bg-[#9B9A30] text-white px-3 py-1 rounded-full font-medium">
                 {progress.current} of {progress.total}
@@ -694,8 +723,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
           
           {currentDocument.showForm && currentDocument.placeholders.length !== 0 && (
             <p className="text-sm text-muted-foreground">
-              Please fill in the form data for this template. You'll proceed to
-              the next document after submitting.
+              {t("DocumentsPage.selection_form.progress.instruction")}
             </p>
           )}
             
@@ -754,10 +782,10 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                     }}
                     className="w-full h-10 rounded-lg border border-border bg-card px-3 text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
                   >
-                    <option value="all">All Folders</option>
+                    <option value="all">{t("DocumentsPage.selection_form.table.all_folders")}</option>
                     {folders.map((folder) => (
                       <option key={folder} value={folder}>
-                        {folder || "Root"}
+                        {folder || t("DocumentsPage.selection_form.table.root")}
                       </option>
                     ))}
                   </select>
@@ -766,7 +794,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 <div className="flex-1">
                   <input
                     type="text"
-                    placeholder="Search templates by name or description..."
+                    placeholder={t("DocumentsPage.selection_form.table.search_placeholder")}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     className="w-full h-10 rounded-lg border border-border bg-card px-4 text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
@@ -780,23 +808,58 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               <form onSubmit={(e) => e.preventDefault()}>
                 <div className="mb-8">
                   <h2 className="text-lg font-semibold text-foreground mb-4">
-                    Available Templates {selectedCount > 0 && `(${selectedCount} selected)`}
+                    {t("DocumentsPage.selection_form.table.available_templates")} {selectedCount > 0 && `${t("DocumentsPage.selection_form.header.selected_count", { count: String(selectedCount) })}`}
                   </h2>
+
+                  {/* Bulk Destination Folder Control */}
+                  {selectedCount > 0 && (
+                    <div className="mb-4 p-4 border border-border rounded-lg bg-card">
+                      <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
+                        <label className="text-sm font-medium text-foreground whitespace-nowrap">
+                          {t("DocumentsPage.selection_form.table.set_destination", { count: String(selectedCount) })}
+                        </label>
+                        <div className="flex flex-col sm:flex-row gap-3 flex-1 w-full sm:w-auto">
+                          <select
+                            value={bulkDestinationFolder}
+                            onChange={(e) => setBulkDestinationFolder(e.target.value)}
+                            className="flex-1 h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
+                          >
+                            <option value="">{t("DocumentsPage.selection_form.table.select_destination_placeholder")}</option>
+                            {projects.map((project) => (
+                              <option key={project.id} value={project.id}>
+                                {project.name}{" "}
+                                {project.id === "default" ? t("DocumentsPage.selection_form.settings.general_suffix") : ""}
+                              </option>
+                            ))}
+                          </select>
+                          <button
+                            type="button"
+                            onClick={handleBulkDestinationApply}
+                            disabled={!bulkDestinationFolder}
+                            className="h-9 px-4 bg-[#9B9A30] text-white rounded-md font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap"
+                          >
+                            {t("DocumentsPage.selection_form.table.apply_to_selected")}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   {Object.keys(rootFolders).length === 0 ? (
                     <div className="text-center py-12 text-muted-foreground">
-                      No templates found. Try a different search or filter.
+                      {t("DocumentsPage.selection_form.table.no_templates")}
                     </div>
                   ) : (
                     <div className="max-h-[48vh] overflow-y-auto">
                       <Table>
                         <TableHeader>
                           <TableRow>
-                            <TableHead className="w-[40%]">Name</TableHead>
-                            <TableHead className="w-[10%]">Type</TableHead>
-                            <TableHead className="w-[10%]">Size</TableHead>
-                            <TableHead className="w-[20%]">Last Modified</TableHead>
-                            <TableHead className="w-[20%]">Language</TableHead>
+                            <TableHead className="w-[5%]"></TableHead>
+                            <TableHead className="w-[35%]">{t("DocumentsPage.selection_form.table.name")}</TableHead>
+                            <TableHead className="w-[10%]">{t("DocumentsPage.selection_form.table.type")}</TableHead>
+                            <TableHead className="w-[10%]">{t("DocumentsPage.selection_form.table.size")}</TableHead>
+                            <TableHead className="w-[20%]">{t("DocumentsPage.selection_form.table.last_modified")}</TableHead>
+                            <TableHead className="w-[20%]">{t("DocumentsPage.selection_form.table.language")}</TableHead>
                           </TableRow>
                         </TableHeader>
                         <TableBody>
@@ -820,15 +883,58 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                             if (!node) {
                               elems.push(
                                 <TableRow key="no-node">
-                                  <TableCell colSpan={5}>No templates found</TableCell>
+                                  <TableCell colSpan={6}>{t("DocumentsPage.selection_form.table.no_templates_error")}</TableCell>
                                 </TableRow>
                               );
                               return elems;
                             }
 
-                            // Breadcrumb
+                            // Calculate select all state
+                            const filesInCurrentFolder = node.files;
+                            const allFilesSelected = filesInCurrentFolder.length > 0 && 
+                              filesInCurrentFolder.every((f: SourceDocument) => getDocumentState(f.id)?.isSelected);
+                            const someFilesSelected = filesInCurrentFolder.some((f: SourceDocument) => getDocumentState(f.id)?.isSelected);
+                            const isIndeterminate = someFilesSelected && !allFilesSelected;
+
+                            // Breadcrumb row with select all checkbox
                             elems.push(
                               <TableRow key={`breadcrumb-${currentPath.join("/")}`} className="bg-muted/10">
+                                <TableCell className="pl-4">
+                                  {filesInCurrentFolder.length > 0 && (
+                                    <div
+                                      className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${
+                                        allFilesSelected
+                                          ? "bg-[#9B9A30] border-[#9B9A30]"
+                                          : isIndeterminate
+                                          ? "bg-[#9B9A30]/50 border-[#9B9A30]"
+                                          : "bg-card border-border"
+                                      }`}
+                                      onClick={(e) => {
+                                        e.stopPropagation();
+                                        handleSelectAllInFolder(filesInCurrentFolder);
+                                      }}
+                                    >
+                                      {allFilesSelected && (
+                                        <svg
+                                          className="w-3 h-3 text-white"
+                                          fill="none"
+                                          stroke="currentColor"
+                                          viewBox="0 0 24 24"
+                                        >
+                                          <path
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            strokeWidth={3}
+                                            d="M5 13l4 4L19 7"
+                                          />
+                                        </svg>
+                                      )}
+                                      {isIndeterminate && (
+                                        <div className="w-2 h-0.5 bg-white rounded" />
+                                      )}
+                                    </div>
+                                  )}
+                                </TableCell>
                                 <TableCell colSpan={5} className="font-medium">
                                   {currentPath.length > 0 && (
                                     <span
@@ -855,10 +961,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                     className="cursor-pointer"
                                     onClick={() => setCurrentPath([...currentPath, ck])}
                                   >
+                                    <TableCell></TableCell>
                                     <TableCell colSpan={5} className="font-semibold">
                                       <span style={{ paddingLeft: `16px` }}>{ck}</span>
                                       <span className="text-muted-foreground ml-2">
-                                        ({Object.keys(child.children).length} folders, {child.files.length} files)
+                                        ({t("DocumentsPage.selection_form.table.folders_count", { count: String(Object.keys(child.children).length) })}, {t("DocumentsPage.selection_form.table.files_count", { count: String(child.files.length) })})
                                       </span>
                                     </TableCell>
                                   </TableRow>
@@ -877,32 +984,32 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                       }`}
                                     onClick={() => handleDocumentSelect(row)}
                                   >
-                                    <TableCell style={{ paddingLeft: `16px` }}>
-                                      <div className="flex items-center gap-2">
-                                        <div
-                                          className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected
-                                            ? "bg-[#9B9A30] border-[#9B9A30]"
-                                            : "bg-card border-border"
-                                            }`}
-                                        >
-                                          {isSelected && (
-                                            <svg
-                                              className="w-3 h-3 text-white"
-                                              fill="none"
-                                              stroke="currentColor"
-                                              viewBox="0 0 24 24"
-                                            >
-                                              <path
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                strokeWidth={3}
-                                                d="M5 13l4 4L19 7"
-                                              />
-                                            </svg>
-                                          )}
-                                        </div>
-                                        <span>{row.fileName}</span>
+                                    <TableCell className="pl-4">
+                                      <div
+                                        className={`w-4 h-4 rounded border flex items-center justify-center ${isSelected
+                                          ? "bg-[#9B9A30] border-[#9B9A30]"
+                                          : "bg-card border-border"
+                                          }`}
+                                      >
+                                        {isSelected && (
+                                          <svg
+                                            className="w-3 h-3 text-white"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            viewBox="0 0 24 24"
+                                          >
+                                            <path
+                                              strokeLinecap="round"
+                                              strokeLinejoin="round"
+                                              strokeWidth={3}
+                                              d="M5 13l4 4L19 7"
+                                            />
+                                          </svg>
+                                        )}
                                       </div>
+                                    </TableCell>
+                                    <TableCell style={{ paddingLeft: `16px` }}>
+                                      <span>{row.fileName}</span>
                                     </TableCell>
                                     <TableCell>{row.fileType || "docx"}</TableCell>
                                     <TableCell>{row.sizeFormatted}</TableCell>
@@ -916,15 +1023,15 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
 
                                   {isSelected && docState && (
                                     <TableRow className="bg-[#9B9A30]/5 border-b border-[#9B9A30]/20">
-                                      <TableCell colSpan={5} className="p-4">
+                                      <TableCell colSpan={6} className="p-4">
                                         <div className="bg-card rounded-lg border border-border p-4">
                                           <h4 className="font-medium text-foreground mb-3">
-                                            Settings for {row.fileName}
+                                            {t("DocumentsPage.selection_form.settings.title", { fileName: row.fileName })}
                                           </h4>
                                           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                                             <div>
                                               <label className="block text-sm font-medium text-foreground mb-1">
-                                                Output File Name *
+                                                {t("DocumentsPage.selection_form.settings.output_file_name")}
                                               </label>
                                               <input
                                                 type="text"
@@ -940,7 +1047,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                                   ? "border-destructive focus:ring-destructive"
                                                   : "border-border"
                                                   }`}
-                                                placeholder="Enter file name"
+                                                placeholder={t("DocumentsPage.selection_form.settings.file_name_placeholder")}
                                                 required
                                               />
                                               {namingConflicts[row.id] && (
@@ -952,7 +1059,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
 
                                             <div>
                                               <label className="block text-sm font-medium text-foreground mb-1">
-                                                Destination Folder *
+                                                {t("DocumentsPage.selection_form.settings.destination_folder")}
                                               </label>
                                               <select
                                                 value={docState.formData.projectId}
@@ -966,11 +1073,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                                 className="w-full h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
                                                 required
                                               >
-                                                <option value="">Select destination</option>
+                                                <option value="">{t("DocumentsPage.selection_form.settings.destination_placeholder")}</option>
                                                 {projects.map((project) => (
                                                   <option key={project.id} value={project.id}>
                                                     {project.name}{" "}
-                                                    {project.id === "default" ? "(General)" : ""}
+                                                    {project.id === "default" ? t("DocumentsPage.selection_form.settings.general_suffix") : ""}
                                                   </option>
                                                 ))}
                                               </select>
@@ -997,7 +1104,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                     onClick={onCancel}
                     className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
                   >
-                    Cancel
+                    {t("DocumentsPage.selection_form.actions.cancel")}
                   </button>
 
                   {selectedCount > 0 && (
@@ -1010,7 +1117,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                       {isCheckingRepeatedFields ? (
                         <>
                           <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                          Checking...
+                          {t("DocumentsPage.selection_form.actions.checking")}
                         </>
                       ) : (
                         <>
@@ -1022,7 +1129,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                               d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                             />
                           </svg>
-                          Generate Forms ({selectedCount})
+                          {t("DocumentsPage.selection_form.actions.generate_forms", { count: String(selectedCount) })}
                         </>
                       )}
                     </button>
