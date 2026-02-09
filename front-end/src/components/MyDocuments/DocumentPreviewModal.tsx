@@ -26,7 +26,7 @@ const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
       onClick={onClose}
     >
       <div
-        className="bg-card rounded-lg shadow-xl w-full max-w-4xl border border-border flex flex-col max-h-[85vh]"
+        className="bg-card rounded-lg shadow-xl w-full max-w-4xl border border-border flex flex-col max-h-[85vh] text-muted-foreground"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-border">
@@ -54,7 +54,7 @@ const DocumentPreviewModal: React.FC<DocumentPreviewModalProps> = ({
           )}
           {!isLoading && !error && (
             <div
-              className="text-sm leading-6 text-foreground space-y-3"
+              className="preview-docx text-sm leading-6 space-y-3"
               dangerouslySetInnerHTML={{ __html: html }}
             />
           )}
