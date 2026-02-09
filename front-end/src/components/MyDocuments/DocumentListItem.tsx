@@ -228,16 +228,16 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                   if (isArchived && document.archivedAt) {
                     return (
                       <>
-                        <span>Created: {formatDate(document.createdAt)}</span>
+                        <span>{t('DocumentsPage.table.datetime_labels.created')} {formatDate(document.createdAt)}</span>
                         <span>•</span>
-                        <span>Archived: {formatDate(document.archivedAt)}</span>
+                        <span>{t('DocumentsPage.table.datetime_labels.archived')} {formatDate(document.archivedAt)}</span>
                       </>
                     );
                   }
 
                   if (showSharedBadge && document.sharedAt) {
                     return (
-                      <span>Shared: {formatDate(document.sharedAt)}</span>
+                      <span>{t('DocumentsPage.table.datetime_labels.shared')} {formatDate(document.sharedAt)}</span>
                     );
                   }
 

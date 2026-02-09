@@ -159,6 +159,11 @@
             "empty_archived": {
                 "title": "Aucun document archivé pour le moment.",
                 "message": "Archivez des documents pour économiser de l'espace et garder votre espace de travail organisé."
+            },
+            "datetime_labels": {
+                "created": "Créé :",
+                "archived": "Archivé :",
+                "shared": "Partagé :"
             }
         },
         "archive_modal": {
