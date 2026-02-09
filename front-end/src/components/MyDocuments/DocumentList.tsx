@@ -356,11 +356,11 @@ const DocumentList: React.FC<DocumentListProps> = ({
 
         if (result.failed > 0) {
           alert(t('DocumentsPage.archive_modal.batch_success_with_failures', {
-            success: result.success,
-            failed: result.failed
+            success: result.success.toString(),
+            failed: result.failed.toString()
           }));
         } else {
-          alert(t('DocumentsPage.archive_modal.batch_success', { count: result.success }));
+          alert(t('DocumentsPage.archive_modal.batch_success', { count: result.success.toString() }));
         }
       } else {
         alert(t('DocumentsPage.errors.archive_failed'));
@@ -532,7 +532,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-foreground">
               {t('DocumentsPage.selection_bar.selected_count', {
-                count: selectedDocIds.size,
+                count: selectedDocIds.size.toString(),
                 plural: selectedDocIds.size !== 1 ? 's' : ''
               })}
             </span>

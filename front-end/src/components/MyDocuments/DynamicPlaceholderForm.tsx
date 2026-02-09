@@ -434,7 +434,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
         {placeholders.length > 0 && (
           <p className="text-sm text-muted-foreground mt-1">
             {t('DocumentsPage.placeholder_form.instructions', {
-              count: placeholders.length,
+              count: placeholders.length.toString(),
               plural: placeholders.length !== 1 ? 's' : ''
             })}
           </p>

@@ -711,7 +711,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                         <>
                           {" "}
                           {t("DocumentsPage.placeholder_form.consolidated.and_more", {
-                            extraCount: field.templates.length - 2
+                            extraCount: (field.templates.length - 2).toString()
                           })}
                         </>
                       )}
@@ -746,7 +746,7 @@ const ConsolidatedPlaceholderForm: React.FC<
 
               <p className="text-sm text-gray-600 mb-4">
                 {t("DocumentsPage.placeholder_form.consolidated.additional_fields", {
-                  count: doc.uniquePlaceholders.length,
+                  count: doc.uniquePlaceholders.length.toString(),
                   plural: doc.uniquePlaceholders.length !== 1 ? "s" : ""
                 })}
               </p>
@@ -892,7 +892,7 @@ const ConsolidatedPlaceholderForm: React.FC<
             className="w-full sm:w-auto px-6 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
           >
             {t("DocumentsPage.placeholder_form.consolidated.generate_button", {
-              count: documents.length
+              count: documents.length.toString()
             })}
           </button>
         </div>
