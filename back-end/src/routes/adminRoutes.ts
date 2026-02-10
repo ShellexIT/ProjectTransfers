@@ -1,0 +1,67 @@
+// routes/adminRoutes.ts
+import { Router, Request, Response, NextFunction } from "express";
+import { container } from "../container";
+import { adminMiddleware } from "../middlewares/adminMiddleware";
+
+const router: Router = Router();
+
+const { adminController } = container;
+
+// Async error handler
+const asyncHandler =
+    <T = any>(
+        fn: (req: Request, res: Response, next?: NextFunction) => Promise<T>
+    ) =>
+        (req: Request, res: Response, next: NextFunction) => {
+            Promise.resolve(fn(req, res, next)).catch(next);
+        };
+
+// All routes in this file require admin privileges
+// authMiddleware is applied in index.ts, we only need to add adminMiddleware
+
+// User Management Routes
+router.get(
+    "/users",
+    adminMiddleware,
+    asyncHandler(adminController.getAllUsers.bind(adminController))
+);
+
+router.patch(
+    "/users/:id/role",
+    adminMiddleware,
+    asyncHandler(adminController.updateUserRole.bind(adminController))
+);
+
+// System Statistics
+router.get(
+    "/stats",
+    adminMiddleware,
+    asyncHandler(adminController.getSystemStats.bind(adminController))
+);
+
+// Document Management Routes
+router.get(
+    "/documents",
+    adminMiddleware,
+    asyncHandler(adminController.getAllDocuments.bind(adminController))
+);
+
+router.post(
+    "/documents/:id/grant-access",
+    adminMiddleware,
+    asyncHandler(adminController.grantDocumentAccess.bind(adminController))
+);
+
+router.post(
+    "/documents/:id/revoke-access",
+    adminMiddleware,
+    asyncHandler(adminController.revokeDocumentAccess.bind(adminController))
+);
+
+router.get(
+    "/documents/:id/access",
+    adminMiddleware,
+    asyncHandler(adminController.getDocumentAccessList.bind(adminController))
+);
+
+export default router;
