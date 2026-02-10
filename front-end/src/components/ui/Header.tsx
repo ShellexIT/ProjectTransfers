@@ -1,4 +1,4 @@
-import { FileText, Settings, LogOut, HelpCircle } from "lucide-react";
+import { FileText, Settings, LogOut, HelpCircle, Shield } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -12,7 +12,7 @@ export default function Header({ location }: { location?: string }) {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const navigate = useNavigate();
   const { t } = useLanguageContext();
-  const { user } = useAuthContext();
+  const { user, isAdmin } = useAuthContext();
 
 
   const handleLogout = async () => {
@@ -64,7 +64,16 @@ export default function Header({ location }: { location?: string }) {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            <button 
+            {isAdmin && (
+              <button
+                className="p-2 hover:bg-muted rounded-lg transition-colors text-blue-600"
+                onClick={() => navigate("/admin")}
+                title="Admin Dashboard"
+              >
+                <Shield className="w-5 h-5" />
+              </button>
+            )}
+            <button
               className="p-2 hover:bg-muted rounded-lg transition-colors"
               onClick={handleHelpClick}
               title="Help & Walkthrough"
@@ -78,7 +87,7 @@ export default function Header({ location }: { location?: string }) {
               />
             </button>
             <button
-              onClick= {() => setLogoutOpen(true)}
+              onClick={() => setLogoutOpen(true)}
               className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
               title="Logout"
             >
@@ -98,19 +107,19 @@ export default function Header({ location }: { location?: string }) {
           </div>
         </div>
       </header>
-      <div><SettingsModal isOpen={settingsOpen} onClose={() => {console.log("closing msettings modal"); setSettingsOpen(false);}} /> </div> 
+      <div><SettingsModal isOpen={settingsOpen} onClose={() => { console.log("closing msettings modal"); setSettingsOpen(false); }} /> </div>
       <LogoutConfirmModal
-      isOpen={logoutOpen}
-      onClose={() => setLogoutOpen(false)}
-      onConfirm={handleLogout}
-      title={t("Header.logout_confirm.title")}
-      message={t("Header.logout_confirm.message")}
-      confirmLabel={t("Header.logout_confirm.confirm")}
-      cancelLabel={t("Header.logout_confirm.cancel")}
+        isOpen={logoutOpen}
+        onClose={() => setLogoutOpen(false)}
+        onConfirm={handleLogout}
+        title={t("Header.logout_confirm.title")}
+        message={t("Header.logout_confirm.message")}
+        confirmLabel={t("Header.logout_confirm.confirm")}
+        cancelLabel={t("Header.logout_confirm.cancel")}
       >
 
       </LogoutConfirmModal>
-    
+
     </>
   );
 
