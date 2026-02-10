@@ -10,6 +10,7 @@ import { documentCreationProxy } from "../middlewares/documentCreationMiddleware
 import { authMiddleware } from "../middlewares/authMiddleware";
 import profileRoutes from "./profileRoutes";
 import projectFolderRoutes from "./projectFolderRoutes";
+import adminRoutes from "./adminRoutes";
 
 const router: ExpressRouter = Router();
 
@@ -20,9 +21,10 @@ router.use('/auth/azure', azureAdRoutes);
 router.use("/data-fetching", authMiddleware, dataFetchingProxy);
 router.use("/document-creation", authMiddleware, documentCreationProxy)
 router.use("/documents", authMiddleware, documentRoutes);
-router.use("/profile", authMiddleware,profileRoutes)
+router.use("/profile", authMiddleware, profileRoutes)
 router.use("/project-folders", authMiddleware, projectFolderRoutes)
 router.use("/profile", authMiddleware, profileRoutes)
+router.use("/admin", authMiddleware, adminRoutes);
 
 router.use("/health", (_req, res) => {
   res.status(200).send("OK");
