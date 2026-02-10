@@ -9,6 +9,9 @@ export interface User {
   emailVerified: boolean;
   jobTitle: string | null;
   department: string | null;
+  role: string; // 'admin' | 'user'
+  authProvider?: string; // 'local' | 'azure_ad'
+  displayName?: string;
 }
 
 interface AuthContextProps {
@@ -17,14 +20,16 @@ interface AuthContextProps {
   loading: boolean;
   logout: () => Promise<void>;
   refetchUser: () => void;
+  isAdmin: boolean; // Helper to check if user is admin
 }
 
 const AuthContext = createContext<AuthContextProps>({
   user: null,
-  setUser: () => {},
+  setUser: () => { },
   loading: false,
-  logout: async () => {},
-  refetchUser: () => {},
+  logout: async () => { },
+  refetchUser: () => { },
+  isAdmin: false,
 });
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
@@ -50,14 +55,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     window.location.reload();
   }, []);
 
+  // Compute isAdmin from user role
+  const isAdmin = user?.role === 'admin';
+
   return (
-    <AuthContext.Provider 
-      value={{ 
-        user, 
-        setUser, 
-        loading, 
+    <AuthContext.Provider
+      value={{
+        user,
+        setUser,
+        loading,
         logout,
-        refetchUser
+        refetchUser,
+        isAdmin
       }}
     >
       {children}
