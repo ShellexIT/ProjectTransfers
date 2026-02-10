@@ -13,9 +13,10 @@ import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 import ProfilePage from './pages/ProfilePage';
 import HelpPage from './pages/HelpPage';
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
-
-// Layout
-import DashboardLayout from './components/layouts/DashboardLayout';
+import { requireAdminLoader } from './loaders/adminLoader';
+import AdminDashboard from './pages/Admin/AdminDashboard';
+import UserManagement from './pages/Admin/UserManagement';
+import DocumentAccessControl from './pages/Admin/DocumentAccessControl';
 
 export const router = createBrowserRouter([
   {
@@ -44,56 +45,88 @@ export const router = createBrowserRouter([
       {
         element: <DashboardLayout />,
         loader: requireAuthLoader,
+        element: <Navigate to="/dashboard" replace />,
+      },
+
+      // Protected routes
+      {
+        path: "/dashboard",
+        loader: requireAuthLoader,
+        element: <ShellexDashboard />,
         errorElement: <RouteErrorBoundary />,
-        children: [
-          // Default redirect
-          {
-            index: true,
-            element: <Navigate to="/dashboard" replace />,
-          },
-          {
-            path: "/dashboard",
-            loader: requireAuthLoader,
-            element: <ShellexDashboard />,
-            errorElement: <RouteErrorBoundary />,
-          },
-          {
-            path: "/templates",
-            loader: requireAuthLoader,
-            element: <TemplatePage />,
-            errorElement: <RouteErrorBoundary />,
-          },
-          {
-            path: "/myDocuments",
-            loader: requireAuthLoader,
-            element: <MyDocumentsPage />,
-            errorElement: <RouteErrorBoundary />,
-          },
-          {
-            path: "/upload-template",
-            loader: requireAuthLoader,
-            element: <UploadTemplatePage />,
-            errorElement: <RouteErrorBoundary />,
-          },
-          {
-            path: "/form",
-            loader: requireAuthLoader,
-            element: <Form />,
-            errorElement: <RouteErrorBoundary />,
-          },
-          {
-            path: "/profile",
-            loader: requireAuthLoader,
-            element: <ProfilePage />,
-            errorElement: <RouteErrorBoundary />,
-          },
-          {
-            path: "/help",
-            loader: requireAuthLoader,
-            element: <HelpPage />,
-            errorElement: <RouteErrorBoundary />,
-          },
-        ],
+      },
+      {
+        path: "/templates",
+        loader: requireAuthLoader,
+        element: <TemplatePage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/myDocuments",
+        loader: requireAuthLoader,
+        element: <MyDocumentsPage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/upload-template",
+        loader: requireAuthLoader,
+        element: <UploadTemplatePage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/form",
+        loader: requireAuthLoader,
+        element: <Form />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/profile",
+        loader: requireAuthLoader,
+        element: <ProfilePage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/help",
+        loader: requireAuthLoader,
+        element: <HelpPage />,
+        errorElement: <RouteErrorBoundary />,
+      },
+
+      // Admin Routes
+      {
+        path: "/admin",
+        loader: requireAdminLoader,
+        element: <AdminDashboard />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/admin/users",
+        loader: requireAdminLoader,
+        element: <UserManagement />,
+        errorElement: <RouteErrorBoundary />,
+      },
+      {
+        path: "/admin/documents",
+        loader: requireAdminLoader,
+        element: <DocumentAccessControl />,
+        errorElement: <RouteErrorBoundary />,
+      },
+
+      // Auth pages
+      {
+        path: "/login",
+        loader: requireNotAuthLoader,
+        element: <LoginPage />,
+      },
+      {
+        path: "/forgot-password",
+        loader: requireNotAuthLoader,
+        element: <RequestPasswordResetPage />,
+      },
+      {
+        path: "/reset-password",
+        loader: requireNotAuthLoader,
+        element: <ResetPasswordPage />,
       },
     ],
   },
