@@ -84,7 +84,11 @@ export default function Header({ location }: { location?: string }) {
             >
               <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
             </button>
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground">
+            <button
+              onClick={() => navigate("/profile")}
+              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
+              title="View Profile"
+            >
               {(() => {
                 if (!user?.username) return 'SA';
                 const nameParts = user.username.trim().split(' ');
@@ -94,7 +98,7 @@ export default function Header({ location }: { location?: string }) {
                   return (nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase();
                 }
               })()}
-            </div>
+            </button>
           </div>
         </div>
       </header>

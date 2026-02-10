@@ -102,13 +102,22 @@ export default function ProfilePage() {
       <Sidebar />
       <main className="flex-1 px-8 py-8">
         <div className="max-w-5xl space-y-7">
-          <div>
-            <h1 className="text-3xl font-semibold text-foreground">
-              {getText('ProfilePage.title', 'Profile')}
-            </h1>
-            <p className="text-muted-foreground">
-              {getText('ProfilePage.subtitle', 'Manage your account settings')}
-            </p>
+          <div className="flex items-start justify-between">
+            <div>
+              <h1 className="text-3xl font-semibold text-foreground">
+                {getText('ProfilePage.title', 'Profile')}
+              </h1>
+              <p className="text-muted-foreground">
+                {getText('ProfilePage.subtitle', 'Manage your account settings')}
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={logout}
+              className="text-sm border border-border text-foreground px-4 py-2 rounded-md font-medium hover:bg-muted transition-colors btn-hover-base btn-hover-gray"
+            >
+              {getText('ProfilePage.logout', 'Logout')}
+            </button>
           </div>
 
           {/* Profile Image Section */}
@@ -219,55 +228,59 @@ export default function ProfilePage() {
             </div>
           </section>
 
-          {/* Profile Details Form */}
-          <form
-            onSubmit={handleSave}
-            className="bg-card border border-border rounded-lg shadow-sm p-6 space-y-4"
-          >
+          {/* Profile Details Section */}
+          <section className="bg-card border border-border rounded-lg shadow-sm p-6 space-y-4">
             <h2 className="text-lg font-semibold text-foreground">
               {getText('ProfilePage.details_title', 'Profile Details')}
             </h2>
-
-            <div className="space-y-3">
-              <label className="block">
-                <span className="text-sm text-muted-foreground">
-                  {getText('ProfilePage.job_title', 'Job Title')}
-                </span>
-                <input
-                  type="text"
-                  value={profileForm.jobTitle}
-                  onChange={handleFieldChange('jobTitle')}
-                  disabled={!isEditing}
-                  className="mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground dark:bg-card"
-                  placeholder="Add your job title"
-                />
-              </label>
-              <label className="block">
-                <span className="text-sm text-muted-foreground">
-                  {getText('ProfilePage.department', 'Department')}
-                </span>
-                <input
-                  type="text"
-                  value={profileForm.department}
-                  onChange={handleFieldChange('department')}
-                  disabled={!isEditing}
-                  className="mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground dark:bg-card"
-                  placeholder="Add your department"
-                />
-              </label>
-            </div>
-
-            <div className="flex gap-3 pt-4 border-t border-border">
-              {!isEditing ? (
-                <button
-                  type="button"
-                  onClick={() => setIsEditing(true)}
-                  className="bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium shadow-sm hover:opacity-90 transition-opacity btn-hover-base btn-hover-primary"
-                >
-                  {getText('ProfilePage.edit_profile', 'Edit Profile')}
-                </button>
-              ) : (
-                <div className="flex gap-2">
+            
+            {!isEditing ? (
+              <>
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">
+                    {getText('ProfilePage.job_title', 'Job Title')}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {profileForm.jobTitle || getText('ProfilePage.not_available', 'N/A')}
+                  </span>
+                </div>
+                <div className="flex justify-between">
+                  <span className="text-sm text-muted-foreground">
+                    {getText('ProfilePage.department', 'Department')}
+                  </span>
+                  <span className="font-medium text-foreground">
+                    {profileForm.department || getText('ProfilePage.not_available', 'N/A')}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <form onSubmit={handleSave} className="space-y-3">
+                <label className="block">
+                  <span className="text-sm text-muted-foreground">
+                    {getText('ProfilePage.job_title', 'Job Title')}
+                  </span>
+                  <input
+                    type="text"
+                    value={profileForm.jobTitle}
+                    onChange={handleFieldChange('jobTitle')}
+                    className="mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground dark:bg-card"
+                    placeholder="Add your job title"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm text-muted-foreground">
+                    {getText('ProfilePage.department', 'Department')}
+                  </span>
+                  <input
+                    type="text"
+                    value={profileForm.department}
+                    onChange={handleFieldChange('department')}
+                    className="mt-1 w-full border border-border rounded-md px-3 py-2 bg-white text-foreground dark:bg-card"
+                    placeholder="Add your department"
+                  />
+                </label>
+                
+                <div className="flex gap-2 pt-4">
                   <button
                     type="submit"
                     className="text-sm px-4 py-2 rounded-md bg-primary text-primary-foreground shadow-sm hover:opacity-90 transition-opacity btn-hover-base btn-hover-primary"
@@ -285,16 +298,21 @@ export default function ProfilePage() {
                     {getText('ProfilePage.cancel', 'Cancel')}
                   </button>
                 </div>
-              )}
-              <button
-                type="button"
-                onClick={logout}
-                className="text-sm border border-border text-foreground px-4 py-2 rounded-md font-medium hover:bg-muted transition-colors btn-hover-base btn-hover-gray"
-              >
-                {getText('ProfilePage.logout', 'Logout')}
-              </button>
-            </div>
-          </form>
+              </form>
+            )}
+
+            {!isEditing && (
+              <div className="flex justify-end pt-4 border-t border-border">
+                <button
+                  type="button"
+                  onClick={() => setIsEditing(true)}
+                  className="bg-primary text-primary-foreground px-4 py-2 rounded-md font-medium shadow-sm hover:opacity-90 transition-opacity btn-hover-base btn-hover-primary"
+                >
+                  {getText('ProfilePage.edit_profile', 'Edit Profile')}
+                </button>
+              </div>
+            )}
+          </section>
         </div>
       </main>
     </div>
