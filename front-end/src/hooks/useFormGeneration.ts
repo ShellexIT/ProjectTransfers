@@ -59,16 +59,27 @@ export const useFormGeneration = ({
         document.language
       );
 
+      // Check if template has no placeholders
+      if (result.placeholders.length === 0) {
+        alert(`The template "${document.fileName}" contains no placeholders. The document will be created as-is without any field replacement.`);
+      }
+
       updateDocumentState(document.id, {
         placeholders: result.placeholders,
         showForm: true,
         isExtracting: false,
         isCompleted: false,
+        hasError: false,
       });
     } catch (err) {
       console.error("Failed to extract placeholders:", err);
       alert(`Failed to extract placeholders from template "${document.fileName}". Please try again.`);
-      updateDocumentState(document.id, { isExtracting: false });
+      // Fix: Set showForm to true to prevent infinite retry loop
+      updateDocumentState(document.id, { 
+        isExtracting: false,
+        showForm: true,
+        hasError: true,
+      });
     }
   };
 
@@ -86,6 +97,7 @@ export const useFormGeneration = ({
         showForm: false,
         isExtracting: false,
         isCompleted: false,
+        hasError: false,
       });
     });
 
@@ -111,6 +123,7 @@ export const useFormGeneration = ({
         updateDocumentState(docState.document.id, {
           placeholders: results[index].placeholders,
           isExtracting: false,
+          hasError: false,
         });
       });
 
@@ -138,6 +151,15 @@ export const useFormGeneration = ({
     } catch (err) {
       console.error("Failed to extract placeholders:", err);
       alert("Failed to extract placeholders from some templates. Please try again.");
+      
+      // Fix: Mark all documents with showForm: true to prevent retry loops
+      selectedDocuments.forEach((doc: DocumentProcessingState) => {
+        updateDocumentState(doc.document.id, {
+          showForm: true,
+          hasError: true,
+        });
+      });
+      
       setCurrentFormIndex(0);
       setIsProcessingCompletion(false);
       setIsCheckingRepeatedFields(false);
