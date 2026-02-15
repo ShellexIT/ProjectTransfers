@@ -22,8 +22,12 @@ export async function updateProfile(data: {
   }
 }
 
-export async function fetchAvatar(): Promise<string> {
-    const res = await api.get("/api/profile/avatar", {
+export async function fetchAvatar(bustCache = false): Promise<string> {
+    const url = bustCache
+        ? `/api/profile/avatar?t=${Date.now()}`
+        : "/api/profile/avatar";
+
+    const res = await api.get(url, {
         responseType: "blob",
     });
     return URL.createObjectURL(res.data);
