@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Plus, Search, X, ChevronLeft, Star, Download, Trash2 } from "lucide-react";
 import { useLoaderData, useNavigate} from "react-router-dom";
-import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
   Table,
@@ -16,7 +15,6 @@ import { templateApiService} from "../services/dataFetchingApi";
 import { templateFavoriteApi } from "../services/templateFavoriteApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
-import Header from "../components/ui/Header";
 import {useLanguageContext} from "../context/LanguageContext";
 
 export default function TemplatePage() {
@@ -527,15 +525,12 @@ useEffect(() => {
       style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
     >
       <div className="flex min-h-screen">
-        <Sidebar />
       </div>
 
       <div
         className="w-full min-h-screen font-sans"
         style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
       >
-        {/* Header */}
-        <Header location="Templates" />
 
         {/* Main Content */}
         <main className="w-full h-screen px-6">

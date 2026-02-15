@@ -8,7 +8,6 @@ import {
 } from "lucide-react";
 import { useNavigate, useLoaderData } from "react-router-dom";
 import React, { useEffect, useState } from "react";
-import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
   getUserDocuments,
@@ -16,7 +15,6 @@ import {
   type Document,
 } from "../api/documentApi";
 import { draftApiService, type Draft } from "../services/draftService";
-import Header from "../components/ui/Header";
 import { useLanguageContext } from "../context/LanguageContext";
 
 export default function ShellexDashboard() {
@@ -92,13 +90,11 @@ export default function ShellexDashboard() {
 
   return (
     <div className="flex flex-row min-h-screen bg-background text-foreground">
-      {/* Sidebar */}
-      <Sidebar />
+    
 
       {/* Main Area */}
       <div className="flex-1 flex flex-col min-h-screen bg-background">
-        {/* Header */}
-        <Header />
+      
 
         {/* Content */}
         <main className="w-full px-6 py-8">

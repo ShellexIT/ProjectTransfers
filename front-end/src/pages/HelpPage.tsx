@@ -1,5 +1,4 @@
-import Sidebar from '../components/ui/Sidebar';
-import Header from '../components/ui/Header';
+
 import { useLanguageContext } from '../context/LanguageContext';
 import { useForm, ValidationError } from '@formspree/react';
 import { 
@@ -25,9 +24,7 @@ export default function HelpPage() {
 
   return (
     <div className="flex h-screen bg-background">
-      <Sidebar />
       <div className="flex-1 flex flex-col overflow-hidden">
-        <Header location={getText('HelpPage.location', 'Help & Walkthrough')} />
         
         <main className="flex-1 overflow-y-auto">
           <div className="max-w-5xl mx-auto p-8">

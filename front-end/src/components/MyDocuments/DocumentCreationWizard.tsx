@@ -16,7 +16,6 @@ import { documentApiService } from "../../services/documentApi";
 import type { User } from "../../context/authContext";
 import { Draft } from "../../services/draftService";
 import { useLanguageContext } from "../../context/LanguageContext";
-import Header from "../ui/Header";
 import { renderAsync } from "docx-preview";
 import DocumentPreviewModal from "./DocumentPreviewModal";
 
@@ -578,8 +577,6 @@ const DocumentCreationWizard: React.FC = () => {
 
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <Header location={t("DocumentsPage.location")} />
 
       {/* Main Content */}
       <main className="w-full h-full px-6 py-4">
