@@ -1,10 +1,8 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Upload, FileText, X, CheckCircle, AlertCircle, Plus } from "lucide-react";
 import { useLoaderData } from "react-router-dom";
-import Sidebar from "../components/ui/Sidebar";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
-import Header from "../components/ui/Header";
 import { useLanguageContext } from "../context/LanguageContext";
 
 interface FileWithStatus {
@@ -220,12 +218,10 @@ export default function UploadTemplatePage() {
   return (
     <div className="flex flex-row">
       <div className="flex min-h-screen">
-        <Sidebar />
       </div>
 
       {/* FIX: dark-mode aware background */}
       <div className="w-full min-h-screen bg-background font-sans">
-        <Header location={t("UploadPage.location")} />
 
         <main className="w-full px-6 py-8">
           <div className="max-w-3xl mx-auto">
