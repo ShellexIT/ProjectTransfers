@@ -22,7 +22,7 @@ const MyDocumentsPage: React.FC = () => {
       </div>
 
       <div
-        className="flex-1 w-full min-h-screen"
+        className="flex-1 w-full min-h-screen min-w-0 overflow-x-auto"
         style={{ backgroundColor: 'var(--background)', color: 'var(--foreground)' }}
       >
         <DocumentCreationWizard />
