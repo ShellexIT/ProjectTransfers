@@ -249,12 +249,12 @@ describe('Documents page test', () => {
 
     cy.get('select')
       .should('be.visible')
-      .select('Quote')
-      .should('have.value', 'quote');
+      .select('docx')
+      .should('have.value', 'docx');
 
     cy.get('select')
-      .select('Contract')
-      .should('have.value', 'contract');
+      .select('folder')
+      .should('have.value', 'folder');
   });
 
   it('shows the New button', () => {
