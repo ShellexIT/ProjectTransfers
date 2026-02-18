@@ -42,11 +42,6 @@
             "all": "Tous",
             "favorites": "Favoris"
         },
-        "filter": {
-            "label": "Type de Modèle",
-            "quotes": "Devis",
-            "invoices": "Factures"
-        },
         "add_template": "Ajouter un Nouveau Modèle",
         "search_placeholder": "Rechercher des Modèles...",
         "total_templates": "fichiers de modèles disponibles",

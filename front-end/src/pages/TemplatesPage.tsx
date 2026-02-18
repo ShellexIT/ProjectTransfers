@@ -572,22 +572,6 @@ useEffect(() => {
                   />
                 )}
               </div>
-
-              <select
-                onChange={(e) => setTemplateType(e.target.value)}
-                style={{
-                  flex: 1,
-                  border: "1px solid var(--muted)",
-                  borderRadius: "var(--radius)",
-                  backgroundColor: "var(--background)",
-                  color: "var(--foreground)",
-                  padding: "0.25rem",
-                }}
-              >
-                <option value="">{t("TemplatesPage.filter.label")}</option>
-                <option value="quotes">{t("TemplatesPage.filter.quotes")}</option>
-                <option value="invoices">{t("TemplatesPage.filter.invoices")}</option>
-              </select>
             </div>
 
             <Button  className="text-left hover:bg-muted flex items-center gap-3"
