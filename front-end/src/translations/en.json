@@ -42,11 +42,6 @@
             "all": "All",
             "favorites": "Favorites"
         },
-        "filter": {
-            "label": "Template Type",
-            "quotes": "Quotes",
-            "invoices": "Invoices"
-        },
         "add_template": "Add New Template",
         "search_placeholder": "Search Templates...",
         "total_templates": "template files available",
@@ -114,13 +109,8 @@
         "search_placeholder": "Search through your projects...",
         "filters": {
             "all": "All Types",
-            "invoices": "Invoice",
-            "quotes": "Quote",
-            "contracts": "Contract",
-            "nda": "NDA",
-            "agreements": "Agreement",
-            "proposals": "Proposa",
-            "reports": "Report"
+            "documents": "Documents",
+            "folders": "Folders"
         },
         "document_list": {
             "previous": "Previous",
