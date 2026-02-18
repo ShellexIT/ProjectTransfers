@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import type { GeneratedDocument } from '../../types/document';
 import { archiveDocument, unarchiveDocument } from '../../api/archiveApi';
 import { useLanguageContext } from '../../context/LanguageContext';
 import { SharingDocumentModal } from './SharingDocumentModal';
+import { MoreVertical } from 'lucide-react';
 
 export interface DocumentListItemProps {
   document: GeneratedDocument;
@@ -43,9 +44,28 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
 }) => {
   const [isArchiving, setIsArchiving] = useState(false);
   const [showArchiveConfirm, setShowArchiveConfirm] = useState(false);
+  const [showKebabMenu, setShowKebabMenu] = useState(false);
+  const kebabMenuRef = useRef<HTMLDivElement>(null);
 
   const { t } = useLanguageContext();
   const [showSharingModal, setShowSharingModal] = React.useState(false);
+
+  // Close kebab menu when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (kebabMenuRef.current && !kebabMenuRef.current.contains(event.target as Node)) {
+        setShowKebabMenu(false);
+      }
+    };
+
+    if (showKebabMenu) {
+      globalThis.document.addEventListener('mousedown', handleClickOutside);
+    }
+
+    return () => {
+      globalThis.document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [showKebabMenu]);
 
 
   const handleDownloadClick = (e: React.MouseEvent) => {
@@ -321,33 +341,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
           )}
         </div>
 
-        {/* Archive/Restore Column */}
-        <div className="w-24 flex justify-center items-center">
-          {!isFolder && (
-            isArchived ? (
-              <button
-                onClick={handleUnarchive}
-                disabled={isArchiving}
-                className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors disabled:opacity-50"
-                title={t('DocumentsPage.document_list_item.tooltips.restore_from_archive')}
-              >
-                {isArchiving ? <SpinnerIcon /> : <RestoreIcon />}
-              </button>
-            ) : (
-              <button
-                onClick={handleArchiveClick}
-                disabled={isArchiving}
-                className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors disabled:opacity-50"
-                title={t('DocumentsPage.document_list_item.tooltips.archive_document')}
-              >
-                {isArchiving ? <SpinnerIcon /> : <ArchiveIcon />}
-              </button>
-            )
-          )}
-        </div>
-
-
-        {/* Delete Column */}
+        {/* Kebab Menu */}
         <div className="w-24 flex justify-center items-center">
           {isFolder ? (
             <button
@@ -358,30 +352,87 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
               <DeleteIcon />
             </button>
           ) : (
-            <button
-              onClick={handleDeleteDocumentClick}
-              className="w-8 h-8 flex items-center justify-center hover:bg-destructive/10 rounded transition-colors text-destructive"
-              title={t('DocumentsPage.document_list_item.tooltips.delete_document')}
-            >
-              <DeleteIcon />
-            </button>
+            <div className="relative" ref={kebabMenuRef}>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setShowKebabMenu(!showKebabMenu);
+                }}
+                className="w-8 h-8 flex items-center justify-center hover:bg-muted rounded transition-colors"
+                title="More options"
+              >
+                <MoreVertical className="w-5 h-5 text-foreground" />
+              </button>
+
+              {/* Dropdown Menu */}
+              {showKebabMenu && (
+                <div className="absolute right-0 top-10 w-48 bg-card border border-border rounded-lg shadow-lg z-50 py-1">
+                  {/* Archive/Restore */}
+                  {isArchived ? (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowKebabMenu(false);
+                        handleUnarchive(e);
+                      }}
+                      disabled={isArchiving}
+                      className="w-full px-4 py-2 text-left text-sm hover:bg-muted flex items-center gap-2 disabled:opacity-50"
+                    >
+                      {isArchiving ? <SpinnerIcon /> : <RestoreIcon />}
+                      <span>{t('DocumentsPage.document_list_item.tooltips.restore_from_archive')}</span>
+                    </button>
+                  ) : (
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setShowKebabMenu(false);
+                        handleArchiveClick(e);
+                      }}
+                      disabled={isArchiving}
+                      className="w-full px-4 py-2 text-left text-sm hover:bg-muted flex items-center gap-2 disabled:opacity-50"
+                    >
+                      {isArchiving ? <SpinnerIcon /> : <ArchiveIcon />}
+                      <span>{t('DocumentsPage.document_list_item.tooltips.archive_document')}</span>
+                    </button>
+                  )}
+
+                  {/* Share */}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowKebabMenu(false);
+                      if (!isArchived && isOwner) onShare();
+                    }}
+                    disabled={isArchived || !isOwner}
+                    data-testid="kebab-menu-share-button"
+                    className="w-full px-4 py-2 text-left text-sm hover:bg-muted flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z" />
+                    </svg>
+                    <span>
+                      {!isOwner
+                        ? t('DocumentsPage.document_list_item.tooltips.disabled_share_document')
+                        : t('DocumentsPage.table.share')}
+                    </span>
+                  </button>
+
+                  {/* Delete */}
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setShowKebabMenu(false);
+                      handleDeleteDocumentClick(e);
+                    }}
+                    className="w-full px-4 py-2 text-left text-sm hover:bg-destructive/10 flex items-center gap-2 text-destructive"
+                  >
+                    <DeleteIcon />
+                    <span>{t('DocumentsPage.document_list_item.tooltips.delete_document')}</span>
+                  </button>
+                </div>
+              )}
+            </div>
           )}
-        </div>
-
-
-        <div className="w-24 flex justify-center">
-          <button
-            disabled={isArchived || !isOwner}
-            onClick={onShare}
-            className={` h-8 px-2 flex items-center justify-center  rounded transition-colors
-              ${!isOwner ? " text-gray cursor-not-allowed bg-muted/30 opacity-60  dark:bg-muted/20" : "hover:bg-muted text-foreground"}
-              `}
-            title={!isOwner
-              ? t('DocumentsPage.document_list_item.tooltips.disabled_share_document')
-              : t('DocumentsPage.document_list_item.tooltips.share_document')}
-          >
-            {t('DocumentsPage.table.share')}
-          </button>
         </div>
 
         <SharingDocumentModal

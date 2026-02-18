@@ -473,8 +473,11 @@ describe('Documents page test', () => {
       .parent() // Third parent: div.flex-[2]
       .parent() // Fourth parent: the row div
       .within(() => {
-        cy.contains('button', 'Share').should('be.visible').and('be.disabled');
+        // Click the kebab menu button
+        cy.get('button[title="More options"]').click();
       });
+    // Check that Share option is disabled (search outside .within() scope)
+    cy.get('[data-testid="kebab-menu-share-button"]').should('be.visible').and('be.disabled');
 
   });
 

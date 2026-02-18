@@ -57,30 +57,14 @@ const DocumentListHeader: React.FC = () => {
           {t('DocumentsPage.table.download')}
         </span>
       </div>
-      <div className="w-24 text-center">
-        <span
-          className="font-semibold text-base text-foreground block truncate"
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          {t('DocumentsPage.table.archive')}
-        </span>
-      </div>
-      {/* Delete */}
-      <div className="w-24 text-center">
-        <span 
-          className="font-semibold text-base text-foreground block truncate" 
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          {t('DocumentsPage.table.delete')}
-        </span>
-      </div>
 
+      {/* Actions */}
       <div className="w-24 text-center">
         <span 
           className="font-semibold text-base text-foreground block truncate" 
           style={{ fontFamily: 'Inter, sans-serif' }}
         >
-          {t('DocumentsPage.table.share')}
+          {t('DocumentsPage.table.actions')}
         </span>
       </div>
     </div>
