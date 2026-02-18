@@ -79,11 +79,11 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   };
 
   const handlePreviewClick = (e: React.MouseEvent) => {
-  e.stopPropagation();
-  if (!isArchived) {
-    onPreview(document);
-  }
-};
+    e.stopPropagation();
+    if (!isArchived) {
+      onPreview(document);
+    }
+  };
 
   const handleConfirmArchive = async () => {
     const backendId = (document as any).backendId;
@@ -95,7 +95,8 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
 
     setIsArchiving(true);
     try {
-      await archiveDocument(backendId);
+      const result = await archiveDocument(backendId,);
+      console.log('Archive result:', result);
       setShowArchiveConfirm(false);
       onArchiveSuccess?.(document.id);
     } catch (error) {
@@ -105,7 +106,6 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
       setIsArchiving(false);
     }
   };
-
   const handleUnarchive = async (e: React.MouseEvent) => {
     e.stopPropagation();
     const backendId = (document as any).backendId;
@@ -164,16 +164,16 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   const showSharedBadge = !isFolder && document.permission === 'viewer';
 
   const PreviewIcon: React.FC = () => (
-  <svg className="w-5 h-5 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-    />
-    <circle cx="12" cy="12" r="3" />
-  </svg>
-);
+    <svg className="w-5 h-5 text-foreground" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        strokeWidth={2}
+        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+      />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
 
   return (
     <>

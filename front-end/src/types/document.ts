@@ -69,6 +69,7 @@ export interface DocumentSelectionFormProps {
 export interface DocumentListProps {
   documents: GeneratedDocument[];
   projects: Project[];
+  projectById: Map<string, { id: string; name: string }>;
   searchTerm: string;
   // eslint-disable-next-line no-unused-vars
   setSearchTerm: (term: string) => void;
@@ -97,7 +98,7 @@ export interface DocumentListProps {
   // eslint-disable-next-line no-unused-vars
   onBreadcrumbClick: (breadcrumbIndex: number) => void;
   // eslint-disable-next-line no-unused-vars
-  onDeleteDocument?: (doc:GeneratedDocument) => void;
+  onDeleteDocument?: (doc: GeneratedDocument) => void;
 }
 
 export interface FilterBarProps {
