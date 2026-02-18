@@ -209,6 +209,7 @@
             "share": "Partager",
             "archive": "Archiver",
             "delete": "Supprimer",
+            "actions": "Actions",
             "badge_archived": "Archivé",
             "badge_shared": "Partagé avec Moi",
             "empty_shared": {

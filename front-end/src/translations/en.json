@@ -183,6 +183,7 @@
             "archive": "Archive",
             "delete": "Delete",
             "share": "Share",
+            "actions": "Actions",
             "badge_archived": "Archived",
             "badge_shared": "Shared with Me",
             "empty_shared": {
