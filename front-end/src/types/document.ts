@@ -151,4 +151,5 @@ export interface DocumentProcessingState {
   formData: DocumentFormData;
   isCompleted: boolean;
   initialData?: Record<string, string>;
+  hasError?: boolean;
 }
