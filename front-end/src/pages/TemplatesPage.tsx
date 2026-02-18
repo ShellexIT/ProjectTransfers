@@ -32,7 +32,6 @@ export default function TemplatePage() {
   const [templates, setTemplates] = useState<SourceDocument[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [templateType, setTemplateType] = useState<string>("");
   const [favoriteStatus, setFavoriteStatus] = useState<Record<string, boolean>>({});
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
@@ -413,17 +412,9 @@ useEffect(() => {
         );
       }
 
-      // Filter by template type
-      if (templateType && templateType !== "") {
-        list = list.filter((tmpl: SourceDocument) => {
-          const ft = (tmpl.fileType || "").toLowerCase();
-          return ft === templateType.toLowerCase();
-        });
-      }
-
       return list;
     },
-    [templates, templateType, activeTab]
+    [templates, activeTab, favoriteStatus]
   );
 
   const tabsStyling = (tabName: "all" | "favs") => ({
