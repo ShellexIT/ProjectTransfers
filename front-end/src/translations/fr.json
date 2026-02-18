@@ -114,13 +114,8 @@
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
             "all": "Tous les Types",
-            "invoices": "Factures",
-            "quotes": "Devis",
-            "reports": "Rapports",
-            "nda": "NDA",
-            "contracts": "Contrats",
-            "agreements": "Accords",
-            "proposals": "Propositions"
+            "documents": "Documents",
+            "folders": "Dossiers"
         },
         "document_list": {
             "previous": "Précédent",
