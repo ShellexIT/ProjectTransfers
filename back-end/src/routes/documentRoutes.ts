@@ -87,6 +87,14 @@ router.post(
   asyncHandler(archiveController.unarchiveDocument.bind(archiveController))
 );
 
+
+// Unarchive multiple documents in batch
+router.post(
+  "/unarchive-batch",
+  asyncHandler(archiveController.unarchiveMultipleDocuments.bind(archiveController))
+);
+
+
 // Get list of archived documents
 router.get(
   "/archived",
