@@ -6,12 +6,14 @@ import DocumentTileItem from './DocumentTileItem';
 import EmptyDocumentState from './EmptyDocumentState';
 import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import DeleteDocumentModal from './DeleteDocumentModal';
+import BulkDeleteModal from './BulkDeleteModal';
 import type { DocumentListProps, GeneratedDocument } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
 import {
   getArchivedDocuments,
   archiveMultipleDocuments,
   unarchiveMultipleDocuments,
+  deleteMultipleDocuments,
   type ArchivedDocument
 } from '../../api/archiveApi';
 import { useLoaderData } from 'react-router-dom';
@@ -51,6 +53,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
   const [isArchivingBatch, setIsArchivingBatch] = useState(false);
   const [isUnarchivingBatch, setIsUnarchivingBatch] = useState(false);
+  const [isDeletingBatch, setIsDeletingBatch] = useState(false);
+  const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
   const documentsPerPage = 10;
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [documentToDelete, setDocumentToDelete] = useState<GeneratedDocument | null>(null);
@@ -452,13 +456,14 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const handleBatchArchive = async () => {
     if (selectedDocIds.size === 0) return;
 
-    const selectedDocs = currentDocuments.filter(doc =>
+    // Use itemsToDisplay instead of currentDocuments to get ALL selected docs, not just current page
+    const selectedDocs = itemsToDisplay.filter(doc =>
       selectedDocIds.has(doc.id) && !isDocumentArchived(doc)
     );
 
     const backendIds = selectedDocs
       .map(doc => (doc as any).backendId)
-      .filter((id): id is number => id !== undefined);
+      .filter((id): id is number => typeof id === 'number' && id > 0);
 
     if (backendIds.length === 0) {
       alert(t('DocumentsPage.errors.no_valid_documents_for_archive'));
@@ -512,13 +517,14 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const handleBatchUnarchive = async () => {
     if (selectedDocIds.size === 0) return;
 
-    const selectedDocs = currentDocuments.filter(doc =>
+    // Use itemsToDisplay instead of currentDocuments to get ALL selected docs, not just current page
+    const selectedDocs = itemsToDisplay.filter(doc =>
       selectedDocIds.has(doc.id) && isDocumentArchived(doc)
     );
 
     const backendIds = selectedDocs
       .map(doc => (doc as any).backendId)
-      .filter((id): id is number => id !== undefined);
+      .filter((id): id is number => typeof id === 'number' && id > 0);
 
     if (backendIds.length === 0) {
       alert('No valid archived documents selected for unarchiving.');
@@ -564,6 +570,92 @@ const DocumentList: React.FC<DocumentListProps> = ({
       alert('Failed to unarchive documents. Please try again.');
     } finally {
       setIsUnarchivingBatch(false);
+    }
+  };
+
+  // Batch delete selected archived documents
+  const handleBatchDelete = async () => {
+    if (selectedDocIds.size === 0) return;
+
+    // Use itemsToDisplay instead of currentDocuments to get ALL selected docs, not just current page
+    const selectedDocs = itemsToDisplay.filter(doc =>
+      selectedDocIds.has(doc.id) && isDocumentArchived(doc)
+    );
+
+    const backendIds = selectedDocs
+      .map(doc => (doc as any).backendId)
+      .filter((id): id is number => typeof id === 'number' && id > 0);
+
+    if (backendIds.length === 0) {
+      alert(t('DocumentsPage.errors.no_valid_documents_for_delete'));
+      return;
+    }
+
+    // Open confirmation modal
+    setShowBulkDeleteModal(true);
+  };
+
+  // Confirm batch delete from modal
+  const handleConfirmBatchDelete = async () => {
+    // Use itemsToDisplay instead of currentDocuments to get ALL selected docs, not just current page
+    const selectedDocs = itemsToDisplay.filter(doc =>
+      selectedDocIds.has(doc.id) && isDocumentArchived(doc)
+    );
+
+    console.log('Selected docs for deletion:', selectedDocs);
+    console.log('Selected doc IDs:', selectedDocs.map(d => ({ id: d.id, backendId: (d as any).backendId })));
+
+    const backendIds = selectedDocs
+      .map(doc => (doc as any).backendId)
+      .filter((id): id is number => typeof id === 'number' && id > 0);
+
+    console.log('Backend IDs to delete:', backendIds);
+
+    if (backendIds.length === 0) {
+      alert(t('DocumentsPage.errors.no_valid_documents_for_delete'));
+      return;
+    }
+
+    setIsDeletingBatch(true);
+    try {
+      const result = await deleteMultipleDocuments(backendIds);
+
+      if (result.success > 0) {
+        // Remove from archivedDocIds
+        setArchivedDocIds(prev => {
+          const newSet = new Set(prev);
+          backendIds.forEach(id => newSet.delete(id));
+          return newSet;
+        });
+
+        // Remove from archived documents list
+        setArchivedDocuments(prev => 
+          prev.filter(doc => !backendIds.includes((doc as any).backendId))
+        );
+
+        setSelectedDocIds(new Set());
+        
+        // Force refresh archived list
+        setHasLoadedArchived(false);
+
+        // Dispatch event to refresh parent's document list
+        window.dispatchEvent(new CustomEvent('documents-deleted', {
+          detail: { count: result.success, documentIds: backendIds }
+        }));
+
+        // Fetch updated archived documents
+        await fetchArchivedDocuments(true);
+
+        alert(`Successfully deleted ${result.success} document(s).${result.failed > 0 ? ` ${result.failed} failed.` : ''}`);
+      } else {
+        alert(t('DocumentsPage.errors.delete_failed'));
+      }
+    } catch (error) {
+      console.error('Batch delete failed:', error);
+      alert(t('DocumentsPage.errors.delete_failed'));
+    } finally {
+      setIsDeletingBatch(false);
+      setShowBulkDeleteModal(false);
     }
   };
 
@@ -776,6 +868,27 @@ const DocumentList: React.FC<DocumentListProps> = ({
                   <>
                     <UnarchiveIconSmall />
                     {t('DocumentsPage.selection_bar.unarchive_selected')}
+                  </>
+                )}
+              </button>
+            )}
+            
+            {/* Show Delete button only on archived tab when archived documents are selected */}
+            {activeTab === 'archived' && currentDocuments.some(doc => selectedDocIds.has(doc.id) && isDocumentArchived(doc)) && (
+              <button
+                onClick={handleBatchDelete}
+                disabled={isDeletingBatch}
+                className="flex items-center gap-2 px-4 py-2 bg-red-600 text-white rounded-lg hover:opacity-90 transition-colors disabled:opacity-50"
+              >
+                {isDeletingBatch ? (
+                  <>
+                    <SpinnerIcon />
+                    {t('DocumentsPage.selection_bar.deleting')}
+                  </>
+                ) : (
+                  <>
+                    <TrashIconSmall />
+                    {t('DocumentsPage.selection_bar.delete_selected')}
                   </>
                 )}
               </button>
@@ -1006,6 +1119,18 @@ const DocumentList: React.FC<DocumentListProps> = ({
         onDeleteDocument={handleConfirmDelete}
         documentName={documentToDelete?.fileName || ''}
       />
+
+      {/* Bulk Delete Modal */}
+      <BulkDeleteModal
+        isOpen={showBulkDeleteModal}
+        onClose={() => setShowBulkDeleteModal(false)}
+        onConfirmDelete={handleConfirmBatchDelete}
+        selectedCount={selectedDocIds.size}
+        documentNames={itemsToDisplay
+          .filter(doc => selectedDocIds.has(doc.id))
+          .map(doc => doc.fileName)
+        }
+      />
     </div>
   );
 };
@@ -1051,6 +1176,12 @@ const SpinnerIcon: React.FC = () => (
 const UnarchiveIconSmall: React.FC = () => (
   <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 8h14M5 8a2 2 0 110-4h14a2 2 0 110 4M5 8v10a2 2 0 002 2h10a2 2 0 002-2V8m-9 4v4" />
+  </svg>
+);
+
+const TrashIconSmall: React.FC = () => (
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
   </svg>
 );
 

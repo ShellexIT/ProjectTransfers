@@ -104,7 +104,8 @@
             "delete_failed": "Failed to delete document",
             "document_creation_failed": "Failed to create document. Please try again.",
             "multiple_document_creation_failed": "Failed to create some documents. Please try again.",
-            "download_failed": "Failed to download document. Please try again."
+            "download_failed": "Failed to download document. Please try again.",
+            "no_valid_documents_for_delete": "No valid documents selected for deletion."
         },
         "search_placeholder": "Search through your projects...",
         "filters": {
@@ -143,7 +144,15 @@
             "confirmation_message": "Are you sure you want to delete \"{{documentName}}\"?",
             "no_button": "No",
             "yes_button": "Yes",
-            "deleting": "Deleting..."
+            "deleting": "Deleting...",
+            "bulk_title": "Delete Multiple Documents",
+            "bulk_question": "Are you sure you want to permanently delete {{count}} document(s)?",
+            "bulk_warning": "This action cannot be undone. These documents will be permanently removed.",
+            "bulk_list_label": "Documents to delete:",
+            "bulk_more": "...and {{count}} more",
+            "confirmation_checkbox": "I understand this cannot be undone",
+            "bulk_confirm_button": "Delete Documents",
+            "bulk_cancel_button": "Cancel"
         },
         "empty_folder_state": {
             "title": "{{folderName}} is empty",
@@ -160,7 +169,9 @@
             "archive_selected": "Archive Selected",
             "archiving": "Archiving...",
             "unarchive_selected": "Unarchive Selected",
-            "unarchiving": "Unarchiving..."
+            "unarchiving": "Unarchiving...",
+            "delete_selected": "Delete Selected",
+            "deleting": "Deleting..."
         },
         "loading_archived_documents": "Loading archived documents...",
         "table": {

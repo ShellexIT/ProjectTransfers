@@ -38,4 +38,54 @@ export class DocumentService {
     return await this.documentRepository.deleteDocument(documentId, userId);
   }
 
+  /**
+   * Delete multiple documents in batch
+   * @param documentIds - Array of document IDs to delete
+   * @param userId - The user ID who owns the documents
+   */
+  public async deleteMultipleDocuments(
+    documentIds: number[],
+    userId: number
+  ): Promise<{ success: number; failed: number; results: any[] }> {
+    const results = [];
+    let successCount = 0;
+    let failedCount = 0;
+
+    for (const documentId of documentIds) {
+      try {
+        const document = await this.documentRepository.deleteDocument(documentId, userId);
+        
+        if (document) {
+          results.push({ 
+            documentId, 
+            success: true,
+            documentName: document.documentName,
+            fileSize: document.fileSize
+          });
+          successCount++;
+        } else {
+          results.push({ 
+            documentId, 
+            success: false, 
+            error: 'Document not found or no permission' 
+          });
+          failedCount++;
+        }
+      } catch (error: any) {
+        results.push({ 
+          documentId, 
+          success: false, 
+          error: error.message 
+        });
+        failedCount++;
+      }
+    }
+
+    return {
+      success: successCount,
+      failed: failedCount,
+      results
+    };
+  }
+
 }

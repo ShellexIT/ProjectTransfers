@@ -189,6 +189,72 @@ export class DocumentController {
     }
   }
 
+  /**
+   * Delete multiple documents
+   * DELETE /api/documents/delete-batch
+   */
+  async deleteMultipleDocuments(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+      const { documentIds } = req.body;
+
+      console.log('=== DELETE BATCH REQUEST ===');
+      console.log('Request body:', req.body);
+      console.log('documentIds:', documentIds);
+      console.log('documentIds type:', typeof documentIds);
+      console.log('documentIds is array:', Array.isArray(documentIds));
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      if (!documentIds || !Array.isArray(documentIds) || documentIds.length === 0) {
+        console.log('Validation failed: documentIds is invalid');
+        console.log('documentIds:', documentIds);
+        console.log('Is array:', Array.isArray(documentIds));
+        console.log('Length:', documentIds?.length);
+        return res.status(400).json({
+          success: false,
+          message: 'documentIds array is required and must not be empty'
+        });
+      }
+
+      // Validate all IDs are numbers
+      const invalidIds = documentIds.filter(id => typeof id !== 'number' || id <= 0);
+      if (invalidIds.length > 0) {
+        console.log('Validation failed: invalid IDs found');
+        console.log('Invalid IDs:', invalidIds);
+        return res.status(400).json({
+          success: false,
+          message: 'All document IDs must be positive numbers'
+        });
+      }
+
+      console.info(`Deleting ${documentIds.length} documents for user ${userId}`);
+
+      const result = await container.documentService.deleteMultipleDocuments(
+        documentIds,
+        userId
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: `Deleted ${result.success} documents successfully`,
+        data: result
+      });
+    } catch (error: any) {
+      console.error('Delete multiple documents error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to delete documents',
+        error: error.message
+      });
+    }
+  }
+
   async getDashboardStats(req: Request, res: Response) {
     try {
       const userId = (req as any).userId;
