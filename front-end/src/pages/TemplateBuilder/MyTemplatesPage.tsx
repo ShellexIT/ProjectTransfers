@@ -1,29 +1,49 @@
 // pages/TemplateBuilder/MyTemplatesPage.tsx
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import Sidebar from "../../components/ui/Sidebar";
 import {
-  getTemplates,
-  deleteTemplate,
-  duplicateTemplate,
-  publishTemplate,
-  unpublishTemplate,
+  getTemplates, deleteTemplate, duplicateTemplate, publishTemplate, unpublishTemplate,
 } from "../../api/templateBuilderApi";
 import type { TemplateData } from "../../api/templateBuilderApi";
 import {
-  Plus,
-  Search,
-  MoreVertical,
-  Pencil,
-  Copy,
-  Trash2,
-  Upload,
-  FileX,
-  FileText,
-  Loader2,
-  LayoutGrid,
-  List,
+  Plus, Search, MoreVertical, Pencil, Copy, Trash2, Upload, FileX,
+  FileText, Loader2, LayoutGrid, List,
 } from "lucide-react";
+
+type SortKey = "updated" | "name" | "status";
+
+// ── Skeleton loader components ──────────────────────────────────────
+function SkeletonCard() {
+  return (
+    <div className="bg-card border border-border rounded-lg p-4 animate-pulse">
+      <div className="flex items-start gap-3 mb-3">
+        <div className="w-5 h-5 rounded bg-muted flex-shrink-0" />
+        <div className="flex-1 space-y-2">
+          <div className="h-4 bg-muted rounded w-3/4" />
+          <div className="h-3 bg-muted rounded w-1/2" />
+        </div>
+      </div>
+      <div className="flex items-center gap-2">
+        <div className="h-5 bg-muted rounded-full w-16" />
+        <div className="h-5 bg-muted rounded-full w-14" />
+        <div className="ml-auto h-3 bg-muted rounded w-20" />
+      </div>
+    </div>
+  );
+}
+
+function SkeletonRow() {
+  return (
+    <tr className="border-b border-border">
+      <td className="px-4 py-3"><div className="flex items-center gap-3"><div className="w-4 h-4 rounded bg-muted" /><div className="space-y-1.5"><div className="h-4 bg-muted rounded w-40" /><div className="h-3 bg-muted rounded w-24" /></div></div></td>
+      <td className="px-4 py-3"><div className="h-5 bg-muted rounded-full w-16" /></td>
+      <td className="px-4 py-3"><div className="h-4 bg-muted rounded w-16" /></td>
+      <td className="px-4 py-3"><div className="h-4 bg-muted rounded w-24" /></td>
+      <td className="px-4 py-3"><div className="flex justify-end gap-1"><div className="w-7 h-7 bg-muted rounded" /><div className="w-7 h-7 bg-muted rounded" /><div className="w-7 h-7 bg-muted rounded" /></div></td>
+    </tr>
+  );
+}
 
 export default function MyTemplatesPage() {
   const navigate = useNavigate();
@@ -32,355 +52,265 @@ export default function MyTemplatesPage() {
   const [searchQuery, setSearchQuery] = useState("");
   const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft">("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
+  const [sortBy, setSortBy] = useState<SortKey>("updated");
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
 
-  useEffect(() => {
-    loadTemplates();
-  }, []);
+  useEffect(() => { loadTemplates(); }, []);
 
   const loadTemplates = async () => {
-    try {
-      setLoading(true);
-      const data = await getTemplates();
-      setTemplates(data);
-    } catch (error) {
-      console.error("Failed to load templates:", error);
-    } finally {
-      setLoading(false);
-    }
+    try { setLoading(true); setTemplates(await getTemplates()); }
+    catch { /* ignore */ }
+    finally { setLoading(false); }
   };
 
-  const filteredTemplates = templates.filter((t) => {
-    const matchesSearch =
-      t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (t.description || "").toLowerCase().includes(searchQuery.toLowerCase());
-    const matchesStatus =
-      filterStatus === "all" ||
-      (filterStatus === "published" && t.isPublished) ||
-      (filterStatus === "draft" && !t.isPublished);
-    return matchesSearch && matchesStatus;
-  });
+  const filteredTemplates = useMemo(() => {
+    let result = templates.filter((t) => {
+      const matchesSearch = t.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        (t.description || "").toLowerCase().includes(searchQuery.toLowerCase());
+      const matchesStatus = filterStatus === "all" ||
+        (filterStatus === "published" && t.isPublished) ||
+        (filterStatus === "draft" && !t.isPublished);
+      return matchesSearch && matchesStatus;
+    });
+    result.sort((a, b) => {
+      if (sortBy === "name") return a.name.localeCompare(b.name);
+      if (sortBy === "status") return Number(b.isPublished) - Number(a.isPublished);
+      return new Date(b.updatedAt).getTime() - new Date(a.updatedAt).getTime();
+    });
+    return result;
+  }, [templates, searchQuery, filterStatus, sortBy]);
 
   const handleDelete = async (id: number) => {
     if (!confirm("Are you sure you want to delete this template?")) return;
-    try {
-      setDeleting(id);
-      await deleteTemplate(id);
-      setTemplates((prev) => prev.filter((t) => t.id !== id));
-    } catch (error) {
-      console.error("Failed to delete:", error);
-    } finally {
-      setDeleting(null);
-      setOpenMenuId(null);
-    }
+    try { setDeleting(id); await deleteTemplate(id); setTemplates((prev) => prev.filter((t) => t.id !== id)); }
+    catch { /* ignore */ }
+    finally { setDeleting(null); setOpenMenuId(null); }
   };
 
   const handleDuplicate = async (id: number, name: string) => {
+    try { const dup = await duplicateTemplate(id, `${name} (copy)`); setTemplates((prev) => [dup, ...prev]); setOpenMenuId(null); }
+    catch { /* ignore */ }
+  };
+
+  const handleTogglePublish = async (t: TemplateData) => {
     try {
-      const duplicated = await duplicateTemplate(id, `${name} (copy)`);
-      setTemplates((prev) => [duplicated, ...prev]);
-    } catch (error) {
-      console.error("Failed to duplicate:", error);
-    }
-    setOpenMenuId(null);
+      const updated = t.isPublished ? await unpublishTemplate(t.id) : await publishTemplate(t.id);
+      setTemplates((prev) => prev.map((x) => (x.id === t.id ? updated : x)));
+      setOpenMenuId(null);
+    } catch { /* ignore */ }
   };
 
-  const handleTogglePublish = async (template: TemplateData) => {
-    try {
-      const updated = template.isPublished
-        ? await unpublishTemplate(template.id)
-        : await publishTemplate(template.id);
-      setTemplates((prev) => prev.map((t) => (t.id === template.id ? updated : t)));
-    } catch (error) {
-      console.error("Failed to toggle publish:", error);
-    }
-    setOpenMenuId(null);
-  };
-
-  const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  };
-
-  const CATEGORY_LABELS: Record<string, string> = {
-    general: "General",
-    contract: "Contract",
-    invoice: "Invoice",
-    letter: "Letter",
-    report: "Report",
-    proposal: "Proposal",
-  };
+  const formatDate = (d: string) => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
+      <div className="flex-1 flex flex-col min-w-0">
 
-      <div className="flex-1 p-6">
         {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div>
-            <h1 className="text-2xl font-bold text-foreground">My Templates</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Create and manage your document templates
-            </p>
-          </div>
-          <button
-            onClick={() => navigate("/template-builder")}
-            className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-          >
-            <Plus className="w-4 h-4" />
-            New Template
-          </button>
-        </div>
-
-        {/* Filters */}
-        <div className="flex items-center gap-3 mb-4">
-          <div className="relative flex-1 max-w-sm">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-            <input
-              type="text"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search templates..."
-              className="w-full pl-9 pr-3 py-2 text-sm rounded-md border border-border bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
+        <div className="px-6 py-5 border-b border-border bg-card">
+          <div className="flex items-center justify-between mb-4">
+            <div>
+              <h1 className="text-xl font-bold text-foreground">My Templates</h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                {templates.length} template{templates.length !== 1 ? "s" : ""} · {templates.filter((t) => t.isPublished).length} published
+              </p>
+            </div>
+            <button onClick={() => navigate("/template-builder")}
+              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors">
+              <Plus className="w-4 h-4" /> New Template
+            </button>
           </div>
 
-          <div className="flex items-center rounded-md border border-border overflow-hidden">
-            {(["all", "published", "draft"] as const).map((status) => (
-              <button
-                key={status}
-                onClick={() => setFilterStatus(status)}
-                className={`px-3 py-2 text-xs font-medium capitalize transition-colors ${
-                  filterStatus === status
-                    ? "bg-muted text-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
-                }`}
-              >
-                {status}
+          {/* Controls */}
+          <div className="flex items-center gap-3">
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <input type="text" placeholder="Search templates..." value={searchQuery} onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
+            </div>
+            <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
+              {(["all", "published", "draft"] as const).map((s) => (
+                <button key={s} onClick={() => setFilterStatus(s)}
+                  className={`px-3 py-1.5 text-xs font-medium rounded transition-colors capitalize ${
+                    filterStatus === s ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
+                  }`}>
+                  {s}
+                </button>
+              ))}
+            </div>
+            <select value={sortBy} onChange={(e) => setSortBy(e.target.value as SortKey)}
+              className="px-2 py-2 text-xs rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-1 focus:ring-ring">
+              <option value="updated">Last Updated</option>
+              <option value="name">Name</option>
+              <option value="status">Status</option>
+            </select>
+            <div className="flex items-center gap-1 border border-border rounded-md p-0.5">
+              <button onClick={() => setViewMode("grid")}
+                className={`p-1.5 rounded transition-colors ${viewMode === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                <LayoutGrid className="w-4 h-4" />
               </button>
-            ))}
-          </div>
-
-          <div className="flex items-center rounded-md border border-border overflow-hidden">
-            <button
-              onClick={() => setViewMode("grid")}
-              className={`p-2 transition-colors ${viewMode === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50"}`}
-            >
-              <LayoutGrid className="w-4 h-4" />
-            </button>
-            <button
-              onClick={() => setViewMode("list")}
-              className={`p-2 transition-colors ${viewMode === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted/50"}`}
-            >
-              <List className="w-4 h-4" />
-            </button>
+              <button onClick={() => setViewMode("list")}
+                className={`p-1.5 rounded transition-colors ${viewMode === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}>
+                <List className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
 
         {/* Content */}
-        {loading ? (
-          <div className="flex items-center justify-center py-20">
-            <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
-          </div>
-        ) : filteredTemplates.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center">
-            <FileX className="w-12 h-12 text-muted-foreground/40 mb-3" />
-            <p className="text-lg font-medium text-foreground">
-              {templates.length === 0 ? "No templates yet" : "No matching templates"}
-            </p>
-            <p className="text-sm text-muted-foreground mt-1 mb-4">
-              {templates.length === 0
-                ? "Create your first template to get started"
-                : "Try adjusting your search or filters"}
-            </p>
-            {templates.length === 0 && (
-              <button
-                onClick={() => navigate("/template-builder")}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-blue-600 text-white hover:bg-blue-700 transition-colors"
-              >
-                <Plus className="w-4 h-4" />
-                Create Template
-              </button>
-            )}
-          </div>
-        ) : viewMode === "grid" ? (
-          /* Grid View */
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {filteredTemplates.map((template) => (
-              <div
-                key={template.id}
-                className="relative border border-border rounded-lg bg-card hover:shadow-md transition-shadow cursor-pointer group"
-                onClick={() => navigate(`/template-builder?id=${template.id}`)}
-              >
-                <div className="p-4">
-                  <div className="flex items-start justify-between mb-2">
-                    <div className="flex items-center gap-2">
-                      <FileText className="w-5 h-5 text-blue-500 flex-shrink-0" />
-                      <h3 className="text-sm font-semibold text-foreground truncate">
-                        {template.name}
-                      </h3>
+        <div className="flex-1 overflow-y-auto p-6">
+
+          {/* ── Loading Skeletons ── */}
+          {loading ? (
+            viewMode === "grid" ? (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {Array.from({ length: 6 }).map((_, i) => <SkeletonCard key={i} />)}
+              </div>
+            ) : (
+              <div className="bg-card border border-border rounded-lg overflow-hidden">
+                <table className="w-full">
+                  <thead>
+                    <tr className="border-b border-border bg-muted/30">
+                      <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Name</th>
+                      <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Status</th>
+                      <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Category</th>
+                      <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Updated</th>
+                      <th className="text-right text-xs font-medium text-muted-foreground px-4 py-3">Actions</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {Array.from({ length: 5 }).map((_, i) => <SkeletonRow key={i} />)}
+                  </tbody>
+                </table>
+              </div>
+            )
+
+          /* ── Empty State ── */
+          ) : filteredTemplates.length === 0 ? (
+            <div className="flex flex-col items-center justify-center h-64 text-center">
+              <FileText className="w-12 h-12 text-muted-foreground/40 mb-3" />
+              <h3 className="text-base font-semibold text-foreground mb-1">{templates.length === 0 ? "No Templates Yet" : "No Results"}</h3>
+              <p className="text-sm text-muted-foreground mb-4">{templates.length === 0 ? "Create your first template" : "Try a different search or filter"}</p>
+              {templates.length === 0 && (
+                <button onClick={() => navigate("/template-builder")}
+                  className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors">
+                  <Plus className="w-4 h-4" /> Create Template
+                </button>
+              )}
+            </div>
+
+          /* ── Grid View ── */
+          ) : viewMode === "grid" ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+              {filteredTemplates.map((t) => (
+                <div key={t.id} className="bg-card border border-border rounded-lg hover:shadow-md transition-shadow group">
+                  <div className="p-4">
+                    <div className="flex items-start justify-between gap-2 mb-3">
+                      <div className="flex items-start gap-3 flex-1 min-w-0">
+                        <FileText className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
+                        <div className="min-w-0">
+                          <h3 className="font-semibold text-foreground text-sm truncate">{t.name}</h3>
+                          {t.description && <p className="text-xs text-muted-foreground mt-0.5 truncate">{t.description}</p>}
+                        </div>
+                      </div>
+                      <div className="relative">
+                        <button onClick={(e) => { e.stopPropagation(); setOpenMenuId(openMenuId === t.id ? null : t.id); }}
+                          className="p-1 rounded hover:bg-muted text-muted-foreground transition-colors">
+                          <MoreVertical className="w-4 h-4" />
+                        </button>
+                        {openMenuId === t.id && (
+                          <>
+                            <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
+                            <div className="absolute right-0 top-full mt-1 w-44 bg-card rounded-lg shadow-xl border border-border z-20 py-1">
+                              <button onClick={() => { navigate(`/template-builder?id=${t.id}`); setOpenMenuId(null); }}
+                                className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-muted transition-colors"><Pencil className="w-4 h-4" /> Edit</button>
+                              <button onClick={() => handleDuplicate(t.id, t.name)}
+                                className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-muted transition-colors"><Copy className="w-4 h-4" /> Duplicate</button>
+                              <button onClick={() => handleTogglePublish(t)}
+                                className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-muted transition-colors">
+                                {t.isPublished ? <><FileX className="w-4 h-4" /> Unpublish</> : <><Upload className="w-4 h-4" /> Publish</>}
+                              </button>
+                              <div className="h-px bg-border my-1" />
+                              <button onClick={() => handleDelete(t.id)} disabled={deleting === t.id}
+                                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors">
+                                {deleting === t.id ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />} Delete
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </div>
+                    <div className="flex items-center gap-2 flex-wrap">
+                      <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                        t.isPublished ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+                      }`}>
+                        {t.isPublished ? "Published" : "Draft"}
+                      </span>
+                      <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-muted text-muted-foreground capitalize">{t.category}</span>
+                      <span className="text-[10px] text-muted-foreground ml-auto">{formatDate(t.updatedAt)}</span>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
 
-                    {/* Menu */}
-                    <div className="relative">
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setOpenMenuId(openMenuId === template.id ? null : template.id);
-                        }}
-                        className="p-1 rounded hover:bg-muted text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity"
-                      >
-                        <MoreVertical className="w-4 h-4" />
-                      </button>
-
-                      {openMenuId === template.id && (
-                        <div
-                          className="absolute right-0 top-8 w-44 bg-card border border-border rounded-md shadow-lg z-20"
-                          onClick={(e) => e.stopPropagation()}
-                        >
-                          <button
-                            onClick={() => { navigate(`/template-builder?id=${template.id}`); setOpenMenuId(null); }}
-                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted"
-                          >
-                            <Pencil className="w-3.5 h-3.5" /> Edit
+          /* ── List View ── */
+          ) : (
+            <div className="bg-card border border-border rounded-lg overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr className="border-b border-border bg-muted/30">
+                    <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Name</th>
+                    <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Status</th>
+                    <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Category</th>
+                    <th className="text-left text-xs font-medium text-muted-foreground px-4 py-3">Updated</th>
+                    <th className="text-right text-xs font-medium text-muted-foreground px-4 py-3">Actions</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filteredTemplates.map((t) => (
+                    <tr key={t.id} className="border-b border-border last:border-0 hover:bg-muted/20 transition-colors">
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-3">
+                          <FileText className="w-4 h-4 text-primary flex-shrink-0" />
+                          <div>
+                            <p className="text-sm font-medium text-foreground">{t.name}</p>
+                            {t.description && <p className="text-xs text-muted-foreground mt-0.5">{t.description}</p>}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3">
+                        <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
+                          t.isPublished ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
+                        }`}>
+                          {t.isPublished ? "Published" : "Draft"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground capitalize">{t.category}</td>
+                      <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(t.updatedAt)}</td>
+                      <td className="px-4 py-3 text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <button onClick={() => navigate(`/template-builder?id=${t.id}`)} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title="Edit">
+                            <Pencil className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            onClick={() => handleDuplicate(template.id, template.name)}
-                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted"
-                          >
-                            <Copy className="w-3.5 h-3.5" /> Duplicate
+                          <button onClick={() => handleDuplicate(t.id, t.name)} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title="Duplicate">
+                            <Copy className="w-3.5 h-3.5" />
                           </button>
-                          <button
-                            onClick={() => handleTogglePublish(template)}
-                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted"
-                          >
-                            {template.isPublished ? (
-                              <><FileX className="w-3.5 h-3.5" /> Unpublish</>
-                            ) : (
-                              <><Upload className="w-3.5 h-3.5" /> Publish</>
-                            )}
-                          </button>
-                          <div className="border-t border-border" />
-                          <button
-                            onClick={() => handleDelete(template.id)}
-                            disabled={deleting === template.id}
-                            className="flex items-center gap-2 w-full px-3 py-2 text-sm text-red-600 hover:bg-red-50 dark:hover:bg-red-950"
-                          >
-                            {deleting === template.id ? (
-                              <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                            ) : (
-                              <Trash2 className="w-3.5 h-3.5" />
-                            )}
-                            Delete
+                          <button onClick={() => handleDelete(t.id)} className="p-1.5 rounded hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors" title="Delete">
+                            <Trash2 className="w-3.5 h-3.5" />
                           </button>
                         </div>
-                      )}
-                    </div>
-                  </div>
-
-                  {template.description && (
-                    <p className="text-xs text-muted-foreground mb-3 line-clamp-2">
-                      {template.description}
-                    </p>
-                  )}
-
-                  <div className="flex items-center gap-2 flex-wrap">
-                    <span
-                      className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                        template.isPublished
-                          ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
-                          : "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300"
-                      }`}
-                    >
-                      {template.isPublished ? "Published" : "Draft"}
-                    </span>
-                    <span className="text-[10px] px-2 py-0.5 rounded-full bg-muted text-muted-foreground font-medium">
-                      {CATEGORY_LABELS[template.category] || template.category}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground ml-auto">
-                      {template.placeholders?.length || 0} fields
-                    </span>
-                  </div>
-                </div>
-
-                <div className="px-4 py-2 border-t border-border text-[11px] text-muted-foreground">
-                  Updated {formatDate(template.updatedAt)}
-                </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          /* List View */
-          <div className="border border-border rounded-lg overflow-hidden">
-            <table className="w-full">
-              <thead>
-                <tr className="bg-muted/50 border-b border-border">
-                  <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">Name</th>
-                  <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">Category</th>
-                  <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">Fields</th>
-                  <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">Status</th>
-                  <th className="text-left px-4 py-2.5 text-xs font-medium text-muted-foreground">Updated</th>
-                  <th className="w-10"></th>
-                </tr>
-              </thead>
-              <tbody>
-                {filteredTemplates.map((template) => (
-                  <tr
-                    key={template.id}
-                    className="border-b border-border hover:bg-muted/30 cursor-pointer transition-colors"
-                    onClick={() => navigate(`/template-builder?id=${template.id}`)}
-                  >
-                    <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <FileText className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                        <span className="text-sm font-medium text-foreground">{template.name}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {CATEGORY_LABELS[template.category] || template.category}
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {template.placeholders?.length || 0}
-                    </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-medium ${
-                          template.isPublished
-                            ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300"
-                            : "bg-amber-100 text-amber-700 dark:bg-amber-900 dark:text-amber-300"
-                        }`}
-                      >
-                        {template.isPublished ? "Published" : "Draft"}
-                      </span>
-                    </td>
-                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                      {formatDate(template.updatedAt)}
-                    </td>
-                    <td className="px-2 py-3">
-                      <button
-                        onClick={(e) => { e.stopPropagation(); navigate(`/template-builder?id=${template.id}`); }}
-                        className="p-1 rounded hover:bg-muted text-muted-foreground"
-                      >
-                        <Pencil className="w-3.5 h-3.5" />
-                      </button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
       </div>
-
-      {/* Close menu on outside click */}
-      {openMenuId !== null && (
-        <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
-      )}
     </div>
   );
 }
