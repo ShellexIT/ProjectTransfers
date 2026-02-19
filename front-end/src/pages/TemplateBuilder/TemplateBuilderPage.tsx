@@ -1,6 +1,5 @@
 // pages/TemplateBuilder/TemplateBuilderPage.tsx
-// ENHANCED VERSION - Complete rewrite with image, color, font support
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
@@ -11,7 +10,6 @@ import TableRow from "@tiptap/extension-table-row";
 import TableCell from "@tiptap/extension-table-cell";
 import TableHeader from "@tiptap/extension-table-header";
 import Placeholder from "@tiptap/extension-placeholder";
-import Image from "@tiptap/extension-image";
 import Link from "@tiptap/extension-link";
 import { TextStyle } from "@tiptap/extension-text-style";
 import Color from "@tiptap/extension-color";
@@ -19,32 +17,63 @@ import Highlight from "@tiptap/extension-highlight";
 import FontFamily from "@tiptap/extension-font-family";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
+import CharacterCount from "@tiptap/extension-character-count";
 
 import PlaceholderExtension from "../../components/TemplateBuilder/PlaceholderExtension";
+import { ImageUploadExtension } from "../../components/TemplateBuilder/ImageUploadExtension";
+import ResizableImage from "../../components/TemplateBuilder/ResizableImageExtension";
+import FontSize from "../../components/TemplateBuilder/FontSizeExtension";
+import PageBreak from "../../components/TemplateBuilder/PageBreakExtension";
 import EditorToolbar from "../../components/TemplateBuilder/EditorToolbar";
 import PlaceholderDialog from "../../components/TemplateBuilder/PlaceholderDialog";
 import type { PlaceholderConfig } from "../../components/TemplateBuilder/PlaceholderDialog";
 import PlaceholderList from "../../components/TemplateBuilder/PlaceholderList";
+import PageSetup from "../../components/TemplateBuilder/PageSetup";
 import Sidebar from "../../components/ui/Sidebar";
-import { ImageUploadExtension, handleToolbarImageUpload } from "../../components/TemplateBuilder/ImageUploadExtension";
+import type { PageSettings } from "../../components/TemplateBuilder/pageSettings";
+import { DEFAULT_PAGE_SETTINGS, getEditorCanvasStyle, PAGE_SIZE_PRESETS } from "../../components/TemplateBuilder/pageSettings";
 import {
   createTemplate, updateTemplate, getTemplate, publishTemplate,
 } from "../../api/templateBuilderApi";
 import type { PlaceholderField } from "../../api/templateBuilderApi";
 
-import { Save, Upload, ArrowLeft, FileText, Settings, ChevronRight, Loader2 } from "lucide-react";
+import {
+  Save, Upload, ArrowLeft, FileText, Settings, ChevronRight, Loader2,
+  ZoomIn, ZoomOut,
+} from "lucide-react";
+
+import "../../styles/template-builder.css";
+
+// ─── Shared extension config for header/footer mini-editors ──────────
+function createMiniEditorExtensions() {
+  return [
+    StarterKit.configure({ heading: false, codeBlock: false, blockquote: false, bulletList: false, orderedList: false }),
+    Underline,
+    TextAlign.configure({ types: ["paragraph"] }),
+    TextStyle,
+    Color,
+    FontFamily.configure({ types: ["textStyle"] }),
+    FontSize,
+    Placeholder.configure({ placeholder: "Click to edit..." }),
+  ];
+}
 
 export default function TemplateBuilderPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get("id");
 
+  // Template metadata
   const [templateName, setTemplateName] = useState("");
   const [templateDescription, setTemplateDescription] = useState("");
   const [templateCategory, setTemplateCategory] = useState("general");
   const [isPublished, setIsPublished] = useState(false);
   const [templateId, setTemplateId] = useState<number | null>(editId ? parseInt(editId) : null);
 
+  // Page format
+  const [pageSettings, setPageSettings] = useState<PageSettings>({ ...DEFAULT_PAGE_SETTINGS });
+
+  // UI state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPlaceholder, setEditingPlaceholder] = useState<Partial<PlaceholderConfig> | undefined>();
   const [saving, setSaving] = useState(false);
@@ -52,7 +81,10 @@ export default function TemplateBuilderPage() {
   const [loadingTemplate, setLoadingTemplate] = useState(!!editId);
   const [showSettings, setShowSettings] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+  const [zoom, setZoom] = useState(100);
+  const [wordCount, setWordCount] = useState({ words: 0, characters: 0 });
 
+  // ─── Main Editor ───────────────────────────────────────────────────
   const editor = useEditor({
     extensions: [
       StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
@@ -62,32 +94,20 @@ export default function TemplateBuilderPage() {
       TableRow,
       TableCell,
       TableHeader,
-      Image.configure({
-        inline: true,
-        allowBase64: true,
-        HTMLAttributes: {
-          class: "tiptap-image",
-        },
-      }),
-      Link.configure({
-        openOnClick: false,
-        HTMLAttributes: {
-          class: "tiptap-link",
-        },
-      }),
+      ResizableImage.configure({ inline: false, allowBase64: true }),
+      Link.configure({ openOnClick: false, HTMLAttributes: { class: "tiptap-link" } }),
       TextStyle,
       Color,
-      Highlight.configure({
-        multicolor: true,
-      }),
-      FontFamily.configure({
-        types: ["textStyle"],
-      }),
+      Highlight.configure({ multicolor: true }),
+      FontFamily.configure({ types: ["textStyle"] }),
+      FontSize,
       Subscript,
       Superscript,
+      CharacterCount,
       PlaceholderExtension,
-      Placeholder.configure({ placeholder: "Start typing your template content here..." }),
       ImageUploadExtension,
+      PageBreak,
+      Placeholder.configure({ placeholder: "Start typing your template content..." }),
     ],
     content: "",
     editorProps: {
@@ -95,8 +115,39 @@ export default function TemplateBuilderPage() {
         class: "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px] px-8 py-6",
       },
     },
+    onUpdate: ({ editor }) => {
+      // Live word/char count via onUpdate callback
+      const storage = editor.storage.characterCount;
+      setWordCount({
+        words: storage?.words?.() ?? 0,
+        characters: storage?.characters?.() ?? 0,
+      });
+    },
   });
 
+  // ─── Header Editor (mini) ──────────────────────────────────────────
+  const headerEditor = useEditor({
+    extensions: createMiniEditorExtensions(),
+    content: "",
+    editorProps: {
+      attributes: {
+        class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1",
+      },
+    },
+  });
+
+  // ─── Footer Editor (mini) ──────────────────────────────────────────
+  const footerEditor = useEditor({
+    extensions: createMiniEditorExtensions(),
+    content: "",
+    editorProps: {
+      attributes: {
+        class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1",
+      },
+    },
+  });
+
+  // Extract placeholders from editor
   const placeholders = useMemo(() => {
     if (!editor) return [];
     const json = editor.getJSON();
@@ -118,6 +169,11 @@ export default function TemplateBuilderPage() {
     return fields;
   }, [editor?.state.doc.content]);
 
+  // Canvas style from page settings + zoom
+  const canvasStyle = useMemo(() => {
+    return getEditorCanvasStyle(pageSettings, zoom);
+  }, [pageSettings, zoom]);
+
   useEffect(() => {
     if (editId && editor) loadTemplate(parseInt(editId));
   }, [editId, editor]);
@@ -131,6 +187,11 @@ export default function TemplateBuilderPage() {
       setTemplateCategory(template.category);
       setIsPublished(template.isPublished);
       setTemplateId(template.id);
+
+      const content = template.contentJson as any;
+      if (content?.pageSettings) setPageSettings(content.pageSettings);
+      if (content?.headerJson && headerEditor) headerEditor.commands.setContent(content.headerJson);
+      if (content?.footerJson && footerEditor) footerEditor.commands.setContent(content.footerJson);
       if (editor && template.contentJson) editor.commands.setContent(template.contentJson);
     } catch { setSaveMessage("Failed to load template"); }
     finally { setLoadingTemplate(false); }
@@ -144,30 +205,35 @@ export default function TemplateBuilderPage() {
 
     try {
       const contentJson = editor.getJSON();
+      (contentJson as any).pageSettings = pageSettings;
+      (contentJson as any).headerJson = headerEditor?.getJSON() || null;
+      (contentJson as any).footerJson = footerEditor?.getJSON() || null;
+
       const payload = {
         name: templateName.trim(), description: templateDescription.trim() || undefined,
         category: templateCategory, contentJson, placeholders,
         isPublished: publish || isPublished,
+        pageSettings,
       };
 
-      let savedTemplate;
+      let saved;
       if (templateId) {
-        savedTemplate = await updateTemplate(templateId, payload);
+        saved = await updateTemplate(templateId, payload);
         if (publish && !isPublished) {
-          savedTemplate = await publishTemplate(templateId);
+          saved = await publishTemplate(templateId);
           setIsPublished(true);
         }
       } else {
-        savedTemplate = await createTemplate({ ...payload, isPublished: publish });
-        setTemplateId(savedTemplate.id);
+        saved = await createTemplate({ ...payload, isPublished: publish });
+        setTemplateId(saved.id);
         if (publish) setIsPublished(true);
-        window.history.replaceState(null, "", `/template-builder?id=${savedTemplate.id}`);
+        window.history.replaceState(null, "", `/template-builder?id=${saved.id}`);
       }
 
       setSaveMessage(publish ? "Template published!" : "Template saved!");
       setTimeout(() => setSaveMessage(""), 3000);
     } catch (error: any) {
-      setSaveMessage(error?.response?.data?.error || error.message || "Save failed");
+      setSaveMessage(String(error?.response?.data?.error || error?.message || "Save failed"));
     } finally { setSaving(false); setPublishing(false); }
   };
 
@@ -183,12 +249,12 @@ export default function TemplateBuilderPage() {
   };
 
   const handleEditPlaceholder = (key: string) => {
-    const field = placeholders.find((p) => p.key === key);
-    if (field) {
+    const f = placeholders.find((p) => p.key === key);
+    if (f) {
       setEditingPlaceholder({
-        key: field.key, label: field.label, fieldType: field.type as any,
-        required: field.required, defaultValue: field.defaultValue,
-        options: field.options, helpText: field.helpText || "",
+        key: f.key, label: f.label, fieldType: f.type as any,
+        required: f.required, defaultValue: f.defaultValue,
+        options: f.options, helpText: f.helpText || "",
       });
       setDialogOpen(true);
     }
@@ -206,6 +272,10 @@ export default function TemplateBuilderPage() {
     editor.view.dispatch(tr);
   };
 
+  const handleZoom = useCallback((delta: number) => {
+    setZoom((prev) => Math.min(200, Math.max(50, prev + delta)));
+  }, []);
+
   if (loadingTemplate) {
     return (
       <div className="flex min-h-screen bg-background">
@@ -220,9 +290,9 @@ export default function TemplateBuilderPage() {
   return (
     <div className="flex min-h-screen bg-background">
       <Sidebar />
-
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Bar */}
+
+        {/* ── Top Bar ──────────────────────────────────────────── */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card">
           <div className="flex items-center gap-3">
             <button onClick={() => navigate("/my-templates")} className="p-1.5 rounded-md hover:bg-muted text-muted-foreground hover:text-foreground transition-colors">
@@ -246,7 +316,7 @@ export default function TemplateBuilderPage() {
             )}
 
             <button onClick={() => setShowSettings(!showSettings)}
-              className={`p-2 rounded-md transition-colors ${showSettings ? "bg-muted text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
+              className={`p-2 rounded-md transition-colors ${showSettings ? "bg-secondary text-secondary-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"}`}>
               <Settings className="w-4 h-4" />
             </button>
 
@@ -264,11 +334,13 @@ export default function TemplateBuilderPage() {
           </div>
         </div>
 
-        {/* Main Content */}
+        {/* ── Main Content ─────────────────────────────────────── */}
         <div className="flex flex-1 min-h-0">
           <div className="flex-1 flex flex-col min-w-0">
+
+            {/* Settings Panel */}
             {showSettings && (
-              <div className="px-6 py-4 border-b border-border bg-muted/30 space-y-3">
+              <div className="px-6 py-4 border-b border-border bg-muted/30 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
                     <label className="block text-xs font-medium text-muted-foreground mb-1">Template Name *</label>
@@ -295,6 +367,10 @@ export default function TemplateBuilderPage() {
                       className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
                   </div>
                 </div>
+                <div className="pt-3 border-t border-border">
+                  <h4 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wide">Page Format</h4>
+                  <PageSetup settings={pageSettings ?? DEFAULT_PAGE_SETTINGS} onChange={setPageSettings} />
+                </div>
               </div>
             )}
 
@@ -306,11 +382,63 @@ export default function TemplateBuilderPage() {
               </div>
             )}
 
-            <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />
+            {/* ── Sticky Toolbar ── */}
+            <div className="sticky top-0 z-10">
+              <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />
+            </div>
 
-            <div className="flex-1 overflow-y-auto bg-background">
-              <div className="max-w-[850px] mx-auto my-6 bg-card border border-border rounded-lg shadow-sm min-h-[700px]">
+            {/* ── Editor Canvas with Header/Footer ── */}
+            <div className="flex-1 overflow-y-auto bg-muted/20">
+              <div className="mx-auto my-6 bg-card border border-border rounded-lg shadow-sm transition-all duration-200" style={canvasStyle}>
+
+                {/* Header zone */}
+                <div
+                  className="border-b border-dashed border-border/50 px-8 py-2 min-h-[36px] cursor-text group relative"
+                  title="Header — repeats on every page"
+                >
+                  <div className="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/40 uppercase tracking-widest opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                    Header
+                  </div>
+                  <EditorContent editor={headerEditor} />
+                </div>
+
+                {/* Main content */}
                 <EditorContent editor={editor} />
+
+                {/* Footer zone */}
+                <div
+                  className="border-t border-dashed border-border/50 px-8 py-2 min-h-[36px] cursor-text group relative"
+                  title="Footer — repeats on every page"
+                >
+                  <div className="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/40 uppercase tracking-widest opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                    Footer
+                  </div>
+                  <EditorContent editor={footerEditor} />
+                </div>
+              </div>
+              {zoom < 100 && <div style={{ height: "200px" }} />}
+            </div>
+
+            {/* Status Bar */}
+            <div className="flex items-center justify-between px-4 py-1.5 border-t border-border bg-card text-[11px] text-muted-foreground">
+              <div className="flex items-center gap-4">
+                <span>{wordCount.words} words</span>
+                <span>{wordCount.characters} chars</span>
+                <span>{placeholders.length} fields</span>
+                <span className="text-muted-foreground/60">
+                  {PAGE_SIZE_PRESETS[pageSettings.pageSize]?.label ?? "Letter"} · {pageSettings.orientation}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button onClick={() => handleZoom(-10)} className="p-1 rounded hover:bg-muted transition-colors" title="Zoom out">
+                  <ZoomOut className="w-3.5 h-3.5" />
+                </button>
+                <button onClick={() => setZoom(100)} className="px-2 py-0.5 rounded hover:bg-muted text-[11px] font-medium min-w-[3rem] text-center" title="Reset zoom">
+                  {zoom}%
+                </button>
+                <button onClick={() => handleZoom(10)} className="p-1 rounded hover:bg-muted transition-colors" title="Zoom in">
+                  <ZoomIn className="w-3.5 h-3.5" />
+                </button>
               </div>
             </div>
           </div>
@@ -319,14 +447,10 @@ export default function TemplateBuilderPage() {
           <div className="w-72 border-l border-border bg-card flex-shrink-0 flex flex-col">
             <div className="px-4 py-3 border-b border-border">
               <h3 className="text-sm font-semibold text-foreground">Dynamic Fields</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Fields that will become form inputs</p>
+              <p className="text-xs text-muted-foreground mt-0.5">Fields that become form inputs</p>
             </div>
             <div className="flex-1 overflow-y-auto">
-              <PlaceholderList
-                placeholders={placeholders as any}
-                onEdit={handleEditPlaceholder}
-                onRemove={handleRemovePlaceholder}
-              />
+              <PlaceholderList placeholders={placeholders as any} onEdit={handleEditPlaceholder} onRemove={handleRemovePlaceholder} />
             </div>
           </div>
         </div>
@@ -339,119 +463,6 @@ export default function TemplateBuilderPage() {
         initialData={editingPlaceholder}
         existingKeys={placeholders.map((p) => p.key)}
       />
-
-      {/* Enhanced Editor Styles */}
-      <style jsx global>{`
-        /* Image Styles */
-        .tiptap-image {
-          max-width: 100%;
-          height: auto;
-          border-radius: 0.5rem;
-          margin: 1rem 0;
-          box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.1);
-          cursor: pointer;
-          transition: transform 0.2s;
-        }
-
-        .tiptap-image:hover {
-          transform: scale(1.02);
-        }
-
-        .ProseMirror img.ProseMirror-selectednode {
-          outline: 3px solid #3b82f6;
-        }
-
-        /* Link Styles */
-        .tiptap-link {
-          color: #3b82f6;
-          text-decoration: underline;
-          cursor: pointer;
-        }
-
-        .tiptap-link:hover {
-          color: #2563eb;
-        }
-
-        /* Table Styles */
-        .ProseMirror table {
-          border-collapse: collapse;
-          table-layout: fixed;
-          width: 100%;
-          margin: 1rem 0;
-          overflow: hidden;
-        }
-
-        .ProseMirror table td,
-        .ProseMirror table th {
-          min-width: 1em;
-          border: 2px solid #e2e8f0;
-          padding: 0.5rem;
-          vertical-align: top;
-          box-sizing: border-box;
-          position: relative;
-        }
-
-        .ProseMirror table th {
-          font-weight: bold;
-          text-align: left;
-          background-color: #f1f5f9;
-        }
-
-        .dark .ProseMirror table td,
-        .dark .ProseMirror table th {
-          border-color: #334155;
-        }
-
-        .dark .ProseMirror table th {
-          background-color: #1e293b;
-        }
-
-        .ProseMirror table .selectedCell {
-          background-color: #dbeafe;
-        }
-
-        .dark .ProseMirror table .selectedCell {
-          background-color: #1e3a8a;
-        }
-
-        /* Blockquote Styles */
-        .ProseMirror blockquote {
-          border-left: 4px solid #3b82f6;
-          padding-left: 1rem;
-          margin-left: 0;
-          font-style: italic;
-          color: #64748b;
-        }
-
-        .dark .ProseMirror blockquote {
-          border-color: #60a5fa;
-          color: #94a3b8;
-        }
-
-        /* Code Styles */
-        .ProseMirror code {
-          background-color: #f1f5f9;
-          padding: 0.2em 0.4em;
-          border-radius: 0.25rem;
-          font-size: 0.9em;
-          font-family: 'Courier New', monospace;
-        }
-
-        .dark .ProseMirror code {
-          background-color: #1e293b;
-        }
-
-        /* Horizontal Rule */
-        .ProseMirror hr {
-          border: none;
-          border-top: 2px solid #e2e8f0;
-          margin: 2rem 0;
-        }
-
-        .dark .ProseMirror hr {
-          border-color: #334155;
-        }
-      `}</style>
     </div>
   );
 }
