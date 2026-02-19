@@ -123,7 +123,7 @@ export const ImageUploadExtension = Extension.create({
           },
 
           // Handle image pastes
-          handlePaste(view, event) {
+          handlePaste(_, event) {
             const items = event.clipboardData?.items;
             if (!items) return false;
 

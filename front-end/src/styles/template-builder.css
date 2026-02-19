@@ -1,7 +1,4 @@
-/* styles/template-builder.css
-   Add this import to your main CSS file or App.css:
-   @import './styles/template-builder.css';
-*/
+/* styles/template-builder.css */
 
 /* ─── TipTap Editor Base ─────────────────────────────────────────────── */
 
@@ -25,7 +22,7 @@
   gap: 4px;
   padding: 1px 8px;
   margin: 0 2px;
-  border-radius: 6px;
+  border-radius: var(--radius, 6px);
   border: 1px solid;
   font-size: 12px;
   font-weight: 500;
@@ -59,7 +56,7 @@
 }
 
 .tiptap table .selectedCell {
-  background-color: rgba(59, 130, 246, 0.1);
+  background-color: hsl(var(--primary) / 0.1);
 }
 
 /* ─── Blockquote ─────────────────────────────────────────────────────── */
@@ -105,11 +102,93 @@
   margin: 4px 0;
 }
 
+/* ─── Images ─────────────────────────────────────────────────────────── */
+
+.tiptap img.tiptap-image {
+  max-width: 100%;
+  height: auto;
+  border-radius: var(--radius, 4px);
+  margin: 8px 0;
+}
+
+/* ─── Links ──────────────────────────────────────────────────────────── */
+
+.tiptap a.tiptap-link {
+  color: hsl(var(--primary));
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.tiptap a.tiptap-link:hover {
+  opacity: 0.8;
+}
+
 /* ─── Selection highlight for placeholder nodes ──────────────────────── */
 
 .ProseMirror-selectednode .placeholder-chip,
 .tiptap .ProseMirror-selectednode {
-  outline: 2px solid rgba(59, 130, 246, 0.5);
+  outline: 2px solid hsl(var(--ring));
   outline-offset: 2px;
-  border-radius: 6px;
+  border-radius: var(--radius, 6px);
+}
+
+/* ─── Page Break Node ────────────────────────────────────────────────── */
+
+.page-break-node {
+  position: relative;
+  margin: 24px 0;
+  padding: 0;
+  user-select: none;
+  cursor: default;
+}
+
+.page-break-line {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.page-break-line::before,
+.page-break-line::after {
+  content: "";
+  flex: 1;
+  height: 1px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--border, #e5e7eb) 0px,
+    var(--border, #e5e7eb) 4px,
+    transparent 4px,
+    transparent 8px
+  );
+}
+
+.page-break-label {
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  color: var(--muted-foreground, #9ca3af);
+  white-space: nowrap;
+  padding: 2px 8px;
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 4px;
+  background: var(--card, #ffffff);
+}
+
+/* Selected page break */
+.ProseMirror-selectednode .page-break-label {
+  border-color: hsl(var(--ring));
+  color: hsl(var(--primary));
+}
+
+/* ─── Resizable Image Node View ──────────────────────────────────────── */
+
+/* Remove default ProseMirror image cursor */
+.ProseMirror img {
+  cursor: default;
+}
+
+/* Hide default selected node outline for images (we use our own ring) */
+.ProseMirror .ProseMirror-selectednode > img {
+  outline: none;
 }

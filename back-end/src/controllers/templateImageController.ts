@@ -8,14 +8,7 @@ import { Request, Response } from "express";
 import path from "path";
 import fs from "fs";
 import crypto from "crypto";
-
-// Optional: use sharp for compression. Falls back to raw save if sharp isn't available.
-let sharp: any;
-try {
-  sharp = require("sharp");
-} catch {
-  console.warn("sharp not installed — images will be saved without compression. Run: npm install sharp");
-}
+import sharp from "sharp";
 
 const IMAGES_DIR = process.env.TEMPLATE_IMAGES_PATH || "/sharedFiles/template-images";
 const MAX_FILE_SIZE = 10 * 1024 * 1024; // 10MB raw upload limit
@@ -26,7 +19,7 @@ export class TemplateImageController {
   /**
    * POST /api/templates/images/upload
    * Accepts: multipart/form-data with field "image"
-   * Returns: { url: "/api/templates/images/<filename>" }
+   * Returns: { url, filename, originalSize, compressedSize, compressionRatio }
    */
   public async upload(req: Request, res: Response): Promise<void> {
     try {
@@ -43,7 +36,13 @@ export class TemplateImageController {
       }
 
       // Validate file type
-      const allowedMimes = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"];
+      const allowedMimes = [
+        "image/jpeg",
+        "image/png",
+        "image/gif",
+        "image/webp",
+        "image/svg+xml",
+      ];
       if (!allowedMimes.includes(file.mimetype)) {
         res.status(400).json({ error: "Invalid file type. Allowed: JPEG, PNG, GIF, WebP, SVG" });
         return;
@@ -55,7 +54,7 @@ export class TemplateImageController {
         return;
       }
 
-      // Ensure images directory exists
+      // Ensure user images directory exists
       const userDir = path.join(IMAGES_DIR, String(userId));
       if (!fs.existsSync(userDir)) {
         fs.mkdirSync(userDir, { recursive: true });
@@ -68,7 +67,7 @@ export class TemplateImageController {
       let filename: string;
       let outputBuffer: Buffer;
 
-      if (sharp && file.mimetype !== "image/svg+xml") {
+      if (file.mimetype !== "image/svg+xml") {
         // Compress with sharp → WebP
         filename = `${timestamp}_${hash}.webp`;
         outputBuffer = await sharp(file.buffer)
@@ -76,16 +75,14 @@ export class TemplateImageController {
           .webp({ quality: COMPRESSED_QUALITY })
           .toBuffer();
       } else {
-        // No compression (sharp unavailable or SVG)
-        const ext = file.mimetype.split("/")[1].replace("svg+xml", "svg");
-        filename = `${timestamp}_${hash}.${ext}`;
+        // SVG: save as-is
+        filename = `${timestamp}_${hash}.svg`;
         outputBuffer = file.buffer;
       }
 
       const filePath = path.join(userDir, filename);
       fs.writeFileSync(filePath, outputBuffer);
 
-      // Return the URL that the frontend will embed in TipTap
       const imageUrl = `/api/templates/images/${userId}/${filename}`;
 
       res.status(200).json({
@@ -93,9 +90,10 @@ export class TemplateImageController {
         filename,
         originalSize: file.size,
         compressedSize: outputBuffer.length,
-        compressionRatio: file.size > 0
-          ? Math.round((1 - outputBuffer.length / file.size) * 100) + "%"
-          : "0%",
+        compressionRatio:
+          file.size > 0
+            ? Math.round((1 - outputBuffer.length / file.size) * 100) + "%"
+            : "0%",
       });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Upload failed";
@@ -105,7 +103,7 @@ export class TemplateImageController {
 
   /**
    * GET /api/templates/images/:userId/:filename
-   * Serves the image file with proper caching headers
+   * Serves the image file with proper caching headers.
    */
   public async serve(req: Request, res: Response): Promise<void> {
     try {
@@ -121,7 +119,6 @@ export class TemplateImageController {
         return;
       }
 
-      // Set content type based on extension
       const ext = path.extname(safeName).toLowerCase();
       const mimeTypes: Record<string, string> = {
         ".webp": "image/webp",
@@ -134,7 +131,6 @@ export class TemplateImageController {
 
       const contentType = mimeTypes[ext] || "application/octet-stream";
 
-      // Cache for 1 year (images are immutable — unique filenames)
       res.setHeader("Content-Type", contentType);
       res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
 
@@ -147,7 +143,7 @@ export class TemplateImageController {
 
   /**
    * DELETE /api/templates/images/:userId/:filename
-   * Only the image owner can delete
+   * Only the image owner can delete.
    */
   public async remove(req: Request, res: Response): Promise<void> {
     try {
