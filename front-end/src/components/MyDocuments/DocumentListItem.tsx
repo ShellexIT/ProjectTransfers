@@ -209,22 +209,18 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
         {/* Checkbox - only show for non-archived documents */}
         {showCheckbox && !isFolder && (
           <div className="w-8 mr-2">
-            {!isArchived ? (
-              <input
-                type="checkbox"
-                checked={isSelected}
-                onChange={(e) => {
-                  e.stopPropagation();
-                  if (onSelectionChange) {
-                    onSelectionChange(document.id);
-                  }
-                }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-4 h-4 rounded border-border cursor-pointer accent-[#9B9A30]"
-              />
-            ) : (
-              <div className="w-4 h-4" />
-            )}
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={(e) => {
+                e.stopPropagation();
+                if (onSelectionChange) {
+                  onSelectionChange(document.id);
+                }
+              }}
+              onClick={(e) => e.stopPropagation()}
+              className="w-4 h-4 rounded border-border cursor-pointer accent-[#9B9A30]"
+            />
           </div>
         )}
         {showCheckbox && isFolder && (

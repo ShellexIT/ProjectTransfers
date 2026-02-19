@@ -158,7 +158,9 @@
             "selected_count": "{{count}} document{{plural}} selected",
             "clear_selection": "Clear selection",
             "archive_selected": "Archive Selected",
-            "archiving": "Archiving..."
+            "archiving": "Archiving...",
+            "unarchive_selected": "Unarchive Selected",
+            "unarchiving": "Unarchiving..."
         },
         "loading_archived_documents": "Loading archived documents...",
         "table": {

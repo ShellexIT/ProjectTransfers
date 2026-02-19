@@ -123,7 +123,10 @@
             "selected_count": "{{count}} document{{plural}} sélectionné{{plural}}",
             "clear_selection": "Effacer la sélection",
             "archive_selected": "Archiver la Sélection",
-            "archiving": "Archivage..."
+            "archiving": "Archivage...",
+            "unarchive_selected": "Désarchiver la Sélection",
+            "unarchiving": "Désarchivage..."
+
         },
         "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {
