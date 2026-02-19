@@ -837,7 +837,19 @@ const DocumentList: React.FC<DocumentListProps> = ({
         <>
           {/* Show header only in list view */}
           {viewMode === 'list' && (
-            <DocumentListHeader />
+            <DocumentListHeader
+              showCheckbox={true}
+              allSelected={
+                currentDocuments.filter(doc => doc.type !== 'folder').length === 0
+                  ? false
+                  : selectedDocIds.size === 0
+                  ? false
+                  : selectedDocIds.size === currentDocuments.filter(doc => doc.type !== 'folder').length
+                  ? true
+                  : 'indeterminate'
+              }
+              onSelectAll={selectAllDocuments}
+            />
           )}
 
           {/* List View */}

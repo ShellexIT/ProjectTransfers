@@ -167,6 +167,7 @@
             "name": "Document Name",
             "type": "File Type",
             "size": "File Size",
+            "select_all": "Select All",
             "no_documents": "No documents available. Upload a document to get started.",
             "folders": "Folders",
             "files": "Files",

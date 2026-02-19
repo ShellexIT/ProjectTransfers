@@ -193,6 +193,7 @@
             "name": "Nom du Document",
             "type": "Type",
             "size": "Taille",
+            "select_all": "Tout Sélectionner",
             "download": "Télécharger",
             "preview": "Aperçu",
             "status": "Statut",
