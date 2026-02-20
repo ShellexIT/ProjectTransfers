@@ -9,6 +9,7 @@ import {
   TableRow,
   TableBody,
   TableCell,
+  TableCaption,
 } from "../components/ui/table";
 import { Button } from "../components/ui/button";
 import { templateApiService} from "../services/dataFetchingApi";
@@ -524,7 +525,7 @@ useEffect(() => {
       >
 
         {/* Main Content */}
-        <main className="w-full h-screen px-6">
+        <main className=" h-100% bg-card m-6 p-4 border border-border rounded-lg">
           {/* Tabs, search bar, and new template button */}
           <div className="flex justify-between items-center m-2 gap-3">
             <div className="flex">
@@ -536,25 +537,19 @@ useEffect(() => {
               </button>
             </div>
 
+
+            {/* search bar */}
             <div className="flex w-full gap-2">
-              <div
-                style={{
-                  border: "1px solid var(--muted)",
-                  borderRadius: "var(--radius)",
-                  padding: "0.25rem",
-                  display: "flex",
-                  alignItems: "center",
-                  flex: 2,
-                }}
+              <div className=" flex flex-2 items-center border dark:border-2 border-border rounded-(--radius) p-1"
               >
-                <Search style={{ color: "var(--muted-foreground)" }} />
+                <Search className={` ${searchTerm == "" ? 'text-foreground/50': 'text-foreground'}`} />
                 <input
-                  className="w-full bg-transparent outline-none px-2"
                   id="template-search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value.trimStart())}
                   placeholder={t("TemplatesPage.search_placeholder")}
-                  style={{ color: "var(--foreground)" }}
+                  className={`w-full bg-transparent outline-none px-2 text-foreground placeholder:text-foreground/50`}
+
                 />
                 {searchTerm.length > 0 && (
                   <X
@@ -580,39 +575,16 @@ useEffect(() => {
 
           {/* Bulk Actions Bar */}
           {selectedTemplates.size > 0 && (
-            <div
-              style={{
-                margin: "0.5rem",
-                padding: "0.75rem 1rem",
-                backgroundColor: "var(--muted)",
-                borderRadius: "var(--radius)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "1rem",
-              }}
-            >
-              <span style={{ fontWeight: 500, color: "var(--foreground)" }}>
+            <div className="m-2 px-3 py-4 bg-foreground/10 rounded-lg flex items-center justify-between gap-4 ">
+              <span className="text-foreground font-medium">
                 {t("TemplatesPage.table.selected_count", { count: String(selectedTemplates.size) })}
               </span>
-              <div style={{ display: "flex", gap: "0.5rem" }}>
+              <div className="flex gap-2 " >
                 <Button
                   onClick={handleBulkDownload}
                   disabled={isDownloading !== null || isDeleting !== null}
-                  style={{
-                    backgroundColor: "#9B9A30",
-                    color: "white",
-                    padding: "0.5rem 1rem",
-                    borderRadius: "var(--radius)",
-                    border: "none",
-                    cursor: isDownloading !== null || isDeleting !== null ? "not-allowed" : "pointer",
-                    opacity: isDownloading !== null || isDeleting !== null ? 0.6 : 1,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                  className="hover:opacity-90 transition-opacity"
+                  className = {`bg-primary text-foreground hover:opacity-90 px-2 py-4 radius-lg transition-opacity flex items-center font-sans gap-2 
+                    ${isDownloading !== null || isDeleting !== null ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 >
                   <Download size={16} />
                   <span>{t("TemplatesPage.table.bulk_download", { count: String(selectedTemplates.size) })}</span>
@@ -620,20 +592,8 @@ useEffect(() => {
                 <Button
                   onClick={handleBulkDelete}
                   disabled={isDownloading !== null || isDeleting !== null}
-                  style={{
-                    backgroundColor: "var(--destructive)",
-                    color: "white",
-                    padding: "0.5rem 1rem",
-                    borderRadius: "var(--radius)",
-                    border: "none",
-                    cursor: isDownloading !== null || isDeleting !== null ? "not-allowed" : "pointer",
-                    opacity: isDownloading !== null || isDeleting !== null ? 0.6 : 1,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                  className="hover:opacity-90 transition-opacity"
+                  className={`bg-destructive text-white hover:opacity-90 px-2 py-4 radius-lg transition-opacity flex items-center font-sans gap-2
+                    ${isDownloading !== null || isDeleting !== null ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 >
                   <Trash2 size={16} />
                   <span>{t("TemplatesPage.table.bulk_delete", { count: String(selectedTemplates.size) })}</span>
@@ -642,16 +602,16 @@ useEffect(() => {
             </div>
           )}
 
-          <div
-            style={{
-              margin: "0.5rem",
-              overflow: "hidden",
-              borderRadius: "var(--radius)",
-              boxShadow: "var(--shadow-md)",
-            }}
+          <div className="m-2 overflow-hidden border border-border rounded-lg shadow-md"
+            // style={{
+            //   margin: "0.5rem",
+            //   overflow: "hidden",
+            //   borderRadius: "var(--radius)",
+            //   boxShadow: "var(--shadow-md)",
+            // }}
           >
             <div style={{ maxHeight: "75vh", overflowY: "auto" }}>
-              <Table style={{ backgroundColor: "var(--card)", color: "var(--card-foreground)" }}>
+              <Table className="bg-card text-(--card-foreground) ">
                 <TableHeader>
                   <TableRow>
                     <TableHead style={{ width: "5%" }}></TableHead>
@@ -713,12 +673,15 @@ useEffect(() => {
                       const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
                       const isIndeterminate = someFilesSelected && !allFilesSelected;
 
+                    
+                      if (currentPath.length > 0 || filesInCurrentFolder.length > 0) {
                       elems.push(
-                        <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
+                        <TableRow key={`breadcrumb-${currentPath.join("/")}`} /*style={{ backgroundColor: "var(--muted)" }}*/>
+                        
                           <TableCell style={{ textAlign: "center" }}>
                             {filesInCurrentFolder.length > 0 && (
                               <div
-                                className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${
+                                className={`w-4 h-4 hover:bg-hovering rounded border flex items-center justify-center cursor-pointer ${
                                   allFilesSelected
                                     ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
                                     : isIndeterminate
@@ -772,6 +735,7 @@ useEffect(() => {
                           </TableCell>
                         </TableRow>
                       );
+                    }
 
                     const childKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b));
                     childKeys.forEach((ck) => {
@@ -800,11 +764,7 @@ useEffect(() => {
                       elems.push(
                         <TableRow 
                           key={`file-${i}`} 
-                          className="bg-card"
-                          style={{
-                            borderLeft: isSelected ? "2px solid var(--tab-highlight)" : "none",
-                            backgroundColor: isSelected ? "rgba(155, 154, 48, 0.05)" : "transparent"
-                          }}
+                          className={`hover:bg-(--hovering) ${isSelected ? "border-l-2 border-l-(--tab-highlight) bg-(--hovering)":"border-none bg-card"}`}
                         >
                           <TableCell style={{ textAlign: "center" }}>
                             <div
