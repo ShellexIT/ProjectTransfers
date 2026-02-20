@@ -110,7 +110,9 @@
   --primary-foreground: oklch(0.1518 0.0281 222.1681);
   --secondary: oklch(0.2820 0.0910 267.9350);
   --secondary-foreground: oklch(0.9911 0 0);
-  --muted: #1A4D55;
+  /* --muted: #1A4D55;
+   */
+   --muted: #1a2026;
   --tab-highlight: #478be6;
   --tab-inactive: oklch(0.4522 0.0013 197.11);
   
@@ -197,6 +199,11 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
+
+  --color-hovering: var(--hovering);
+  --color-hovering-border: var(--hovering-border);
+
+  
 
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
