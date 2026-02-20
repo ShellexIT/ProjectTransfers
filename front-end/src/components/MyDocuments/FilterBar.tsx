@@ -99,13 +99,8 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
         style={{ fontFamily: 'Inter, sans-serif' }}
       >
         <option value="">{t("DocumentsPage.filters.all")}</option>
-        <option value="quote">{t("DocumentsPage.filters.quotes")}</option>
-        <option value="contract">{t("DocumentsPage.filters.contracts")} </option>
-        <option value="proposal"> {t("DocumentsPage.filters.proposals")} </option>
-        <option value="agreement">{t("DocumentsPage.filters.agreements")}</option>
-        <option value="report">{t("DocumentsPage.filters.reports")}</option>
-        <option value="invoice"> {t("DocumentsPage.filters.invoices")}</option>
-        <option value="nda">{t("DocumentsPage.filters.nda")}</option>
+        <option value="docx">{t("DocumentsPage.filters.documents")}</option>
+        <option value="folder">{t("DocumentsPage.filters.folders")}</option>
       </select>
 
       {/* View Toggle Buttons */}

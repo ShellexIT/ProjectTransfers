@@ -16,7 +16,11 @@ import { documentApiService } from "../../services/documentApi";
 import type { User } from "../../context/authContext";
 import { Draft } from "../../services/draftService";
 import { useLanguageContext } from "../../context/LanguageContext";
-import Header from "../ui/Header";
+import { renderAsync } from "docx-preview";
+import DocumentPreviewModal from "./DocumentPreviewModal";
+import {
+  getArchivedDocuments,
+} from '../../api/archiveApi';
 
 const DocumentCreationWizard: React.FC = () => {
   const userData = useLoaderData() as User;
@@ -64,6 +68,20 @@ const DocumentCreationWizard: React.FC = () => {
     incrementProjectDocumentCount,
   } = useProjects();
   const { createDocument, downloadDocument, isLoading } = useDocumentCreation();
+
+  const [previewState, setPreviewState] = useState<{
+    isOpen: boolean;
+    isLoading: boolean;
+    error: string | null;
+    title: string;
+    html: string;
+  }>({
+    isOpen: false,
+    isLoading: false,
+    error: null,
+    title: "",
+    html: ""
+  });
 
   // for file size display
   const formatBytes = (bytes: number): string => {
@@ -120,6 +138,15 @@ const DocumentCreationWizard: React.FC = () => {
     try {
       const storedDocuments = await documentApiService.getUserDocuments();
 
+      // fetch archived documents to know their status
+      let archivedIds = new Set<number>();
+      try {
+        const archived = await getArchivedDocuments();
+        archivedIds = new Set(archived.map((doc: any) => doc.id));
+      } catch (error) {
+        console.error("Failed to fetch archived documents", error);
+      }
+
       const transformedDocuments: GeneratedDocument[] = storedDocuments.map(
         (doc: any) => ({
           id: doc.id.toString(),
@@ -135,6 +162,7 @@ const DocumentCreationWizard: React.FC = () => {
           fileSize: doc.fileSize ?? 0,
           sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
           permission: doc.userId === userData.id ? 'owner' : 'viewer',
+          archived: archivedIds.has(doc.id),
         })
       );
       console.log("fetchUserDocuments()", transformedDocuments);
@@ -143,7 +171,6 @@ const DocumentCreationWizard: React.FC = () => {
       console.error(t("DocumentsPage.errors.fetch_failed"), error);
     }
   }, [defaultProjectId, defaultProjectName, projectById, userData.id, t]);
-
   useEffect(() => {
     fetchUserDocuments();
   }, [fetchUserDocuments]);
@@ -510,11 +537,58 @@ const DocumentCreationWizard: React.FC = () => {
     setDraftToResume(null);
   };
 
+  const closePreview = () => {
+    setPreviewState((prev) => ({ ...prev, isOpen: false }));
+  };
+
+  const handlePreview = async (document: GeneratedDocument) => {
+    if ((document as any).archived) {
+      setPreviewState({
+        isOpen: true,
+        isLoading: false,
+        error: "Preview is not available for archived documents.",
+        title: document.fileName,
+        html: ""
+      });
+      return;
+    }
+
+    const container = window.document.createElement("div");
+
+    setPreviewState({
+      isOpen: true,
+      isLoading: true,
+      error: null,
+      title: document.fileName,
+      html: ""
+    });
+
+    try {
+      let blob: Blob;
+
+      if ((document as any).backendId) {
+        const result = await documentApiService.getDocumentBlobFromBackend((document as any).backendId);
+        blob = result.blob;
+      } else if (document.blob) {
+        blob = document.blob;
+      } else {
+        throw new Error("No document content available for preview");
+      }
+
+
+      await renderAsync(blob, container, undefined, { inWrapper: false });
+      setPreviewState((prev) => ({ ...prev, html: container.innerHTML }));
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "Failed to preview document.";
+      setPreviewState((prev) => ({ ...prev, error: message }));
+    } finally {
+      setPreviewState((prev) => ({ ...prev, isLoading: false }));
+    }
+  };
+
 
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <Header location={t("DocumentsPage.location")} />
 
       {/* Main Content */}
       <main className="w-full h-full px-6 py-4">
@@ -522,6 +596,7 @@ const DocumentCreationWizard: React.FC = () => {
           <DocumentList
             documents={combinedDocuments}
             projects={projects}
+            projectById={projectById}
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}
             selectedFileType={selectedFileType}
@@ -532,6 +607,7 @@ const DocumentCreationWizard: React.FC = () => {
             setActiveTab={setActiveTab}
             onNewDocument={handleNewDocument}
             onDownload={handleDownload}
+            onPreview={handlePreview}
             onCreateProject={handleCreateProject}
             onDeleteProject={handleConfirmDeleteProject}
             onDeleteFolder={handleDeleteFolder}
@@ -586,6 +662,16 @@ const DocumentCreationWizard: React.FC = () => {
           projectName={deleteProjectModal.projectName}
           documentCount={deleteProjectModal.documentCount}
         />
+
+        <DocumentPreviewModal
+          isOpen={previewState.isOpen}
+          title={previewState.title}
+          html={previewState.html}
+          isLoading={previewState.isLoading}
+          error={previewState.error}
+          onClose={closePreview}
+        />
+
       </main>
     </div>
   );

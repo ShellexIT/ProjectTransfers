@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import FilterBar from './FilterBar';
 import DocumentListHeader, { type ViewMode } from './DocumentListHeader';
 import DocumentListItem from './DocumentListItem';
@@ -23,17 +23,18 @@ const DocumentList: React.FC<DocumentListProps> = ({
   setSearchTerm,
   selectedFileType,
   setSelectedFileType,
-  selectedProject,
   activeTab: activeTabProp,
   setActiveTab,
   onNewDocument,
   onDownload,
+  onPreview,
   onCreateProject,
   onFolderClick,
   folderNavigation,
   onBreadcrumbClick,
   onDeleteFolder,
-  onDeleteDocument
+  onDeleteDocument,
+  projectById
 }) => {
   const activeTab = activeTabProp as 'all' | 'active' | 'archived' | 'shared';
   const userData = useLoaderData() as User;
@@ -75,24 +76,50 @@ const DocumentList: React.FC<DocumentListProps> = ({
       const archivedIds = new Set(archived.map((doc: ArchivedDocument) => doc.id));
       setArchivedDocIds(archivedIds);
 
-      const transformedArchived: GeneratedDocument[] = archived.map((doc: ArchivedDocument) => ({
-        id: doc.id.toString(),
-        fileName: doc.documentName,
-        fileType: 'docx',
-        documentType: 'document',
-        projectId: 'default',
-        projectName: 'General',
-        createdAt: new Date(doc.createdAt),
-        fileSize: doc.fileSize,
-        type: 'document',
-        parentId: undefined,
-        backendId: doc.id,
-        sizeFormatted: formatBytes(doc.fileSize),
-        archived: true,
-        archivedAt: doc.archivedAt,
-        isCompressed: doc.isCompressed,
-        permission: doc.userId === userData.id ? 'owner' : 'viewer',
-      }));
+      // root-level documents belong to the default/General project
+      const rootDocument = documents.find(doc =>
+        doc.type === 'document' && !doc.parentId && doc.projectId
+      );
+      const defaultProjectId = rootDocument?.projectId || '93';
+
+      const transformedArchived: GeneratedDocument[] = archived.map((doc: ArchivedDocument) => {
+        // Get project name from projectById
+        const projectId = doc.projectId?.toString() || defaultProjectId;
+        const projectInfo = projectById.get(projectId);
+        const projectName = projectInfo?.name || 'General';
+
+        // Only set parentId if it's NOT the default project
+        const parentId = projectId !== defaultProjectId ? `folder-${projectId}` : null;
+
+        console.log('Transforming archived doc:', {
+          id: doc.id,
+          fileName: doc.documentName,
+          projectId,
+          projectName,
+          parentId,
+          defaultProjectId,
+          isDefault: projectId === defaultProjectId
+        });
+
+        return {
+          id: doc.id.toString(),
+          fileName: doc.documentName,
+          fileType: 'docx',
+          documentType: 'document',
+          projectId: projectId,
+          projectName: projectName,
+          createdAt: new Date(doc.createdAt),
+          fileSize: doc.fileSize,
+          type: 'document',
+          parentId: parentId as string | undefined,
+          backendId: doc.id,
+          sizeFormatted: formatBytes(doc.fileSize),
+          archived: true,
+          archivedAt: doc.archivedAt,
+          isCompressed: doc.isCompressed,
+          permission: doc.userId === userData.id ? 'owner' : 'viewer',
+        };
+      });
       setArchivedDocuments(transformedArchived);
       setHasLoadedArchived(true);
     } catch (error) {
@@ -100,7 +127,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     } finally {
       setIsLoadingArchived(false);
     }
-  }, [hasLoadedArchived, t, userData.id]);
+  }, [hasLoadedArchived, t, userData.id, projectById, documents]);
 
   // Fetch archived documents on component mount to know archived status
   useEffect(() => {
@@ -129,31 +156,38 @@ const DocumentList: React.FC<DocumentListProps> = ({
   }, [archivedDocIds]);
 
   // Determine which documents to show based on active tab
-  const getDisplayDocuments = (): GeneratedDocument[] => {
+  const getBaseDocuments = useCallback((): GeneratedDocument[] => {
+    console.log('getBaseDocuments called with activeTab:', activeTab);
+
     if (activeTab === 'archived') {
+      console.log('Returning archivedDocuments:', archivedDocuments.length);
       return archivedDocuments;
     }
 
     if (activeTab === 'active') {
       // Filter out any documents that are in the archived list
-      return documents.filter(doc => {
+      const active = documents.filter(doc => {
         const backendId = (doc as any).backendId;
         if (backendId && archivedDocIds.has(backendId)) {
           return false; // Exclude archived documents
         }
         return true;
       });
+      console.log('Returning active documents:', active.length);
+      return active;
     }
 
     if (activeTab === 'shared') {
       // show archived and active documents with permission === 'viewer'
-      const allDocuments: GeneratedDocument[] = [];
-      allDocuments.push(...documents);
-      allDocuments.push(...archivedDocuments);
-      const sharedDocs = allDocuments.filter(doc => (doc as any).permission === 'viewer');
-      console.log('Shared documents:', sharedDocs);
-      return allDocuments.filter(doc => (doc as any).permission === 'viewer');
+      // ONLY show documents, no folders
+      const allDocuments: GeneratedDocument[] = [...documents, ...archivedDocuments];
+      const shared = allDocuments.filter(doc =>
+        (doc as any).permission === 'viewer' && doc.type === 'document'
+      );
+      console.log('Returning shared documents:', shared.length);
+      return shared;
     }
+
     // 'all' tab - merge both active documents and archived documents
     const allDocsMap = new Map<string, GeneratedDocument>();
 
@@ -174,50 +208,148 @@ const DocumentList: React.FC<DocumentListProps> = ({
       }
     });
 
-    // Convert back to array and sort by createdAt (newest first)
-    return Array.from(allDocsMap.values()).sort((a, b) =>
+    const all = Array.from(allDocsMap.values()).sort((a, b) =>
       new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
     );
-  };
+    console.log('Returning all documents:', all.length);
+    return all;
+  }, [activeTab, documents, archivedDocuments, archivedDocIds]);
 
-  // Filtering logic
-  const filteredDocuments = getDisplayDocuments().filter((doc) => {
+  // First, get the base documents for the current tab
+  const baseDocuments = getBaseDocuments();
+
+  // Then apply folder filtering
+  const getDocumentsInCurrentFolder = useCallback((docs: GeneratedDocument[]): GeneratedDocument[] => {
+    console.log('getDocumentsInCurrentFolder called with folder:', folderNavigation.currentFolderId);
+    console.log('Total docs passed:', docs.length);
+
+    // If we're not in a folder, return documents without a parent (root level)
+    if (!folderNavigation.currentFolderId) {
+      console.log('At root level, filtering docs without parentId');
+      const rootDocs = docs.filter(doc => {
+        // Check for null, undefined, or empty string
+        const hasNoParent = !doc.parentId || doc.parentId === null || doc.parentId === undefined || doc.parentId === '';
+
+        console.log('Checking doc in root filter:', {
+          fileName: doc.fileName,
+          type: doc.type,
+          parentId: doc.parentId,
+          hasNoParent
+        });
+
+        // For archived tab, only include documents
+        if (activeTab === 'archived') {
+          return doc.type === 'document' && hasNoParent;
+        }
+        // For other tabs, include documents without parentId
+        return doc.type === 'document' && hasNoParent;
+      });
+      console.log('Root docs found:', rootDocs.length);
+      return rootDocs;
+    }
+
+    // If we're in a project folder (starts with 'folder-')
+    if (folderNavigation.currentFolderId.startsWith('folder-')) {
+      const projectIdFromFolder = folderNavigation.currentFolderId.replace('folder-', '');
+      console.log('In folder for project:', projectIdFromFolder);
+
+      return docs.filter(doc => {
+        // For documents, only show those that belong to this project
+        if (doc.type === 'document') {
+          return doc.projectId === projectIdFromFolder ||
+            doc.parentId === folderNavigation.currentFolderId;
+        }
+        return false;
+      });
+    }
+
+    return [];
+  }, [folderNavigation.currentFolderId, activeTab]);
+  // Get documents filtered by current folder
+  const documentsInFolder = getDocumentsInCurrentFolder(baseDocuments);
+
+  // Apply search and file type filters
+  const filteredDocuments = documentsInFolder.filter((doc) => {
     const matchesSearch = doc.fileName.toLowerCase().includes(searchTerm.toLowerCase());
     const matchesFileType = selectedFileType === '' || doc.fileType === selectedFileType;
-
-    // For archived tab, only filter by search and file type
-    if (activeTab === 'archived') {
-      return matchesSearch && matchesFileType;
-    }
-
-    const matchesFolder = folderNavigation.currentFolderId === null
-      ? !doc.parentId
-      : doc.parentId === folderNavigation.currentFolderId;
-
-    let matchesProject = true;
-
-    if (folderNavigation.currentFolderId === null) {
-      matchesProject =
-        selectedProject === '' ||
-        selectedProject === 'default' ||
-        doc.projectId === selectedProject ||
-        !doc.parentId;
-    } else {
-      const currentFolder = documents.find(folder => folder.id === folderNavigation.currentFolderId);
-      if (currentFolder) {
-        matchesProject = doc.projectId === currentFolder.projectId;
-      } else {
-        matchesProject = false;
-      }
-    }
-
-    return matchesSearch && matchesFileType && matchesProject && matchesFolder;
+    return matchesSearch && matchesFileType;
   });
 
-  // Calculate pagination
-  const totalPages = Math.ceil(filteredDocuments.length / documentsPerPage);
+  const rootLevelItems = useMemo(() => {
+    if (folderNavigation.currentFolderId) {
+      return []; // When in a folder, don't show root level items
+    }
+
+    console.log('Calculating rootLevelItems for tab:', activeTab);
+    console.log('Base documents:', baseDocuments);
+
+    if (activeTab === 'archived') {
+      // On archived tab at root level, ONLY show archived documents without parentId
+      // Do NOT include folders (projects)
+      const archivedRootDocs = baseDocuments.filter(doc => {
+        const hasNoParent = !doc.parentId || doc.parentId === null || doc.parentId === undefined || doc.parentId === '';
+        const isDocument = doc.type === 'document';
+        console.log('Checking archived doc for root display:', {
+          fileName: doc.fileName,
+          type: doc.type,
+          parentId: doc.parentId,
+          projectId: doc.projectId,
+          hasNoParent,
+          isDocument,
+          willShow: isDocument && hasNoParent
+        });
+        return isDocument && hasNoParent;
+      });
+      console.log('Archived root documents after filter:', archivedRootDocs);
+
+      // Apply search and file type filters
+      return archivedRootDocs.filter(item => {
+        const matchesSearch = item.fileName.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesFileType = selectedFileType === '' || item.fileType === selectedFileType;
+        return matchesSearch && matchesFileType;
+      });
+    }
+
+    if (activeTab === 'shared') {
+      // On shared tab at root level, ONLY show shared documents
+      const sharedDocs = baseDocuments.filter(doc => doc.type === 'document');
+      console.log('Shared documents after filter:', sharedDocs);
+
+      // Apply search and file type filters
+      return sharedDocs.filter(item => {
+        const matchesSearch = item.fileName.toLowerCase().includes(searchTerm.toLowerCase());
+        const matchesFileType = selectedFileType === '' || item.fileType === selectedFileType;
+        return matchesSearch && matchesFileType;
+      });
+    }
+
+    // For other tabs at root level, show folders AND root documents
+    // Get documents without parent (root level documents)
+    const rootDocuments = baseDocuments.filter(doc => {
+      const hasNoParent = !doc.parentId || doc.parentId === null || doc.parentId === undefined || doc.parentId === '';
+      return doc.type === 'document' && hasNoParent;
+    });
+
+    // Get folders from props (these are the project folders)
+    const folders = documents.filter(doc => doc.type === 'folder');
+
+    // Apply search and file type filters to root level items
+    const allRootItems = [...folders, ...rootDocuments];
+
+    return allRootItems.filter(item => {
+      const matchesSearch = item.fileName.toLowerCase().includes(searchTerm.toLowerCase());
+      const matchesFileType = selectedFileType === '' || item.fileType === selectedFileType;
+      return matchesSearch && matchesFileType;
+    });
+  }, [folderNavigation.currentFolderId, baseDocuments, documents, searchTerm, selectedFileType, activeTab]);
+
+  // Use the appropriate items based on whether we're in a folder or not
+  const itemsToDisplay = folderNavigation.currentFolderId ? filteredDocuments : rootLevelItems;
+
+  // Calculate pagination based on itemsToDisplay
+  const totalPages = Math.ceil(itemsToDisplay.length / documentsPerPage);
   const startIndex = (currentPage - 1) * documentsPerPage;
-  const currentDocuments = filteredDocuments.slice(startIndex, startIndex + documentsPerPage);
+  const currentDocuments = itemsToDisplay.slice(startIndex, startIndex + documentsPerPage);
 
   const selectAllDocuments = useCallback(() => {
     const selectableDocs = currentDocuments.filter(doc =>
@@ -278,6 +410,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     // Find the document to get its backendId
     const doc = currentDocuments.find(d => d.id === documentId);
     const backendId = doc ? (doc as any).backendId : parseInt(documentId);
+    const projectId = doc?.projectId;
 
     // Immediately add to archivedDocIds
     if (backendId) {
@@ -293,7 +426,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     fetchArchivedDocuments(true);
 
     // Dispatch event to refresh parent's document list
-    window.dispatchEvent(new CustomEvent('document-archived', { detail: { documentId, backendId } }));
+    window.dispatchEvent(new CustomEvent('document-archived', { detail: { documentId, backendId, projectId } }));
   };
 
   // Handle individual document unarchive success
@@ -386,7 +519,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const currentFolder = isInFolder
     ? documents.find((doc) => doc.id === folderNavigation.currentFolderId)
     : null;
-  const isEmptyFolder = isInFolder && filteredDocuments.length === 0 && activeTab !== 'archived';
+  const isEmptyFolder = isInFolder && itemsToDisplay.length === 0 && activeTab !== 'archived' && activeTab !== 'shared';
 
   // Handle document deletion - opens the delete modal
   const handleDeleteDocument = (document: GeneratedDocument) => {
@@ -441,7 +574,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
           </h1>
 
           {/* Breadcrumbs */}
-          {folderNavigation.breadcrumbs.length > 1 && activeTab !== 'archived' && (
+          {folderNavigation.breadcrumbs.length > 1 && (
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               {folderNavigation.breadcrumbs.map((breadcrumb, index) => (
                 <React.Fragment key={breadcrumb.id}>
@@ -574,7 +707,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Empty archived state */}
-      {activeTab === 'archived' && !isLoadingArchived && filteredDocuments.length === 0 && (
+      {activeTab === 'archived' && !isLoadingArchived && itemsToDisplay.length === 0 && (
         <div className="text-center py-12">
           <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
             <ArchiveIconLarge />
@@ -589,7 +722,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* empty shared with me state  */}
-      {activeTab === 'shared' && filteredDocuments.length === 0 && (
+      {activeTab === 'shared' && itemsToDisplay.length === 0 && (
         <div className="text-center py-12">
           <div className="mx-auto w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
             <Users size={32} className="text-muted-foreground" />
@@ -612,7 +745,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Non-empty state */}
-      {!isEmptyFolder && !(activeTab === 'archived' && isLoadingArchived) && filteredDocuments.length > 0 && (
+      {!isEmptyFolder && !(activeTab === 'archived' && isLoadingArchived) && itemsToDisplay.length > 0 && (
         <>
           {/* Show header only in list view */}
           {viewMode === 'list' && (
@@ -622,7 +755,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
           {/* List View */}
           {viewMode === 'list' && (
             <div className="w-full bg-card rounded-lg shadow-sm mb-6">
-              {filteredDocuments.length === 0 && !isInFolder ? (
+              {itemsToDisplay.length === 0 && !isInFolder ? (
                 <EmptyDocumentState
                   documentsCount={documents.length}
                   isInFolder={isInFolder}
@@ -634,6 +767,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     key={doc.id}
                     document={doc}
                     onDownload={onDownload}
+                    onPreview={onPreview}
                     onFolderClick={onFolderClick!}
                     onDeleteFolder={handleDeleteFolder}
                     onDeleteDocument={handleDeleteDocument}
@@ -662,7 +796,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
           {/* Tile View */}
           {viewMode === 'tile' && (
             <div className="w-full mb-6">
-              {filteredDocuments.length === 0 && !isInFolder ? (
+              {itemsToDisplay.length === 0 && !isInFolder ? (
                 <EmptyDocumentState
                   documentsCount={documents.length}
                   isInFolder={isInFolder}
@@ -675,9 +809,12 @@ const DocumentList: React.FC<DocumentListProps> = ({
                       key={doc.id}
                       document={doc}
                       onDownload={onDownload}
+                      onPreview={onPreview}
                       onFolderClick={onFolderClick!}
                       onDeleteFolder={handleDeleteFolder}
                       onDeleteDocument={handleDeleteDocument}
+                      onArchiveSuccess={handleArchiveSuccess}
+                      onUnarchiveSuccess={handleUnarchiveSuccess}
                       isArchived={isDocumentArchived(doc)}
                     />
                   ))}
@@ -687,12 +824,12 @@ const DocumentList: React.FC<DocumentListProps> = ({
           )}
 
           {/* Pagination */}
-          {filteredDocuments.length > documentsPerPage && (
+          {itemsToDisplay.length > documentsPerPage && (
             <div className="flex items-center justify-between px-4 py-3 bg-card border-t border-border">
               <div className="text-sm text-muted-foreground">
                 {t("DocumentsPage.document_list.showing")} {startIndex + 1}-
-                {Math.min(startIndex + documentsPerPage, filteredDocuments.length)} {t("DocumentsPage.document_list.of")}{' '}
-                {filteredDocuments.length} {t("DocumentsPage.document_list.documents")}
+                {Math.min(startIndex + documentsPerPage, itemsToDisplay.length)} {t("DocumentsPage.document_list.of")}{' '}
+                {itemsToDisplay.length} {t("DocumentsPage.document_list.documents")}
               </div>
 
               <div className="flex items-center space-x-2">
@@ -739,7 +876,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Empty state for main documents */}
-      {!isInFolder && activeTab !== 'archived' && activeTab !== 'shared' && filteredDocuments.length === 0 && !isLoadingArchived && (
+      {!isInFolder && activeTab !== 'archived' && activeTab !== 'shared' && itemsToDisplay.length === 0 && !isLoadingArchived && (
         <EmptyDocumentState
           documentsCount={documents.length}
           isInFolder={isInFolder}
@@ -748,7 +885,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       )}
 
       {/* Keyboard shortcut hint */}
-      {activeTab !== 'archived' && filteredDocuments.length > 0 && (
+      {activeTab !== 'archived' && itemsToDisplay.length > 0 && (
         <div className="mt-4 text-xs text-muted-foreground text-center">
           <kbd className="px-1.5 py-0.5 bg-muted rounded text-[10px]">Ctrl</kbd>
           {' + '}

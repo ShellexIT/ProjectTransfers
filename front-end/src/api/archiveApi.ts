@@ -10,6 +10,7 @@ export interface ArchivedDocument {
   archived: boolean;
   archivedAt: string;
   isCompressed: boolean;
+  projectId?: string;
 }
 
 export interface ArchiveResult {

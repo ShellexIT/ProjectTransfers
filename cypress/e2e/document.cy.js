@@ -249,12 +249,12 @@ describe('Documents page test', () => {
 
     cy.get('select')
       .should('be.visible')
-      .select('Quote')
-      .should('have.value', 'quote');
+      .select('docx')
+      .should('have.value', 'docx');
 
     cy.get('select')
-      .select('Contract')
-      .should('have.value', 'contract');
+      .select('folder')
+      .should('have.value', 'folder');
   });
 
   it('shows the New button', () => {
@@ -473,8 +473,11 @@ describe('Documents page test', () => {
       .parent() // Third parent: div.flex-[2]
       .parent() // Fourth parent: the row div
       .within(() => {
-        cy.contains('button', 'Share').should('be.visible').and('be.disabled');
+        // Click the kebab menu button
+        cy.get('button[title="More options"]').click();
       });
+    // Check that Share option is disabled (search outside .within() scope)
+    cy.get('[data-testid="kebab-menu-share-button"]').should('be.visible').and('be.disabled');
 
   });
 

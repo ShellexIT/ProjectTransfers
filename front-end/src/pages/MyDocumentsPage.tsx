@@ -1,7 +1,6 @@
 import React, { useEffect } from 'react';
 import { useLoaderData } from 'react-router-dom';
 import DocumentCreationWizard from '../components/MyDocuments/DocumentCreationWizard';
-import Sidebar from '../components/ui/Sidebar';
 import { useAuthContext, type User } from '../context/authContext';
 
 const MyDocumentsPage: React.FC = () => {
@@ -20,11 +19,10 @@ const MyDocumentsPage: React.FC = () => {
       style={{ backgroundColor: 'var(--background)', color: 'var(--foreground)' }}
     >
       <div className="flex min-h-screen">
-        <Sidebar />
       </div>
 
       <div
-        className="flex-1 w-full min-h-screen"
+        className="flex-1 w-full min-h-screen min-w-0 overflow-x-auto"
         style={{ backgroundColor: 'var(--background)', color: 'var(--foreground)' }}
       >
         <DocumentCreationWizard />

@@ -69,6 +69,7 @@ export interface DocumentSelectionFormProps {
 export interface DocumentListProps {
   documents: GeneratedDocument[];
   projects: Project[];
+  projectById: Map<string, { id: string; name: string }>;
   searchTerm: string;
   // eslint-disable-next-line no-unused-vars
   setSearchTerm: (term: string) => void;
@@ -84,6 +85,8 @@ export interface DocumentListProps {
   onNewDocument: () => void;
   // eslint-disable-next-line no-unused-vars
   onDownload: (doc: GeneratedDocument) => void;
+  // eslint-disable-next-line no-unused-vars
+  onPreview: (doc: GeneratedDocument) => void;
   onCreateProject: () => void;
   // eslint-disable-next-line no-unused-vars 
   onDeleteProject: (projectId: string) => void;
@@ -95,7 +98,7 @@ export interface DocumentListProps {
   // eslint-disable-next-line no-unused-vars
   onBreadcrumbClick: (breadcrumbIndex: number) => void;
   // eslint-disable-next-line no-unused-vars
-  onDeleteDocument?: (document: GeneratedDocument) => void;
+  onDeleteDocument?: (doc: GeneratedDocument) => void;
 }
 
 export interface FilterBarProps {
@@ -149,4 +152,5 @@ export interface DocumentProcessingState {
   formData: DocumentFormData;
   isCompleted: boolean;
   initialData?: Record<string, string>;
+  hasError?: boolean;
 }

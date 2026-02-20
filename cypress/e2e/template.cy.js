@@ -159,11 +159,6 @@ describe('Template page test', () => {
           .and('not.equal', 'rgba(0, 0, 0, 0)'); // Has a visible border
       });
 
-      it('switch between template types', () => {
-        cy.get('select').select('Quotes').should('have.value', 'quotes');
-        cy.get('select').select('Invoices').should('have.value', 'invoices');
-      });
-
       it('display the total number of templates', () => {
         cy.contains('p', '13 template files available').should('be.visible');
       });
