@@ -87,8 +87,15 @@ export default function Header({ location }: { location?: string }) {
 
   return (
     <>
-      <header className="border-b border-border bg-sidebar">
-        <div className="w-full px-6 py-4 flex items-center justify-between">
+      <header
+        className="border-b bg-background"
+        style={{
+          borderColor: "var(--border)",
+          backdropFilter: "blur(12px)",
+        }}
+      >
+        <div className="w-full px-6 py-3 flex items-center justify-between">
+          {/* Left: Logo + Breadcrumb */}
           <div className="flex items-center gap-3">
             <ShellexLogo onClick={handleHome} />
 

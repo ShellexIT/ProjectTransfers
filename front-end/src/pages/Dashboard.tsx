@@ -91,11 +91,8 @@ export default function ShellexDashboard() {
   return (
     <div className="flex flex-row min-h-screen bg-background text-foreground">
     
-
       {/* Main Area */}
       <div className="flex-1 flex flex-col min-h-screen bg-background">
-      
-
         {/* Content */}
         <main className="w-full px-6 py-8">
           {/* Stats Grid */}
@@ -154,7 +151,7 @@ export default function ShellexDashboard() {
                       return (
                         <div
                           key={draft.id}
-                          className="group relative flex flex-col p-4 bg-background border border-border rounded-lg hover:border-primary/50 transition-all cursor-pointer"
+                          className="group relative flex flex-col p-4 bg-card border dark:border-2  border-border rounded-lg hover:border-primary/50 transition-all cursor-pointer"
                           onClick={() => navigate("/myDocuments", {
                             state: {
                               startAction: "resumeDraft",
@@ -227,12 +224,12 @@ export default function ShellexDashboard() {
                       {[1, 2, 3].map((i) => (
                         <div
                           key={i}
-                          className="h-16 bg-muted/50 rounded-lg animate-pulse"
+                          className="h-16 bg-card/50 rounded-lg animate-pulse"
                         />
                       ))}
                     </div>
                   ) : recentDocuments.length === 0 ? (
-                    <div className="text-center py-12 bg-muted/30 rounded-lg border border-dashed border-border">
+                    <div className="text-center py-12 bg-muted/30 rounded-lg border dark:border-2 border-dashed border-border">
                       <FileText className="w-12 h-12 text-muted-foreground mx-auto mb-3 opacity-50" />
                       <p className="text-muted-foreground">
                         {t("Dashboard.recent.empty")}
@@ -242,7 +239,7 @@ export default function ShellexDashboard() {
                     recentDocuments.map((doc) => (
                       <div
                         key={doc.id}
-                        className="group flex items-center justify-between p-4 bg-background border border-border rounded-lg"
+                        className="group flex items-center justify-between p-4 bg-card border dark:border-2 border-border rounded-lg"
                       >
                         <div className="flex items-center gap-4">
                           <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">

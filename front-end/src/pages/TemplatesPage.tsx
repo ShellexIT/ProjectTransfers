@@ -10,6 +10,7 @@ import {
   TableRow,
   TableBody,
   TableCell,
+  TableCaption,
 } from "../components/ui/table";
 import { Button } from "../components/ui/button";
 import { templateApiService } from "../services/dataFetchingApi";
@@ -526,7 +527,7 @@ export default function TemplatePage() {
       >
 
         {/* Main Content */}
-        <main className="w-full h-screen px-6">
+        <main className=" h-100% bg-card m-6 p-4 border border-border rounded-lg">
           {/* Tabs, search bar, and new template button */}
           <div className="flex justify-between items-center m-2 gap-3">
             <div className="flex">
@@ -538,25 +539,19 @@ export default function TemplatePage() {
               </button>
             </div>
 
+
+            {/* search bar */}
             <div className="flex w-full gap-2">
-              <div
-                style={{
-                  border: "1px solid var(--muted)",
-                  borderRadius: "var(--radius)",
-                  padding: "0.25rem",
-                  display: "flex",
-                  alignItems: "center",
-                  flex: 2,
-                }}
+              <div className=" flex flex-2 items-center border dark:border-2 border-border rounded-(--radius) p-1"
               >
-                <Search style={{ color: "var(--muted-foreground)" }} />
+                <Search className={` ${searchTerm == "" ? 'text-foreground/50': 'text-foreground'}`} />
                 <input
-                  className="w-full bg-transparent outline-none px-2"
                   id="template-search"
                   value={searchTerm}
                   onChange={(e) => setSearchTerm(e.target.value.trimStart())}
                   placeholder={t("TemplatesPage.search_placeholder")}
-                  style={{ color: "var(--foreground)" }}
+                  className={`w-full bg-transparent outline-none px-2 text-foreground placeholder:text-foreground/50`}
+
                 />
                 {searchTerm.length > 0 && (
                   <X
@@ -580,41 +575,18 @@ export default function TemplatePage() {
             {filteredTemplatesList(searchTerm).length} {t("TemplatesPage.total_templates")}
           </p>
 
-          {/* Bulk Actions Bar — admin only */}
-          {isAdmin && selectedTemplates.size > 0 && (
-            <div
-              style={{
-                margin: "0.5rem",
-                padding: "0.75rem 1rem",
-                backgroundColor: "var(--muted)",
-                borderRadius: "var(--radius)",
-                display: "flex",
-                alignItems: "center",
-                justifyContent: "space-between",
-                gap: "1rem",
-              }}
-            >
-              <span style={{ fontWeight: 500, color: "var(--foreground)" }}>
+          {/* Bulk Actions Bar */}
+          {selectedTemplates.size > 0 && (
+            <div className="m-2 px-3 py-4 bg-foreground/10 rounded-lg flex items-center justify-between gap-4 ">
+              <span className="text-foreground font-medium">
                 {t("TemplatesPage.table.selected_count", { count: String(selectedTemplates.size) })}
               </span>
-              <div style={{ display: "flex", gap: "0.5rem" }}>
+              <div className="flex gap-2 " >
                 <Button
                   onClick={handleBulkDownload}
                   disabled={isDownloading !== null || isDeleting !== null}
-                  style={{
-                    backgroundColor: "#9B9A30",
-                    color: "white",
-                    padding: "0.5rem 1rem",
-                    borderRadius: "var(--radius)",
-                    border: "none",
-                    cursor: isDownloading !== null || isDeleting !== null ? "not-allowed" : "pointer",
-                    opacity: isDownloading !== null || isDeleting !== null ? 0.6 : 1,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                  className="hover:opacity-90 transition-opacity"
+                  className = {`bg-primary text-foreground hover:opacity-90 px-2 py-4 radius-lg transition-opacity flex items-center font-sans gap-2 
+                    ${isDownloading !== null || isDeleting !== null ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 >
                   <Download size={16} />
                   <span>{t("TemplatesPage.table.bulk_download", { count: String(selectedTemplates.size) })}</span>
@@ -622,20 +594,8 @@ export default function TemplatePage() {
                 <Button
                   onClick={handleBulkDelete}
                   disabled={isDownloading !== null || isDeleting !== null}
-                  style={{
-                    backgroundColor: "var(--destructive)",
-                    color: "white",
-                    padding: "0.5rem 1rem",
-                    borderRadius: "var(--radius)",
-                    border: "none",
-                    cursor: isDownloading !== null || isDeleting !== null ? "not-allowed" : "pointer",
-                    opacity: isDownloading !== null || isDeleting !== null ? 0.6 : 1,
-                    display: "flex",
-                    alignItems: "center",
-                    gap: "0.5rem",
-                    fontFamily: "Inter, sans-serif",
-                  }}
-                  className="hover:opacity-90 transition-opacity"
+                  className={`bg-destructive text-white hover:opacity-90 px-2 py-4 radius-lg transition-opacity flex items-center font-sans gap-2
+                    ${isDownloading !== null || isDeleting !== null ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 >
                   <Trash2 size={16} />
                   <span>{t("TemplatesPage.table.bulk_delete", { count: String(selectedTemplates.size) })}</span>
@@ -644,16 +604,16 @@ export default function TemplatePage() {
             </div>
           )}
 
-          <div
-            style={{
-              margin: "0.5rem",
-              overflow: "hidden",
-              borderRadius: "var(--radius)",
-              boxShadow: "var(--shadow-md)",
-            }}
+          <div className="m-2 overflow-hidden border border-border rounded-lg shadow-md"
+            // style={{
+            //   margin: "0.5rem",
+            //   overflow: "hidden",
+            //   borderRadius: "var(--radius)",
+            //   boxShadow: "var(--shadow-md)",
+            // }}
           >
             <div style={{ maxHeight: "75vh", overflowY: "auto" }}>
-              <Table style={{ backgroundColor: "var(--card)", color: "var(--card-foreground)" }}>
+              <Table className="bg-card text-(--card-foreground) ">
                 <TableHeader>
                   <TableRow>
                     <TableHead style={{ width: "5%" }}></TableHead>
@@ -708,14 +668,25 @@ export default function TemplatePage() {
                         return elems;
                       }
 
-                    elems.push(
-                      <TableRow key={`breadcrumb-${currentPath.join("/")}`} style={{ backgroundColor: "var(--muted)" }}>
-                        <TableCell style={{ textAlign: "center" }}>
-                          {filesInCurrentFolder.length > 0 && (
-                            <div
-                              className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${allFilesSelected
-                                  ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
-                                  : isIndeterminate
+                      // Calculate select all state
+                      const filesInCurrentFolder = node.files;
+                      const allFilesSelected = filesInCurrentFolder.length > 0 && 
+                        filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
+                      const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
+                      const isIndeterminate = someFilesSelected && !allFilesSelected;
+
+                    
+                      if (currentPath.length > 0 || filesInCurrentFolder.length > 0) {
+                      elems.push(
+                        <TableRow key={`breadcrumb-${currentPath.join("/")}`} /*style={{ backgroundColor: "var(--muted)" }}*/>
+                        
+                          <TableCell style={{ textAlign: "center" }}>
+                            {filesInCurrentFolder.length > 0 && (
+                              <div
+                                className={`w-4 h-4 hover:bg-hovering rounded border flex items-center justify-center cursor-pointer ${
+                                  allFilesSelected
+                                    ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                    : isIndeterminate
                                     ? "bg-[var(--tab-highlight)]/50 border-[var(--tab-highlight)]"
                                     : "border-[var(--muted-foreground)]"
                                 }`}
@@ -725,47 +696,48 @@ export default function TemplatePage() {
                                   : isIndeterminate
                                     ? "rgba(155, 154, 48, 0.5)"
                                     : "transparent"
-                              }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleSelectAllInFolder(filesInCurrentFolder);
-                              }}
-                            >
-                              {allFilesSelected && (
-                                <svg
-                                  className="w-3 h-3 text-white"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={3}
-                                    d="M5 13l4 4L19 7"
-                                  />
-                                </svg>
-                              )}
-                              {isIndeterminate && (
-                                <div className="w-2 h-0.5 bg-white rounded" />
-                              )}
-                            </div>
-                          )}
-                        </TableCell>
-                        <TableCell colSpan={7} style={{ fontWeight: 500 }}>
-                          {currentPath.length === 0 ? null : (
-                            <span
-                              role="button"
-                              onClick={() => setCurrentPath(currentPath.slice(0, -1))}
-                              style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
-                            >
-                              <ChevronLeft size={16} style={{ marginRight: "0.5rem" }} />
-                              {currentPath.join(" / ")}
-                            </span>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleSelectAllInFolder(filesInCurrentFolder);
+                                }}
+                              >
+                                {allFilesSelected && (
+                                  <svg
+                                    className="w-3 h-3 text-white"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={3}
+                                      d="M5 13l4 4L19 7"
+                                    />
+                                  </svg>
+                                )}
+                                {isIndeterminate && (
+                                  <div className="w-2 h-0.5 bg-white rounded" />
+                                )}
+                              </div>
+                            )}
+                          </TableCell>
+                          <TableCell colSpan={7} style={{ fontWeight: 500 }}>
+                            {currentPath.length === 0 ? null : (
+                              <span
+                                role="button"
+                                onClick={() => setCurrentPath(currentPath.slice(0, -1))}
+                                style={{ cursor: "pointer", display: "inline-flex", alignItems: "center" }}
+                              >
+                                <ChevronLeft size={16} style={{ marginRight: "0.5rem" }} />
+                                {currentPath.join(" / ")}
+                              </span>
+                            )}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    }
 
                     const childKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b));
                     childKeys.forEach((ck) => {
@@ -792,13 +764,9 @@ export default function TemplatePage() {
                       const isSelected = selectedTemplates.has(row.id);
 
                       elems.push(
-                        <TableRow
-                          key={`file-${i}`}
-                          className="bg-card"
-                          style={{
-                            borderLeft: isSelected ? "2px solid var(--tab-highlight)" : "none",
-                            backgroundColor: isSelected ? "rgba(155, 154, 48, 0.05)" : "transparent"
-                          }}
+                        <TableRow 
+                          key={`file-${i}`} 
+                          className={`hover:bg-(--hovering) ${isSelected ? "border-l-2 border-l-(--tab-highlight) bg-(--hovering)":"border-none bg-card"}`}
                         >
                           {/* Checkbox column — admin only */}
                           <TableCell style={{ textAlign: "center" }}>
