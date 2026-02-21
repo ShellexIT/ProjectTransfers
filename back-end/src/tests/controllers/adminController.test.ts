@@ -2,24 +2,25 @@ import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { Request, Response } from 'express';
 import { AdminController } from '../../controllers/adminController';
 
-const mockAdminService = {
-    getAllUsers: vi.fn(),
-    updateUserRole: vi.fn(),
-    getSystemStats: vi.fn(),
-    getAllDocuments: vi.fn(),
-    getTotalDocumentCount: vi.fn(),
-    grantDocumentAccess: vi.fn(),
-    revokeDocumentAccess: vi.fn(),
-    getDocumentAccessList: vi.fn(),
-    getDocumentOwner: vi.fn(),
-    getDocumentForAdmin: vi.fn(),
-    deleteDocumentForAdmin: vi.fn(),
-};
-
-const mockArchiveService = {
-    archiveDocument: vi.fn(),
-    unarchiveDocument: vi.fn(),
-};
+const { mockAdminService, mockArchiveService } = vi.hoisted(() => ({
+    mockAdminService: {
+        getAllUsers: vi.fn(),
+        updateUserRole: vi.fn(),
+        getSystemStats: vi.fn(),
+        getAllDocuments: vi.fn(),
+        getTotalDocumentCount: vi.fn(),
+        grantDocumentAccess: vi.fn(),
+        revokeDocumentAccess: vi.fn(),
+        getDocumentAccessList: vi.fn(),
+        getDocumentOwner: vi.fn(),
+        getDocumentForAdmin: vi.fn(),
+        deleteDocumentForAdmin: vi.fn(),
+    },
+    mockArchiveService: {
+        archiveDocument: vi.fn(),
+        unarchiveDocument: vi.fn(),
+    }
+}));
 
 vi.mock('../../container', () => ({
     container: {

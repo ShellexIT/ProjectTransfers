@@ -8,19 +8,21 @@ vi.mock('../../middlewares/adminMiddleware', () => ({
     adminMiddleware: (req: any, res: any, next: any) => next()
 }));
 
-const mockAdminController = {
-    getAllUsers: vi.fn((req, res) => res.status(200).send({ route: 'getAllUsers' })),
-    updateUserRole: vi.fn((req, res) => res.status(200).send({ route: 'updateUserRole' })),
-    getSystemStats: vi.fn((req, res) => res.status(200).send({ route: 'getSystemStats' })),
-    getAllDocuments: vi.fn((req, res) => res.status(200).send({ route: 'getAllDocuments' })),
-    grantDocumentAccess: vi.fn((req, res) => res.status(200).send({ route: 'grantDocumentAccess' })),
-    revokeDocumentAccess: vi.fn((req, res) => res.status(200).send({ route: 'revokeDocumentAccess' })),
-    getDocumentAccessList: vi.fn((req, res) => res.status(200).send({ route: 'getDocumentAccessList' })),
-    downloadDocument: vi.fn((req, res) => res.status(200).send({ route: 'downloadDocument' })),
-    deleteDocument: vi.fn((req, res) => res.status(200).send({ route: 'deleteDocument' })),
-    archiveDocument: vi.fn((req, res) => res.status(200).send({ route: 'archiveDocument' })),
-    unarchiveDocument: vi.fn((req, res) => res.status(200).send({ route: 'unarchiveDocument' }))
-};
+const { mockAdminController } = vi.hoisted(() => ({
+    mockAdminController: {
+        getAllUsers: vi.fn((req, res) => res.status(200).send({ route: 'getAllUsers' })),
+        updateUserRole: vi.fn((req, res) => res.status(200).send({ route: 'updateUserRole' })),
+        getSystemStats: vi.fn((req, res) => res.status(200).send({ route: 'getSystemStats' })),
+        getAllDocuments: vi.fn((req, res) => res.status(200).send({ route: 'getAllDocuments' })),
+        grantDocumentAccess: vi.fn((req, res) => res.status(200).send({ route: 'grantDocumentAccess' })),
+        revokeDocumentAccess: vi.fn((req, res) => res.status(200).send({ route: 'revokeDocumentAccess' })),
+        getDocumentAccessList: vi.fn((req, res) => res.status(200).send({ route: 'getDocumentAccessList' })),
+        downloadDocument: vi.fn((req, res) => res.status(200).send({ route: 'downloadDocument' })),
+        deleteDocument: vi.fn((req, res) => res.status(200).send({ route: 'deleteDocument' })),
+        archiveDocument: vi.fn((req, res) => res.status(200).send({ route: 'archiveDocument' })),
+        unarchiveDocument: vi.fn((req, res) => res.status(200).send({ route: 'unarchiveDocument' }))
+    }
+}));
 
 vi.mock('../../container', () => ({
     container: {

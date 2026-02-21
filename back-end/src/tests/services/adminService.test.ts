@@ -203,7 +203,7 @@ describe('AdminService', () => {
             expect(doc?.documentName).toBe('test.docx');
         });
 
-        it('returns null if not found', async => {
+        it('returns null if not found', async () => {
             mockPool.query.mockResolvedValueOnce({ rows: [] });
             const doc = await adminService.getDocumentForAdmin(1);
             expect(doc).toBeNull();
