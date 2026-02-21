@@ -149,14 +149,14 @@ export function SharingDocumentModal({ isOpen, onClose, document }: { isOpen: bo
                         <div
                            id="selected-user-item"
                             key={selectedUser.id}
-                            className="px-4 rounded py-2 bg-secondary/10 hover:bg-secondary/20  min-w-0 cursor-pointer gap-2 flex"
+                            className="px-4 rounded py-2 bg-secondary/10  dark:bg-foreground/5 hover:bg-secondary/20  min-w-0 cursor-pointer gap-2 flex"
                         >
                             <span className="truncate">{selectedUser.displayName}</span>
                             <button
                                 onClick={() => {
                                     setSelectedUsers(selectedUsers.filter(id => id !== selectedUser.id));
                                 }}
-                                className="text-secondary hover:text-secondary/70"
+                                className="text-foreground/30 hover:text-secondary/70"
                             >
                                 &times;
                             </button>
