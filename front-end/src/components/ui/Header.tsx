@@ -1,4 +1,4 @@
-import { FileText, Settings, LogOut, HelpCircle, Shield } from "lucide-react";
+import { FileText, Settings, LogOut, HelpCircle } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -12,7 +12,7 @@ export default function Header({ location }: { location?: string }) {
   const [logoutOpen, setLogoutOpen] = useState(false);
   const navigate = useNavigate();
   const { t } = useLanguageContext();
-  const { user, isAdmin } = useAuthContext();
+  const { user } = useAuthContext();
 
 
   const handleLogout = async () => {
@@ -64,15 +64,7 @@ export default function Header({ location }: { location?: string }) {
             </div>
           </div>
           <div className="flex items-center gap-4">
-            {isAdmin && (
-              <button
-                className="p-2 hover:bg-muted rounded-lg transition-colors text-blue-600"
-                onClick={() => navigate("/admin")}
-                title="Admin Dashboard"
-              >
-                <Shield className="w-5 h-5" />
-              </button>
-            )}
+
             <button
               className="p-2 hover:bg-muted rounded-lg transition-colors"
               onClick={handleHelpClick}

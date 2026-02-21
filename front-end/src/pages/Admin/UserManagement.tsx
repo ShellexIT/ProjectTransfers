@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Users, Search, Shield, User as UserIcon, CheckCircle, XCircle, ArrowLeft } from "lucide-react";
+import { Users, Search, Shield, User as UserIcon, CheckCircle, XCircle, ArrowLeft, AlertTriangle, ChevronDown } from "lucide-react";
 import {
     getAllUsers,
     updateUserRole,
@@ -9,6 +9,75 @@ import Header from "../../components/ui/Header";
 import Sidebar from "../../components/ui/Sidebar";
 import { useNavigate } from "react-router-dom";
 
+// ── Custom confirmation modal ──────────────────────────────────────────────────
+interface ConfirmModalProps {
+    targetUser: UserWithStats;
+    newRole: "admin" | "user";
+    isUpdating: boolean;
+    onConfirm: () => void;
+    onCancel: () => void;
+}
+
+function ConfirmRoleModal({ targetUser, newRole, isUpdating, onConfirm, onCancel }: ConfirmModalProps) {
+    const promoting = newRole === "admin";
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+            {/* Backdrop */}
+            <div
+                className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                onClick={!isUpdating ? onCancel : undefined}
+            />
+            {/* Dialog */}
+            <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6">
+                <div className="flex items-start gap-4">
+                    <div className={`flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center ${promoting ? "bg-purple-100" : "bg-orange-100"}`}>
+                        <AlertTriangle className={`w-5 h-5 ${promoting ? "text-purple-600" : "text-orange-600"}`} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <h3 className="text-base font-semibold text-gray-900">
+                            {promoting ? "Promote to Admin" : "Demote to User"}
+                        </h3>
+                        <p className="mt-1 text-sm text-gray-600">
+                            Are you sure you want to change{" "}
+                            <span className="font-medium text-gray-900">
+                                {targetUser.displayName || targetUser.username}
+                            </span>
+                            's role to{" "}
+                            <span className={`font-semibold ${promoting ? "text-purple-700" : "text-gray-700"}`}>
+                                {promoting ? "Admin" : "User"}
+                            </span>
+                            ?{" "}
+                            {promoting
+                                ? "This grants full administrative access."
+                                : "This will revoke administrative privileges."}
+                        </p>
+                    </div>
+                </div>
+                <div className="mt-6 flex justify-end gap-3">
+                    <button
+                        onClick={onCancel}
+                        disabled={isUpdating}
+                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={onConfirm}
+                        disabled={isUpdating}
+                        className={`px-4 py-2 text-sm font-medium text-white rounded-lg disabled:opacity-60 transition-colors ${promoting
+                            ? "bg-purple-600 hover:bg-purple-700"
+                            : "bg-orange-500 hover:bg-orange-600"
+                            }`}
+                    >
+                        {isUpdating ? "Updating…" : promoting ? "Promote" : "Demote"}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ── Main component ─────────────────────────────────────────────────────────────
 export default function UserManagement() {
     const [users, setUsers] = useState<UserWithStats[]>([]);
     const [filteredUsers, setFilteredUsers] = useState<UserWithStats[]>([]);
@@ -16,25 +85,28 @@ export default function UserManagement() {
     const [error, setError] = useState<string | null>(null);
     const [searchQuery, setSearchQuery] = useState("");
     const [updatingUserId, setUpdatingUserId] = useState<number | null>(null);
+
+    // Modal state
+    const [pendingUser, setPendingUser] = useState<UserWithStats | null>(null);
+    const [pendingRole, setPendingRole] = useState<"admin" | "user">("user");
+
     const navigate = useNavigate();
 
-    useEffect(() => {
-        fetchUsers();
-    }, []);
+    useEffect(() => { fetchUsers(); }, []);
 
     useEffect(() => {
-        // Filter users based on search query
         if (!searchQuery.trim()) {
             setFilteredUsers(users);
         } else {
-            const query = searchQuery.toLowerCase();
-            const filtered = users.filter(
-                (user) =>
-                    user.email.toLowerCase().includes(query) ||
-                    user.username.toLowerCase().includes(query) ||
-                    user.displayName?.toLowerCase().includes(query)
+            const q = searchQuery.toLowerCase();
+            setFilteredUsers(
+                users.filter(
+                    (u) =>
+                        u.email.toLowerCase().includes(q) ||
+                        u.username.toLowerCase().includes(q) ||
+                        u.displayName?.toLowerCase().includes(q)
+                )
             );
-            setFilteredUsers(filtered);
         }
     }, [searchQuery, users]);
 
@@ -52,40 +124,42 @@ export default function UserManagement() {
         }
     }
 
-    async function handleRoleToggle(userId: number, currentRole: string) {
-        const newRole = currentRole === "admin" ? "user" : "admin";
+    function requestRoleChange(user: UserWithStats) {
+        setPendingUser(user);
+        setPendingRole(user.role === "admin" ? "user" : "admin");
+    }
 
-        const confirmed = window.confirm(
-            `Are you sure you want to change this user's role to ${newRole.toUpperCase()}?`
-        );
-
-        if (!confirmed) return;
-
+    async function confirmRoleChange() {
+        if (!pendingUser) return;
         try {
-            setUpdatingUserId(userId);
-            await updateUserRole(userId, newRole as "admin" | "user");
-
-            // Update local state
+            setUpdatingUserId(pendingUser.id);
+            await updateUserRole(pendingUser.id, pendingRole);
             setUsers((prev) =>
-                prev.map((user) =>
-                    user.id === userId ? { ...user, role: newRole } : user
+                prev.map((u) =>
+                    u.id === pendingUser.id ? { ...u, role: pendingRole } : u
                 )
             );
         } catch (err) {
             console.error("Failed to update user role:", err);
-            alert("Failed to update user role. " + (err instanceof Error ? err.message : ""));
         } finally {
             setUpdatingUserId(null);
+            setPendingUser(null);
         }
     }
 
+    function cancelRoleChange() {
+        if (updatingUserId !== null) return; // don't dismiss while request is in flight
+        setPendingUser(null);
+    }
+
+    // ── Loading / error states ─────────────────────────────────────────────────
     if (loading) {
         return (
-            <div className="flex flex-row min-h-screen bg-background text-foreground">
+            <div className="flex flex-row h-screen overflow-hidden bg-background text-foreground">
                 <Sidebar />
-                <div className="flex-1 flex flex-col min-h-screen bg-background">
+                <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
                     <Header />
-                    <div className="flex items-center justify-center h-[80vh]">
+                    <div className="flex items-center justify-center flex-1">
                         <div className="text-center">
                             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
                             <p className="text-gray-600">Loading users...</p>
@@ -98,11 +172,11 @@ export default function UserManagement() {
 
     if (error) {
         return (
-            <div className="flex flex-row min-h-screen bg-background text-foreground">
+            <div className="flex flex-row h-screen overflow-hidden bg-background text-foreground">
                 <Sidebar />
-                <div className="flex-1 flex flex-col min-h-screen bg-background">
+                <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
                     <Header />
-                    <div className="flex items-center justify-center h-[80vh]">
+                    <div className="flex items-center justify-center flex-1">
                         <div className="text-center">
                             <Users className="w-16 h-16 text-red-500 mx-auto mb-4" />
                             <p className="text-red-600 text-lg">{error}</p>
@@ -113,120 +187,124 @@ export default function UserManagement() {
         );
     }
 
+    // ── Main render ────────────────────────────────────────────────────────────
     return (
-        <div className="flex flex-row min-h-screen bg-background text-foreground">
+        <div className="flex flex-row h-screen overflow-hidden bg-background text-foreground">
             <Sidebar />
-            <div className="flex-1 flex flex-col min-h-screen bg-background">
+
+            {/* Right-hand column: header + non-scrolling chrome + scrollable table */}
+            <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
                 <Header />
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+
+                {/* Non-scrolling chrome: page title, stats, search */}
+                <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 pt-6 pb-4 space-y-4">
                     {/* Page Header */}
-                    <div className="mb-8">
+                    <div>
                         <button
                             onClick={() => navigate("/admin")}
-                            className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 mb-4 transition-colors"
+                            className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 mb-3 transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
                             Back to Admin Dashboard
                         </button>
-                        <div className="flex items-center gap-3 mb-2">
-                            <Users className="w-8 h-8 text-blue-600" />
-                            <h1 className="text-3xl font-bold text-gray-900">User Management</h1>
+                        <div className="flex items-center gap-3 mb-1">
+                            <Users className="w-7 h-7 text-blue-600" />
+                            <h1 className="text-2xl font-bold text-gray-900">User Management</h1>
                         </div>
-                        <p className="text-gray-600">
+                        <p className="text-gray-600 text-sm">
                             Manage user roles and permissions across the system
                         </p>
                     </div>
 
-                    {/* Stats Summary */}
-                    <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
-                        <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-blue-500">
-                            <p className="text-sm text-gray-600">Total Users</p>
-                            <p className="text-2xl font-bold text-gray-900">{users.length}</p>
+                    {/* Stats */}
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-blue-500">
+                            <p className="text-xs text-gray-600">Total Users</p>
+                            <p className="text-xl font-bold text-gray-900">{users.length}</p>
                         </div>
-                        <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-purple-500">
-                            <p className="text-sm text-gray-600">Administrators</p>
-                            <p className="text-2xl font-bold text-gray-900">
+                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-purple-500">
+                            <p className="text-xs text-gray-600">Administrators</p>
+                            <p className="text-xl font-bold text-gray-900">
                                 {users.filter((u) => u.role === "admin").length}
                             </p>
                         </div>
-                        <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-green-500">
-                            <p className="text-sm text-gray-600">Regular Users</p>
-                            <p className="text-2xl font-bold text-gray-900">
+                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-green-500">
+                            <p className="text-xs text-gray-600">Regular Users</p>
+                            <p className="text-xl font-bold text-gray-900">
                                 {users.filter((u) => u.role === "user").length}
                             </p>
                         </div>
-                        <div className="bg-white rounded-lg shadow-sm p-4 border-l-4 border-orange-500">
-                            <p className="text-sm text-gray-600">Azure AD Users</p>
-                            <p className="text-2xl font-bold text-gray-900">
+                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-orange-500">
+                            <p className="text-xs text-gray-600">Azure AD Users</p>
+                            <p className="text-xl font-bold text-gray-900">
                                 {users.filter((u) => u.authProvider === "azure_ad").length}
                             </p>
                         </div>
                     </div>
 
-                    {/* Search Bar */}
-                    <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
+                    {/* Search */}
+                    <div className="bg-white rounded-lg shadow-sm p-3">
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
                             <input
                                 type="text"
-                                placeholder="Search by email, username, or display name..."
+                                placeholder="Search by email, username, or display name…"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                             />
                         </div>
                         {searchQuery && (
-                            <p className="mt-2 text-sm text-gray-600">
+                            <p className="mt-1 text-xs text-gray-500">
                                 Found {filteredUsers.length} user(s)
                             </p>
                         )}
                     </div>
+                </div>
 
-                    {/* Users Table */}
-                    <div className="bg-white rounded-lg shadow-md overflow-hidden">
-                        <div className="overflow-x-auto">
-                            <table className="min-w-full divide-y divide-gray-200">
-                                <thead className="bg-gray-50">
+                {/* Scrollable table — takes all remaining height */}
+                <div className="flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 pb-6 min-h-0">
+                    <div className="h-full bg-white rounded-lg shadow-md flex flex-col overflow-hidden">
+                        <div className="overflow-y-auto flex-1">
+                            <table className="w-full table-fixed divide-y divide-gray-200">
+                                <colgroup>
+                                    <col className="w-[32%]" />
+                                    <col className="w-[13%]" />
+                                    <col className="w-[22%]" />
+                                    <col className="w-[10%]" />
+                                    <col className="w-[13%]" />
+                                </colgroup>
+                                <thead className="bg-gray-50 sticky top-0 z-10">
                                     <tr>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            User
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Auth
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Role
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Documents
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Status
-                                        </th>
-                                        <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">
-                                            Actions
-                                        </th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Auth</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Docs</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                                     </tr>
                                 </thead>
                                 <tbody className="bg-white divide-y divide-gray-200">
                                     {filteredUsers.map((user) => (
                                         <tr key={user.id} className="hover:bg-gray-50">
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                <div className="flex items-center">
-                                                    <div className="flex-shrink-0 h-10 w-10 bg-gray-200 rounded-full flex items-center justify-center">
-                                                        <UserIcon className="h-5 w-5 text-gray-600" />
+                                            {/* User */}
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className="flex-shrink-0 h-8 w-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                        <UserIcon className="h-4 w-4 text-gray-600" />
                                                     </div>
-                                                    <div className="ml-4">
-                                                        <div className="text-sm font-medium text-gray-900">
+                                                    <div className="min-w-0">
+                                                        <div className="text-sm font-medium text-gray-900 truncate">
                                                             {user.displayName || user.username}
                                                         </div>
-                                                        <div className="text-sm text-gray-500">{user.email}</div>
+                                                        <div className="text-xs text-gray-500 truncate">{user.email}</div>
                                                     </div>
                                                 </div>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+
+                                            {/* Auth */}
+                                            <td className="px-4 py-3">
                                                 <span
-                                                    className={`px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${user.authProvider === "azure_ad"
+                                                    className={`px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${user.authProvider === "azure_ad"
                                                         ? "bg-blue-100 text-blue-800"
                                                         : "bg-gray-100 text-gray-800"
                                                         }`}
@@ -234,65 +312,82 @@ export default function UserManagement() {
                                                     {user.authProvider === "azure_ad" ? "Azure AD" : "Local"}
                                                 </span>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
-                                                {user.role === "admin" ? (
-                                                    <span className="flex items-center gap-1 text-purple-600 font-medium">
-                                                        <Shield className="w-4 h-4" />
-                                                        Admin
-                                                    </span>
-                                                ) : (
-                                                    <span className="text-gray-600">User</span>
-                                                )}
+
+                                            {/* Role — clickable badge that triggers the modal */}
+                                            <td className="px-4 py-3">
+                                                <button
+                                                    onClick={() => requestRoleChange(user)}
+                                                    disabled={updatingUserId === user.id}
+                                                    title={user.role === "admin" ? "Click to demote to User" : "Click to promote to Admin"}
+                                                    className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${user.role === "admin"
+                                                        ? "bg-purple-100 text-purple-700 hover:bg-purple-200"
+                                                        : "bg-gray-100 text-gray-700 hover:bg-blue-100 hover:text-blue-700"
+                                                        }`}
+                                                >
+                                                    {updatingUserId === user.id ? (
+                                                        <span className="animate-pulse">Updating…</span>
+                                                    ) : user.role === "admin" ? (
+                                                        <>
+                                                            <Shield className="w-3 h-3 flex-shrink-0" />
+                                                            Admin
+                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            User
+                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                        </>
+                                                    )}
+                                                </button>
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+
+                                            {/* Docs */}
+                                            <td className="px-4 py-3 text-sm text-gray-500">
                                                 {user.documentCount || 0}
                                             </td>
-                                            <td className="px-6 py-4 whitespace-nowrap">
+
+                                            {/* Status */}
+                                            <td className="px-4 py-3">
                                                 {user.emailVerified ? (
                                                     <span className="flex items-center gap-1 text-green-600 text-sm">
-                                                        <CheckCircle className="w-4 h-4" />
+                                                        <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
                                                         Verified
                                                     </span>
                                                 ) : (
                                                     <span className="flex items-center gap-1 text-orange-600 text-sm">
-                                                        <XCircle className="w-4 h-4" />
+                                                        <XCircle className="w-3.5 h-3.5 flex-shrink-0" />
                                                         Unverified
                                                     </span>
                                                 )}
-                                            </td>
-                                            <td className="px-6 py-4 whitespace-nowrap text-sm">
-                                                <button
-                                                    onClick={() => handleRoleToggle(user.id, user.role)}
-                                                    disabled={updatingUserId === user.id}
-                                                    className={`px-3 py-1 rounded-md font-medium transition-colors ${user.role === "admin"
-                                                        ? "bg-orange-100 text-orange-700 hover:bg-orange-200"
-                                                        : "bg-blue-100 text-blue-700 hover:bg-blue-200"
-                                                        } disabled:opacity-50 disabled:cursor-not-allowed`}
-                                                >
-                                                    {updatingUserId === user.id
-                                                        ? "Updating..."
-                                                        : user.role === "admin"
-                                                            ? "Demote to User"
-                                                            : "Promote to Admin"}
-                                                </button>
                                             </td>
                                         </tr>
                                     ))}
                                 </tbody>
                             </table>
-                        </div>
 
-                        {filteredUsers.length === 0 && (
-                            <div className="text-center py-12">
-                                <Users className="mx-auto h-12 w-12 text-gray-400" />
-                                <p className="mt-2 text-sm text-gray-600">
-                                    {searchQuery ? "No users found matching your search" : "No users found"}
-                                </p>
-                            </div>
-                        )}
+                            {filteredUsers.length === 0 && (
+                                <div className="text-center py-16">
+                                    <Users className="mx-auto h-12 w-12 text-gray-300" />
+                                    <p className="mt-2 text-sm text-gray-500">
+                                        {searchQuery ? "No users match your search" : "No users found"}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
                     </div>
                 </div>
             </div>
+
+            {/* Custom confirmation modal */}
+            {pendingUser && (
+                <ConfirmRoleModal
+                    targetUser={pendingUser}
+                    newRole={pendingRole}
+                    isUpdating={updatingUserId === pendingUser.id}
+                    onConfirm={confirmRoleChange}
+                    onCancel={cancelRoleChange}
+                />
+            )}
         </div>
     );
 }
