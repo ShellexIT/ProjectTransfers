@@ -17,24 +17,7 @@ const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({
   const { t } = useLanguageContext();
   
   return (
-    <div className="w-full h-10 bg-muted/30 px-6 sm:px-7 flex items-center mb-4">
-      {/* Select All Checkbox */}
-      {showCheckbox && (
-        <div className="w-8 mr-2 flex items-center justify-center">
-          <input
-            type="checkbox"
-            checked={allSelected === true}
-            ref={(input) => {
-              if (input) {
-                input.indeterminate = allSelected === 'indeterminate';
-              }
-            }}
-            onChange={onSelectAll}
-            className="w-4 h-4 rounded border-border cursor-pointer accent-[#9B9A30]"
-            title={t('DocumentsPage.table.select_all')}
-          />
-        </div>
-      )}
+    <div className="w-full h-10 bg-table-header sm:px-7 flex items-center border border-border rounded-t-lg">
       
       {/* File Name */}
       <div className="flex-[2] px-6 min-w-0 ">

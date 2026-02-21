@@ -558,7 +558,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   }
 
   return (
-    <div className="w-full max-w-6xl mx-auto bg-card rounded-lg shadow-xl">
+    <div className="w-full max-w-6xl mx-auto bg-card border border-border rounded-lg shadow-xl">
       {/* Header */}
       <div className="w-full h-[54px] border-b border-border px-5 py-4 flex items-center justify-between">
         <div className="flex items-center gap-4">
@@ -854,7 +854,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                       {t("DocumentsPage.selection_form.table.no_templates")}
                     </div>
                   ) : (
-                    <div className="max-h-[48vh] overflow-y-auto">
+                    <div className="max-h-[48vh]  border border-border rounded-lg overflow-y-auto">
                       <Table>
                         <TableHeader>
                           <TableRow>
