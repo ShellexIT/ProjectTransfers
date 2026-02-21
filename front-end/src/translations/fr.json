@@ -650,6 +650,15 @@
                 "archived": "Archivés"
             },
             "search_placeholder": "Rechercher par nom de document ou propriétaire…",
+            "filters": {
+                "status": "Statut Cible:",
+                "status_all": "Tous les Documents",
+                "status_active": "Actifs Uniquement",
+                "status_archived": "Archivés Uniquement",
+                "date_start": "Date de Début",
+                "date_end": "Date de Fin",
+                "clear": "Effacer"
+            },
             "found_count": "{{count}} document(s) trouvé(s)",
             "table": {
                 "document": "Document",

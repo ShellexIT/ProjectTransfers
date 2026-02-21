@@ -653,6 +653,15 @@
                 "archived": "Archived"
             },
             "search_placeholder": "Search by document name or owner…",
+            "filters": {
+                "status": "Target Status:",
+                "status_all": "All Documents",
+                "status_active": "Active Only",
+                "status_archived": "Archived Only",
+                "date_start": "Start Date",
+                "date_end": "End Date",
+                "clear": "Clear Filters"
+            },
             "found_count": "Found {{count}} document(s)",
             "table": {
                 "document": "Document",
