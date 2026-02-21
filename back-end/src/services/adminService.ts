@@ -150,10 +150,9 @@ export class AdminService {
         const query = `
       SELECT 
         d.id,
-        d.name,
-        d.file_path,
+        d.document_name AS name,
         d.created_at,
-        d.is_archived,
+        d.archived AS is_archived,
         d.user_id,
         u.email as owner_email,
         u.username as owner_username,
@@ -169,7 +168,6 @@ export class AdminService {
         return result.rows.map((row) => ({
             id: row.id,
             name: row.name,
-            filePath: row.file_path,
             createdAt: row.created_at,
             isArchived: row.is_archived,
             userId: row.user_id,
@@ -294,6 +292,50 @@ export class AdminService {
             lastLoginAt: row.last_login_at || undefined,
             createdAt: row.created_at || undefined,
             azureGroups: undefined,
+        };
+    }
+
+    /**
+     * Get a single document's content for admin download (no ownership check)
+     */
+    async getDocumentForAdmin(documentId: number): Promise<{
+        id: number;
+        documentName: string;
+        mimeType: string;
+        fileContent: Buffer;
+        isCompressed: boolean;
+    } | null> {
+        const query = `
+            SELECT id, document_name, mime_type, file_content, is_compressed
+            FROM "document"
+            WHERE id = $1
+        `;
+        const result = await this.pool.query(query, [documentId]);
+        if (result.rows.length === 0) return null;
+        const row = result.rows[0];
+        return {
+            id: row.id,
+            documentName: row.document_name,
+            mimeType: row.mime_type,
+            fileContent: row.file_content,
+            isCompressed: row.is_compressed,
+        };
+    }
+
+    /**
+     * Permanently delete a document by ID (no ownership check — admin only)
+     */
+    async deleteDocumentForAdmin(documentId: number): Promise<{ id: number; documentName: string } | null> {
+        const query = `
+            DELETE FROM "document"
+            WHERE id = $1
+            RETURNING id, document_name
+        `;
+        const result = await this.pool.query(query, [documentId]);
+        if (result.rows.length === 0) return null;
+        return {
+            id: result.rows[0].id,
+            documentName: result.rows[0].document_name,
         };
     }
 }

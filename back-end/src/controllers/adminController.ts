@@ -289,6 +289,76 @@ export class AdminController {
             });
         }
     }
+
+    /**
+     * Download a document (admin — no ownership check)
+     * GET /api/admin/documents/:id/download
+     */
+    async downloadDocument(req: Request, res: Response): Promise<void> {
+        try {
+            const documentId = Number.parseInt(req.params.id, 10);
+
+            if (Number.isNaN(documentId)) {
+                res.status(400).json({ error: "Invalid document ID" });
+                return;
+            }
+
+            const document = await container.adminService.getDocumentForAdmin(documentId);
+
+            if (!document?.fileContent) {
+                res.status(404).json({ error: "Document not found" });
+                return;
+            }
+
+            const filename = document.documentName.endsWith(".docx")
+                ? document.documentName
+                : `${document.documentName}.docx`;
+
+            res.setHeader("Content-Type", document.mimeType || "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
+            res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
+            res.send(document.fileContent);
+        } catch (error) {
+            console.error("Error in admin downloadDocument:", error);
+            res.status(500).json({
+                error: "Failed to download document",
+                message: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    }
+
+    /**
+     * Delete a document (admin — no ownership check)
+     * DELETE /api/admin/documents/:id
+     */
+    async deleteDocument(req: Request, res: Response): Promise<void> {
+        try {
+            const documentId = Number.parseInt(req.params.id, 10);
+
+            if (Number.isNaN(documentId) || documentId <= 0) {
+                res.status(400).json({ error: "Invalid document ID" });
+                return;
+            }
+
+            const deleted = await container.adminService.deleteDocumentForAdmin(documentId);
+
+            if (!deleted) {
+                res.status(404).json({ error: "Document not found" });
+                return;
+            }
+
+            res.status(200).json({
+                success: true,
+                message: "Document deleted successfully",
+                data: { id: deleted.id, documentName: deleted.documentName, deletedAt: new Date().toISOString() },
+            });
+        } catch (error) {
+            console.error("Error in admin deleteDocument:", error);
+            res.status(500).json({
+                error: "Failed to delete document",
+                message: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    }
 }
 
 export default new AdminController();

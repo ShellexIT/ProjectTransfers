@@ -1,13 +1,7 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
-    FileText,
-    Search,
-    Shield,
-    X,
-    Plus,
-    User as UserIcon,
-    Lock,
-    ArrowLeft,
+    FileText, Search, Share2, X, Plus, User as UserIcon,
+    ArrowLeft, Download, Trash2, Archive, RotateCcw, AlertTriangle, Eye,
 } from "lucide-react";
 import {
     getAllDocuments,
@@ -15,53 +9,125 @@ import {
     revokeDocumentAccess,
     getDocumentAccessList,
     getAllUsers,
+    adminDeleteDocument,
+    adminDownloadDocument,
     type DocumentWithOwner,
     type DocumentAccessItem,
     type UserWithStats,
 } from "../../api/adminApi";
+import { archiveDocument, unarchiveDocument } from "../../api/archiveApi";
 import Header from "../../components/ui/Header";
 import Sidebar from "../../components/ui/Sidebar";
 import { useNavigate } from "react-router-dom";
 
+// ── Delete confirmation modal ─────────────────────────────────────────────────
+interface DeleteModalProps {
+    doc: DocumentWithOwner;
+    onConfirm: () => void;
+    onCancel: () => void;
+    isDeleting: boolean;
+}
+function DeleteModal({ doc, onConfirm, onCancel, isDeleting }: DeleteModalProps) {
+    return (
+        <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={!isDeleting ? onCancel : undefined} />
+            <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6">
+                <div className="flex items-start gap-4">
+                    <div className="flex-shrink-0 h-10 w-10 rounded-full bg-red-100 flex items-center justify-center">
+                        <AlertTriangle className="w-5 h-5 text-red-600" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                        <h3 className="text-base font-semibold text-gray-900">Delete Document</h3>
+                        <p className="mt-1 text-sm text-gray-600">
+                            Are you sure you want to permanently delete{" "}
+                            <span className="font-medium text-gray-900 break-all">"{doc.name}"</span>?
+                            This action cannot be undone.
+                        </p>
+                    </div>
+                </div>
+                <div className="mt-6 flex justify-end gap-3">
+                    <button
+                        onClick={onCancel}
+                        disabled={isDeleting}
+                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={onConfirm}
+                        disabled={isDeleting}
+                        className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 transition-colors"
+                    >
+                        {isDeleting ? "Deleting…" : "Delete"}
+                    </button>
+                </div>
+            </div>
+        </div>
+    );
+}
+
+// ── XCircle from inline svg (not in lucide-react v0.x) ────────────────────────
+function XCircle({ className }: { className?: string }) {
+    return (
+        <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
+        </svg>
+    );
+}
+
+// ── Main component ─────────────────────────────────────────────────────────────
 export default function DocumentAccessControl() {
     const [documents, setDocuments] = useState<DocumentWithOwner[]>([]);
     const [filteredDocs, setFilteredDocs] = useState<DocumentWithOwner[]>([]);
     const [loading, setLoading] = useState(true);
-    const navigate = useNavigate();
     const [searchQuery, setSearchQuery] = useState("");
-    const [selectedDoc, setSelectedDoc] = useState<DocumentWithOwner | null>(null);
+    const navigate = useNavigate();
 
-    // Modal state
+    // Action states
+    const [actionDocId, setActionDocId] = useState<number | null>(null); // which doc is mid-action
+
+    // Delete modal
+    const [deleteTarget, setDeleteTarget] = useState<DocumentWithOwner | null>(null);
+    const [isDeleting, setIsDeleting] = useState(false);
+
+    // Access modal
+    const [selectedDoc, setSelectedDoc] = useState<DocumentWithOwner | null>(null);
     const [accessList, setAccessList] = useState<DocumentAccessItem[]>([]);
     const [allUsers, setAllUsers] = useState<UserWithStats[]>([]);
     const [loadingAccess, setLoadingAccess] = useState(false);
-    const [grantUserQuery, setGrantUserQuery] = useState("");
+    const [accessError, setAccessError] = useState<string | null>(null);
     const [selectedUserId, setSelectedUserId] = useState<number | null>(null);
     const [processing, setProcessing] = useState(false);
+    const [grantUserQuery, setGrantUserQuery] = useState("");
 
-    useEffect(() => {
-        fetchDocuments();
-    }, []);
+    // Preview modal
+    const [previewDoc, setPreviewDoc] = useState<DocumentWithOwner | null>(null);
+    const [previewLoading, setPreviewLoading] = useState(false);
+    const [previewError, setPreviewError] = useState<string | null>(null);
+    const previewContainerRef = useRef<HTMLDivElement | null>(null);
+
+    useEffect(() => { fetchDocuments(); }, []);
 
     useEffect(() => {
         if (!searchQuery.trim()) {
             setFilteredDocs(documents);
         } else {
-            const query = searchQuery.toLowerCase();
-            const filtered = documents.filter(
-                (doc) =>
-                    doc.name.toLowerCase().includes(query) ||
-                    doc.ownerEmail.toLowerCase().includes(query) ||
-                    doc.ownerUsername.toLowerCase().includes(query)
+            const q = searchQuery.toLowerCase();
+            setFilteredDocs(
+                documents.filter((d) =>
+                    d.name.toLowerCase().includes(q) ||
+                    d.ownerEmail.toLowerCase().includes(q) ||
+                    d.ownerUsername.toLowerCase().includes(q) ||
+                    (d.ownerDisplayName?.toLowerCase().includes(q) ?? false)
+                )
             );
-            setFilteredDocs(filtered);
         }
     }, [searchQuery, documents]);
 
     async function fetchDocuments() {
         try {
             setLoading(true);
-            const data = await getAllDocuments(1000, 0); // Fetch up to 1000 docs for now
+            const data = await getAllDocuments(1000, 0);
             setDocuments(data.documents);
             setFilteredDocs(data.documents);
         } catch (err) {
@@ -71,9 +137,88 @@ export default function DocumentAccessControl() {
         }
     }
 
+    // ── Preview ─────────────────────────────────────────────────────────────────
+    async function handlePreview(doc: DocumentWithOwner) {
+        setPreviewDoc(doc);
+        setPreviewLoading(true);
+        setPreviewError(null);
+        try {
+            const { api } = await import("../../api/authApi");
+            const response = await api.get(`/api/admin/documents/${doc.id}/download`, {
+                responseType: "blob",
+            });
+            const blob = new Blob([response.data], {
+                type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            });
+            // Wait a tick so the modal's container ref is mounted
+            await new Promise((r) => setTimeout(r, 50));
+            if (previewContainerRef.current) {
+                previewContainerRef.current.innerHTML = "";
+                const { renderAsync } = await import("docx-preview");
+                await renderAsync(blob, previewContainerRef.current, undefined, {
+                    className: "docx-preview",
+                    inWrapper: false,
+                });
+            }
+        } catch (err) {
+            console.error("Preview failed:", err);
+            setPreviewError("Failed to load preview.");
+        } finally {
+            setPreviewLoading(false);
+        }
+    }
+
+    // ── Download ────────────────────────────────────────────────────────────────
+    async function handleDownload(doc: DocumentWithOwner) {
+        setActionDocId(doc.id);
+        try {
+            await adminDownloadDocument(doc.id, doc.name);
+        } catch (err) {
+            console.error("Download failed:", err);
+        } finally {
+            setActionDocId(null);
+        }
+    }
+
+    // ── Archive / Restore ───────────────────────────────────────────────────────
+    async function handleArchiveToggle(doc: DocumentWithOwner) {
+        setActionDocId(doc.id);
+        try {
+            if (doc.isArchived) {
+                await unarchiveDocument(doc.id);
+            } else {
+                await archiveDocument(doc.id);
+            }
+            setDocuments((prev) =>
+                prev.map((d) => d.id === doc.id ? { ...d, isArchived: !d.isArchived } : d)
+            );
+        } catch (err) {
+            console.error("Archive toggle failed:", err);
+        } finally {
+            setActionDocId(null);
+        }
+    }
+
+    // ── Delete ──────────────────────────────────────────────────────────────────
+    async function confirmDelete() {
+        if (!deleteTarget) return;
+        setIsDeleting(true);
+        try {
+            await adminDeleteDocument(deleteTarget.id);
+            setDocuments((prev) => prev.filter((d) => d.id !== deleteTarget.id));
+            setDeleteTarget(null);
+        } catch (err) {
+            console.error("Delete failed:", err);
+        } finally {
+            setIsDeleting(false);
+        }
+    }
+
+    // ── Access modal ────────────────────────────────────────────────────────────
     async function openAccessModal(doc: DocumentWithOwner) {
         setSelectedDoc(doc);
         setLoadingAccess(true);
+        setAccessError(null);
         try {
             const [list, users] = await Promise.all([
                 getDocumentAccessList(doc.id),
@@ -83,8 +228,7 @@ export default function DocumentAccessControl() {
             setAllUsers(users);
         } catch (err) {
             console.error("Failed to load access details:", err);
-            alert("Failed to load access details");
-            setSelectedDoc(null);
+            setAccessError("Failed to load share details. Please try again.");
         } finally {
             setLoadingAccess(false);
         }
@@ -92,19 +236,15 @@ export default function DocumentAccessControl() {
 
     async function handleGrantAccess() {
         if (!selectedDoc || !selectedUserId) return;
-
+        setProcessing(true);
         try {
-            setProcessing(true);
             await grantDocumentAccess(selectedDoc.id, [selectedUserId]);
-
-            // Refresh list
             const list = await getDocumentAccessList(selectedDoc.id);
             setAccessList(list);
-            setSelectedUserId(null); // Reset selection
+            setSelectedUserId(null);
             setGrantUserQuery("");
         } catch (err) {
-            console.error("Failed to grant access:", err);
-            alert("Failed to grant access");
+            console.error("Grant access failed:", err);
         } finally {
             setProcessing(false);
         }
@@ -112,254 +252,431 @@ export default function DocumentAccessControl() {
 
     async function handleRevokeAccess(userId: number) {
         if (!selectedDoc) return;
-
-        if (!window.confirm("Are you sure you want to revoke access?")) return;
-
+        setProcessing(true);
         try {
-            setProcessing(true);
             await revokeDocumentAccess(selectedDoc.id, userId);
-
-            // Refresh list
             const list = await getDocumentAccessList(selectedDoc.id);
             setAccessList(list);
         } catch (err) {
-            console.error("Failed to revoke access:", err);
-            alert("Failed to revoke access");
+            console.error("Revoke access failed:", err);
         } finally {
             setProcessing(false);
         }
     }
 
-    // Filter users eligible for access (exclude owner and those who already have access)
-    const eligibleUsers = allUsers.filter(user => {
+    const eligibleUsers = allUsers.filter((u) => {
         if (!selectedDoc) return false;
-        // Exclude owner
-        if (user.id === selectedDoc.userId) return false;
-        // Exclude existing access
-        if (accessList.some(item => item.userId === user.id)) return false;
-        // Filter by search query
-        if (grantUserQuery && !user.email.toLowerCase().includes(grantUserQuery.toLowerCase()) &&
-            !user.username.toLowerCase().includes(grantUserQuery.toLowerCase())) {
-            return false;
-        }
+        if (u.id === selectedDoc.userId) return false;
+        if (accessList.some((a) => a.userId === u.id)) return false;
+        if (grantUserQuery &&
+            !u.email.toLowerCase().includes(grantUserQuery.toLowerCase()) &&
+            !u.username.toLowerCase().includes(grantUserQuery.toLowerCase())) return false;
         return true;
     });
 
+    // Stats
+    const totalDocs = documents.length;
+    const activeDocs = documents.filter((d) => !d.isArchived).length;
+    const archivedDocs = documents.filter((d) => d.isArchived).length;
+
+    // ── Render ──────────────────────────────────────────────────────────────────
     return (
-        <div className="flex flex-row min-h-screen bg-background text-foreground">
+        <div className="flex flex-row h-screen overflow-hidden bg-background text-foreground">
             <Sidebar />
-            <div className="flex-1 flex flex-col min-h-screen bg-background">
+
+            <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
                 <Header />
 
-                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-                    <div className="mb-8">
+                {/* Non-scrolling chrome */}
+                <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 pt-6 pb-4 space-y-4">
+                    {/* Page header */}
+                    <div>
                         <button
                             onClick={() => navigate("/admin")}
-                            className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 mb-4 transition-colors"
+                            className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 mb-3 transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
                             Back to Admin Dashboard
                         </button>
-                        <div className="flex items-center gap-3 mb-2">
-                            <Lock className="w-8 h-8 text-blue-600" />
-                            <h1 className="text-3xl font-bold text-gray-900">Document Access Control</h1>
+                        <div className="flex items-center gap-3 mb-1">
+                            <FileText className="w-7 h-7 text-blue-600" />
+                            <h1 className="text-2xl font-bold text-gray-900">Document Management</h1>
                         </div>
-                        <p className="text-gray-600">
-                            View documents and manage access permissions
+                        <p className="text-gray-600 text-sm">
+                            View and manage all documents across the system
                         </p>
                     </div>
 
-                    {/* Search */}
-                    <div className="bg-white rounded-lg shadow-sm p-4 mb-6">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
-                            <input
-                                type="text"
-                                placeholder="Search documents by name or owner..."
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500"
-                            />
+                    {/* Stats */}
+                    <div className="grid grid-cols-3 gap-3">
+                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-blue-500">
+                            <p className="text-xs text-gray-600">Total</p>
+                            <p className="text-xl font-bold text-gray-900">{totalDocs}</p>
+                        </div>
+                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-green-500">
+                            <p className="text-xs text-gray-600">Active</p>
+                            <p className="text-xl font-bold text-gray-900">{activeDocs}</p>
+                        </div>
+                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-orange-500">
+                            <p className="text-xs text-gray-600">Archived</p>
+                            <p className="text-xl font-bold text-gray-900">{archivedDocs}</p>
                         </div>
                     </div>
 
-                    {/* Documents Table */}
-                    <div className="bg-white rounded-lg shadow-md overflow-hidden">
-                        {loading ? (
-                            <div className="p-8 text-center text-gray-500">Loading documents...</div>
-                        ) : (
-                            <div className="overflow-x-auto">
-                                <table className="min-w-full divide-y divide-gray-200">
-                                    <thead className="bg-gray-50">
-                                        <tr>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Document</th>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Owner</th>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
-                                            <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="bg-white divide-y divide-gray-200">
-                                        {filteredDocs.map((doc) => (
-                                            <tr key={doc.id} className="hover:bg-gray-50">
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="flex items-center">
-                                                        <FileText className="w-5 h-5 text-gray-400 mr-3" />
-                                                        <span className="font-medium text-gray-900">{doc.name}</span>
-                                                    </div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    <div className="text-sm text-gray-900">{doc.ownerDisplayName || doc.ownerUsername}</div>
-                                                    <div className="text-xs text-gray-500">{doc.ownerEmail}</div>
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap">
-                                                    {doc.isArchived ? (
-                                                        <span className="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-600">Archived</span>
-                                                    ) : (
-                                                        <span className="px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Active</span>
-                                                    )}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
-                                                    {new Date(doc.createdAt).toLocaleDateString()}
-                                                </td>
-                                                <td className="px-6 py-4 whitespace-nowrap text-right">
-                                                    <button
-                                                        onClick={() => openAccessModal(doc)}
-                                                        className="text-blue-600 hover:text-blue-900 font-medium text-sm flex items-center justify-end gap-1 ml-auto"
-                                                    >
-                                                        <Shield className="w-4 h-4" />
-                                                        Manage Access
-                                                    </button>
-                                                </td>
-                                            </tr>
-                                        ))}
-                                        {filteredDocs.length === 0 && (
-                                            <tr>
-                                                <td colSpan={5} className="px-6 py-8 text-center text-gray-500">
-                                                    No documents found
-                                                </td>
-                                            </tr>
-                                        )}
-                                    </tbody>
-                                </table>
-                            </div>
+                    {/* Search */}
+                    <div className="bg-white rounded-lg shadow-sm p-3">
+                        <div className="relative">
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                            <input
+                                type="text"
+                                placeholder="Search by document name or owner…"
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                            />
+                        </div>
+                        {searchQuery && (
+                            <p className="mt-1 text-xs text-gray-500">
+                                Found {filteredDocs.length} document(s)
+                            </p>
                         )}
                     </div>
                 </div>
 
-                {/* Access Management Modal */}
-                {selectedDoc && (
-                    <div className="fixed inset-0 z-50 overflow-y-auto">
-                        <div className="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
-                            <div className="fixed inset-0 transition-opacity" onClick={() => setSelectedDoc(null)}>
-                                <div className="absolute inset-0 bg-gray-500 opacity-75"></div>
+                {/* Scrollable table */}
+                <div className="flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 pb-6 min-h-0">
+                    <div className="h-full bg-white rounded-lg shadow-md flex flex-col overflow-hidden">
+                        {loading ? (
+                            <div className="flex items-center justify-center flex-1">
+                                <div className="text-center">
+                                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3" />
+                                    <p className="text-sm text-gray-500">Loading documents…</p>
+                                </div>
+                            </div>
+                        ) : (
+                            <div className="overflow-y-auto flex-1">
+                                <table className="w-full table-fixed divide-y divide-gray-200">
+                                    <colgroup>
+                                        <col className="w-[30%]" />
+                                        <col className="w-[22%]" />
+                                        <col className="w-[10%]" />
+                                        <col className="w-[11%]" />
+                                        <col className="w-[27%]" />
+                                    </colgroup>
+                                    <thead className="bg-gray-50 sticky top-0 z-10">
+                                        <tr>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Document</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Owner</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+                                            <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody className="bg-white divide-y divide-gray-200">
+                                        {filteredDocs.map((doc) => {
+                                            const isBusy = actionDocId === doc.id;
+                                            return (
+                                                <tr key={doc.id} className="hover:bg-gray-50">
+                                                    {/* Document */}
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex items-center gap-2 min-w-0">
+                                                            <FileText className="w-4 h-4 flex-shrink-0 text-gray-400" />
+                                                            <span className="text-sm font-medium text-gray-900 truncate" title={doc.name}>
+                                                                {doc.name}
+                                                            </span>
+                                                        </div>
+                                                    </td>
+
+                                                    {/* Owner */}
+                                                    <td className="px-4 py-3">
+                                                        <div className="text-sm font-medium text-gray-900 truncate">
+                                                            {doc.ownerDisplayName || doc.ownerUsername}
+                                                        </div>
+                                                        <div className="text-xs text-gray-500 truncate">{doc.ownerEmail}</div>
+                                                    </td>
+
+                                                    {/* Status */}
+                                                    <td className="px-4 py-3">
+                                                        {doc.isArchived ? (
+                                                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-orange-100 text-orange-700">
+                                                                Archived
+                                                            </span>
+                                                        ) : (
+                                                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                                                Active
+                                                            </span>
+                                                        )}
+                                                    </td>
+
+                                                    {/* Created */}
+                                                    <td className="px-4 py-3 text-sm text-gray-500">
+                                                        <div>{new Date(doc.createdAt).toLocaleDateString()}</div>
+                                                        <div className="text-xs text-gray-400">{new Date(doc.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                                    </td>
+
+                                                    {/* Actions */}
+                                                    <td className="px-4 py-3">
+                                                        <div className="flex items-center justify-center gap-1">
+                                                            {/* Preview */}
+                                                            <button
+                                                                onClick={() => handlePreview(doc)}
+                                                                disabled={isBusy}
+                                                                title="Preview"
+                                                                className="p-1.5 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 disabled:opacity-40 transition-colors"
+                                                            >
+                                                                <Eye className="w-4 h-4" />
+                                                            </button>
+
+                                                            {/* Download */}
+                                                            <button
+                                                                onClick={() => handleDownload(doc)}
+                                                                disabled={isBusy}
+                                                                title="Download"
+                                                                className="p-1.5 rounded hover:bg-blue-50 text-gray-500 hover:text-blue-600 disabled:opacity-40 transition-colors"
+                                                            >
+                                                                <Download className="w-4 h-4" />
+                                                            </button>
+
+                                                            {/* Archive / Restore */}
+                                                            <button
+                                                                onClick={() => handleArchiveToggle(doc)}
+                                                                disabled={isBusy}
+                                                                title={doc.isArchived ? "Restore" : "Archive"}
+                                                                className={`p-1.5 rounded disabled:opacity-40 transition-colors ${doc.isArchived
+                                                                    ? "hover:bg-green-50 text-gray-500 hover:text-green-600"
+                                                                    : "hover:bg-orange-50 text-gray-500 hover:text-orange-600"
+                                                                    }`}
+                                                            >
+                                                                {doc.isArchived
+                                                                    ? <RotateCcw className="w-4 h-4" />
+                                                                    : <Archive className="w-4 h-4" />
+                                                                }
+                                                            </button>
+
+                                                            {/* Share */}
+                                                            <button
+                                                                onClick={() => openAccessModal(doc)}
+                                                                disabled={isBusy}
+                                                                title="Share"
+                                                                className="p-1.5 rounded hover:bg-blue-50 text-gray-500 hover:text-blue-500 disabled:opacity-40 transition-colors"
+                                                            >
+                                                                <Share2 className="w-4 h-4" />
+                                                            </button>
+
+                                                            {/* Delete */}
+                                                            <button
+                                                                onClick={() => setDeleteTarget(doc)}
+                                                                disabled={isBusy}
+                                                                title="Delete"
+                                                                className="p-1.5 rounded hover:bg-red-50 text-gray-500 hover:text-red-600 disabled:opacity-40 transition-colors"
+                                                            >
+                                                                <Trash2 className="w-4 h-4" />
+                                                            </button>
+                                                        </div>
+                                                    </td>
+                                                </tr>
+                                            );
+                                        })}
+                                    </tbody>
+                                </table>
+
+                                {filteredDocs.length === 0 && (
+                                    <div className="text-center py-16">
+                                        <FileText className="mx-auto h-12 w-12 text-gray-300" />
+                                        <p className="mt-2 text-sm text-gray-500">
+                                            {searchQuery ? "No documents match your search" : "No documents found"}
+                                        </p>
+                                    </div>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                </div>
+            </div>
+
+            {/* Preview Modal */}
+            {previewDoc && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center">
+                    <div
+                        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+                        onClick={() => { if (!previewLoading) setPreviewDoc(null); }}
+                    />
+                    <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] flex flex-col">
+                        {/* Header */}
+                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                            <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2 truncate">
+                                <Eye className="w-5 h-5 text-gray-500 flex-shrink-0" />
+                                {previewDoc.name}
+                            </h3>
+                            <button
+                                onClick={() => setPreviewDoc(null)}
+                                className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+                        {/* Body */}
+                        <div className="overflow-y-auto flex-1 p-6">
+                            {previewLoading && (
+                                <div className="flex items-center justify-center py-16 text-gray-500">
+                                    <span className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500 mr-3" />
+                                    Loading preview…
+                                </div>
+                            )}
+                            {!previewLoading && previewError && (
+                                <div className="text-sm text-red-600 flex items-center gap-2">
+                                    <AlertTriangle className="w-4 h-4" /> {previewError}
+                                </div>
+                            )}
+                            <div ref={previewContainerRef} className="docx-preview-container" />
+                        </div>
+                    </div>
+                </div>
+            )}
+
+            {/* Delete confirmation modal */}
+            {deleteTarget && (
+                <DeleteModal
+                    doc={deleteTarget}
+                    isDeleting={isDeleting}
+                    onConfirm={confirmDelete}
+                    onCancel={() => { if (!isDeleting) setDeleteTarget(null); }}
+                />
+            )}
+
+            {/* Access Management Modal */}
+            {selectedDoc && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center">
+                    <div
+                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                        onClick={() => !processing && setSelectedDoc(null)}
+                    />
+                    <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col">
+                        {/* Modal header */}
+                        <div className="flex justify-between items-center px-6 pt-5 pb-4 border-b border-gray-100">
+                            <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+                                <Share2 className="w-5 h-5 text-blue-500" />
+                                Share — {selectedDoc.name}
+                            </h3>
+                            <button
+                                onClick={() => setSelectedDoc(null)}
+                                disabled={processing}
+                                className="text-gray-400 hover:text-gray-600 transition-colors"
+                            >
+                                <X className="w-5 h-5" />
+                            </button>
+                        </div>
+
+                        {/* Modal body */}
+                        <div className="overflow-y-auto flex-1 px-6 py-4 space-y-5">
+                            {/* Access error */}
+                            {accessError && (
+                                <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">
+                                    <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                                    {accessError}
+                                </div>
+                            )}
+
+                            {/* Owner info */}
+                            <div className="flex items-center gap-3 bg-blue-50 rounded-lg px-3 py-2">
+                                <UserIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                                <div className="text-sm">
+                                    <span className="text-gray-500">Owner: </span>
+                                    <span className="font-medium text-gray-900">
+                                        {selectedDoc.ownerDisplayName || selectedDoc.ownerUsername}
+                                    </span>
+                                    <span className="text-gray-500 ml-1">({selectedDoc.ownerEmail})</span>
+                                </div>
                             </div>
 
-                            <span className="hidden sm:inline-block sm:align-middle sm:h-screen">&#8203;</span>
-
-                            <div className="inline-block align-bottom bg-white rounded-lg text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-2xl sm:w-full">
-                                <div className="bg-white px-4 pt-5 pb-4 sm:p-6 sm:pb-4">
-                                    <div className="flex justify-between items-start mb-4">
-                                        <h3 className="text-lg leading-6 font-medium text-gray-900 flex items-center gap-2">
-                                            <Shield className="w-5 h-5 text-blue-600" />
-                                            Manage Access: {selectedDoc.name}
-                                        </h3>
-                                        <button onClick={() => setSelectedDoc(null)} className="text-gray-400 hover:text-gray-500">
-                                            <X className="w-6 h-6" />
-                                        </button>
-                                    </div>
-
-                                    <div className="mt-4">
-                                        <h4 className="text-sm font-medium text-gray-700 mb-3">Grant Access</h4>
-                                        <div className="flex gap-2 mb-6">
-                                            <div className="relative flex-1">
-                                                <select
-                                                    className="block w-full pl-3 pr-10 py-2 text-base border-gray-300 focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm rounded-md"
-                                                    value={selectedUserId || ""}
-                                                    onChange={(e) => setSelectedUserId(Number(e.target.value))}
-                                                >
-                                                    <option value="">Select a user...</option>
-                                                    {eligibleUsers.map(user => (
-                                                        <option key={user.id} value={user.id}>
-                                                            {user.displayName || user.username} ({user.email})
-                                                        </option>
-                                                    ))}
-                                                </select>
-                                            </div>
-                                            <button
-                                                onClick={handleGrantAccess}
-                                                disabled={!selectedUserId || processing}
-                                                className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md shadow-sm text-white bg-blue-600 hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 disabled:opacity-50"
-                                            >
-                                                <Plus className="w-4 h-4 mr-1" /> Grant
-                                            </button>
-                                        </div>
-
-                                        <h4 className="text-sm font-medium text-gray-700 mb-3">Current Access ({accessList.length})</h4>
-                                        <div className="bg-gray-50 rounded-md border border-gray-200 max-h-60 overflow-y-auto">
-                                            {loadingAccess ? (
-                                                <div className="p-4 text-center text-sm text-gray-500">Loading access data...</div>
-                                            ) : accessList.length > 0 ? (
-                                                <ul className="divide-y divide-gray-200">
-                                                    {accessList.map((item) => (
-                                                        <li key={item.id} className="px-4 py-3 flex items-center justify-between">
-                                                            <div className="flex items-center">
-                                                                <div className="flex-shrink-0 h-8 w-8 bg-blue-100 rounded-full flex items-center justify-center">
-                                                                    <UserIcon className="h-4 w-4 text-blue-600" />
-                                                                </div>
-                                                                <div className="ml-3">
-                                                                    <p className="text-sm font-medium text-gray-900">{item.displayName || item.username}</p>
-                                                                    <p className="text-xs text-gray-500">{item.userEmail}</p>
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex items-center gap-4">
-                                                                <div className="text-xs text-gray-400 text-right">
-                                                                    <div>Granted by {item.grantedByUsername || 'Unknown'}</div>
-                                                                    <div>{new Date(item.grantedAt).toLocaleDateString()}</div>
-                                                                </div>
-                                                                <button
-                                                                    onClick={() => handleRevokeAccess(item.userId)}
-                                                                    disabled={processing}
-                                                                    className="text-red-500 hover:text-red-700 p-1 rounded-full hover:bg-red-50 transition-colors"
-                                                                    title="Revoke Access"
-                                                                >
-                                                                    <XCircle className="w-5 h-5" />
-                                                                </button>
-                                                            </div>
-                                                        </li>
-                                                    ))}
-                                                </ul>
-                                            ) : (
-                                                <div className="p-8 text-center text-sm text-gray-500">
-                                                    No additional users have access to this document.
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </div>
-                                <div className="bg-gray-50 px-4 py-3 sm:px-6 sm:flex sm:flex-row-reverse">
-                                    <button
-                                        type="button"
-                                        className="mt-3 w-full inline-flex justify-center rounded-md border border-gray-300 shadow-sm px-4 py-2 bg-white text-base font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 sm:mt-0 sm:ml-3 sm:w-auto sm:text-sm"
-                                        onClick={() => setSelectedDoc(null)}
+                            {/* Grant access */}
+                            <div>
+                                <h4 className="text-sm font-semibold text-gray-700 mb-2">Grant Access</h4>
+                                <div className="flex gap-2">
+                                    <select
+                                        className="flex-1 border border-gray-300 rounded-lg text-sm py-2 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        value={selectedUserId || ""}
+                                        onChange={(e) => setSelectedUserId(Number(e.target.value) || null)}
                                     >
-                                        Close
+                                        <option value="">Select a user…</option>
+                                        {eligibleUsers.map((u) => (
+                                            <option key={u.id} value={u.id}>
+                                                {u.displayName || u.username} ({u.email})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    <button
+                                        onClick={handleGrantAccess}
+                                        disabled={!selectedUserId || processing}
+                                        className="inline-flex items-center gap-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                                    >
+                                        <Plus className="w-4 h-4" /> Grant
                                     </button>
                                 </div>
                             </div>
+
+                            {/* Current access list */}
+                            <div>
+                                <h4 className="text-sm font-semibold text-gray-700 mb-2">
+                                    Users with Access ({accessList.length})
+                                </h4>
+                                <div className="bg-gray-50 rounded-lg border border-gray-200 max-h-64 overflow-y-auto">
+                                    {loadingAccess ? (
+                                        <div className="p-4 text-center text-sm text-gray-500">Loading…</div>
+                                    ) : accessList.length > 0 ? (
+                                        <ul className="divide-y divide-gray-200">
+                                            {accessList.map((item) => (
+                                                <li key={item.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className="flex-shrink-0 h-7 w-7 bg-blue-100 rounded-full flex items-center justify-center">
+                                                            <UserIcon className="h-3.5 w-3.5 text-blue-600" />
+                                                        </div>
+                                                        <div className="min-w-0">
+                                                            <p className="text-sm font-medium text-gray-900 truncate">
+                                                                {item.displayName || item.username}
+                                                            </p>
+                                                            <p className="text-xs text-gray-500 truncate">{item.userEmail}</p>
+                                                        </div>
+                                                    </div>
+                                                    <div className="flex items-center gap-3 flex-shrink-0">
+                                                        <div className="text-xs text-gray-400 text-right hidden sm:block">
+                                                            <div>By {item.grantedByUsername || "Unknown"}</div>
+                                                            <div>{new Date(item.grantedAt).toLocaleDateString()}</div>
+                                                        </div>
+                                                        <button
+                                                            onClick={() => handleRevokeAccess(item.userId)}
+                                                            disabled={processing}
+                                                            title="Revoke Access"
+                                                            className="text-red-400 hover:text-red-600 p-1 rounded-full hover:bg-red-50 transition-colors disabled:opacity-50"
+                                                        >
+                                                            <XCircle className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    ) : (
+                                        <div className="p-6 text-center text-sm text-gray-500">
+                                            No additional users have access to this document.
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        </div>
+
+                        {/* Modal footer */}
+                        <div className="px-6 py-3 border-t border-gray-100 flex justify-end">
+                            <button
+                                onClick={() => setSelectedDoc(null)}
+                                disabled={processing}
+                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                            >
+                                Close
+                            </button>
                         </div>
                     </div>
-                )}
-            </div>
+                </div>
+            )}
         </div>
-    );
-}
-
-// Icon for revoke button
-function XCircle({ className }: { className?: string }) {
-    return (
-        <svg xmlns="http://www.w3.org/2000/svg" className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z" />
-        </svg>
     );
 }
