@@ -285,6 +285,62 @@ export class DocumentController {
     }
   }
 
+  // Get unseen shared documents for the current user
+  async getUnseenShares(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      const shares = await container.documentRepository.getUnseenSharedDocuments(userId);
+
+      return res.status(200).json({
+        success: true,
+        data: shares
+      });
+    } catch (error: any) {
+      console.error('Get unseen shares error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to retrieve unseen shares',
+        error: error.message
+      });
+    }
+  }
+
+  // Mark all unseen shares as seen for the current user
+  async markSharesAsSeen(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      await container.documentRepository.markSharedDocumentsAsSeen(userId);
+
+      return res.status(200).json({
+        success: true,
+        message: 'Shares marked as seen'
+      });
+    } catch (error: any) {
+      console.error('Mark shares as seen error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to mark shares as seen',
+        error: error.message
+      });
+    }
+  }
+
   // Download template file from data-fetching service
   async downloadTemplate(req: Request, res: Response) {
     try {

@@ -194,5 +194,6 @@ COMMENT ON COLUMN "template_favorite".created_at IS 'When the template was favor
 
 COMMIT;
 
-
-
+-- Share notification migration: track when a recipient has seen a shared document notification
+ALTER TABLE "document_share" ADD COLUMN IF NOT EXISTS seen_at TIMESTAMP NULL;
+COMMENT ON COLUMN "document_share".seen_at IS 'Timestamp when the recipient acknowledged the share notification. NULL means unseen.';

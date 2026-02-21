@@ -147,6 +147,18 @@ router.delete(
   asyncHandler((req, res) => container.templateFavoriteController.removeFavorite(req, res))
 );
 
+// Get unseen shared documents (for login notification)
+router.get(
+  "/share/unseen",
+  asyncHandler(documentController.getUnseenShares.bind(documentController))
+);
+
+// Mark all unseen shares as seen
+router.patch(
+  "/share/mark-seen",
+  asyncHandler(documentController.markSharesAsSeen.bind(documentController))
+);
+
 // Share document with users
 router.post(
   "/share",
