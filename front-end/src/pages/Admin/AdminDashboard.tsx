@@ -35,8 +35,8 @@ export default function AdminDashboard() {
                     <Header />
                     <div className="flex items-center justify-center h-[80vh]">
                         <div className="text-center">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                            <p className="text-gray-600">Loading admin dashboard...</p>
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
+                            <p className="text-muted-foreground">Loading admin dashboard...</p>
                         </div>
                     </div>
                 </div>
@@ -52,8 +52,8 @@ export default function AdminDashboard() {
                     <Header />
                     <div className="flex items-center justify-center h-[80vh]">
                         <div className="text-center">
-                            <Shield className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                            <p className="text-red-600 text-lg">{error || "Failed to load dashboard"}</p>
+                            <Shield className="w-16 h-16 text-destructive mx-auto mb-4" />
+                            <p className="text-destructive text-lg">{error || "Failed to load dashboard"}</p>
                         </div>
                     </div>
                 </div>
@@ -70,17 +70,16 @@ export default function AdminDashboard() {
                     {/* Page Header */}
                     <div className="mb-8">
                         <div className="flex items-center gap-3 mb-2">
-                            <Shield className="w-8 h-8 text-blue-600" />
-                            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+                            <Shield className="w-8 h-8 text-primary" />
+                            <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
                         </div>
-                        <p className="text-gray-600">
+                        <p className="text-muted-foreground">
                             System overview and administrative controls
                         </p>
                     </div>
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                        {/* Total Users */}
                         <StatCard
                             title="Total Users"
                             value={stats.totalUsers}
@@ -88,8 +87,6 @@ export default function AdminDashboard() {
                             color="blue"
                             subtitle={`${stats.adminUsers} admins, ${stats.regularUsers} users`}
                         />
-
-                        {/* Total Documents */}
                         <StatCard
                             title="Total Documents"
                             value={stats.totalDocuments}
@@ -97,8 +94,6 @@ export default function AdminDashboard() {
                             color="green"
                             subtitle={`${stats.documentsCreatedToday} created today`}
                         />
-
-                        {/* Auth Methods */}
                         <StatCard
                             title="Local Auth Users"
                             value={stats.localAuthUsers}
@@ -106,8 +101,6 @@ export default function AdminDashboard() {
                             color="purple"
                             subtitle={`${stats.azureAdUsers} Azure AD users`}
                         />
-
-                        {/* Activity */}
                         <StatCard
                             title="This Week"
                             value={stats.documentsCreatedThisWeek}
@@ -118,8 +111,8 @@ export default function AdminDashboard() {
                     </div>
 
                     {/* Quick Actions */}
-                    <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-                        <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                    <div className="bg-card rounded-lg shadow-md p-6 mb-8 border border-border">
+                        <h2 className="text-xl font-semibold text-foreground mb-4">
                             Quick Actions
                         </h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -149,23 +142,14 @@ export default function AdminDashboard() {
                     </div>
 
                     {/* Recent Activity Summary */}
-                    <div className="bg-white rounded-lg shadow-md p-6">
-                        <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                    <div className="bg-card rounded-lg shadow-md p-6 border border-border">
+                        <h2 className="text-xl font-semibold text-foreground mb-4">
                             Recent Activity
                         </h2>
                         <div className="space-y-3">
-                            <ActivityItem
-                                label="Documents created today"
-                                value={stats.documentsCreatedToday}
-                            />
-                            <ActivityItem
-                                label="Documents created this week"
-                                value={stats.documentsCreatedThisWeek}
-                            />
-                            <ActivityItem
-                                label="Documents created this month"
-                                value={stats.documentsCreatedThisMonth}
-                            />
+                            <ActivityItem label="Documents created today" value={stats.documentsCreatedToday} />
+                            <ActivityItem label="Documents created this week" value={stats.documentsCreatedThisWeek} />
+                            <ActivityItem label="Documents created this month" value={stats.documentsCreatedThisMonth} />
                         </div>
                     </div>
                 </div>
@@ -186,20 +170,20 @@ interface StatCardProps {
 
 function StatCard({ title, value, icon, color, subtitle }: StatCardProps) {
     const colorClasses = {
-        blue: "bg-blue-50 text-blue-600",
-        green: "bg-green-50 text-green-600",
-        purple: "bg-purple-50 text-purple-600",
-        orange: "bg-orange-50 text-orange-600",
+        blue: "bg-blue-500/10 text-blue-500",
+        green: "bg-green-500/10 text-green-500",
+        purple: "bg-purple-500/10 text-purple-500",
+        orange: "bg-orange-500/10 text-orange-500",
     };
 
     return (
-        <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="bg-card rounded-lg shadow-md p-6 border border-border">
             <div className="flex items-center justify-between mb-3">
                 <div className={`p-3 rounded-lg ${colorClasses[color]}`}>{icon}</div>
             </div>
-            <h3 className="text-sm font-medium text-gray-600 mb-1">{title}</h3>
-            <p className="text-3xl font-bold text-gray-900 mb-1">{value.toLocaleString()}</p>
-            {subtitle && <p className="text-sm text-gray-500">{subtitle}</p>}
+            <h3 className="text-sm font-medium text-muted-foreground mb-1">{title}</h3>
+            <p className="text-3xl font-bold text-foreground mb-1">{value.toLocaleString()}</p>
+            {subtitle && <p className="text-sm text-muted-foreground">{subtitle}</p>}
         </div>
     );
 }
@@ -213,35 +197,28 @@ interface ActionCardProps {
     disabled?: boolean;
 }
 
-function ActionCard({
-    title,
-    description,
-    icon,
-    link,
-    color,
-    disabled,
-}: ActionCardProps) {
+function ActionCard({ title, description, icon, link, color, disabled }: ActionCardProps) {
     const colorClasses = {
-        blue: "border-blue-200 hover:border-blue-400 hover:bg-blue-50",
-        green: "border-green-200 hover:border-green-400 hover:bg-green-50",
-        purple: "border-purple-200 hover:border-purple-400 hover:bg-purple-50",
+        blue: "border-blue-500/30 hover:border-blue-500/60 hover:bg-blue-500/5",
+        green: "border-green-500/30 hover:border-green-500/60 hover:bg-green-500/5",
+        purple: "border-purple-500/30 hover:border-purple-500/60 hover:bg-purple-500/5",
     };
 
     const content = (
         <>
             <div className="flex items-center gap-3 mb-2">
-                <div className="text-gray-700">{icon}</div>
-                <h3 className="font-semibold text-gray-900">{title}</h3>
+                <div className="text-muted-foreground">{icon}</div>
+                <h3 className="font-semibold text-foreground">{title}</h3>
             </div>
-            <p className="text-sm text-gray-600">{description}</p>
+            <p className="text-sm text-muted-foreground">{description}</p>
         </>
     );
 
     if (disabled) {
         return (
-            <div className="border-2 border-gray-200 rounded-lg p-4 opacity-50 cursor-not-allowed">
+            <div className="border-2 border-border rounded-lg p-4 opacity-50 cursor-not-allowed">
                 {content}
-                <span className="text-xs text-gray-500 mt-2 block">Coming soon</span>
+                <span className="text-xs text-muted-foreground mt-2 block">Coming soon</span>
             </div>
         );
     }
@@ -263,9 +240,9 @@ interface ActivityItemProps {
 
 function ActivityItem({ label, value }: ActivityItemProps) {
     return (
-        <div className="flex items-center justify-between py-2 border-b border-gray-100 last:border-0">
-            <span className="text-gray-700">{label}</span>
-            <span className="font-semibold text-gray-900">{value}</span>
+        <div className="flex items-center justify-between py-2 border-b border-border last:border-0">
+            <span className="text-muted-foreground">{label}</span>
+            <span className="font-semibold text-foreground">{value}</span>
         </div>
     );
 }
