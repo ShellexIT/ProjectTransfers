@@ -1,5 +1,4 @@
-// src/components/ui/Header.tsx
-import { Settings, LogOut, HelpCircle, ChevronRight } from "lucide-react";
+import { FileText, Settings, LogOut, HelpCircle } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
@@ -51,7 +50,7 @@ export default function Header({ location }: { location?: string }) {
   const navigate = useNavigate();
   const { t } = useLanguageContext();
   const { user } = useAuthContext();
-  const { avatarUrl, isLoading } = useAvatar();
+
 
   const handleLogout = async () => {
     try {
@@ -146,10 +145,8 @@ export default function Header({ location }: { location?: string }) {
               </p>
             </div>
           </div>
+          <div className="flex items-center gap-4">
 
-          {/* Right: Actions */}
-          <div className="flex items-center gap-1">
-            {/* Help */}
             <button
               className="relative p-2 rounded-lg transition-all duration-200"
               onClick={handleHelpClick}
