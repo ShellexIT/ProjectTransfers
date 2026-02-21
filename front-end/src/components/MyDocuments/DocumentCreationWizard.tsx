@@ -16,9 +16,11 @@ import { documentApiService } from "../../services/documentApi";
 import type { User } from "../../context/authContext";
 import { Draft } from "../../services/draftService";
 import { useLanguageContext } from "../../context/LanguageContext";
-import Header from "../ui/Header";
 import { renderAsync } from "docx-preview";
 import DocumentPreviewModal from "./DocumentPreviewModal";
+import {
+  getArchivedDocuments,
+} from '../../api/archiveApi';
 
 const DocumentCreationWizard: React.FC = () => {
   const userData = useLoaderData() as User;
@@ -136,6 +138,15 @@ const DocumentCreationWizard: React.FC = () => {
     try {
       const storedDocuments = await documentApiService.getUserDocuments();
 
+      // fetch archived documents to know their status
+      let archivedIds = new Set<number>();
+      try {
+        const archived = await getArchivedDocuments();
+        archivedIds = new Set(archived.map((doc: any) => doc.id));
+      } catch (error) {
+        console.error("Failed to fetch archived documents", error);
+      }
+
       const transformedDocuments: GeneratedDocument[] = storedDocuments.map(
         (doc: any) => ({
           id: doc.id.toString(),
@@ -151,6 +162,7 @@ const DocumentCreationWizard: React.FC = () => {
           fileSize: doc.fileSize ?? 0,
           sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
           permission: doc.userId === userData.id ? 'owner' : 'viewer',
+          archived: archivedIds.has(doc.id),
         })
       );
       console.log("fetchUserDocuments()", transformedDocuments);
@@ -159,7 +171,6 @@ const DocumentCreationWizard: React.FC = () => {
       console.error(t("DocumentsPage.errors.fetch_failed"), error);
     }
   }, [defaultProjectId, defaultProjectName, projectById, userData.id, t]);
-
   useEffect(() => {
     fetchUserDocuments();
   }, [fetchUserDocuments]);
@@ -517,7 +528,7 @@ const DocumentCreationWizard: React.FC = () => {
       }
     } catch (err) {
       console.error("Download failed:", err);
-     alert(t("DocumentsPage.errors.download_failed"));
+      alert(t("DocumentsPage.errors.download_failed"));
     }
   };
 
@@ -535,7 +546,7 @@ const DocumentCreationWizard: React.FC = () => {
       setPreviewState({
         isOpen: true,
         isLoading: false,
-        error:"Preview is not available for archived documents.",
+        error: "Preview is not available for archived documents.",
         title: document.fileName,
         html: ""
       });
@@ -564,7 +575,7 @@ const DocumentCreationWizard: React.FC = () => {
         throw new Error("No document content available for preview");
       }
 
-      
+
       await renderAsync(blob, container, undefined, { inWrapper: false });
       setPreviewState((prev) => ({ ...prev, html: container.innerHTML }));
     } catch (err) {
@@ -578,8 +589,6 @@ const DocumentCreationWizard: React.FC = () => {
 
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
-      {/* Header */}
-      <Header location={t("DocumentsPage.location")} />
 
       {/* Main Content */}
       <main className="w-full h-full px-6 py-4">
@@ -587,6 +596,7 @@ const DocumentCreationWizard: React.FC = () => {
           <DocumentList
             documents={combinedDocuments}
             projects={projects}
+            projectById={projectById}
             searchTerm={searchTerm}
             setSearchTerm={setSearchTerm}
             selectedFileType={selectedFileType}

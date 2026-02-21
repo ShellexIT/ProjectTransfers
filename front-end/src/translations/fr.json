@@ -42,11 +42,6 @@
             "all": "Tous",
             "favorites": "Favoris"
         },
-        "filter": {
-            "label": "Type de Modèle",
-            "quotes": "Devis",
-            "invoices": "Factures"
-        },
         "add_template": "Ajouter un Nouveau Modèle",
         "search_placeholder": "Rechercher des Modèles...",
         "total_templates": "fichiers de modèles disponibles",
@@ -114,13 +109,8 @@
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
             "all": "Tous les Types",
-            "invoices": "Factures",
-            "quotes": "Devis",
-            "reports": "Rapports",
-            "nda": "NDA",
-            "contracts": "Contrats",
-            "agreements": "Accords",
-            "proposals": "Propositions"
+            "documents": "Documents",
+            "folders": "Dossiers"
         },
         "document_list": {
             "previous": "Précédent",
@@ -209,6 +199,7 @@
             "share": "Partager",
             "archive": "Archiver",
             "delete": "Supprimer",
+            "actions": "Actions",
             "badge_archived": "Archivé",
             "badge_shared": "Partagé avec Moi",
             "empty_shared": {

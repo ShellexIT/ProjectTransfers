@@ -1,11 +1,49 @@
-import { FileText, Settings, LogOut, HelpCircle } from "lucide-react";
+// src/components/ui/Header.tsx
+import { Settings, LogOut, HelpCircle, ChevronRight } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
 import SettingsModal from "../SettingsModal";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useAuthContext } from "../../context/authContext";
+import { useAvatar } from "../../context/avatarContext";
 import LogoutConfirmModal from "./LogoutConfirmModal";
+
+function ShellexLogo({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      onClick={onClick}
+      className="group flex items-center gap-2.5 focus:outline-none"
+      aria-label="Go to dashboard"
+    >
+      <div
+        className="relative w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden"
+        style={{
+          background: "var(--primary)",
+          boxShadow: "0 2px 8px oklch(0.6198 0.1098 99.6696 / 0.3)",
+        }}
+      >
+        {/* Decorative diagonal sheen */}
+        <div
+          className="absolute inset-0 opacity-20"
+          style={{
+            background:
+              "linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.4) 50%, transparent 60%)",
+          }}
+        />
+        <span
+          className="relative text-base font-bold tracking-tight"
+          style={{
+            color: "var(--primary-foreground)",
+            fontFamily: "var(--font-mono)",
+          }}
+        >
+          Sx
+        </span>
+      </div>
+    </button>
+  );
+}
 
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -13,7 +51,7 @@ export default function Header({ location }: { location?: string }) {
   const navigate = useNavigate();
   const { t } = useLanguageContext();
   const { user } = useAuthContext();
-
+  const { avatarUrl, isLoading } = useAvatar();
 
   const handleLogout = async () => {
     try {
@@ -29,81 +67,200 @@ export default function Header({ location }: { location?: string }) {
   };
 
   const openSettingsModal = () => {
-    // Logic to open settings modal
     setSettingsOpen(true);
-    console.log("Open settings modal");
   };
 
   const handleHelpClick = () => {
     navigate("/help");
   };
 
-
+  const getInitials = () => {
+    if (!user?.username) return "SA";
+    const nameParts = user.username.trim().split(" ");
+    if (nameParts.length === 1) {
+      return nameParts[0].charAt(0).toUpperCase();
+    } else {
+      return (
+        nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)
+      ).toUpperCase();
+    }
+  };
 
   return (
     <>
-      <header className="border-b border-border bg-card">
-        <div className="w-full px-6 py-4 flex items-center justify-between">
+      <header
+        className="border-b bg-card"
+        style={{
+          borderColor: "var(--border)",
+          backdropFilter: "blur(12px)",
+        }}
+      >
+        <div className="w-full px-6 py-3 flex items-center justify-between">
+          {/* Left: Logo + Breadcrumb */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-primary flex items-center justify-center">
-              <FileText onClick={handleHome} className="w-6 h-6 text-primary-foreground" />
-            </div>
-            <div>
-              <h1 className="text-xl font-semibold text-foreground">
-                Shellex
+            <ShellexLogo onClick={handleHome} />
+
+            <div className="flex flex-col justify-center" style={{ minHeight: "2.25rem" }}>
+              {/* Breadcrumb */}
+              <div className="flex items-center gap-1">
+                <span
+                  className="text-lg font-semibold tracking-tight cursor-pointer hover:opacity-80 transition-opacity"
+                  style={{
+                    color: "var(--foreground)",
+                    fontFamily: "var(--font-sans)",
+                  }}
+                  onClick={handleHome}
+                >
+                  Shellex
+                </span>
                 {location && (
                   <>
-                    <span className="text-muted-foreground font-normal"> / </span>
-                    <span className="text-muted-foreground font-normal">{location}</span>
+                    <ChevronRight
+                      className="w-3.5 h-3.5 mx-0.5"
+                      style={{ color: "var(--muted-foreground)" }}
+                      strokeWidth={2}
+                    />
+                    <span
+                      className="text-sm font-medium"
+                      style={{
+                        color: "var(--muted-foreground)",
+                        fontFamily: "var(--font-sans)",
+                      }}
+                    >
+                      {location}
+                    </span>
                   </>
                 )}
-              </h1>
-              <p className="text-sm text-muted-foreground">
+              </div>
+
+              {/* Subtitle */}
+              <p
+                className="text-xs leading-tight mt-0.5"
+                style={{
+                  color: "var(--muted-foreground)",
+                  fontFamily: "var(--font-sans)",
+                  letterSpacing: "0.01em",
+                }}
+              >
                 {t("Header.title")}
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-4">
-
+          {/* Right: Actions */}
+          <div className="flex items-center gap-1">
+            {/* Help */}
             <button
-              className="p-2 hover:bg-muted rounded-lg transition-colors"
+              className="relative p-2 rounded-lg transition-all duration-200"
               onClick={handleHelpClick}
               title="Help & Walkthrough"
+              style={{ color: "var(--muted-foreground)" }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = "var(--muted)";
+                e.currentTarget.style.color = "var(--foreground)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+                e.currentTarget.style.color = "var(--muted-foreground)";
+              }}
             >
-              <HelpCircle className="w-5 h-5 text-foreground" />
+              <HelpCircle className="w-[1.125rem] h-[1.125rem]" strokeWidth={1.75} />
             </button>
-            <button className="p-2 hover:bg-muted rounded-lg transition-colors">
-              <Settings
-                className="w-5 h-5 text-foreground"
-                onClick={openSettingsModal}
-              />
+
+            {/* Settings */}
+            <button
+              className="relative p-2 rounded-lg transition-all duration-200"
+              onClick={openSettingsModal}
+              title="Settings"
+              style={{ color: "var(--muted-foreground)" }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor = "var(--muted)";
+                e.currentTarget.style.color = "var(--foreground)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+                e.currentTarget.style.color = "var(--muted-foreground)";
+              }}
+            >
+              <Settings className="w-[1.125rem] h-[1.125rem]" strokeWidth={1.75} />
             </button>
+
+            {/* Logout */}
             <button
               onClick={() => setLogoutOpen(true)}
-              className="p-2 hover:bg-destructive/10 rounded-lg transition-colors group"
+              className="relative p-2 rounded-lg transition-all duration-200"
               title="Logout"
+              style={{ color: "var(--muted-foreground)" }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.backgroundColor =
+                  "oklch(0.5800 0.2202 24.9604 / 0.1)";
+                e.currentTarget.style.color = "var(--destructive)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.backgroundColor = "transparent";
+                e.currentTarget.style.color = "var(--muted-foreground)";
+              }}
             >
-              <LogOut className="w-5 h-5 text-foreground group-hover:text-destructive" />
+              <LogOut className="w-[1.125rem] h-[1.125rem]" strokeWidth={1.75} />
             </button>
+
+            {/* Divider */}
+            <div
+              className="w-px h-6 mx-2"
+              style={{ backgroundColor: "var(--border)" }}
+            />
+
+            {/* Avatar with loading state */}
             <button
               onClick={() => navigate("/profile")}
-              className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-sm font-medium text-primary-foreground hover:opacity-90 transition-opacity cursor-pointer"
-              title="View Profile"
+              className="relative rounded-full transition-all duration-200 focus:outline-none"
+              style={{
+                boxShadow: "0 0 0 2px var(--card), 0 0 0 3px var(--border)",
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.boxShadow =
+                  "0 0 0 2px var(--card), 0 0 0 3px var(--primary)";
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.boxShadow =
+                  "0 0 0 2px var(--card), 0 0 0 3px var(--border)";
+              }}
+              title={user?.username || "Profile"}
             >
-              {(() => {
-                if (!user?.username) return 'SA';
-                const nameParts = user.username.trim().split(' ');
-                if (nameParts.length === 1) {
-                  return nameParts[0].charAt(0).toUpperCase();
-                } else {
-                  return (nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)).toUpperCase();
-                }
-              })()}
+              <div
+                className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center"
+                style={{ background: "var(--primary)" }}
+              >
+                {isLoading ? (
+                  <div className="w-full h-full animate-pulse bg-primary/50" />
+                ) : avatarUrl ? (
+                  <img
+                    src={avatarUrl}
+                    alt="Profile"
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <span
+                    className="text-xs font-semibold"
+                    style={{
+                      color: "var(--primary-foreground)",
+                      fontFamily: "var(--font-sans)",
+                      letterSpacing: "0.03em",
+                    }}
+                  >
+                    {getInitials()}
+                  </span>
+                )}
+              </div>
             </button>
           </div>
         </div>
       </header>
-      <div><SettingsModal isOpen={settingsOpen} onClose={() => { console.log("closing msettings modal"); setSettingsOpen(false); }} /> </div>
+      <div>
+        <SettingsModal
+          isOpen={settingsOpen}
+          onClose={() => setSettingsOpen(false)}
+        />
+      </div>
       <LogoutConfirmModal
         isOpen={logoutOpen}
         onClose={() => setLogoutOpen(false)}
@@ -112,11 +269,7 @@ export default function Header({ location }: { location?: string }) {
         message={t("Header.logout_confirm.message")}
         confirmLabel={t("Header.logout_confirm.confirm")}
         cancelLabel={t("Header.logout_confirm.cancel")}
-      >
-
-      </LogoutConfirmModal>
-
+      />
     </>
   );
-
 }

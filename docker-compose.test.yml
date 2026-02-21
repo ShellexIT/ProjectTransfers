@@ -1,7 +1,7 @@
 # Docker Compose for testing
 # Commands:
 #   Run all tests: docker compose -f docker-compose.test.yml up --build --abort-on-container-exit
-#   Run E2E tests: docker compose -f docker-compose.test.yml run --rm sda-e2e-test
+#   Run E2E tests: docker compose -f docker-compose.test.yml build --no-cache sda-e2e-test && docker compose -f docker-compose.test.yml run --rm sda-e2e-test
 #   Run specific service: docker compose -f docker-compose.test.yml run --rm sda-data-fetching-test
 #   Run specific service: docker compose -f docker-compose.test.yml run --rm sda-back-end-test
 #   Build only: docker compose -f docker-compose.test.yml build

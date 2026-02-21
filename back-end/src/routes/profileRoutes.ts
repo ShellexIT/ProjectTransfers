@@ -1,5 +1,6 @@
 import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
+import crypto from "crypto";
 import { authMiddleware } from "../middlewares/authMiddleware";
 import { container } from "../container";
 
@@ -35,10 +36,21 @@ router.get(
   authMiddleware,
   asyncHandler(async (req, res) => {
     const userId = (req as any).userId as number;
-    const profile = await container.profileRepository.findByUserId(userId);
-    if (!profile?.avatarData || !profile.avatarMimeType) return res.status(404).end();
-    res.setHeader("Content-Type", profile.avatarMimeType);
-    res.send(profile.avatarData);
+    const avatar = await container.profileRepository.findAvatarByUserId(userId);
+    if (!avatar?.avatarData || !avatar.avatarMimeType) return res.status(404).end();
+
+    // Generate ETag from avatar content for cache validation
+    const etag = crypto.createHash("md5").update(avatar.avatarData).digest("hex");
+
+    // If the client already has this version, return 304
+    if (req.headers["if-none-match"] === etag) {
+      return res.status(304).end();
+    }
+
+    res.setHeader("Content-Type", avatar.avatarMimeType);
+    res.setHeader("Cache-Control", "private, max-age=3600, must-revalidate");
+    res.setHeader("ETag", etag);
+    res.send(avatar.avatarData);
   })
 );
 
@@ -47,9 +59,10 @@ router.get(
   authMiddleware,
   asyncHandler(async (req, res) => {
     const userId = (req as any).userId as number;
+    // Uses the lightweight query that excludes avatar_data
     const profile = await container.profileRepository.findByUserId(userId);
     res.json({ profile });
   })
-)
+);
 
 export default router;

@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Plus, Search, X, ChevronLeft, Star, Download, Trash2 } from "lucide-react";
 import { useLoaderData, useNavigate } from "react-router-dom";
-import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
   Table,
@@ -16,7 +15,6 @@ import { templateApiService } from "../services/dataFetchingApi";
 import { templateFavoriteApi } from "../services/templateFavoriteApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
-import Header from "../components/ui/Header";
 import { useLanguageContext } from "../context/LanguageContext";
 
 export default function TemplatePage() {
@@ -34,7 +32,6 @@ export default function TemplatePage() {
   const [templates, setTemplates] = useState<SourceDocument[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "favs">("all");
   const [searchTerm, setSearchTerm] = useState<string>("");
-  const [templateType, setTemplateType] = useState<string>("");
   const [favoriteStatus, setFavoriteStatus] = useState<Record<string, boolean>>({});
   const [isLoadingFavorites, setIsLoadingFavorites] = useState(false);
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
@@ -415,17 +412,9 @@ export default function TemplatePage() {
         );
       }
 
-      // Filter by template type
-      if (templateType && templateType !== "") {
-        list = list.filter((tmpl: SourceDocument) => {
-          const ft = (tmpl.fileType || "").toLowerCase();
-          return ft === templateType.toLowerCase();
-        });
-      }
-
       return list;
     },
-    [templates, templateType, activeTab]
+    [templates, activeTab, favoriteStatus]
   );
 
   const tabsStyling = (tabName: "all" | "favs") => ({
@@ -526,15 +515,12 @@ export default function TemplatePage() {
       style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
     >
       <div className="flex min-h-screen">
-        <Sidebar />
       </div>
 
       <div
         className="w-full min-h-screen font-sans"
         style={{ backgroundColor: "var(--background)", color: "var(--foreground)" }}
       >
-        {/* Header */}
-        <Header location="Templates" />
 
         {/* Main Content */}
         <main className="w-full h-screen px-6">
@@ -576,22 +562,6 @@ export default function TemplatePage() {
                   />
                 )}
               </div>
-
-              <select
-                onChange={(e) => setTemplateType(e.target.value)}
-                style={{
-                  flex: 1,
-                  border: "1px solid var(--muted)",
-                  borderRadius: "var(--radius)",
-                  backgroundColor: "var(--background)",
-                  color: "var(--foreground)",
-                  padding: "0.25rem",
-                }}
-              >
-                <option value="">{t("TemplatesPage.filter.label")}</option>
-                <option value="quotes">{t("TemplatesPage.filter.quotes")}</option>
-                <option value="invoices">{t("TemplatesPage.filter.invoices")}</option>
-              </select>
             </div>
 
             <Button className="text-left hover:bg-muted flex items-center gap-3"
@@ -748,10 +718,10 @@ export default function TemplatePage() {
                           {filesInCurrentFolder.length > 0 && (
                             <div
                               className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${allFilesSelected
-                                  ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
-                                  : isIndeterminate
-                                    ? "bg-[var(--tab-highlight)]/50 border-[var(--tab-highlight)]"
-                                    : "border-[var(--muted-foreground)]"
+                                ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                : isIndeterminate
+                                  ? "bg-[var(--tab-highlight)]/50 border-[var(--tab-highlight)]"
+                                  : "border-[var(--muted-foreground)]"
                                 }`}
                               style={{
                                 backgroundColor: allFilesSelected
@@ -840,8 +810,8 @@ export default function TemplatePage() {
                             {isAdmin && (
                               <div
                                 className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${isSelected
-                                    ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
-                                    : "border-[var(--muted-foreground)]"
+                                  ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                  : "border-[var(--muted-foreground)]"
                                   }`}
                                 style={{
                                   backgroundColor: isSelected ? "var(--tab-highlight)" : "transparent"
