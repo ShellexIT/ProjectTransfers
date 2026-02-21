@@ -59,8 +59,9 @@
   --chart-3: oklch(0.6494 0.1600 150.0012);
   --chart-4: oklch(0.7040 0.1468 77.9512);
   --chart-5: oklch(0.7500 0.1405 49.7076);
-  --sidebar: oklch(0.1805 0.0382 234.8989);
-  --sidebar-foreground: oklch(0.9911 0 0);
+
+  --sidebar:oklch(0.9731 0 0);
+  --sidebar-foreground: oklch(0.1822 0 0);
   --sidebar-primary: oklch(0.6198 0.1098 99.6696);
   --sidebar-primary-foreground: oklch(0.1518 0.0281 222.1681);
   --sidebar-accent: oklch(0.6198 0.1098 99.6696);
