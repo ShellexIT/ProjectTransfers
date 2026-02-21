@@ -554,5 +554,151 @@
                 "error_message": "Une erreur s'est produite lors de l'envoi de votre message. Veuillez réessayer."
             }
         }
+    },
+    "Admin": {
+        "dashboard": {
+            "title": "Tableau de Bord Administrateur",
+            "subtitle": "Vue d'ensemble du système et contrôles administratifs",
+            "loading": "Chargement du tableau de bord...",
+            "load_error": "Échec du chargement des statistiques système",
+            "stats": {
+                "total_users": "Total Utilisateurs",
+                "total_users_sub": "{{admins}} administrateurs, {{users}} utilisateurs",
+                "total_documents": "Total Documents",
+                "total_documents_sub": "{{count}} créé(s) aujourd'hui",
+                "local_auth": "Utilisateurs Auth Locale",
+                "local_auth_sub": "{{count}} utilisateurs Azure AD",
+                "this_week": "Cette Semaine",
+                "this_week_sub": "{{count}} ce mois-ci"
+            },
+            "quick_actions": {
+                "title": "Actions Rapides",
+                "users": "Gérer les Utilisateurs",
+                "users_desc": "Voir et gérer les rôles des utilisateurs",
+                "documents": "Gestion des Documents",
+                "documents_desc": "Voir, télécharger, archiver, supprimer et gérer l'accès aux documents",
+                "settings": "Paramètres Système",
+                "settings_desc": "Configurer les options du système",
+                "coming_soon": "Bientôt disponible"
+            },
+            "activity": {
+                "title": "Activité Récente",
+                "today": "Documents créés aujourd'hui",
+                "this_week": "Documents créés cette semaine",
+                "this_month": "Documents créés ce mois-ci"
+            }
+        },
+        "users": {
+            "title": "Gestion des Utilisateurs",
+            "subtitle": "Gérer les rôles et permissions des utilisateurs dans le système",
+            "back": "Retour au Tableau de Bord Admin",
+            "loading": "Chargement des utilisateurs...",
+            "stats": {
+                "total": "Total Utilisateurs",
+                "admins": "Administrateurs",
+                "regular": "Utilisateurs Standard",
+                "azure": "Utilisateurs Azure AD"
+            },
+            "search_placeholder": "Rechercher par e-mail, nom d'utilisateur ou nom affiché…",
+            "found_count": "{{count}} utilisateur(s) trouvé(s)",
+            "table": {
+                "user": "Utilisateur",
+                "auth": "Auth",
+                "role": "Rôle",
+                "docs": "Docs",
+                "status": "Statut",
+                "you_badge": "Vous",
+                "azure_ad": "Azure AD",
+                "local": "Locale",
+                "role_admin": "Admin",
+                "role_user": "Utilisateur",
+                "no_users": "Aucun utilisateur ne correspond à votre recherche",
+                "no_users_empty": "Aucun utilisateur trouvé"
+            },
+            "role_modal": {
+                "promote_title": "Promouvoir en Administrateur",
+                "demote_title": "Rétrograder en Utilisateur",
+                "confirm_text": "Êtes-vous sûr de vouloir modifier",
+                "role_to": "en",
+                "this_grants": "Cela accordera un accès administratif complet au système.",
+                "this_removes": "Cela supprimera les privilèges administratifs.",
+                "cancel": "Annuler",
+                "promoting": "Promotion…",
+                "demoting": "Rétrogradation…",
+                "promote_btn": "Promouvoir en Admin",
+                "demote_btn": "Rétrograder en Utilisateur"
+            },
+            "status": {
+                "active": "Actif",
+                "inactive": "Inactif"
+            }
+        },
+        "documents": {
+            "title": "Gestion des Documents",
+            "subtitle": "Voir et gérer tous les documents du système",
+            "back": "Retour au Tableau de Bord Admin",
+            "loading": "Chargement des documents…",
+            "stats": {
+                "total": "Total",
+                "active": "Actifs",
+                "archived": "Archivés"
+            },
+            "search_placeholder": "Rechercher par nom de document ou propriétaire…",
+            "found_count": "{{count}} document(s) trouvé(s)",
+            "table": {
+                "document": "Document",
+                "owner": "Propriétaire",
+                "status": "Statut",
+                "created": "Créé",
+                "actions": "Actions",
+                "active": "Actif",
+                "archived": "Archivé",
+                "no_documents": "Aucun document ne correspond à votre recherche",
+                "no_documents_empty": "Aucun document trouvé"
+            },
+            "actions": {
+                "preview": "Aperçu",
+                "download": "Télécharger",
+                "archive": "Archiver",
+                "restore": "Restaurer",
+                "share": "Gérer l'Accès",
+                "delete": "Supprimer",
+                "archiving": "Archivage…",
+                "restoring": "Restauration…",
+                "downloading": "Téléchargement…"
+            },
+            "delete_modal": {
+                "title": "Supprimer le Document",
+                "message": "Êtes-vous sûr de vouloir supprimer définitivement",
+                "cannot_undo": "Cette action est irréversible.",
+                "cancel": "Annuler",
+                "deleting": "Suppression…",
+                "delete": "Supprimer"
+            },
+            "share_modal": {
+                "title": "Partager",
+                "owner_label": "Propriétaire :",
+                "grant_title": "Accorder l'Accès",
+                "select_user_placeholder": "— sélectionner un utilisateur —",
+                "grant_btn": "Accorder",
+                "granting": "Octroi…",
+                "access_list_title": "Utilisateurs avec Accès ({{count}})",
+                "loading": "Chargement…",
+                "no_access": "Aucun autre utilisateur n'a accès à ce document.",
+                "granted_by": "Par {{name}}",
+                "revoke": "Révoquer l'Accès",
+                "processing": "Traitement…",
+                "access_count": "{{count}} utilisateur(s) ont accès",
+                "close": "Fermer",
+                "error": "Échec du chargement des détails de partage. Veuillez réessayer."
+            },
+            "preview_modal": {
+                "title": "Aperçu du Document",
+                "close": "Fermer",
+                "loading": "Chargement de l'aperçu…",
+                "unsupported": "L'aperçu est uniquement disponible pour les fichiers .docx.",
+                "error": "Échec du chargement de l'aperçu."
+            }
+        }
     }
 }

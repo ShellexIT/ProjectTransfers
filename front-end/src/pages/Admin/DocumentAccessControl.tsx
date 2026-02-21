@@ -11,14 +11,16 @@ import {
     getAllUsers,
     adminDeleteDocument,
     adminDownloadDocument,
+    adminArchiveDocument,
+    adminUnarchiveDocument,
     type DocumentWithOwner,
     type DocumentAccessItem,
     type UserWithStats,
 } from "../../api/adminApi";
-import { archiveDocument, unarchiveDocument } from "../../api/archiveApi";
 import Header from "../../components/ui/Header";
 import Sidebar from "../../components/ui/Sidebar";
 import { useNavigate } from "react-router-dom";
+import { useLanguageContext } from "../../context/LanguageContext";
 
 // ── Delete confirmation modal ─────────────────────────────────────────────────
 interface DeleteModalProps {
@@ -26,8 +28,9 @@ interface DeleteModalProps {
     onConfirm: () => void;
     onCancel: () => void;
     isDeleting: boolean;
+    t: (key: string) => string;
 }
-function DeleteModal({ doc, onConfirm, onCancel, isDeleting }: DeleteModalProps) {
+function DeleteModal({ doc, onConfirm, onCancel, isDeleting, t }: DeleteModalProps) {
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={!isDeleting ? onCancel : undefined} />
@@ -37,11 +40,11 @@ function DeleteModal({ doc, onConfirm, onCancel, isDeleting }: DeleteModalProps)
                         <AlertTriangle className="w-5 h-5 text-red-600" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <h3 className="text-base font-semibold text-foreground">Delete Document</h3>
+                        <h3 className="text-base font-semibold text-foreground">{t("Admin.documents.delete_modal.title")}</h3>
                         <p className="mt-1 text-sm text-muted-foreground">
-                            Are you sure you want to permanently delete{" "}
+                            {t("Admin.documents.delete_modal.message")}{" "}
                             <span className="font-medium text-foreground break-all">"{doc.name}"</span>?
-                            This action cannot be undone.
+                            {t("Admin.documents.delete_modal.cannot_undo")}
                         </p>
                     </div>
                 </div>
@@ -51,14 +54,14 @@ function DeleteModal({ doc, onConfirm, onCancel, isDeleting }: DeleteModalProps)
                         disabled={isDeleting}
                         className="px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted disabled:opacity-50 transition-colors"
                     >
-                        Cancel
+                        {t("Admin.documents.delete_modal.cancel")}
                     </button>
                     <button
                         onClick={onConfirm}
                         disabled={isDeleting}
                         className="px-4 py-2 text-sm font-medium text-white bg-red-600 rounded-lg hover:bg-red-700 disabled:opacity-60 transition-colors"
                     >
-                        {isDeleting ? "Deleting…" : "Delete"}
+                        {isDeleting ? t("Admin.documents.actions.archiving") : t("Admin.documents.delete_modal.delete")}
                     </button>
                 </div>
             </div>
@@ -82,6 +85,8 @@ export default function DocumentAccessControl() {
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
     const navigate = useNavigate();
+    const { t } = useLanguageContext();
+
 
     // Action states
     const [actionDocId, setActionDocId] = useState<number | null>(null); // which doc is mid-action
@@ -162,7 +167,7 @@ export default function DocumentAccessControl() {
             }
         } catch (err) {
             console.error("Preview failed:", err);
-            setPreviewError("Failed to load preview.");
+            setPreviewError(t("Admin.documents.preview_modal.error"));
         } finally {
             setPreviewLoading(false);
         }
@@ -185,9 +190,9 @@ export default function DocumentAccessControl() {
         setActionDocId(doc.id);
         try {
             if (doc.isArchived) {
-                await unarchiveDocument(doc.id);
+                await adminUnarchiveDocument(doc.id);
             } else {
-                await archiveDocument(doc.id);
+                await adminArchiveDocument(doc.id);
             }
             setDocuments((prev) =>
                 prev.map((d) => d.id === doc.id ? { ...d, isArchived: !d.isArchived } : d)
@@ -228,7 +233,7 @@ export default function DocumentAccessControl() {
             setAllUsers(users);
         } catch (err) {
             console.error("Failed to load access details:", err);
-            setAccessError("Failed to load share details. Please try again.");
+            setAccessError(t("Admin.documents.share_modal.error"));
         } finally {
             setLoadingAccess(false);
         }
@@ -296,29 +301,29 @@ export default function DocumentAccessControl() {
                             className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3 transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
-                            Back to Admin Dashboard
+                            {t("Admin.documents.back")}
                         </button>
                         <div className="flex items-center gap-3 mb-1">
                             <FileText className="w-7 h-7 text-blue-600" />
-                            <h1 className="text-2xl font-bold text-foreground">Document Management</h1>
+                            <h1 className="text-2xl font-bold text-foreground">{t("Admin.documents.title")}</h1>
                         </div>
                         <p className="text-muted-foreground text-sm">
-                            View and manage all documents across the system
+                            {t("Admin.documents.subtitle")}
                         </p>
                     </div>
 
                     {/* Stats */}
                     <div className="grid grid-cols-3 gap-3">
                         <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-blue-500 border border-border">
-                            <p className="text-xs text-muted-foreground">Total</p>
+                            <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.total")}</p>
                             <p className="text-xl font-bold text-foreground">{totalDocs}</p>
                         </div>
                         <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-green-500 border border-border">
-                            <p className="text-xs text-muted-foreground">Active</p>
+                            <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.active")}</p>
                             <p className="text-xl font-bold text-foreground">{activeDocs}</p>
                         </div>
                         <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-orange-500 border border-border">
-                            <p className="text-xs text-muted-foreground">Archived</p>
+                            <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.archived")}</p>
                             <p className="text-xl font-bold text-foreground">{archivedDocs}</p>
                         </div>
                     </div>
@@ -329,7 +334,7 @@ export default function DocumentAccessControl() {
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
                             <input
                                 type="text"
-                                placeholder="Search by document name or owner…"
+                                placeholder={t("Admin.documents.search_placeholder")}
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full pl-9 pr-4 py-2 text-sm border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
@@ -337,7 +342,7 @@ export default function DocumentAccessControl() {
                         </div>
                         {searchQuery && (
                             <p className="mt-1 text-xs text-muted-foreground">
-                                Found {filteredDocs.length} document(s)
+                                Found {filteredDocs.length} {t("Admin.documents.found_count", { count: String(filteredDocs.length) })}
                             </p>
                         )}
                     </div>
@@ -350,7 +355,7 @@ export default function DocumentAccessControl() {
                             <div className="flex items-center justify-center flex-1">
                                 <div className="text-center">
                                     <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3" />
-                                    <p className="text-sm text-muted-foreground">Loading documents…</p>
+                                    <p className="text-sm text-muted-foreground">{t("Admin.documents.loading")}</p>
                                 </div>
                             </div>
                         ) : (
@@ -365,11 +370,11 @@ export default function DocumentAccessControl() {
                                     </colgroup>
                                     <thead className="bg-muted sticky top-0 z-10">
                                         <tr>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Document</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Owner</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Created</th>
-                                            <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider">Actions</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.document")}</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.owner")}</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.status")}</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.created")}</th>
+                                            <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.actions")}</th>
                                         </tr>
                                     </thead>
                                     <tbody className="bg-card divide-y divide-border">
@@ -399,11 +404,11 @@ export default function DocumentAccessControl() {
                                                     <td className="px-4 py-3">
                                                         {doc.isArchived ? (
                                                             <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-orange-500/10 text-orange-500">
-                                                                Archived
+                                                                {t("Admin.documents.table.archived")}
                                                             </span>
                                                         ) : (
                                                             <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">
-                                                                Active
+                                                                {t("Admin.documents.table.active")}
                                                             </span>
                                                         )}
                                                     </td>
@@ -421,7 +426,7 @@ export default function DocumentAccessControl() {
                                                             <button
                                                                 onClick={() => handlePreview(doc)}
                                                                 disabled={isBusy}
-                                                                title="Preview"
+                                                                title={t("Admin.documents.actions.preview")}
                                                                 className="p-1.5 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 disabled:opacity-40 transition-colors"
                                                             >
                                                                 <Eye className="w-4 h-4" />
@@ -431,7 +436,7 @@ export default function DocumentAccessControl() {
                                                             <button
                                                                 onClick={() => handleDownload(doc)}
                                                                 disabled={isBusy}
-                                                                title="Download"
+                                                                title={t("Admin.documents.actions.download")}
                                                                 className="p-1.5 rounded hover:bg-blue-50 text-gray-500 hover:text-blue-600 disabled:opacity-40 transition-colors"
                                                             >
                                                                 <Download className="w-4 h-4" />
@@ -441,7 +446,7 @@ export default function DocumentAccessControl() {
                                                             <button
                                                                 onClick={() => handleArchiveToggle(doc)}
                                                                 disabled={isBusy}
-                                                                title={doc.isArchived ? "Restore" : "Archive"}
+                                                                title={doc.isArchived ? t("Admin.documents.actions.restore") : t("Admin.documents.actions.archive")}
                                                                 className={`p-1.5 rounded disabled:opacity-40 transition-colors ${doc.isArchived
                                                                     ? "hover:bg-green-50 text-gray-500 hover:text-green-600"
                                                                     : "hover:bg-orange-50 text-gray-500 hover:text-orange-600"
@@ -457,7 +462,7 @@ export default function DocumentAccessControl() {
                                                             <button
                                                                 onClick={() => openAccessModal(doc)}
                                                                 disabled={isBusy}
-                                                                title="Share"
+                                                                title={t("Admin.documents.actions.share")}
                                                                 className="p-1.5 rounded hover:bg-blue-50 text-gray-500 hover:text-blue-500 disabled:opacity-40 transition-colors"
                                                             >
                                                                 <Share2 className="w-4 h-4" />
@@ -467,7 +472,7 @@ export default function DocumentAccessControl() {
                                                             <button
                                                                 onClick={() => setDeleteTarget(doc)}
                                                                 disabled={isBusy}
-                                                                title="Delete"
+                                                                title={t("Admin.documents.actions.delete")}
                                                                 className="p-1.5 rounded hover:bg-red-50 text-gray-500 hover:text-red-600 disabled:opacity-40 transition-colors"
                                                             >
                                                                 <Trash2 className="w-4 h-4" />
@@ -483,8 +488,8 @@ export default function DocumentAccessControl() {
                                 {filteredDocs.length === 0 && (
                                     <div className="text-center py-16">
                                         <FileText className="mx-auto h-12 w-12 text-gray-300" />
-                                        <p className="mt-2 text-sm text-gray-500">
-                                            {searchQuery ? "No documents match your search" : "No documents found"}
+                                        <p className="mt-2 text-sm text-muted-foreground">
+                                            {searchQuery ? t("Admin.documents.table.no_documents") : t("Admin.documents.table.no_documents_empty")}
                                         </p>
                                     </div>
                                 )}
@@ -520,7 +525,7 @@ export default function DocumentAccessControl() {
                             {previewLoading && (
                                 <div className="flex items-center justify-center py-16 text-gray-500">
                                     <span className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500 mr-3" />
-                                    Loading preview…
+                                    {t("Admin.documents.preview_modal.loading")}
                                 </div>
                             )}
                             {!previewLoading && previewError && (
@@ -541,6 +546,7 @@ export default function DocumentAccessControl() {
                     isDeleting={isDeleting}
                     onConfirm={confirmDelete}
                     onCancel={() => { if (!isDeleting) setDeleteTarget(null); }}
+                    t={t}
                 />
             )}
 
@@ -556,7 +562,7 @@ export default function DocumentAccessControl() {
                         <div className="flex justify-between items-center px-6 pt-5 pb-4 border-b border-border">
                             <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
                                 <Share2 className="w-5 h-5 text-blue-500" />
-                                Share — {selectedDoc.name}
+                                {t("Admin.documents.share_modal.title")} — {selectedDoc.name}
                             </h3>
                             <button
                                 onClick={() => setSelectedDoc(null)}
@@ -581,7 +587,7 @@ export default function DocumentAccessControl() {
                             <div className="flex items-center gap-3 bg-primary/5 rounded-lg px-3 py-2">
                                 <UserIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />
                                 <div className="text-sm">
-                                    <span className="text-muted-foreground">Owner: </span>
+                                    <span className="text-muted-foreground">{t("Admin.documents.share_modal.owner_label")}{" "}</span>
                                     <span className="font-medium text-foreground">
                                         {selectedDoc.ownerDisplayName || selectedDoc.ownerUsername}
                                     </span>
@@ -591,14 +597,14 @@ export default function DocumentAccessControl() {
 
                             {/* Grant access */}
                             <div>
-                                <h4 className="text-sm font-semibold text-foreground mb-2">Grant Access</h4>
+                                <h4 className="text-sm font-semibold text-foreground mb-2">{t("Admin.documents.share_modal.grant_title")}</h4>
                                 <div className="flex gap-2">
                                     <select
                                         className="flex-1 min-w-0 border border-border rounded-lg text-sm py-2 px-3 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                                         value={selectedUserId || ""}
                                         onChange={(e) => setSelectedUserId(Number(e.target.value) || null)}
                                     >
-                                        <option value="">Select a user…</option>
+                                        <option value="">{t("Admin.documents.share_modal.select_user_placeholder")}</option>
                                         {eligibleUsers.map((u) => (
                                             <option key={u.id} value={u.id}>
                                                 {u.displayName || u.username} ({u.email})
@@ -610,7 +616,7 @@ export default function DocumentAccessControl() {
                                         disabled={!selectedUserId || processing}
                                         className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                                     >
-                                        <Plus className="w-4 h-4" /> Grant
+                                        <Plus className="w-4 h-4" /> {processing ? t("Admin.documents.share_modal.granting") : t("Admin.documents.share_modal.grant_btn")}
                                     </button>
                                 </div>
                             </div>
@@ -618,11 +624,11 @@ export default function DocumentAccessControl() {
                             {/* Current access list */}
                             <div>
                                 <h4 className="text-sm font-semibold text-foreground mb-2">
-                                    Users with Access ({accessList.length})
+                                    {t("Admin.documents.share_modal.access_list_title", { count: String(accessList.length) })}
                                 </h4>
                                 <div className="bg-muted rounded-lg border border-border max-h-48 overflow-y-auto">
                                     {loadingAccess ? (
-                                        <div className="p-4 text-center text-sm text-muted-foreground">Loading…</div>
+                                        <div className="p-4 text-center text-sm text-muted-foreground">{t("Admin.documents.share_modal.loading")}</div>
                                     ) : accessList.length > 0 ? (
                                         <ul className="divide-y divide-border">
                                             {accessList.map((item) => (
@@ -640,13 +646,13 @@ export default function DocumentAccessControl() {
                                                     </div>
                                                     <div className="flex items-center gap-3 flex-shrink-0">
                                                         <div className="text-xs text-muted-foreground text-right hidden sm:block">
-                                                            <div>By {item.grantedByUsername || "Unknown"}</div>
+                                                            <div>{t("Admin.documents.share_modal.granted_by", { name: item.grantedByUsername || "?" })}</div>
                                                             <div>{new Date(item.grantedAt).toLocaleDateString()}</div>
                                                         </div>
                                                         <button
                                                             onClick={() => handleRevokeAccess(item.userId)}
                                                             disabled={processing}
-                                                            title="Revoke Access"
+                                                            title={t("Admin.documents.share_modal.revoke")}
                                                             className="text-destructive/60 hover:text-destructive p-1 rounded-full hover:bg-destructive/10 transition-colors disabled:opacity-50"
                                                         >
                                                             <XCircle className="w-4 h-4" />
@@ -657,7 +663,7 @@ export default function DocumentAccessControl() {
                                         </ul>
                                     ) : (
                                         <div className="p-6 text-center text-sm text-muted-foreground">
-                                            No additional users have access to this document.
+                                            {t("Admin.documents.share_modal.no_access")}
                                         </div>
                                     )}
                                 </div>
@@ -671,7 +677,7 @@ export default function DocumentAccessControl() {
                                 disabled={processing}
                                 className="px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted disabled:opacity-50 transition-colors"
                             >
-                                Close
+                                {t("Admin.documents.share_modal.close")}
                             </button>
                         </div>
                     </div>

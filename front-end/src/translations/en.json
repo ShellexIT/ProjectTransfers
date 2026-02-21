@@ -558,5 +558,151 @@
                 "error_message": "There was an error submitting your message. Please try again."
             }
         }
+    },
+    "Admin": {
+        "dashboard": {
+            "title": "Admin Dashboard",
+            "subtitle": "System overview and administrative controls",
+            "loading": "Loading admin dashboard...",
+            "load_error": "Failed to load system statistics",
+            "stats": {
+                "total_users": "Total Users",
+                "total_users_sub": "{{admins}} admins, {{users}} users",
+                "total_documents": "Total Documents",
+                "total_documents_sub": "{{count}} created today",
+                "local_auth": "Local Auth Users",
+                "local_auth_sub": "{{count}} Azure AD users",
+                "this_week": "This Week",
+                "this_week_sub": "{{count}} this month"
+            },
+            "quick_actions": {
+                "title": "Quick Actions",
+                "users": "Manage Users",
+                "users_desc": "View and manage user roles",
+                "documents": "Document Management",
+                "documents_desc": "View, download, archive, delete and manage document access",
+                "settings": "System Settings",
+                "settings_desc": "Configure system options",
+                "coming_soon": "Coming soon"
+            },
+            "activity": {
+                "title": "Recent Activity",
+                "today": "Documents created today",
+                "this_week": "Documents created this week",
+                "this_month": "Documents created this month"
+            }
+        },
+        "users": {
+            "title": "User Management",
+            "subtitle": "Manage user roles and permissions across the system",
+            "back": "Back to Admin Dashboard",
+            "loading": "Loading users...",
+            "stats": {
+                "total": "Total Users",
+                "admins": "Administrators",
+                "regular": "Regular Users",
+                "azure": "Azure AD Users"
+            },
+            "search_placeholder": "Search by email, username, or display name…",
+            "found_count": "Found {{count}} user(s)",
+            "table": {
+                "user": "User",
+                "auth": "Auth",
+                "role": "Role",
+                "docs": "Docs",
+                "status": "Status",
+                "you_badge": "You",
+                "azure_ad": "Azure AD",
+                "local": "Local",
+                "role_admin": "Admin",
+                "role_user": "User",
+                "no_users": "No users match your search",
+                "no_users_empty": "No users found"
+            },
+            "role_modal": {
+                "promote_title": "Promote to Admin",
+                "demote_title": "Demote to User",
+                "confirm_text": "Are you sure you want to change",
+                "role_to": "'s role to",
+                "this_grants": "This will grant full administrative access to the system.",
+                "this_removes": "This will remove administrative privileges.",
+                "cancel": "Cancel",
+                "promoting": "Promoting…",
+                "demoting": "Demoting…",
+                "promote_btn": "Promote to Admin",
+                "demote_btn": "Demote to User"
+            },
+            "status": {
+                "active": "Active",
+                "inactive": "Inactive"
+            }
+        },
+        "documents": {
+            "title": "Document Management",
+            "subtitle": "View and manage all documents across the system",
+            "back": "Back to Admin Dashboard",
+            "loading": "Loading documents…",
+            "stats": {
+                "total": "Total",
+                "active": "Active",
+                "archived": "Archived"
+            },
+            "search_placeholder": "Search by document name or owner…",
+            "found_count": "Found {{count}} document(s)",
+            "table": {
+                "document": "Document",
+                "owner": "Owner",
+                "status": "Status",
+                "created": "Created",
+                "actions": "Actions",
+                "active": "Active",
+                "archived": "Archived",
+                "no_documents": "No documents match your search",
+                "no_documents_empty": "No documents found"
+            },
+            "actions": {
+                "preview": "Preview",
+                "download": "Download",
+                "archive": "Archive",
+                "restore": "Restore",
+                "share": "Manage Access",
+                "delete": "Delete",
+                "archiving": "Archiving…",
+                "restoring": "Restoring…",
+                "downloading": "Downloading…"
+            },
+            "delete_modal": {
+                "title": "Delete Document",
+                "message": "Are you sure you want to permanently delete",
+                "cannot_undo": "This action cannot be undone.",
+                "cancel": "Cancel",
+                "deleting": "Deleting…",
+                "delete": "Delete"
+            },
+            "share_modal": {
+                "title": "Share",
+                "owner_label": "Owner:",
+                "grant_title": "Grant Access",
+                "select_user_placeholder": "— select a user —",
+                "grant_btn": "Grant",
+                "granting": "Granting…",
+                "access_list_title": "Users with Access ({{count}})",
+                "loading": "Loading…",
+                "no_access": "No additional users have access to this document.",
+                "granted_by": "By {{name}}",
+                "revoke": "Revoke Access",
+                "processing": "Processing…",
+                "access_count": "{{count}} user(s) have access",
+                "close": "Close",
+                "error": "Failed to load share details. Please try again."
+            },
+            "preview_modal": {
+                "title": "Document Preview",
+                "close": "Close",
+                "loading": "Loading preview…",
+                "unsupported": "Preview is only available for .docx files.",
+                "error": "Failed to load preview."
+            }
+        }
     }
 }
