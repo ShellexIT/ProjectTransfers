@@ -84,6 +84,9 @@ export default function DocumentAccessControl() {
     const [filteredDocs, setFilteredDocs] = useState<DocumentWithOwner[]>([]);
     const [loading, setLoading] = useState(true);
     const [searchQuery, setSearchQuery] = useState("");
+    const [filterStatus, setFilterStatus] = useState<"all" | "active" | "archived">("all");
+    const [dateFrom, setDateFrom] = useState("");
+    const [dateTo, setDateTo] = useState("");
     const navigate = useNavigate();
     const { t } = useLanguageContext();
 
@@ -114,20 +117,39 @@ export default function DocumentAccessControl() {
     useEffect(() => { fetchDocuments(); }, []);
 
     useEffect(() => {
-        if (!searchQuery.trim()) {
-            setFilteredDocs(documents);
-        } else {
+        let result = documents;
+
+        if (searchQuery.trim()) {
             const q = searchQuery.toLowerCase();
-            setFilteredDocs(
-                documents.filter((d) =>
-                    d.name.toLowerCase().includes(q) ||
-                    d.ownerEmail.toLowerCase().includes(q) ||
-                    d.ownerUsername.toLowerCase().includes(q) ||
-                    (d.ownerDisplayName?.toLowerCase().includes(q) ?? false)
-                )
+            result = result.filter((d) =>
+                d.name.toLowerCase().includes(q) ||
+                d.ownerEmail.toLowerCase().includes(q) ||
+                d.ownerUsername.toLowerCase().includes(q) ||
+                (d.ownerDisplayName?.toLowerCase().includes(q) ?? false)
             );
         }
-    }, [searchQuery, documents]);
+
+        if (filterStatus === "active") {
+            result = result.filter(d => !d.isArchived);
+        } else if (filterStatus === "archived") {
+            result = result.filter(d => d.isArchived);
+        }
+
+        if (dateFrom) {
+            // "YYYY-MM-DD" parsed with local timezone to prevent T-1 bug
+            const [y, m, d] = dateFrom.split("-").map(Number);
+            const from = new Date(y, m - 1, d, 0, 0, 0, 0);
+            result = result.filter(doc => new Date(doc.createdAt) >= from);
+        }
+
+        if (dateTo) {
+            const [y, m, d] = dateTo.split("-").map(Number);
+            const to = new Date(y, m - 1, d, 23, 59, 59, 999);
+            result = result.filter(doc => new Date(doc.createdAt) <= to);
+        }
+
+        setFilteredDocs(result);
+    }, [searchQuery, filterStatus, dateFrom, dateTo, documents]);
 
     async function fetchDocuments() {
         try {
@@ -328,8 +350,8 @@ export default function DocumentAccessControl() {
                         </div>
                     </div>
 
-                    {/* Search */}
-                    <div className="bg-card rounded-lg shadow-sm p-3 border border-border">
+                    {/* Search and Filters */}
+                    <div className="bg-card rounded-lg shadow-sm p-3 border border-border space-y-3">
                         <div className="relative">
                             <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
                             <input
@@ -339,6 +361,57 @@ export default function DocumentAccessControl() {
                                 onChange={(e) => setSearchQuery(e.target.value)}
                                 className="w-full pl-9 pr-4 py-2 text-sm border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                             />
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-3">
+                            {/* Status Filter */}
+                            <div className="flex items-center gap-2">
+                                <label className="text-sm font-medium text-muted-foreground">
+                                    {t("Admin.documents.filters.status")}
+                                </label>
+                                <select
+                                    value={filterStatus}
+                                    onChange={(e) => setFilterStatus(e.target.value as any)}
+                                    className="text-sm border border-border rounded-md px-2 py-1.5 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                                >
+                                    <option value="all">{t("Admin.documents.filters.status_all")}</option>
+                                    <option value="active">{t("Admin.documents.filters.status_active")}</option>
+                                    <option value="archived">{t("Admin.documents.filters.status_archived")}</option>
+                                </select>
+                            </div>
+
+                            {/* Date Filter */}
+                            <div className="flex items-center gap-2">
+                                <span className="text-sm font-medium text-muted-foreground">{t("Admin.documents.filters.date_start")}</span>
+                                <input
+                                    type="date"
+                                    value={dateFrom}
+                                    onChange={(e) => setDateFrom(e.target.value)}
+                                    className="text-sm border border-border rounded-md px-2 py-1 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent [&::-webkit-calendar-picker-indicator]:dark:invert"
+                                />
+                                <span className="text-sm font-medium text-muted-foreground ml-2">{t("Admin.documents.filters.date_end")}</span>
+                                <input
+                                    type="date"
+                                    value={dateTo}
+                                    onChange={(e) => setDateTo(e.target.value)}
+                                    className="text-sm border border-border rounded-md px-2 py-1 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent [&::-webkit-calendar-picker-indicator]:dark:invert"
+                                />
+                            </div>
+
+                            {/* Clear Filters */}
+                            {(filterStatus !== "all" || dateFrom || dateTo || searchQuery) && (
+                                <button
+                                    onClick={() => {
+                                        setSearchQuery("");
+                                        setFilterStatus("all");
+                                        setDateFrom("");
+                                        setDateTo("");
+                                    }}
+                                    className="text-sm text-blue-500 hover:text-blue-600 font-medium transition-colors ml-auto"
+                                >
+                                    {t("Admin.documents.filters.clear")}
+                                </button>
+                            )}
                         </div>
                         {searchQuery && (
                             <p className="mt-1 text-xs text-muted-foreground">
@@ -500,189 +573,195 @@ export default function DocumentAccessControl() {
             </div>
 
             {/* Preview Modal */}
-            {previewDoc && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center">
-                    <div
-                        className="absolute inset-0 bg-black/50 backdrop-blur-sm"
-                        onClick={() => { if (!previewLoading) setPreviewDoc(null); }}
-                    />
-                    <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] flex flex-col">
-                        {/* Header */}
-                        <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
-                            <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2 truncate">
-                                <Eye className="w-5 h-5 text-gray-500 flex-shrink-0" />
-                                {previewDoc.name}
-                            </h3>
-                            <button
-                                onClick={() => setPreviewDoc(null)}
-                                className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-                        {/* Body */}
-                        <div className="overflow-y-auto flex-1 p-6">
-                            {previewLoading && (
-                                <div className="flex items-center justify-center py-16 text-gray-500">
-                                    <span className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500 mr-3" />
-                                    {t("Admin.documents.preview_modal.loading")}
-                                </div>
-                            )}
-                            {!previewLoading && previewError && (
-                                <div className="text-sm text-red-600 flex items-center gap-2">
-                                    <AlertTriangle className="w-4 h-4" /> {previewError}
-                                </div>
-                            )}
-                            <div ref={previewContainerRef} className="docx-preview-container" />
+            {
+                previewDoc && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center">
+                        <div
+                            className="absolute inset-0 bg-black/50 backdrop-blur-sm"
+                            onClick={() => { if (!previewLoading) setPreviewDoc(null); }}
+                        />
+                        <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-4xl mx-4 max-h-[90vh] flex flex-col">
+                            {/* Header */}
+                            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100">
+                                <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2 truncate">
+                                    <Eye className="w-5 h-5 text-gray-500 flex-shrink-0" />
+                                    {previewDoc.name}
+                                </h3>
+                                <button
+                                    onClick={() => setPreviewDoc(null)}
+                                    className="text-gray-400 hover:text-gray-600 transition-colors flex-shrink-0"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
+                            </div>
+                            {/* Body */}
+                            <div className="overflow-y-auto flex-1 p-6">
+                                {previewLoading && (
+                                    <div className="flex items-center justify-center py-16 text-gray-500">
+                                        <span className="animate-spin rounded-full h-6 w-6 border-b-2 border-blue-500 mr-3" />
+                                        {t("Admin.documents.preview_modal.loading")}
+                                    </div>
+                                )}
+                                {!previewLoading && previewError && (
+                                    <div className="text-sm text-red-600 flex items-center gap-2">
+                                        <AlertTriangle className="w-4 h-4" /> {previewError}
+                                    </div>
+                                )}
+                                <div ref={previewContainerRef} className="docx-preview-container" />
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
+                )
+            }
 
             {/* Delete confirmation modal */}
-            {deleteTarget && (
-                <DeleteModal
-                    doc={deleteTarget}
-                    isDeleting={isDeleting}
-                    onConfirm={confirmDelete}
-                    onCancel={() => { if (!isDeleting) setDeleteTarget(null); }}
-                    t={t}
-                />
-            )}
+            {
+                deleteTarget && (
+                    <DeleteModal
+                        doc={deleteTarget}
+                        isDeleting={isDeleting}
+                        onConfirm={confirmDelete}
+                        onCancel={() => { if (!isDeleting) setDeleteTarget(null); }}
+                        t={t}
+                    />
+                )
+            }
 
             {/* Access Management Modal */}
-            {selectedDoc && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center">
-                    <div
-                        className="absolute inset-0 bg-black/40 backdrop-blur-sm"
-                        onClick={() => !processing && setSelectedDoc(null)}
-                    />
-                    <div className="relative bg-card rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col border border-border">
-                        {/* Modal header */}
-                        <div className="flex justify-between items-center px-6 pt-5 pb-4 border-b border-border">
-                            <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-                                <Share2 className="w-5 h-5 text-blue-500" />
-                                {t("Admin.documents.share_modal.title")} — {selectedDoc.name}
-                            </h3>
-                            <button
-                                onClick={() => setSelectedDoc(null)}
-                                disabled={processing}
-                                className="text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                                <X className="w-5 h-5" />
-                            </button>
-                        </div>
-
-                        {/* Modal body */}
-                        <div className="overflow-y-auto flex-1 px-6 py-4 space-y-5">
-                            {/* Access error */}
-                            {accessError && (
-                                <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">
-                                    <AlertTriangle className="w-4 h-4 flex-shrink-0" />
-                                    {accessError}
-                                </div>
-                            )}
-
-                            {/* Owner info */}
-                            <div className="flex items-center gap-3 bg-primary/5 rounded-lg px-3 py-2">
-                                <UserIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />
-                                <div className="text-sm">
-                                    <span className="text-muted-foreground">{t("Admin.documents.share_modal.owner_label")}{" "}</span>
-                                    <span className="font-medium text-foreground">
-                                        {selectedDoc.ownerDisplayName || selectedDoc.ownerUsername}
-                                    </span>
-                                    <span className="text-muted-foreground ml-1">({selectedDoc.ownerEmail})</span>
-                                </div>
+            {
+                selectedDoc && (
+                    <div className="fixed inset-0 z-50 flex items-center justify-center">
+                        <div
+                            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+                            onClick={() => !processing && setSelectedDoc(null)}
+                        />
+                        <div className="relative bg-card rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col border border-border">
+                            {/* Modal header */}
+                            <div className="flex justify-between items-center px-6 pt-5 pb-4 border-b border-border">
+                                <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+                                    <Share2 className="w-5 h-5 text-blue-500" />
+                                    {t("Admin.documents.share_modal.title")} — {selectedDoc.name}
+                                </h3>
+                                <button
+                                    onClick={() => setSelectedDoc(null)}
+                                    disabled={processing}
+                                    className="text-muted-foreground hover:text-foreground transition-colors"
+                                >
+                                    <X className="w-5 h-5" />
+                                </button>
                             </div>
 
-                            {/* Grant access */}
-                            <div>
-                                <h4 className="text-sm font-semibold text-foreground mb-2">{t("Admin.documents.share_modal.grant_title")}</h4>
-                                <div className="flex gap-2">
-                                    <select
-                                        className="flex-1 min-w-0 border border-border rounded-lg text-sm py-2 px-3 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
-                                        value={selectedUserId || ""}
-                                        onChange={(e) => setSelectedUserId(Number(e.target.value) || null)}
-                                    >
-                                        <option value="">{t("Admin.documents.share_modal.select_user_placeholder")}</option>
-                                        {eligibleUsers.map((u) => (
-                                            <option key={u.id} value={u.id}>
-                                                {u.displayName || u.username} ({u.email})
-                                            </option>
-                                        ))}
-                                    </select>
-                                    <button
-                                        onClick={handleGrantAccess}
-                                        disabled={!selectedUserId || processing}
-                                        className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
-                                    >
-                                        <Plus className="w-4 h-4" /> {processing ? t("Admin.documents.share_modal.granting") : t("Admin.documents.share_modal.grant_btn")}
-                                    </button>
-                                </div>
-                            </div>
+                            {/* Modal body */}
+                            <div className="overflow-y-auto flex-1 px-6 py-4 space-y-5">
+                                {/* Access error */}
+                                {accessError && (
+                                    <div className="flex items-center gap-2 text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">
+                                        <AlertTriangle className="w-4 h-4 flex-shrink-0" />
+                                        {accessError}
+                                    </div>
+                                )}
 
-                            {/* Current access list */}
-                            <div>
-                                <h4 className="text-sm font-semibold text-foreground mb-2">
-                                    {t("Admin.documents.share_modal.access_list_title", { count: String(accessList.length) })}
-                                </h4>
-                                <div className="bg-muted rounded-lg border border-border max-h-48 overflow-y-auto">
-                                    {loadingAccess ? (
-                                        <div className="p-4 text-center text-sm text-muted-foreground">{t("Admin.documents.share_modal.loading")}</div>
-                                    ) : accessList.length > 0 ? (
-                                        <ul className="divide-y divide-border">
-                                            {accessList.map((item) => (
-                                                <li key={item.id} className="px-4 py-3 flex items-center justify-between gap-3">
-                                                    <div className="flex items-center gap-3 min-w-0">
-                                                        <div className="flex-shrink-0 h-7 w-7 bg-primary/10 rounded-full flex items-center justify-center">
-                                                            <UserIcon className="h-3.5 w-3.5 text-primary" />
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <p className="text-sm font-medium text-foreground truncate">
-                                                                {item.displayName || item.username}
-                                                            </p>
-                                                            <p className="text-xs text-muted-foreground truncate">{item.userEmail}</p>
-                                                        </div>
-                                                    </div>
-                                                    <div className="flex items-center gap-3 flex-shrink-0">
-                                                        <div className="text-xs text-muted-foreground text-right hidden sm:block">
-                                                            <div>{t("Admin.documents.share_modal.granted_by", { name: item.grantedByUsername || "?" })}</div>
-                                                            <div>{new Date(item.grantedAt).toLocaleDateString()}</div>
-                                                        </div>
-                                                        <button
-                                                            onClick={() => handleRevokeAccess(item.userId)}
-                                                            disabled={processing}
-                                                            title={t("Admin.documents.share_modal.revoke")}
-                                                            className="text-destructive/60 hover:text-destructive p-1 rounded-full hover:bg-destructive/10 transition-colors disabled:opacity-50"
-                                                        >
-                                                            <XCircle className="w-4 h-4" />
-                                                        </button>
-                                                    </div>
-                                                </li>
+                                {/* Owner info */}
+                                <div className="flex items-center gap-3 bg-primary/5 rounded-lg px-3 py-2">
+                                    <UserIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />
+                                    <div className="text-sm">
+                                        <span className="text-muted-foreground">{t("Admin.documents.share_modal.owner_label")}{" "}</span>
+                                        <span className="font-medium text-foreground">
+                                            {selectedDoc.ownerDisplayName || selectedDoc.ownerUsername}
+                                        </span>
+                                        <span className="text-muted-foreground ml-1">({selectedDoc.ownerEmail})</span>
+                                    </div>
+                                </div>
+
+                                {/* Grant access */}
+                                <div>
+                                    <h4 className="text-sm font-semibold text-foreground mb-2">{t("Admin.documents.share_modal.grant_title")}</h4>
+                                    <div className="flex gap-2">
+                                        <select
+                                            className="flex-1 min-w-0 border border-border rounded-lg text-sm py-2 px-3 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
+                                            value={selectedUserId || ""}
+                                            onChange={(e) => setSelectedUserId(Number(e.target.value) || null)}
+                                        >
+                                            <option value="">{t("Admin.documents.share_modal.select_user_placeholder")}</option>
+                                            {eligibleUsers.map((u) => (
+                                                <option key={u.id} value={u.id}>
+                                                    {u.displayName || u.username} ({u.email})
+                                                </option>
                                             ))}
-                                        </ul>
-                                    ) : (
-                                        <div className="p-6 text-center text-sm text-muted-foreground">
-                                            {t("Admin.documents.share_modal.no_access")}
-                                        </div>
-                                    )}
+                                        </select>
+                                        <button
+                                            onClick={handleGrantAccess}
+                                            disabled={!selectedUserId || processing}
+                                            className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                                        >
+                                            <Plus className="w-4 h-4" /> {processing ? t("Admin.documents.share_modal.granting") : t("Admin.documents.share_modal.grant_btn")}
+                                        </button>
+                                    </div>
+                                </div>
+
+                                {/* Current access list */}
+                                <div>
+                                    <h4 className="text-sm font-semibold text-foreground mb-2">
+                                        {t("Admin.documents.share_modal.access_list_title", { count: String(accessList.length) })}
+                                    </h4>
+                                    <div className="bg-muted rounded-lg border border-border max-h-48 overflow-y-auto">
+                                        {loadingAccess ? (
+                                            <div className="p-4 text-center text-sm text-muted-foreground">{t("Admin.documents.share_modal.loading")}</div>
+                                        ) : accessList.length > 0 ? (
+                                            <ul className="divide-y divide-border">
+                                                {accessList.map((item) => (
+                                                    <li key={item.id} className="px-4 py-3 flex items-center justify-between gap-3">
+                                                        <div className="flex items-center gap-3 min-w-0">
+                                                            <div className="flex-shrink-0 h-7 w-7 bg-primary/10 rounded-full flex items-center justify-center">
+                                                                <UserIcon className="h-3.5 w-3.5 text-primary" />
+                                                            </div>
+                                                            <div className="min-w-0">
+                                                                <p className="text-sm font-medium text-foreground truncate">
+                                                                    {item.displayName || item.username}
+                                                                </p>
+                                                                <p className="text-xs text-muted-foreground truncate">{item.userEmail}</p>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center gap-3 flex-shrink-0">
+                                                            <div className="text-xs text-muted-foreground text-right hidden sm:block">
+                                                                <div>{t("Admin.documents.share_modal.granted_by", { name: item.grantedByUsername || "?" })}</div>
+                                                                <div>{new Date(item.grantedAt).toLocaleDateString()}</div>
+                                                            </div>
+                                                            <button
+                                                                onClick={() => handleRevokeAccess(item.userId)}
+                                                                disabled={processing}
+                                                                title={t("Admin.documents.share_modal.revoke")}
+                                                                className="text-destructive/60 hover:text-destructive p-1 rounded-full hover:bg-destructive/10 transition-colors disabled:opacity-50"
+                                                            >
+                                                                <XCircle className="w-4 h-4" />
+                                                            </button>
+                                                        </div>
+                                                    </li>
+                                                ))}
+                                            </ul>
+                                        ) : (
+                                            <div className="p-6 text-center text-sm text-muted-foreground">
+                                                {t("Admin.documents.share_modal.no_access")}
+                                            </div>
+                                        )}
+                                    </div>
                                 </div>
                             </div>
-                        </div>
 
-                        {/* Modal footer */}
-                        <div className="px-6 py-3 border-t border-border flex justify-end">
-                            <button
-                                onClick={() => setSelectedDoc(null)}
-                                disabled={processing}
-                                className="px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted disabled:opacity-50 transition-colors"
-                            >
-                                {t("Admin.documents.share_modal.close")}
-                            </button>
+                            {/* Modal footer */}
+                            <div className="px-6 py-3 border-t border-border flex justify-end">
+                                <button
+                                    onClick={() => setSelectedDoc(null)}
+                                    disabled={processing}
+                                    className="px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted disabled:opacity-50 transition-colors"
+                                >
+                                    {t("Admin.documents.share_modal.close")}
+                                </button>
+                            </div>
                         </div>
                     </div>
-                </div>
-            )}
-        </div>
+                )
+            }
+        </div >
     );
 }
