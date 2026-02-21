@@ -15,6 +15,7 @@ export interface PlaceholderConfig {
 interface PlaceholderDialogProps {
   isOpen: boolean;
   onClose: () => void;
+  // eslint-disable-next-line no-unused-vars
   onSubmit: (config: PlaceholderConfig) => void;
   initialData?: Partial<PlaceholderConfig>;
   existingKeys?: string[];

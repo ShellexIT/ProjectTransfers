@@ -14,14 +14,18 @@ export type FontSizeOptions = {
   types: string[];
 };
 
+/* eslint-disable @typescript-eslint/no-unused-vars */
 declare module "@tiptap/core" {
+  // eslint-disable-next-line no-unused-vars
   interface Commands<ReturnType> {
     fontSize: {
+      // eslint-disable-next-line no-unused-vars
       setFontSize: (size: string) => ReturnType;
       unsetFontSize: () => ReturnType;
     };
   }
 }
+/* eslint-enable @typescript-eslint/no-unused-vars */
 
 const FontSize = Extension.create<FontSizeOptions>({
   name: "fontSize",

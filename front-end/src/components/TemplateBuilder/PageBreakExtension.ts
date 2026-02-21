@@ -7,6 +7,8 @@
 import { Node, mergeAttributes } from "@tiptap/core";
 
 declare module "@tiptap/core" {
+  // Prevent linter error when the interface is only used for declaration merging
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars, no-unused-vars
   interface Commands<ReturnType> {
     pageBreak: {
       insertPageBreak: () => ReturnType;

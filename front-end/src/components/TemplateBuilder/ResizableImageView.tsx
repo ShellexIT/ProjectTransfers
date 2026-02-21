@@ -18,6 +18,7 @@ export default function ResizableImageView({ node, updateAttributes, selected, d
   const naturalHeight = useRef<number>(0);
 
   // Load natural dimensions on mount
+  // eslint-disable-next-line no-undef
   const handleLoad = useCallback((e: React.SyntheticEvent<HTMLImageElement>) => {
     const img = e.currentTarget;
     naturalWidth.current = img.naturalWidth;
@@ -34,6 +35,7 @@ export default function ResizableImageView({ node, updateAttributes, selected, d
   }, [width, updateAttributes]);
 
   // Drag-to-resize
+  // eslint-disable-next-line no-undef
   const startResize = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();

@@ -13,7 +13,9 @@ interface PlaceholderField {
 
 interface PlaceholderListProps {
   placeholders: PlaceholderField[];
+  // eslint-disable-next-line no-unused-vars
   onEdit: (key: string) => void;
+  // eslint-disable-next-line no-unused-vars
   onRemove: (key: string) => void;
 }
 

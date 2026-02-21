@@ -5,6 +5,7 @@ import { PAGE_SIZE_PRESETS, getEffectiveDimensions, getContentDimensions } from 
 
 interface PageSetupProps {
   settings: PageSettings;
+  // eslint-disable-next-line no-unused-vars
   onChange: (settings: PageSettings) => void;
 }
 

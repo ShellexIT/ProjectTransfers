@@ -1,5 +1,5 @@
 // components/TemplateBuilder/EditorToolbar.tsx
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, type ChangeEvent, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
@@ -93,7 +93,7 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
     }
   };
 
-  const handleImageUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (!file || !editor) return;
     import("../../api/templateImageApi").then(({ uploadTemplateImage }) => {
@@ -112,7 +112,7 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   };
 
   const ToolbarButton = ({ onClick, isActive = false, children, title, disabled = false }: {
-    onClick: () => void; isActive?: boolean; children: React.ReactNode; title: string; disabled?: boolean;
+    onClick: () => void; isActive?: boolean; children: ReactNode; title: string; disabled?: boolean;
   }) => (
     <button type="button" onClick={onClick} disabled={disabled} title={title}
       className={`p-1.5 rounded transition-colors ${
@@ -125,7 +125,7 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   const Divider = () => <div className="w-px h-6 bg-border mx-1" />;
 
   const DropdownMenu = ({ show, onClose, children, width = "w-48" }: {
-    show: boolean; onClose: () => void; children: React.ReactNode; width?: string;
+    show: boolean; onClose: () => void; children: ReactNode; width?: string;
   }) => {
     if (!show) return null;
     return (
