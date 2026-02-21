@@ -97,18 +97,18 @@ export const router = createBrowserRouter([
           },
           // Template Builder Routes
           {
-            path: "/template-builder",
-            loader: requireAuthLoader,
-            element: <TemplateBuilderPage />,
-            errorElement: <RouteErrorBoundary />,
-          },
-          {
             path: "/my-templates",
             loader: requireAuthLoader,
             element: <MyTemplatesPage />,
             errorElement: <RouteErrorBoundary />,
           },
         ],
+      },
+       {
+        path: "/template-builder",
+        loader: requireAuthLoader,
+        element: <TemplateBuilderPage />,
+        errorElement: <RouteErrorBoundary />,
       },
     ],
   },

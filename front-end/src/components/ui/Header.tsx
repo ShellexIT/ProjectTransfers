@@ -2,7 +2,7 @@
 import { Settings, LogOut, HelpCircle, ChevronRight } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import SettingsModal from "../SettingsModal";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useAuthContext } from "../../context/authContext";
@@ -48,7 +48,6 @@ function ShellexLogo({ onClick }: { onClick: () => void }) {
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
   const navigate = useNavigate();
   const { t } = useLanguageContext();
   const { user } = useAuthContext();
