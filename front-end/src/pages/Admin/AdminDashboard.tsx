@@ -131,8 +131,8 @@ export default function AdminDashboard() {
                                 color="blue"
                             />
                             <ActionCard
-                                title="Document Access"
-                                description="Control document permissions"
+                                title="Document Management"
+                                description="View, download, archive, delete and manage document access"
                                 icon={<FileText className="w-5 h-5" />}
                                 link="/admin/documents"
                                 color="green"

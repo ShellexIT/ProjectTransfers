@@ -126,3 +126,38 @@ export async function getDocumentAccessList(
     const response = await api.get(`/api/admin/documents/${documentId}/access`);
     return response.data.accessList;
 }
+
+/**
+ * Delete a document (admin only)
+ */
+export async function adminDeleteDocument(documentId: number): Promise<void> {
+    await api.delete(`/api/admin/documents/${documentId}`);
+}
+
+/**
+ * Download a document as a blob (admin only)
+ */
+export async function adminDownloadDocument(documentId: number, fileName: string): Promise<void> {
+    const response = await api.get(`/api/admin/documents/${documentId}/download`, {
+        responseType: "blob",
+    });
+
+    const contentDisposition = response.headers["content-disposition"];
+    let filename = fileName;
+    if (contentDisposition) {
+        const match = contentDisposition.match(/filename="(.+)"/);
+        if (match?.[1]) filename = match[1];
+    }
+
+    const blob = new Blob([response.data], {
+        type: response.headers["content-type"] || "application/octet-stream",
+    });
+    const url = window.URL.createObjectURL(blob);
+    const link = window.document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    window.document.body.appendChild(link);
+    link.click();
+    window.document.body.removeChild(link);
+    window.URL.revokeObjectURL(url);
+}

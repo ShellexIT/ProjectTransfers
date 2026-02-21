@@ -64,4 +64,18 @@ router.get(
     asyncHandler(adminController.getDocumentAccessList.bind(adminController))
 );
 
+// Download a document (no ownership check)
+router.get(
+    "/documents/:id/download",
+    adminMiddleware,
+    asyncHandler(adminController.downloadDocument.bind(adminController))
+);
+
+// Delete a document (no ownership check)
+router.delete(
+    "/documents/:id",
+    adminMiddleware,
+    asyncHandler(adminController.deleteDocument.bind(adminController))
+);
+
 export default router;
