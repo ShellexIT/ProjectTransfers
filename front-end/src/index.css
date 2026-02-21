@@ -125,7 +125,7 @@
   --accent-foreground: oklch(0.1518 0.0281 222.1681);
   --destructive: oklch(0.6942 0.1958 25.0479);
   --destructive-foreground: oklch(0.1518 0.0281 222.1681);
-  --border:oklch(1 0 0 / 10.2%);
+  --border:#ffffff1a;
   --input: oklch(0.3505 0.0478 214.4591);
   --ring: oklch(0.6198 0.1098 99.6696);
   --chart-1: oklch(0.6198 0.1098 99.6696);

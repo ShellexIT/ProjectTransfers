@@ -346,7 +346,7 @@ export default function UploadTemplatePage() {
                           </div>
                         </div>
 
-                        {fileWithStatus.status !== "uploading" && (
+                        {fileWithStatus.status !== "uploading" &&  fileWithStatus.status !== "success" &&  fileWithStatus.status !== "error" && (
                           <Button
                             variant="destructive"
                             size="icon"
@@ -461,12 +461,12 @@ export default function UploadTemplatePage() {
                 {t("UploadPage.upload_instructions.title")}
               </h3>
 
-              <ul className="space-y-2 text-sm text-muted-foreground">
+              <ul className="text-sm text-muted-foreground">
 
                 {tArray("UploadPage.upload_instructions.instructions").map((instruction, index) => (
                   <li key={index} className="flex items-center gap-2">
-                    <span className="text-primary text-2xl self-center">•</span>
-                    <span className="self-center">{instruction}</span>
+                    <span className="text-primary text-2xl shrink-0 mt-0.5">•</span>
+                    <span className="">{instruction}</span>
                   </li>
                 ))}
               </ul>
