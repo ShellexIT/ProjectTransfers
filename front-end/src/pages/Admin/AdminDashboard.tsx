@@ -3,6 +3,7 @@ import { Users, FileText, Shield, Activity } from "lucide-react";
 import { Link } from "react-router-dom";
 import { getSystemStats, type SystemStats } from "../../api/adminApi";
 import Header from "../../components/ui/Header";
+import Sidebar from "../../components/ui/Sidebar";
 
 export default function AdminDashboard() {
     const [stats, setStats] = useState<SystemStats | null>(null);
@@ -28,12 +29,15 @@ export default function AdminDashboard() {
 
     if (loading) {
         return (
-            <div className="min-h-screen bg-gray-50">
-                <Header />
-                <div className="flex items-center justify-center h-[80vh]">
-                    <div className="text-center">
-                        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                        <p className="text-gray-600">Loading admin dashboard...</p>
+            <div className="flex flex-row min-h-screen bg-background text-foreground">
+                <Sidebar />
+                <div className="flex-1 flex flex-col min-h-screen bg-background">
+                    <Header />
+                    <div className="flex items-center justify-center h-[80vh]">
+                        <div className="text-center">
+                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                            <p className="text-gray-600">Loading admin dashboard...</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -42,12 +46,15 @@ export default function AdminDashboard() {
 
     if (error || !stats) {
         return (
-            <div className="min-h-screen bg-gray-50">
-                <Header />
-                <div className="flex items-center justify-center h-[80vh]">
-                    <div className="text-center">
-                        <Shield className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                        <p className="text-red-600 text-lg">{error || "Failed to load dashboard"}</p>
+            <div className="flex flex-row min-h-screen bg-background text-foreground">
+                <Sidebar />
+                <div className="flex-1 flex flex-col min-h-screen bg-background">
+                    <Header />
+                    <div className="flex items-center justify-center h-[80vh]">
+                        <div className="text-center">
+                            <Shield className="w-16 h-16 text-red-500 mx-auto mb-4" />
+                            <p className="text-red-600 text-lg">{error || "Failed to load dashboard"}</p>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -55,109 +62,111 @@ export default function AdminDashboard() {
     }
 
     return (
-        <div className="min-h-screen bg-gray-50">
-            <Header />
-
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-                {/* Page Header */}
-                <div className="mb-8">
-                    <div className="flex items-center gap-3 mb-2">
-                        <Shield className="w-8 h-8 text-blue-600" />
-                        <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+        <div className="flex flex-row min-h-screen bg-background text-foreground">
+            <Sidebar />
+            <div className="flex-1 flex flex-col min-h-screen bg-background">
+                <Header />
+                <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+                    {/* Page Header */}
+                    <div className="mb-8">
+                        <div className="flex items-center gap-3 mb-2">
+                            <Shield className="w-8 h-8 text-blue-600" />
+                            <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
+                        </div>
+                        <p className="text-gray-600">
+                            System overview and administrative controls
+                        </p>
                     </div>
-                    <p className="text-gray-600">
-                        System overview and administrative controls
-                    </p>
-                </div>
 
-                {/* Stats Grid */}
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                    {/* Total Users */}
-                    <StatCard
-                        title="Total Users"
-                        value={stats.totalUsers}
-                        icon={<Users className="w-6 h-6" />}
-                        color="blue"
-                        subtitle={`${stats.adminUsers} admins, ${stats.regularUsers} users`}
-                    />
-
-                    {/* Total Documents */}
-                    <StatCard
-                        title="Total Documents"
-                        value={stats.totalDocuments}
-                        icon={<FileText className="w-6 h-6" />}
-                        color="green"
-                        subtitle={`${stats.documentsCreatedToday} created today`}
-                    />
-
-                    {/* Auth Methods */}
-                    <StatCard
-                        title="Local Auth Users"
-                        value={stats.localAuthUsers}
-                        icon={<Shield className="w-6 h-6" />}
-                        color="purple"
-                        subtitle={`${stats.azureAdUsers} Azure AD users`}
-                    />
-
-                    {/* Activity */}
-                    <StatCard
-                        title="This Week"
-                        value={stats.documentsCreatedThisWeek}
-                        icon={<Activity className="w-6 h-6" />}
-                        color="orange"
-                        subtitle={`${stats.documentsCreatedThisMonth} this month`}
-                    />
-                </div>
-
-                {/* Quick Actions */}
-                <div className="bg-white rounded-lg shadow-md p-6 mb-8">
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                        Quick Actions
-                    </h2>
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <ActionCard
-                            title="Manage Users"
-                            description="View and manage user roles"
-                            icon={<Users className="w-5 h-5" />}
-                            link="/admin/users"
+                    {/* Stats Grid */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                        {/* Total Users */}
+                        <StatCard
+                            title="Total Users"
+                            value={stats.totalUsers}
+                            icon={<Users className="w-6 h-6" />}
                             color="blue"
+                            subtitle={`${stats.adminUsers} admins, ${stats.regularUsers} users`}
                         />
-                        <ActionCard
-                            title="Document Access"
-                            description="Control document permissions"
-                            icon={<FileText className="w-5 h-5" />}
-                            link="/admin/documents"
+
+                        {/* Total Documents */}
+                        <StatCard
+                            title="Total Documents"
+                            value={stats.totalDocuments}
+                            icon={<FileText className="w-6 h-6" />}
                             color="green"
+                            subtitle={`${stats.documentsCreatedToday} created today`}
                         />
-                        <ActionCard
-                            title="System Settings"
-                            description="Configure system options"
-                            icon={<Shield className="w-5 h-5" />}
-                            link="/admin/settings"
+
+                        {/* Auth Methods */}
+                        <StatCard
+                            title="Local Auth Users"
+                            value={stats.localAuthUsers}
+                            icon={<Shield className="w-6 h-6" />}
                             color="purple"
-                            disabled
+                            subtitle={`${stats.azureAdUsers} Azure AD users`}
+                        />
+
+                        {/* Activity */}
+                        <StatCard
+                            title="This Week"
+                            value={stats.documentsCreatedThisWeek}
+                            icon={<Activity className="w-6 h-6" />}
+                            color="orange"
+                            subtitle={`${stats.documentsCreatedThisMonth} this month`}
                         />
                     </div>
-                </div>
 
-                {/* Recent Activity Summary */}
-                <div className="bg-white rounded-lg shadow-md p-6">
-                    <h2 className="text-xl font-semibold text-gray-900 mb-4">
-                        Recent Activity
-                    </h2>
-                    <div className="space-y-3">
-                        <ActivityItem
-                            label="Documents created today"
-                            value={stats.documentsCreatedToday}
-                        />
-                        <ActivityItem
-                            label="Documents created this week"
-                            value={stats.documentsCreatedThisWeek}
-                        />
-                        <ActivityItem
-                            label="Documents created this month"
-                            value={stats.documentsCreatedThisMonth}
-                        />
+                    {/* Quick Actions */}
+                    <div className="bg-white rounded-lg shadow-md p-6 mb-8">
+                        <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                            Quick Actions
+                        </h2>
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                            <ActionCard
+                                title="Manage Users"
+                                description="View and manage user roles"
+                                icon={<Users className="w-5 h-5" />}
+                                link="/admin/users"
+                                color="blue"
+                            />
+                            <ActionCard
+                                title="Document Access"
+                                description="Control document permissions"
+                                icon={<FileText className="w-5 h-5" />}
+                                link="/admin/documents"
+                                color="green"
+                            />
+                            <ActionCard
+                                title="System Settings"
+                                description="Configure system options"
+                                icon={<Shield className="w-5 h-5" />}
+                                link="/admin/settings"
+                                color="purple"
+                                disabled
+                            />
+                        </div>
+                    </div>
+
+                    {/* Recent Activity Summary */}
+                    <div className="bg-white rounded-lg shadow-md p-6">
+                        <h2 className="text-xl font-semibold text-gray-900 mb-4">
+                            Recent Activity
+                        </h2>
+                        <div className="space-y-3">
+                            <ActivityItem
+                                label="Documents created today"
+                                value={stats.documentsCreatedToday}
+                            />
+                            <ActivityItem
+                                label="Documents created this week"
+                                value={stats.documentsCreatedThisWeek}
+                            />
+                            <ActivityItem
+                                label="Documents created this month"
+                                value={stats.documentsCreatedThisMonth}
+                            />
+                        </div>
                     </div>
                 </div>
             </div>
