@@ -31,16 +31,16 @@ function DeleteModal({ doc, onConfirm, onCancel, isDeleting }: DeleteModalProps)
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
             <div className="absolute inset-0 bg-black/40 backdrop-blur-sm" onClick={!isDeleting ? onCancel : undefined} />
-            <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md mx-4 p-6">
+            <div className="relative bg-card rounded-xl shadow-2xl w-full max-w-md mx-4 p-6 border border-border">
                 <div className="flex items-start gap-4">
                     <div className="flex-shrink-0 h-10 w-10 rounded-full bg-red-100 flex items-center justify-center">
                         <AlertTriangle className="w-5 h-5 text-red-600" />
                     </div>
                     <div className="flex-1 min-w-0">
-                        <h3 className="text-base font-semibold text-gray-900">Delete Document</h3>
-                        <p className="mt-1 text-sm text-gray-600">
+                        <h3 className="text-base font-semibold text-foreground">Delete Document</h3>
+                        <p className="mt-1 text-sm text-muted-foreground">
                             Are you sure you want to permanently delete{" "}
-                            <span className="font-medium text-gray-900 break-all">"{doc.name}"</span>?
+                            <span className="font-medium text-foreground break-all">"{doc.name}"</span>?
                             This action cannot be undone.
                         </p>
                     </div>
@@ -49,7 +49,7 @@ function DeleteModal({ doc, onConfirm, onCancel, isDeleting }: DeleteModalProps)
                     <button
                         onClick={onCancel}
                         disabled={isDeleting}
-                        className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                        className="px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted disabled:opacity-50 transition-colors"
                     >
                         Cancel
                     </button>
@@ -293,50 +293,50 @@ export default function DocumentAccessControl() {
                     <div>
                         <button
                             onClick={() => navigate("/admin")}
-                            className="flex items-center gap-1 text-sm text-gray-500 hover:text-gray-800 mb-3 transition-colors"
+                            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3 transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
                             Back to Admin Dashboard
                         </button>
                         <div className="flex items-center gap-3 mb-1">
                             <FileText className="w-7 h-7 text-blue-600" />
-                            <h1 className="text-2xl font-bold text-gray-900">Document Management</h1>
+                            <h1 className="text-2xl font-bold text-foreground">Document Management</h1>
                         </div>
-                        <p className="text-gray-600 text-sm">
+                        <p className="text-muted-foreground text-sm">
                             View and manage all documents across the system
                         </p>
                     </div>
 
                     {/* Stats */}
                     <div className="grid grid-cols-3 gap-3">
-                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-blue-500">
-                            <p className="text-xs text-gray-600">Total</p>
-                            <p className="text-xl font-bold text-gray-900">{totalDocs}</p>
+                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-blue-500 border border-border">
+                            <p className="text-xs text-muted-foreground">Total</p>
+                            <p className="text-xl font-bold text-foreground">{totalDocs}</p>
                         </div>
-                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-green-500">
-                            <p className="text-xs text-gray-600">Active</p>
-                            <p className="text-xl font-bold text-gray-900">{activeDocs}</p>
+                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-green-500 border border-border">
+                            <p className="text-xs text-muted-foreground">Active</p>
+                            <p className="text-xl font-bold text-foreground">{activeDocs}</p>
                         </div>
-                        <div className="bg-white rounded-lg shadow-sm p-3 border-l-4 border-orange-500">
-                            <p className="text-xs text-gray-600">Archived</p>
-                            <p className="text-xl font-bold text-gray-900">{archivedDocs}</p>
+                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-orange-500 border border-border">
+                            <p className="text-xs text-muted-foreground">Archived</p>
+                            <p className="text-xl font-bold text-foreground">{archivedDocs}</p>
                         </div>
                     </div>
 
                     {/* Search */}
-                    <div className="bg-white rounded-lg shadow-sm p-3">
+                    <div className="bg-card rounded-lg shadow-sm p-3 border border-border">
                         <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-4 h-4" />
+                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
                             <input
                                 type="text"
                                 placeholder="Search by document name or owner…"
                                 value={searchQuery}
                                 onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 text-sm border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                className="w-full pl-9 pr-4 py-2 text-sm border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                             />
                         </div>
                         {searchQuery && (
-                            <p className="mt-1 text-xs text-gray-500">
+                            <p className="mt-1 text-xs text-muted-foreground">
                                 Found {filteredDocs.length} document(s)
                             </p>
                         )}
@@ -345,17 +345,17 @@ export default function DocumentAccessControl() {
 
                 {/* Scrollable table */}
                 <div className="flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 pb-6 min-h-0">
-                    <div className="h-full bg-white rounded-lg shadow-md flex flex-col overflow-hidden">
+                    <div className="h-full bg-card rounded-lg shadow-md flex flex-col overflow-hidden border border-border">
                         {loading ? (
                             <div className="flex items-center justify-center flex-1">
                                 <div className="text-center">
                                     <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3" />
-                                    <p className="text-sm text-gray-500">Loading documents…</p>
+                                    <p className="text-sm text-muted-foreground">Loading documents…</p>
                                 </div>
                             </div>
                         ) : (
                             <div className="overflow-y-auto flex-1">
-                                <table className="w-full table-fixed divide-y divide-gray-200">
+                                <table className="w-full table-fixed divide-y divide-border">
                                     <colgroup>
                                         <col className="w-[30%]" />
                                         <col className="w-[22%]" />
@@ -363,25 +363,25 @@ export default function DocumentAccessControl() {
                                         <col className="w-[11%]" />
                                         <col className="w-[27%]" />
                                     </colgroup>
-                                    <thead className="bg-gray-50 sticky top-0 z-10">
+                                    <thead className="bg-muted sticky top-0 z-10">
                                         <tr>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Document</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Owner</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
-                                            <th className="px-4 py-3 text-center text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Document</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Owner</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Status</th>
+                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">Created</th>
+                                            <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tbody className="bg-white divide-y divide-gray-200">
+                                    <tbody className="bg-card divide-y divide-border">
                                         {filteredDocs.map((doc) => {
                                             const isBusy = actionDocId === doc.id;
                                             return (
-                                                <tr key={doc.id} className="hover:bg-gray-50">
+                                                <tr key={doc.id} className="hover:bg-muted">
                                                     {/* Document */}
                                                     <td className="px-4 py-3">
                                                         <div className="flex items-center gap-2 min-w-0">
-                                                            <FileText className="w-4 h-4 flex-shrink-0 text-gray-400" />
-                                                            <span className="text-sm font-medium text-gray-900 truncate" title={doc.name}>
+                                                            <FileText className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
+                                                            <span className="text-sm font-medium text-foreground truncate" title={doc.name}>
                                                                 {doc.name}
                                                             </span>
                                                         </div>
@@ -389,29 +389,29 @@ export default function DocumentAccessControl() {
 
                                                     {/* Owner */}
                                                     <td className="px-4 py-3">
-                                                        <div className="text-sm font-medium text-gray-900 truncate">
+                                                        <div className="text-sm font-medium text-foreground truncate">
                                                             {doc.ownerDisplayName || doc.ownerUsername}
                                                         </div>
-                                                        <div className="text-xs text-gray-500 truncate">{doc.ownerEmail}</div>
+                                                        <div className="text-xs text-muted-foreground truncate">{doc.ownerEmail}</div>
                                                     </td>
 
                                                     {/* Status */}
                                                     <td className="px-4 py-3">
                                                         {doc.isArchived ? (
-                                                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-orange-100 text-orange-700">
+                                                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-orange-500/10 text-orange-500">
                                                                 Archived
                                                             </span>
                                                         ) : (
-                                                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-100 text-green-800">
+                                                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">
                                                                 Active
                                                             </span>
                                                         )}
                                                     </td>
 
                                                     {/* Created */}
-                                                    <td className="px-4 py-3 text-sm text-gray-500">
+                                                    <td className="px-4 py-3 text-sm text-muted-foreground">
                                                         <div>{new Date(doc.createdAt).toLocaleDateString()}</div>
-                                                        <div className="text-xs text-gray-400">{new Date(doc.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                                        <div className="text-xs text-muted-foreground/60">{new Date(doc.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                                                     </td>
 
                                                     {/* Actions */}
@@ -551,17 +551,17 @@ export default function DocumentAccessControl() {
                         className="absolute inset-0 bg-black/40 backdrop-blur-sm"
                         onClick={() => !processing && setSelectedDoc(null)}
                     />
-                    <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col">
+                    <div className="relative bg-card rounded-xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] flex flex-col border border-border">
                         {/* Modal header */}
-                        <div className="flex justify-between items-center px-6 pt-5 pb-4 border-b border-gray-100">
-                            <h3 className="text-base font-semibold text-gray-900 flex items-center gap-2">
+                        <div className="flex justify-between items-center px-6 pt-5 pb-4 border-b border-border">
+                            <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
                                 <Share2 className="w-5 h-5 text-blue-500" />
                                 Share — {selectedDoc.name}
                             </h3>
                             <button
                                 onClick={() => setSelectedDoc(null)}
                                 disabled={processing}
-                                className="text-gray-400 hover:text-gray-600 transition-colors"
+                                className="text-muted-foreground hover:text-foreground transition-colors"
                             >
                                 <X className="w-5 h-5" />
                             </button>
@@ -578,23 +578,23 @@ export default function DocumentAccessControl() {
                             )}
 
                             {/* Owner info */}
-                            <div className="flex items-center gap-3 bg-blue-50 rounded-lg px-3 py-2">
+                            <div className="flex items-center gap-3 bg-primary/5 rounded-lg px-3 py-2">
                                 <UserIcon className="w-4 h-4 text-blue-500 flex-shrink-0" />
                                 <div className="text-sm">
-                                    <span className="text-gray-500">Owner: </span>
-                                    <span className="font-medium text-gray-900">
+                                    <span className="text-muted-foreground">Owner: </span>
+                                    <span className="font-medium text-foreground">
                                         {selectedDoc.ownerDisplayName || selectedDoc.ownerUsername}
                                     </span>
-                                    <span className="text-gray-500 ml-1">({selectedDoc.ownerEmail})</span>
+                                    <span className="text-muted-foreground ml-1">({selectedDoc.ownerEmail})</span>
                                 </div>
                             </div>
 
                             {/* Grant access */}
                             <div>
-                                <h4 className="text-sm font-semibold text-gray-700 mb-2">Grant Access</h4>
+                                <h4 className="text-sm font-semibold text-foreground mb-2">Grant Access</h4>
                                 <div className="flex gap-2">
                                     <select
-                                        className="flex-1 min-w-0 border border-gray-300 rounded-lg text-sm py-2 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="flex-1 min-w-0 border border-border rounded-lg text-sm py-2 px-3 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
                                         value={selectedUserId || ""}
                                         onChange={(e) => setSelectedUserId(Number(e.target.value) || null)}
                                     >
@@ -617,29 +617,29 @@ export default function DocumentAccessControl() {
 
                             {/* Current access list */}
                             <div>
-                                <h4 className="text-sm font-semibold text-gray-700 mb-2">
+                                <h4 className="text-sm font-semibold text-foreground mb-2">
                                     Users with Access ({accessList.length})
                                 </h4>
-                                <div className="bg-gray-50 rounded-lg border border-gray-200 max-h-48 overflow-y-auto">
+                                <div className="bg-muted rounded-lg border border-border max-h-48 overflow-y-auto">
                                     {loadingAccess ? (
-                                        <div className="p-4 text-center text-sm text-gray-500">Loading…</div>
+                                        <div className="p-4 text-center text-sm text-muted-foreground">Loading…</div>
                                     ) : accessList.length > 0 ? (
-                                        <ul className="divide-y divide-gray-200">
+                                        <ul className="divide-y divide-border">
                                             {accessList.map((item) => (
                                                 <li key={item.id} className="px-4 py-3 flex items-center justify-between gap-3">
                                                     <div className="flex items-center gap-3 min-w-0">
-                                                        <div className="flex-shrink-0 h-7 w-7 bg-blue-100 rounded-full flex items-center justify-center">
-                                                            <UserIcon className="h-3.5 w-3.5 text-blue-600" />
+                                                        <div className="flex-shrink-0 h-7 w-7 bg-primary/10 rounded-full flex items-center justify-center">
+                                                            <UserIcon className="h-3.5 w-3.5 text-primary" />
                                                         </div>
                                                         <div className="min-w-0">
-                                                            <p className="text-sm font-medium text-gray-900 truncate">
+                                                            <p className="text-sm font-medium text-foreground truncate">
                                                                 {item.displayName || item.username}
                                                             </p>
-                                                            <p className="text-xs text-gray-500 truncate">{item.userEmail}</p>
+                                                            <p className="text-xs text-muted-foreground truncate">{item.userEmail}</p>
                                                         </div>
                                                     </div>
                                                     <div className="flex items-center gap-3 flex-shrink-0">
-                                                        <div className="text-xs text-gray-400 text-right hidden sm:block">
+                                                        <div className="text-xs text-muted-foreground text-right hidden sm:block">
                                                             <div>By {item.grantedByUsername || "Unknown"}</div>
                                                             <div>{new Date(item.grantedAt).toLocaleDateString()}</div>
                                                         </div>
@@ -647,7 +647,7 @@ export default function DocumentAccessControl() {
                                                             onClick={() => handleRevokeAccess(item.userId)}
                                                             disabled={processing}
                                                             title="Revoke Access"
-                                                            className="text-red-400 hover:text-red-600 p-1 rounded-full hover:bg-red-50 transition-colors disabled:opacity-50"
+                                                            className="text-destructive/60 hover:text-destructive p-1 rounded-full hover:bg-destructive/10 transition-colors disabled:opacity-50"
                                                         >
                                                             <XCircle className="w-4 h-4" />
                                                         </button>
@@ -656,7 +656,7 @@ export default function DocumentAccessControl() {
                                             ))}
                                         </ul>
                                     ) : (
-                                        <div className="p-6 text-center text-sm text-gray-500">
+                                        <div className="p-6 text-center text-sm text-muted-foreground">
                                             No additional users have access to this document.
                                         </div>
                                     )}
@@ -665,11 +665,11 @@ export default function DocumentAccessControl() {
                         </div>
 
                         {/* Modal footer */}
-                        <div className="px-6 py-3 border-t border-gray-100 flex justify-end">
+                        <div className="px-6 py-3 border-t border-border flex justify-end">
                             <button
                                 onClick={() => setSelectedDoc(null)}
                                 disabled={processing}
-                                className="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 disabled:opacity-50 transition-colors"
+                                className="px-4 py-2 text-sm font-medium text-foreground bg-card border border-border rounded-lg hover:bg-muted disabled:opacity-50 transition-colors"
                             >
                                 Close
                             </button>
