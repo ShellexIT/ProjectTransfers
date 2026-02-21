@@ -204,23 +204,23 @@ export class AdminService {
             throw new Error("Document not found");
         }
 
-        // Insert permissions (ON CONFLICT DO NOTHING prevents duplicates)
+        // Insert share records (ON CONFLICT DO NOTHING prevents duplicates)
         const values = userIds
-            .map((userId, index) => {
+            .map((_, index) => {
                 const offset = index * 3;
-                return `($${offset + 1}, $${offset + 2}, $${offset + 3})`;
+                return `($${offset + 1}, $${offset + 2}, $${offset + 3}, 'view')`;
             })
             .join(", ");
 
         const query = `
-      INSERT INTO "document_permission" (document_id, user_id, granted_by)
+      INSERT INTO "document_share" (document_id, owner_user_id, shared_with_user_id, permission)
       VALUES ${values}
-      ON CONFLICT (document_id, user_id) DO NOTHING
+      ON CONFLICT (document_id, shared_with_user_id) DO NOTHING
     `;
 
         const params: any[] = [];
         for (const userId of userIds) {
-            params.push(documentId, userId, grantedBy);
+            params.push(documentId, grantedBy, userId);
         }
 
         await this.pool.query(query, params);
@@ -234,8 +234,8 @@ export class AdminService {
         userId: number
     ): Promise<void> {
         const query = `
-      DELETE FROM "document_permission"
-      WHERE document_id = $1 AND user_id = $2
+      DELETE FROM "document_share"
+      WHERE document_id = $1 AND shared_with_user_id = $2
     `;
 
         await this.pool.query(query, [documentId, userId]);
@@ -247,19 +247,19 @@ export class AdminService {
     async getDocumentAccessList(documentId: number): Promise<any[]> {
         const query = `
       SELECT 
-        dp.id,
-        dp.user_id,
-        dp.granted_by,
-        dp.granted_at,
+        ds.id,
+        ds.shared_with_user_id AS user_id,
+        ds.owner_user_id AS granted_by,
+        ds.shared_at AS granted_at,
         u.email,
         u.username,
         u.display_name,
         g.username as granted_by_username
-      FROM "document_permission" dp
-      INNER JOIN "user" u ON dp.user_id = u.id
-      LEFT JOIN "user" g ON dp.granted_by = g.id
-      WHERE dp.document_id = $1
-      ORDER BY dp.granted_at DESC
+      FROM "document_share" ds
+      INNER JOIN "user" u ON ds.shared_with_user_id = u.id
+      LEFT JOIN "user" g ON ds.owner_user_id = g.id
+      WHERE ds.document_id = $1
+      ORDER BY ds.shared_at DESC
     `;
 
         const result = await this.pool.query(query, [documentId]);

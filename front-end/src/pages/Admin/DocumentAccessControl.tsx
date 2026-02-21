@@ -594,7 +594,7 @@ export default function DocumentAccessControl() {
                                 <h4 className="text-sm font-semibold text-gray-700 mb-2">Grant Access</h4>
                                 <div className="flex gap-2">
                                     <select
-                                        className="flex-1 border border-gray-300 rounded-lg text-sm py-2 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                                        className="flex-1 min-w-0 border border-gray-300 rounded-lg text-sm py-2 px-3 focus:ring-2 focus:ring-blue-500 focus:border-transparent"
                                         value={selectedUserId || ""}
                                         onChange={(e) => setSelectedUserId(Number(e.target.value) || null)}
                                     >
@@ -608,7 +608,7 @@ export default function DocumentAccessControl() {
                                     <button
                                         onClick={handleGrantAccess}
                                         disabled={!selectedUserId || processing}
-                                        className="inline-flex items-center gap-1 px-4 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
+                                        className="flex-shrink-0 inline-flex items-center gap-1 px-3 py-2 text-sm font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 disabled:opacity-50 transition-colors"
                                     >
                                         <Plus className="w-4 h-4" /> Grant
                                     </button>
@@ -620,7 +620,7 @@ export default function DocumentAccessControl() {
                                 <h4 className="text-sm font-semibold text-gray-700 mb-2">
                                     Users with Access ({accessList.length})
                                 </h4>
-                                <div className="bg-gray-50 rounded-lg border border-gray-200 max-h-64 overflow-y-auto">
+                                <div className="bg-gray-50 rounded-lg border border-gray-200 max-h-48 overflow-y-auto">
                                     {loadingAccess ? (
                                         <div className="p-4 text-center text-sm text-gray-500">Loading…</div>
                                     ) : accessList.length > 0 ? (
