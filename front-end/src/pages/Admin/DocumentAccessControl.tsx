@@ -17,8 +17,6 @@ import {
     type DocumentAccessItem,
     type UserWithStats,
 } from "../../api/adminApi";
-import Header from "../../components/ui/Header";
-import Sidebar from "../../components/ui/Sidebar";
 import { useNavigate } from "react-router-dom";
 import { useLanguageContext } from "../../context/LanguageContext";
 
@@ -308,267 +306,261 @@ export default function DocumentAccessControl() {
 
     // ── Render ──────────────────────────────────────────────────────────────────
     return (
-        <div className="flex flex-row h-screen overflow-hidden bg-background text-foreground">
-            <Sidebar />
-
-            <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
-                <Header />
-
-                {/* Non-scrolling chrome */}
-                <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 pt-6 pb-4 space-y-4">
-                    {/* Page header */}
-                    <div>
-                        <button
-                            onClick={() => navigate("/admin")}
-                            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3 transition-colors"
-                        >
-                            <ArrowLeft className="w-4 h-4" />
-                            {t("Admin.documents.back")}
-                        </button>
-                        <div className="flex items-center gap-3 mb-1">
-                            <FileText className="w-7 h-7 text-blue-600" />
-                            <h1 className="text-2xl font-bold text-foreground">{t("Admin.documents.title")}</h1>
-                        </div>
-                        <p className="text-muted-foreground text-sm">
-                            {t("Admin.documents.subtitle")}
-                        </p>
+        <div className="flex flex-col h-[calc(100vh-4rem)] overflow-hidden bg-background text-foreground">
+            {/* Non-scrolling chrome */}
+            <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 pt-6 pb-4 space-y-4">
+                {/* Page header */}
+                <div>
+                    <button
+                        onClick={() => navigate("/admin")}
+                        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3 transition-colors"
+                    >
+                        <ArrowLeft className="w-4 h-4" />
+                        {t("Admin.documents.back")}
+                    </button>
+                    <div className="flex items-center gap-3 mb-1">
+                        <FileText className="w-7 h-7 text-blue-600" />
+                        <h1 className="text-2xl font-bold text-foreground">{t("Admin.documents.title")}</h1>
                     </div>
+                    <p className="text-muted-foreground text-sm">
+                        {t("Admin.documents.subtitle")}
+                    </p>
+                </div>
 
-                    {/* Stats */}
-                    <div className="grid grid-cols-3 gap-3">
-                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-blue-500 border border-border">
-                            <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.total")}</p>
-                            <p className="text-xl font-bold text-foreground">{totalDocs}</p>
-                        </div>
-                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-green-500 border border-border">
-                            <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.active")}</p>
-                            <p className="text-xl font-bold text-foreground">{activeDocs}</p>
-                        </div>
-                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-orange-500 border border-border">
-                            <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.archived")}</p>
-                            <p className="text-xl font-bold text-foreground">{archivedDocs}</p>
-                        </div>
+                {/* Stats */}
+                <div className="grid grid-cols-3 gap-3">
+                    <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-blue-500 border border-border">
+                        <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.total")}</p>
+                        <p className="text-xl font-bold text-foreground">{totalDocs}</p>
                     </div>
-
-                    {/* Search and Filters */}
-                    <div className="bg-card rounded-lg shadow-sm p-3 border border-border space-y-3">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                            <input
-                                type="text"
-                                placeholder={t("Admin.documents.search_placeholder")}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 text-sm border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
-                            />
-                        </div>
-
-                        <div className="flex flex-wrap items-center gap-3">
-                            {/* Status Filter */}
-                            <div className="flex items-center gap-2">
-                                <label className="text-sm font-medium text-muted-foreground">
-                                    {t("Admin.documents.filters.status")}
-                                </label>
-                                <select
-                                    value={filterStatus}
-                                    onChange={(e) => setFilterStatus(e.target.value as any)}
-                                    className="text-sm border border-border rounded-md px-2 py-1.5 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
-                                >
-                                    <option value="all">{t("Admin.documents.filters.status_all")}</option>
-                                    <option value="active">{t("Admin.documents.filters.status_active")}</option>
-                                    <option value="archived">{t("Admin.documents.filters.status_archived")}</option>
-                                </select>
-                            </div>
-
-                            {/* Date Filter */}
-                            <div className="flex items-center gap-2">
-                                <span className="text-sm font-medium text-muted-foreground">{t("Admin.documents.filters.date_start")}</span>
-                                <input
-                                    type="date"
-                                    value={dateFrom}
-                                    onChange={(e) => setDateFrom(e.target.value)}
-                                    className="text-sm border border-border rounded-md px-2 py-1 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent [&::-webkit-calendar-picker-indicator]:dark:invert"
-                                />
-                                <span className="text-sm font-medium text-muted-foreground ml-2">{t("Admin.documents.filters.date_end")}</span>
-                                <input
-                                    type="date"
-                                    value={dateTo}
-                                    onChange={(e) => setDateTo(e.target.value)}
-                                    className="text-sm border border-border rounded-md px-2 py-1 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent [&::-webkit-calendar-picker-indicator]:dark:invert"
-                                />
-                            </div>
-
-                            {/* Clear Filters */}
-                            {(filterStatus !== "all" || dateFrom || dateTo || searchQuery) && (
-                                <button
-                                    onClick={() => {
-                                        setSearchQuery("");
-                                        setFilterStatus("all");
-                                        setDateFrom("");
-                                        setDateTo("");
-                                    }}
-                                    className="text-sm text-blue-500 hover:text-blue-600 font-medium transition-colors ml-auto"
-                                >
-                                    {t("Admin.documents.filters.clear")}
-                                </button>
-                            )}
-                        </div>
-                        {searchQuery && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                Found {filteredDocs.length} {t("Admin.documents.found_count", { count: String(filteredDocs.length) })}
-                            </p>
-                        )}
+                    <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-green-500 border border-border">
+                        <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.active")}</p>
+                        <p className="text-xl font-bold text-foreground">{activeDocs}</p>
+                    </div>
+                    <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-orange-500 border border-border">
+                        <p className="text-xs text-muted-foreground">{t("Admin.documents.stats.archived")}</p>
+                        <p className="text-xl font-bold text-foreground">{archivedDocs}</p>
                     </div>
                 </div>
 
-                {/* Scrollable table */}
-                <div className="flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 pb-6 min-h-0">
-                    <div className="h-full bg-card rounded-lg shadow-md flex flex-col overflow-hidden border border-border">
-                        {loading ? (
-                            <div className="flex items-center justify-center flex-1">
-                                <div className="text-center">
-                                    <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3" />
-                                    <p className="text-sm text-muted-foreground">{t("Admin.documents.loading")}</p>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="overflow-y-auto flex-1">
-                                <table className="w-full table-fixed divide-y divide-border">
-                                    <colgroup>
-                                        <col className="w-[30%]" />
-                                        <col className="w-[22%]" />
-                                        <col className="w-[10%]" />
-                                        <col className="w-[11%]" />
-                                        <col className="w-[27%]" />
-                                    </colgroup>
-                                    <thead className="bg-muted sticky top-0 z-10">
-                                        <tr>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.document")}</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.owner")}</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.status")}</th>
-                                            <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.created")}</th>
-                                            <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.actions")}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody className="bg-card divide-y divide-border">
-                                        {filteredDocs.map((doc) => {
-                                            const isBusy = actionDocId === doc.id;
-                                            return (
-                                                <tr key={doc.id} className="hover:bg-muted">
-                                                    {/* Document */}
-                                                    <td className="px-4 py-3">
-                                                        <div className="flex items-center gap-2 min-w-0">
-                                                            <FileText className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-                                                            <span className="text-sm font-medium text-foreground truncate" title={doc.name}>
-                                                                {doc.name}
-                                                            </span>
-                                                        </div>
-                                                    </td>
+                {/* Search and Filters */}
+                <div className="bg-card rounded-lg shadow-sm p-3 border border-border space-y-3">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                        <input
+                            type="text"
+                            placeholder={t("Admin.documents.search_placeholder")}
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full pl-9 pr-4 py-2 text-sm border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
+                        />
+                    </div>
 
-                                                    {/* Owner */}
-                                                    <td className="px-4 py-3">
-                                                        <div className="text-sm font-medium text-foreground truncate">
-                                                            {doc.ownerDisplayName || doc.ownerUsername}
-                                                        </div>
-                                                        <div className="text-xs text-muted-foreground truncate">{doc.ownerEmail}</div>
-                                                    </td>
+                    <div className="flex flex-wrap items-center gap-3">
+                        {/* Status Filter */}
+                        <div className="flex items-center gap-2">
+                            <label className="text-sm font-medium text-muted-foreground">
+                                {t("Admin.documents.filters.status")}
+                            </label>
+                            <select
+                                value={filterStatus}
+                                onChange={(e) => setFilterStatus(e.target.value as any)}
+                                className="text-sm border border-border rounded-md px-2 py-1.5 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent cursor-pointer"
+                            >
+                                <option value="all">{t("Admin.documents.filters.status_all")}</option>
+                                <option value="active">{t("Admin.documents.filters.status_active")}</option>
+                                <option value="archived">{t("Admin.documents.filters.status_archived")}</option>
+                            </select>
+                        </div>
 
-                                                    {/* Status */}
-                                                    <td className="px-4 py-3">
-                                                        {doc.isArchived ? (
-                                                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-orange-500/10 text-orange-500">
-                                                                {t("Admin.documents.table.archived")}
-                                                            </span>
-                                                        ) : (
-                                                            <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">
-                                                                {t("Admin.documents.table.active")}
-                                                            </span>
-                                                        )}
-                                                    </td>
+                        {/* Date Filter */}
+                        <div className="flex items-center gap-2">
+                            <span className="text-sm font-medium text-muted-foreground">{t("Admin.documents.filters.date_start")}</span>
+                            <input
+                                type="date"
+                                value={dateFrom}
+                                onChange={(e) => setDateFrom(e.target.value)}
+                                className="text-sm border border-border rounded-md px-2 py-1 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent [&::-webkit-calendar-picker-indicator]:dark:invert"
+                            />
+                            <span className="text-sm font-medium text-muted-foreground ml-2">{t("Admin.documents.filters.date_end")}</span>
+                            <input
+                                type="date"
+                                value={dateTo}
+                                onChange={(e) => setDateTo(e.target.value)}
+                                className="text-sm border border-border rounded-md px-2 py-1 bg-background text-foreground focus:ring-2 focus:ring-primary focus:border-transparent [&::-webkit-calendar-picker-indicator]:dark:invert"
+                            />
+                        </div>
 
-                                                    {/* Created */}
-                                                    <td className="px-4 py-3 text-sm text-muted-foreground">
-                                                        <div>{new Date(doc.createdAt).toLocaleDateString()}</div>
-                                                        <div className="text-xs text-muted-foreground/60">{new Date(doc.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
-                                                    </td>
-
-                                                    {/* Actions */}
-                                                    <td className="px-4 py-3">
-                                                        <div className="flex items-center justify-center gap-1">
-                                                            {/* Preview */}
-                                                            <button
-                                                                onClick={() => handlePreview(doc)}
-                                                                disabled={isBusy}
-                                                                title={t("Admin.documents.actions.preview")}
-                                                                className="p-1.5 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 disabled:opacity-40 transition-colors"
-                                                            >
-                                                                <Eye className="w-4 h-4" />
-                                                            </button>
-
-                                                            {/* Download */}
-                                                            <button
-                                                                onClick={() => handleDownload(doc)}
-                                                                disabled={isBusy}
-                                                                title={t("Admin.documents.actions.download")}
-                                                                className="p-1.5 rounded hover:bg-blue-50 text-gray-500 hover:text-blue-600 disabled:opacity-40 transition-colors"
-                                                            >
-                                                                <Download className="w-4 h-4" />
-                                                            </button>
-
-                                                            {/* Archive / Restore */}
-                                                            <button
-                                                                onClick={() => handleArchiveToggle(doc)}
-                                                                disabled={isBusy}
-                                                                title={doc.isArchived ? t("Admin.documents.actions.restore") : t("Admin.documents.actions.archive")}
-                                                                className={`p-1.5 rounded disabled:opacity-40 transition-colors ${doc.isArchived
-                                                                    ? "hover:bg-green-50 text-gray-500 hover:text-green-600"
-                                                                    : "hover:bg-orange-50 text-gray-500 hover:text-orange-600"
-                                                                    }`}
-                                                            >
-                                                                {doc.isArchived
-                                                                    ? <RotateCcw className="w-4 h-4" />
-                                                                    : <Archive className="w-4 h-4" />
-                                                                }
-                                                            </button>
-
-                                                            {/* Share */}
-                                                            <button
-                                                                onClick={() => openAccessModal(doc)}
-                                                                disabled={isBusy}
-                                                                title={t("Admin.documents.actions.share")}
-                                                                className="p-1.5 rounded hover:bg-blue-50 text-gray-500 hover:text-blue-500 disabled:opacity-40 transition-colors"
-                                                            >
-                                                                <Share2 className="w-4 h-4" />
-                                                            </button>
-
-                                                            {/* Delete */}
-                                                            <button
-                                                                onClick={() => setDeleteTarget(doc)}
-                                                                disabled={isBusy}
-                                                                title={t("Admin.documents.actions.delete")}
-                                                                className="p-1.5 rounded hover:bg-red-50 text-gray-500 hover:text-red-600 disabled:opacity-40 transition-colors"
-                                                            >
-                                                                <Trash2 className="w-4 h-4" />
-                                                            </button>
-                                                        </div>
-                                                    </td>
-                                                </tr>
-                                            );
-                                        })}
-                                    </tbody>
-                                </table>
-
-                                {filteredDocs.length === 0 && (
-                                    <div className="text-center py-16">
-                                        <FileText className="mx-auto h-12 w-12 text-gray-300" />
-                                        <p className="mt-2 text-sm text-muted-foreground">
-                                            {searchQuery ? t("Admin.documents.table.no_documents") : t("Admin.documents.table.no_documents_empty")}
-                                        </p>
-                                    </div>
-                                )}
-                            </div>
+                        {/* Clear Filters */}
+                        {(filterStatus !== "all" || dateFrom || dateTo || searchQuery) && (
+                            <button
+                                onClick={() => {
+                                    setSearchQuery("");
+                                    setFilterStatus("all");
+                                    setDateFrom("");
+                                    setDateTo("");
+                                }}
+                                className="text-sm text-blue-500 hover:text-blue-600 font-medium transition-colors ml-auto"
+                            >
+                                {t("Admin.documents.filters.clear")}
+                            </button>
                         )}
                     </div>
+                    {searchQuery && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Found {filteredDocs.length} {t("Admin.documents.found_count", { count: String(filteredDocs.length) })}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* Scrollable table */}
+            <div className="flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 pb-6 min-h-0">
+                <div className="h-full bg-card rounded-lg shadow-md flex flex-col overflow-hidden border border-border">
+                    {loading ? (
+                        <div className="flex items-center justify-center flex-1">
+                            <div className="text-center">
+                                <div className="animate-spin rounded-full h-10 w-10 border-b-2 border-blue-600 mx-auto mb-3" />
+                                <p className="text-sm text-muted-foreground">{t("Admin.documents.loading")}</p>
+                            </div>
+                        </div>
+                    ) : (
+                        <div className="overflow-y-auto flex-1">
+                            <table className="w-full table-fixed divide-y divide-border">
+                                <colgroup>
+                                    <col className="w-[30%]" />
+                                    <col className="w-[22%]" />
+                                    <col className="w-[10%]" />
+                                    <col className="w-[11%]" />
+                                    <col className="w-[27%]" />
+                                </colgroup>
+                                <thead className="bg-muted sticky top-0 z-10">
+                                    <tr>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.document")}</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.owner")}</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.status")}</th>
+                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.created")}</th>
+                                        <th className="px-4 py-3 text-center text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.documents.table.actions")}</th>
+                                    </tr>
+                                </thead>
+                                <tbody className="bg-card divide-y divide-border">
+                                    {filteredDocs.map((doc) => {
+                                        const isBusy = actionDocId === doc.id;
+                                        return (
+                                            <tr key={doc.id} className="hover:bg-muted">
+                                                {/* Document */}
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center gap-2 min-w-0">
+                                                        <FileText className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
+                                                        <span className="text-sm font-medium text-foreground truncate" title={doc.name}>
+                                                            {doc.name}
+                                                        </span>
+                                                    </div>
+                                                </td>
+
+                                                {/* Owner */}
+                                                <td className="px-4 py-3">
+                                                    <div className="text-sm font-medium text-foreground truncate">
+                                                        {doc.ownerDisplayName || doc.ownerUsername}
+                                                    </div>
+                                                    <div className="text-xs text-muted-foreground truncate">{doc.ownerEmail}</div>
+                                                </td>
+
+                                                {/* Status */}
+                                                <td className="px-4 py-3">
+                                                    {doc.isArchived ? (
+                                                        <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-orange-500/10 text-orange-500">
+                                                            {t("Admin.documents.table.archived")}
+                                                        </span>
+                                                    ) : (
+                                                        <span className="px-2 py-0.5 text-xs font-semibold rounded-full bg-green-500/10 text-green-500">
+                                                            {t("Admin.documents.table.active")}
+                                                        </span>
+                                                    )}
+                                                </td>
+
+                                                {/* Created */}
+                                                <td className="px-4 py-3 text-sm text-muted-foreground">
+                                                    <div>{new Date(doc.createdAt).toLocaleDateString()}</div>
+                                                    <div className="text-xs text-muted-foreground/60">{new Date(doc.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
+                                                </td>
+
+                                                {/* Actions */}
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center justify-center gap-1">
+                                                        {/* Preview */}
+                                                        <button
+                                                            onClick={() => handlePreview(doc)}
+                                                            disabled={isBusy}
+                                                            title={t("Admin.documents.actions.preview")}
+                                                            className="p-1.5 rounded hover:bg-gray-100 text-gray-500 hover:text-gray-700 disabled:opacity-40 transition-colors"
+                                                        >
+                                                            <Eye className="w-4 h-4" />
+                                                        </button>
+
+                                                        {/* Download */}
+                                                        <button
+                                                            onClick={() => handleDownload(doc)}
+                                                            disabled={isBusy}
+                                                            title={t("Admin.documents.actions.download")}
+                                                            className="p-1.5 rounded hover:bg-blue-50 text-gray-500 hover:text-blue-600 disabled:opacity-40 transition-colors"
+                                                        >
+                                                            <Download className="w-4 h-4" />
+                                                        </button>
+
+                                                        {/* Archive / Restore */}
+                                                        <button
+                                                            onClick={() => handleArchiveToggle(doc)}
+                                                            disabled={isBusy}
+                                                            title={doc.isArchived ? t("Admin.documents.actions.restore") : t("Admin.documents.actions.archive")}
+                                                            className={`p-1.5 rounded disabled:opacity-40 transition-colors ${doc.isArchived
+                                                                ? "hover:bg-green-50 text-gray-500 hover:text-green-600"
+                                                                : "hover:bg-orange-50 text-gray-500 hover:text-orange-600"
+                                                                }`}
+                                                        >
+                                                            {doc.isArchived
+                                                                ? <RotateCcw className="w-4 h-4" />
+                                                                : <Archive className="w-4 h-4" />
+                                                            }
+                                                        </button>
+
+                                                        {/* Share */}
+                                                        <button
+                                                            onClick={() => openAccessModal(doc)}
+                                                            disabled={isBusy}
+                                                            title={t("Admin.documents.actions.share")}
+                                                            className="p-1.5 rounded hover:bg-blue-50 text-gray-500 hover:text-blue-500 disabled:opacity-40 transition-colors"
+                                                        >
+                                                            <Share2 className="w-4 h-4" />
+                                                        </button>
+
+                                                        {/* Delete */}
+                                                        <button
+                                                            onClick={() => setDeleteTarget(doc)}
+                                                            disabled={isBusy}
+                                                            title={t("Admin.documents.actions.delete")}
+                                                            className="p-1.5 rounded hover:bg-red-50 text-gray-500 hover:text-red-600 disabled:opacity-40 transition-colors"
+                                                        >
+                                                            <Trash2 className="w-4 h-4" />
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+
+                            {filteredDocs.length === 0 && (
+                                <div className="text-center py-16">
+                                    <FileText className="mx-auto h-12 w-12 text-gray-300" />
+                                    <p className="mt-2 text-sm text-muted-foreground">
+                                        {searchQuery ? t("Admin.documents.table.no_documents") : t("Admin.documents.table.no_documents_empty")}
+                                    </p>
+                                </div>
+                            )}
+                        </div>
+                    )}
                 </div>
             </div>
 
