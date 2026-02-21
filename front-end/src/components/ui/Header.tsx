@@ -1,3 +1,4 @@
+// src/components/ui/Header.tsx
 import { Settings, LogOut, HelpCircle, ChevronRight } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
@@ -5,7 +6,7 @@ import { useState, useEffect } from "react";
 import SettingsModal from "../SettingsModal";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useAuthContext } from "../../context/authContext";
-import { fetchAvatar } from "../../api/profileApi";
+import { useAvatar } from "../../context/avatarContext";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 
 function ShellexLogo({ onClick }: { onClick: () => void }) {
@@ -51,23 +52,7 @@ export default function Header({ location }: { location?: string }) {
   const navigate = useNavigate();
   const { t } = useLanguageContext();
   const { user } = useAuthContext();
-
-  useEffect(() => {
-    let revoke: string | null = null;
-    async function loadAvatar() {
-      try {
-        const url = await fetchAvatar();
-        revoke = url;
-        setAvatarUrl(url);
-      } catch {
-        // No avatar available – fallback to initials
-      }
-    }
-    loadAvatar();
-    return () => {
-      if (revoke) URL.revokeObjectURL(revoke);
-    };
-  }, []);
+  const { avatarUrl, isLoading } = useAvatar();
 
   const handleLogout = async () => {
     try {
@@ -226,7 +211,7 @@ export default function Header({ location }: { location?: string }) {
               style={{ backgroundColor: "var(--border)" }}
             />
 
-            {/* Avatar */}
+            {/* Avatar with loading state */}
             <button
               onClick={() => navigate("/profile")}
               className="relative rounded-full transition-all duration-200 focus:outline-none"
@@ -247,7 +232,9 @@ export default function Header({ location }: { location?: string }) {
                 className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center"
                 style={{ background: "var(--primary)" }}
               >
-                {avatarUrl ? (
+                {isLoading ? (
+                  <div className="w-full h-full animate-pulse bg-primary/50" />
+                ) : avatarUrl ? (
                   <img
                     src={avatarUrl}
                     alt="Profile"

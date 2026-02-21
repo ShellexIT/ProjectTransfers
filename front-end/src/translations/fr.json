@@ -42,11 +42,6 @@
             "all": "Tous",
             "favorites": "Favoris"
         },
-        "filter": {
-            "label": "Type de Modèle",
-            "quotes": "Devis",
-            "invoices": "Factures"
-        },
         "add_template": "Ajouter un Nouveau Modèle",
         "search_placeholder": "Rechercher des Modèles...",
         "total_templates": "fichiers de modèles disponibles",
@@ -69,7 +64,19 @@
             "no_templates": "Aucun modèle disponible. Téléchargez un nouveau modèle pour commencer.",
             "no_favorites": "Aucun modèle favori",
             "folders": "Dossiers",
-            "files": "Fichiers"
+            "files": "Fichiers",
+            "selected_count": "{{count}} modèle(s) sélectionné(s)",
+            "bulk_download": "Téléchargement groupé ({{count}})",
+            "bulk_delete": "Suppression groupée ({{count}})",
+            "bulk_download_success": "{{count}} modèle(s) téléchargé(s) avec succès",
+            "bulk_download_partial": "{{successCount}} modèle(s) téléchargé(s) avec succès. Échec du téléchargement de {{failedCount}} : {{failedFiles}}",
+            "bulk_delete_confirm_title": "Supprimer Plusieurs Modèles",
+            "bulk_delete_confirm_message": "Êtes-vous sûr de vouloir supprimer {{count}} modèle(s) ?",
+            "bulk_delete_confirm_warning": "Cette action est irréversible.",
+            "bulk_delete_confirm_list": "Modèles à supprimer :",
+            "bulk_delete_confirm_more": "...et {{count}} de plus",
+            "bulk_delete_success": "{{count}} modèle(s) supprimé(s) avec succès",
+            "bulk_delete_partial": "{{successCount}} modèle(s) supprimé(s) avec succès. Échec de la suppression de {{failedCount}} : {{failedFiles}}"
         }
     },
     "DocumentsPage": {
@@ -85,16 +92,25 @@
             "archived": "Archivés",
             "shared": "Partagés"
         },
+        "breadcrumbs": {
+            "all_documents": "Tous les Documents"
+        },
+        "default_project_name": "Général",
+        "creating_document": "Création du Document",
+        "errors": {
+            "fetch_failed": "Échec de la récupération des documents :",
+            "project_creation_failed": "Échec de la création du projet",
+            "project_deletion_failed": "Échec de la suppression du projet",
+            "delete_failed": "Échec de la suppression du document",
+            "document_creation_failed": "Échec de la création du document. Veuillez réessayer.",
+            "multiple_document_creation_failed": "Échec de la création de certains documents. Veuillez réessayer.",
+            "download_failed": "Échec du téléchargement du document. Veuillez réessayer."
+        },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
             "all": "Tous les Types",
-            "invoices": "Factures",
-            "quotes": "Devis",
-            "reports": "Rapports",
-            "nda": "NDA",
-            "contracts": "Contrats",
-            "agreements": "Accords",
-            "proposals": "Propositions"
+            "documents": "Documents",
+            "folders": "Dossiers"
         },
         "document_list": {
             "previous": "Précédent",
@@ -103,12 +119,44 @@
             "of": "de",
             "documents": "documents"
         },
+        "selection_bar": {
+            "selected_count": "{{count}} document{{plural}} sélectionné{{plural}}",
+            "clear_selection": "Effacer la sélection",
+            "archive_selected": "Archiver la Sélection",
+            "archiving": "Archivage..."
+        },
+        "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {
             "title": "Créer un Nouveau Projet",
             "input_label": "Nom du Projet",
             "input_placeholder": "Entrez le nom du projet",
             "create": "Créer",
             "cancel": "Annuler"
+        },
+        "tile_item": {
+            "type_label": "Type",
+            "size_label": "Taille",
+            "folder_type": "Dossier",
+            "size_not_available": "N/A",
+            "delete_button": "Supprimer",
+            "download_button": "Télécharger",
+            "tooltips": {
+                "delete_folder": "Supprimer le dossier",
+                "download_document": "Télécharger le document"
+            }
+        },
+        "document_list_item": {
+            "tooltips": {
+                "download_document": "Télécharger le document",
+                "restore_from_archive": "Restaurer depuis l'archive",
+                "archive_document": "Archiver le document",
+                "delete_folder": "Supprimer le dossier",
+                "delete_document": "Supprimer le document",
+                "disabled_share_document": "Partage désactivé",
+                "share_document": "Partager le document"
+            },
+            "file_type_folder": "Dossier",
+            "archiving_text": "Archivage..."
         },
         "delete_project_modal": {
             "title": "Supprimer le Dossier du Projet",
@@ -122,6 +170,18 @@
             "deleting": "Suppression...",
             "delete_button": "Supprimer le Dossier"
         },
+        "delete_document_modal": {
+            "title": "Supprimer le Fichier",
+            "confirmation_message": "Êtes-vous sûr de vouloir supprimer \"{{documentName}}\"?",
+            "no_button": "Non",
+            "yes_button": "Oui",
+            "deleting": "Suppression..."
+        },
+        "empty_folder_state": {
+            "title": "{{folderName}} est vide",
+            "message": "Sélectionnez un modèle pour commencer à travailler dans ce dossier",
+            "select_template_button": "Sélectionner un Modèle"
+        },
         "keyboard_shortcuts": {
             "select_all": "pour tout sélectionner",
             "clear_selection": "pour effacer la sélection"
@@ -131,6 +191,7 @@
             "type": "Type",
             "size": "Taille",
             "download": "Télécharger",
+            "preview": "Aperçu",
             "status": "Statut",
             "no_documents": "Aucun document disponible. Téléchargez un nouveau document pour commencer.",
             "folders": "Dossiers",
@@ -138,6 +199,7 @@
             "share": "Partager",
             "archive": "Archiver",
             "delete": "Supprimer",
+            "actions": "Actions",
             "badge_archived": "Archivé",
             "badge_shared": "Partagé avec Moi",
             "empty_shared": {
@@ -147,6 +209,11 @@
             "empty_archived": {
                 "title": "Aucun document archivé pour le moment.",
                 "message": "Archivez des documents pour économiser de l'espace et garder votre espace de travail organisé."
+            },
+            "datetime_labels": {
+                "created": "Créé :",
+                "archived": "Archivé :",
+                "shared": "Partagé :"
             }
         },
         "archive_modal": {
@@ -154,7 +221,9 @@
             "question": "Êtes-vous sûr de vouloir archiver ce document?",
             "message": "Le document sera compressé et déplacé vers vos archives. Vous pouvez le restaurer à tout moment depuis l'onglet \"Archivés\".",
             "confirm": "Archiver",
-            "cancel": "Annuler"
+            "cancel": "Annuler",
+            "batch_success": "{{count}} document(s) archivé(s) avec succès.",
+            "batch_success_with_failures": "{{success}} document(s) archivé(s) avec succès. {{failed}} échec(s)."
         },
         "sharing_modal": {
             "initial": {
@@ -176,7 +245,12 @@
             "error": {
                 "title": "Erreur de Partage",
                 "message": "Une erreur s'est produite lors du partage du document \"{{documentName}}\". Veuillez réessayer.",
-                "close_button": "Fermer"
+                "close_button": "Fermer",
+                "archive_fetch_failed": "Échec de la récupération des documents archivés :",
+                "no_valid_documents_for_archive": "Aucun document valide sélectionné pour l'archivage.",
+                "archive_failed": "Échec de l'archivage des documents. Veuillez réessayer.",
+                "delete_handler_not_available": "Gestionnaire de suppression non disponible",
+                "delete_failed_prefix": "Échec de la suppression"
             }
         },
         "placeholder_form": {
@@ -184,6 +258,114 @@
                 "title": "Prêt à Générer",
                 "main": "Aucun champ remplissable n'a été détecté dans ce modèle.",
                 "sub": "Vous pouvez procéder à la génération du document tel quel, ou annuler et sélectionner un autre modèle."
+            },
+            "title": "Remplir les Données du Modèle",
+            "template_label": "Modèle :",
+            "instructions": "Veuillez remplir tous les {{count}} champ{{plural}} pour générer votre document",
+            "date_label": "Date",
+            "placeholders_label": "Espace réservé :",
+            "placeholder_label": "Espace réservé :",
+            "cancel_button": "Annuler",
+            "generating_button": "Génération...",
+            "generate_button": "Générer le Document",
+            "validation_doc": {
+                "required_fields": "Veuillez remplir tous les champs obligatoires : {{fields}}"
+            },
+            "auto_save_doc": {
+                "saving": "Sauvegarde...",
+                "saved": "Sauvegardé {{time}}",
+                "error": "Échec de la sauvegarde"
+            },
+            "note_labels": "Remarque : Les noms des champs sont affichés en tels que définis dans vos modèles",
+            "consolidated": {
+                "title": "Remplir les Données Consolidées",
+                "description": "Remplissez les champs communs une fois et les champs spécifiques pour chaque document.",
+                "common_fields_title": "Champs Communs (Appliqués à Tous les Modèles)",
+                "date_label": "Date",
+                "applied_to_all_templates": "Appliqué à tous les modèles",
+                "used_in": "Utilisé dans : ",
+                "and_more": " et {{extraCount}} de plus",
+                "additional_fields": "{{count}} champ{{plural}} supplémentaire{{plural}} spécifique à ce modèle",
+                "placeholder": "Espace réservé : ",
+                "cancel_button": "Annuler",
+                "generate_button": "Générer Tous les Documents ({{count}})"
+            },
+            "placeholder_text": "Entrez {{field}}",
+            "validation": {
+                "empty_common_fields": "Veuillez remplir tous les champs communs : {{fields}}",
+                "empty_document_fields": "Veuillez remplir tous les champs pour {{documentName}} : {{fields}}"
+            },
+            "auto_save": {
+                "saving": "Enregistrement du brouillon...",
+                "saved": "Sauvegardé {{time}}",
+                "error": "Erreur lors de l'enregistrement du brouillon"
+            }
+        },
+        "selection_form": {
+            "header": {
+                "fill_template_data": "Remplir les Données du Modèle ({{current}} sur {{total}})",
+                "checking_fields": "Vérification des Champs Communs...",
+                "select_template": "Sélectionner un Modèle",
+                "selected_count": "({{count}} sélectionné(s))",
+                "creating_in": "Création dans :",
+                "document_progress": "Document {{current}} sur {{total}}",
+                "extracting_placeholders": "Extraction des espaces réservés...",
+                "showing_templates": "Affichage de {{count}} modèles"
+            },
+            "loading": {
+                "extracting_and_checking": "Extraction des espaces réservés et vérification des champs communs...",
+                "analyzing_templates": "Analyse de {{count}} modèles sélectionnés"
+            },
+            "loading_templates": "Chargement des modèles...",
+            "error_loading_templates": "Erreur de chargement des modèles",
+            "retry_button": "Réessayer",
+            "extracting_placeholders_from": "Extraction des espaces réservés depuis {{fileName}}...",
+            "errors": {
+                "resume_failed": "Échec de la reprise du brouillon :"
+            },
+            "common_fields": {
+                "title": "Champs Communs Détectés",
+                "description": "Nous avons trouvé {{count}} champ(s) qui apparaissent dans plusieurs modèles. Souhaitez-vous les remplir une seule fois pour tous les modèles ?",
+                "section_title": "Champs Communs Trouvés :",
+                "appears_in": "apparaît dans {{count}} modèle(s)",
+                "cancel": "Annuler",
+                "fill_separately": "Remplir Tous Séparément",
+                "fill_once": "Remplir Une Seule Fois Pour Tous"
+            },
+            "progress": {
+                "processing": "Traitement :",
+                "instruction": "Veuillez remplir les données du formulaire pour ce modèle. Vous passerez au document suivant après la soumission."
+            },
+            "table": {
+                "all_folders": "Tous les Dossiers",
+                "root": "Racine",
+                "search_placeholder": "Rechercher des modèles par nom ou description...",
+                "available_templates": "Modèles Disponibles",
+                "set_destination": "Définir la destination pour {{count}} document(s) sélectionné(s) :",
+                "select_destination_placeholder": "Sélectionner le dossier de destination",
+                "apply_to_selected": "Appliquer à Tous les Sélectionnés",
+                "no_templates": "Aucun modèle trouvé. Essayez une recherche ou un filtre différent.",
+                "name": "Nom",
+                "type": "Type",
+                "size": "Taille",
+                "last_modified": "Dernière Modification",
+                "language": "Langue",
+                "no_templates_error": "Aucun modèle trouvé",
+                "folders_count": "{{count}} dossiers",
+                "files_count": "{{count}} fichiers"
+            },
+            "settings": {
+                "title": "Paramètres pour {{fileName}}",
+                "output_file_name": "Nom du Fichier de Sortie *",
+                "file_name_placeholder": "Entrez le nom du fichier",
+                "destination_folder": "Dossier de Destination *",
+                "destination_placeholder": "Sélectionner la destination",
+                "general_suffix": "(Général)"
+            },
+            "actions": {
+                "cancel": "Annuler",
+                "checking": "Vérification...",
+                "generate_forms": "Générer les Formulaires ({{count}})"
             }
         }
     },
@@ -229,6 +411,9 @@
         "email_verified": "E-mail vérifié",
         "yes": "Oui",
         "no": "Non",
+        "preferences_title": "Préférences",
+        "tab_close_warning": "Avertissement de fermeture d'onglet",
+        "tab_close_warning_description": "Afficher une confirmation lors de la fermeture de l'onglet du navigateur",
         "details_title": "Détails du profil",
         "phone": "Téléphone",
         "phone_placeholder": "Ajoutez votre téléphone",

@@ -193,12 +193,12 @@ describe('Documents page test', () => {
         message: 'Placeholder data fetched',
       },
     }).as('placeholderDataFetch');
-    
+
     cy.intercept('POST', '/api/data-fetching/extract-placeholders', (req) => {
       req.reply({
         statusCode: 200,
         body: {
-          placeholders: ['ClientName', 'Month_Full','Year', 'Project Number', 'Creator Name' ],
+          placeholders: ['ClientName', 'Month_Full', 'Year', 'Project Number', 'Creator Name'],
           message: 'Placeholders extracted successfully',
           count: 4,
         },
@@ -249,12 +249,12 @@ describe('Documents page test', () => {
 
     cy.get('select')
       .should('be.visible')
-      .select('Quote')
-      .should('have.value', 'quote');
+      .select('docx')
+      .should('have.value', 'docx');
 
     cy.get('select')
-      .select('Contract')
-      .should('have.value', 'contract');
+      .select('folder')
+      .should('have.value', 'folder');
   });
 
   it('shows the New button', () => {
@@ -346,8 +346,8 @@ describe('Documents page test', () => {
     cy.wait('@createDocument');
 
 
- 
-    cy.intercept('GET', '**/api/documents/list*',{
+
+    cy.intercept('GET', '**/api/documents/list*', {
       statusCode: 200,
       body: {
         success: true,
@@ -381,13 +381,13 @@ describe('Documents page test', () => {
             projectName: 'Test Project',
             projectId: 2,
           },
-          
+
         ],
       },
     }).as('documentsListRefresh');
     cy.wait('@archivedDocuments');
     cy.wait('@documentsListRefresh');
-   
+
 
     cy.contains('h1', 'Select Template').should('not.exist');
     cy.contains('span', 'Test Project', { timeout: 5000 }).should('be.visible').click();
@@ -418,7 +418,7 @@ describe('Documents page test', () => {
     cy.startDocumentCreation('Projects');
     cy.contains('span', 'Project Template 01.docx').should('be.visible').click();
     // cy.contains('button', 'Generate Forms (1)').click();
-    
+
     cy.intercept('GET', '/api/data-fetching/templates/Project%20Template%2001.docx?language=english', (req) => {
       req.reply({
         statusCode: 200,
@@ -443,7 +443,7 @@ describe('Documents page test', () => {
 
     cy.contains('button', 'Generate Forms (1)').click();
     cy.wait('@placeholderDataFetchNone');
-    cy.wait('@extractPlaceholdersNone'); 
+    cy.wait('@extractPlaceholdersNone');
 
     cy.contains('No fillable fields were detected in this template.').should('be.visible');
     cy.contains('button', 'Generate Document').should('be.visible')
@@ -468,11 +468,16 @@ describe('Documents page test', () => {
     cy.wait('@documentsList');
 
     cy.contains('span', 'Client Contract.docx')
-      .parent()
-      .parent()
+      .parent() // First parent: div with flex items-center gap-2
+      .parent() // Second parent: div.flex.flex-col.min-w-0.flex-1
+      .parent() // Third parent: div.flex-[2]
+      .parent() // Fourth parent: the row div
       .within(() => {
-        cy.contains('button', 'Share').should('be.visible').and('be.disabled');
+        // Click the kebab menu button
+        cy.get('button[title="More options"]').click();
       });
+    // Check that Share option is disabled (search outside .within() scope)
+    cy.get('[data-testid="kebab-menu-share-button"]').should('be.visible').and('be.disabled');
 
   });
 

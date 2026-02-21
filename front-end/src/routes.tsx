@@ -1,7 +1,4 @@
-// routes.tsx — UPDATED WITH TEMPLATE BUILDER ROUTES
-//
-// Add the two new route entries to your existing router configuration.
-
+// routes.tsx
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import App from './App';
 import { LoginPage } from './pages/Auth/LoginPage';
@@ -17,7 +14,10 @@ import ProfilePage from './pages/ProfilePage';
 import HelpPage from './pages/HelpPage';
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
 
-// ─── NEW: Template Builder Pages ─────────────────────────────────────
+// Layout
+import DashboardLayout from './components/layouts/DashboardLayout';
+
+// Template Builder Pages
 import TemplateBuilderPage from './pages/TemplateBuilder/TemplateBuilderPage';
 import MyTemplatesPage from './pages/TemplateBuilder/MyTemplatesPage';
 
@@ -26,72 +26,7 @@ export const router = createBrowserRouter([
     element: <App />,
     errorElement: <RouteErrorBoundary />,
     children: [
-      // Default route
-      {
-        index: true,
-        loader: requireAuthLoader,
-        element: <Navigate to="/dashboard" replace />,
-      },
-
-      // Protected routes
-      {
-        path: "/dashboard",
-        loader: requireAuthLoader,
-        element: <ShellexDashboard />,
-        errorElement: <RouteErrorBoundary />,
-      },
-      {
-        path: "/templates",
-        loader: requireAuthLoader,
-        element: <TemplatePage />,
-        errorElement: <RouteErrorBoundary />,
-      },
-      {
-        path: "/myDocuments",
-        loader: requireAuthLoader,
-        element: <MyDocumentsPage />,
-        errorElement: <RouteErrorBoundary />,
-      },
-      {
-        path: "/upload-template",
-        loader: requireAuthLoader,
-        element: <UploadTemplatePage />,
-        errorElement: <RouteErrorBoundary />,
-      },
-      {
-        path: "/form",
-        loader: requireAuthLoader,
-        element: <Form />,
-        errorElement: <RouteErrorBoundary />,
-      },
-      {
-        path: "/profile",
-        loader: requireAuthLoader,
-        element: <ProfilePage />,
-        errorElement: <RouteErrorBoundary />,
-      },
-      {
-        path: "/help",
-        loader: requireAuthLoader,
-        element: <HelpPage />,
-        errorElement: <RouteErrorBoundary />,
-      },
-
-      // ─── NEW: Template Builder Routes ────────────────────────────
-      {
-        path: "/template-builder",
-        loader: requireAuthLoader,
-        element: <TemplateBuilderPage />,
-        errorElement: <RouteErrorBoundary />,
-      },
-      {
-        path: "/my-templates",
-        loader: requireAuthLoader,
-        element: <MyTemplatesPage />,
-        errorElement: <RouteErrorBoundary />,
-      },
-
-      // Auth pages
+      // Auth routes (no layout — no Header/Sidebar)
       {
         path: "/login",
         loader: requireNotAuthLoader,
@@ -107,9 +42,76 @@ export const router = createBrowserRouter([
         loader: requireNotAuthLoader,
         element: <ResetPasswordPage />,
       },
+
+      // Protected routes WITH persistent DashboardLayout
+      {
+        element: <DashboardLayout />,
+        loader: requireAuthLoader,
+        errorElement: <RouteErrorBoundary />,
+        children: [
+          {
+            index: true,
+            element: <Navigate to="/dashboard" replace />,
+          },
+          {
+            path: "/dashboard",
+            loader: requireAuthLoader,
+            element: <ShellexDashboard />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/templates",
+            loader: requireAuthLoader,
+            element: <TemplatePage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/myDocuments",
+            loader: requireAuthLoader,
+            element: <MyDocumentsPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/upload-template",
+            loader: requireAuthLoader,
+            element: <UploadTemplatePage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/form",
+            loader: requireAuthLoader,
+            element: <Form />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/profile",
+            loader: requireAuthLoader,
+            element: <ProfilePage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/help",
+            loader: requireAuthLoader,
+            element: <HelpPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          // Template Builder Routes
+          {
+            path: "/template-builder",
+            loader: requireAuthLoader,
+            element: <TemplateBuilderPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/my-templates",
+            loader: requireAuthLoader,
+            element: <MyTemplatesPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+        ],
+      },
     ],
   },
-
   {
     path: "*",
     element: <RouteErrorBoundary />,

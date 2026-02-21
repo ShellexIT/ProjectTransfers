@@ -84,7 +84,8 @@ class DocumentApiService {
   // Fetch user documents from backend
   async getUserDocuments(): Promise<any[]> {
     try {
-      const response = await fetch('/api/documents/list', {
+      // Add timestamp to prevent caching
+      const response = await fetch(`/api/documents/list?t=${Date.now()}`, {
         method: 'GET',
         credentials: 'include',
         headers: {
@@ -105,34 +106,42 @@ class DocumentApiService {
     }
   }
 
+  async getDocumentBlobFromBackend(
+  documentId: number
+): Promise<{ blob: Blob; filename: string; mimeType: string }> {
+  const response = await fetch(`/api/documents/download/${documentId}`, {
+    method: 'GET',
+    credentials: 'include'
+  });
+
+  if (!response.ok) {
+    throw new Error(`Failed to fetch document: ${response.status}`);
+  }
+
+  const blob = await response.blob();
+  const contentDisposition = response.headers.get('Content-Disposition');
+  const mimeType = response.headers.get('Content-Type') || 'application/octet-stream';
+  let filename = `document_${documentId}.docx`;
+
+  if (contentDisposition) {
+    const match = contentDisposition.match(/filename="(.+)"/);
+    if (match && match[1]) {
+      filename = match[1];
+    }
+  }
+
+  return { blob, filename, mimeType };
+}
+
   // Download document from backend by ID
   async downloadDocumentFromBackend(documentId: number): Promise<void> {
     try {
-      const response = await fetch(`/api/documents/download/${documentId}`, {
-        method: 'GET',
-        credentials: 'include'
-      });
-
-      if (!response.ok) {
-        throw new Error(`Failed to download document: ${response.status}`);
-      }
-
-      const blob = await response.blob();
-      const contentDisposition = response.headers.get('Content-Disposition');
-      let filename = `document_${documentId}.docx`;
-
-      if (contentDisposition) {
-        const match = contentDisposition.match(/filename="(.+)"/);
-        if (match && match[1]) {
-          filename = match[1];
-        }
-      }
-
-      await this.downloadDocument(blob, filename);
-    } catch (error) {
-      console.error('Error downloading document:', error);
-      throw error;
-    }
+    const { blob, filename } = await this.getDocumentBlobFromBackend(documentId);
+    await this.downloadDocument(blob, filename);
+  } catch (error) {
+    console.error('Error downloading document from backend:', error);
+    throw error;
+  }
   }
 
   // Test connection method

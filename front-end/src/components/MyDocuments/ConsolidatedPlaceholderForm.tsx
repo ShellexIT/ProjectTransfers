@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import type { RepeatedField } from "../../types/document";
 import { useAutoSave } from "../../hooks/useAutoSave";
+import { useLanguageContext } from "../../context/LanguageContext";
 
 interface DocumentPlaceholders {
   documentId: string;
@@ -130,7 +131,9 @@ const formatPlaceholderLabel = (placeholder: string): string => {
 const ConsolidatedPlaceholderForm: React.FC<
   ConsolidatedPlaceholderFormProps
 > = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData, draftId, enableAutoSave, onDraftChange }) => {
+  const { t } = useLanguageContext();
   console.log("[ConsolidatedPlaceholderForm] Rendered");
+
   // Initialize form data for common fields
   const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
     () => {
@@ -504,9 +507,11 @@ const ConsolidatedPlaceholderForm: React.FC<
     );
     if (emptyCommonFields.length > 0) {
       alert(
-        `Please fill in all common fields: ${emptyCommonFields
-          .map((f) => f.placeholder)
-          .join(", ")}`
+        t("DocumentsPage.placeholder_form.validation.empty_common_fields", {
+          fields: emptyCommonFields
+            .map((f) => f.placeholder)
+            .join(", ")
+        })
       );
       return;
     }
@@ -520,8 +525,10 @@ const ConsolidatedPlaceholderForm: React.FC<
 
       if (emptyFields.length > 0) {
         alert(
-          `Please fill in all fields for ${doc.documentName
-          }: ${emptyFields.join(", ")}`
+          t("DocumentsPage.placeholder_form.validation.empty_document_fields", {
+            documentName: doc.documentName,
+            fields: emptyFields.join(", ")
+          })
         );
         return;
       }
@@ -547,24 +554,29 @@ const ConsolidatedPlaceholderForm: React.FC<
 
   return (
     <div
-      className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6"
+      className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6 dark:bg-white/5 dark:border-gray-700"
       style={{ fontFamily: "Inter, sans-serif" }}
     >
       {/* Header */}
       <div className="mb-6 flex justify-between items-start">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2">
-            Fill Consolidated Data
+          <h2 className="text-2xl font-bold text-gray-900 mb-2 dark:text-foreground">
+            {t("DocumentsPage.placeholder_form.consolidated.title")}
           </h2>
-          <p className="text-gray-600">
-            Fill common fields once, and specific fields for each document.
+          <p className="text-gray-600 dark:text-gray-300">
+            {t("DocumentsPage.placeholder_form.consolidated.description")}
+          </p>
+          <p className="text-xs text-gray-500  dark:text-gray-50 mt-2">
+            {t("DocumentsPage.placeholder_form.note_labels")}
           </p>
         </div>
         {enableAutoSave && (
-          <div className="text-sm text-gray-500 italic mt-1">
-            {saveStatus === 'saving' && 'Saving draft...'}
-            {saveStatus === 'saved' && lastSaved && `Saved ${lastSaved.toLocaleTimeString()}`}
-            {saveStatus === 'error' && <span className="text-red-500">Error saving draft</span>}
+          <div className="text-sm text-gray-500 dark:text-gray-50 italic mt-1">
+            {saveStatus === 'saving' && t("DocumentsPage.placeholder_form.auto_save.saving")}
+            {saveStatus === 'saved' && lastSaved && t("DocumentsPage.placeholder_form.auto_save.saved", {
+              time: lastSaved.toLocaleTimeString()
+            })}
+            {saveStatus === 'error' && <span className="text-red-500">{t("DocumentsPage.placeholder_form.auto_save.error")}</span>}
           </div>
         )}
       </div>
@@ -576,8 +588,8 @@ const ConsolidatedPlaceholderForm: React.FC<
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* COMMON FIELDS SECTION */}
         {commonFields.length > 0 && (
-          <div className="border border-blue-200 rounded-lg p-5 bg-blue-50/30">
-            <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
+          <div className="border border-blue-200 rounded-lg p-5 bg-blue-50/30  dark:bg-white/10 dark:border-gray-700">
+            <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-3 flex items-center gap-2">
               <svg
                 className="w-5 h-5 text-blue-600"
                 fill="none"
@@ -591,7 +603,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                   d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
                 />
               </svg>
-              Common Fields (Applied to All Templates)
+              {t("DocumentsPage.placeholder_form.consolidated.common_fields_title")}
             </h3>
 
             <div className="space-y-4">
@@ -600,9 +612,9 @@ const ConsolidatedPlaceholderForm: React.FC<
                 <div className="form-group">
                   <label
                     htmlFor="common-date-picker"
-                    className="block text-sm font-medium text-gray-700 mb-1"
+                    className="block text-sm font-medium text-foreground mb-1"
                   >
-                    Date
+                    {t("DocumentsPage.placeholder_form.consolidated.date_label")}
                     <span className="text-red-500 ml-1">*</span>
                   </label>
 
@@ -614,7 +626,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                       type="date"
                       value={commonDateValue}
                       onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:[color-scheme:dark]"
                       required
                     />
                   ) : commonDateFields.year && commonDateFields.month ? (
@@ -623,7 +635,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                       type="month"
                       value={commonDateValue}
                       onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full h-10 px-3 border border-gray-300  dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:[color-scheme:dark]"
                       required
                     />
                   ) : commonDateFields.year ? (
@@ -634,14 +646,14 @@ const ConsolidatedPlaceholderForm: React.FC<
                       max="2100"
                       value={commonDateValue}
                       onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                      className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:[color-scheme:dark]"
                       placeholder="YYYY"
                       required
                     />
                   ) : null}
 
-                  <p className="text-xs text-gray-500 mt-1">
-                    Applied to all templates
+                  <p className="text-xs text-gray-500 dark:text-foreground/60 mt-1">
+                    {t("DocumentsPage.placeholder_form.consolidated.applied_to_all_templates")}
                   </p>
                 </div>
               )}
@@ -657,7 +669,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                   <div key={placeholder} className="form-group">
                     <label
                       htmlFor={`common-field-${placeholder}`}
-                      className="block text-sm font-medium text-gray-700 mb-1"
+                      className="block text-sm font-medium text-foreground mb-1"
                     >
                       {formatPlaceholderLabel(placeholder)}
                       <span className="text-red-500 ml-1">*</span>
@@ -670,10 +682,10 @@ const ConsolidatedPlaceholderForm: React.FC<
                         onChange={(e) =>
                           handleCommonFieldChange(placeholder, e.target.value)
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white resize-y min-h-[80px]"
-                        placeholder={`Enter ${formatPlaceholderLabel(
-                          placeholder
-                        ).toLowerCase()}`}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background resize-y min-h-[80px]"
+                        placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
+                          field: formatPlaceholderLabel(placeholder).toLowerCase()
+                        })}
                         required
                       />
                     ) : (
@@ -684,18 +696,25 @@ const ConsolidatedPlaceholderForm: React.FC<
                         onChange={(e) =>
                           handleCommonFieldChange(placeholder, e.target.value)
                         }
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                        placeholder={`Enter ${formatPlaceholderLabel(
-                          placeholder
-                        ).toLowerCase()}`}
+                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background "
+                        placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
+                          field: formatPlaceholderLabel(placeholder).toLowerCase()
+                        })}
                         required
                       />
                     )}
 
-                    <p className="text-xs text-gray-500 mt-1">
-                      Used in: {field.templates.slice(0, 2).join(", ")}
-                      {field.templates.length > 2 &&
-                        ` and ${field.templates.length - 2} more`}
+                    <p className="text-xs text-gray-500 dark:text-foreground/60 mt-1">
+                      {t("DocumentsPage.placeholder_form.consolidated.used_in")}:{" "}
+                      {field.templates.slice(0, 2).join(", ")}
+                      {field.templates.length > 2 && (
+                        <>
+                          {" "}
+                          {t("DocumentsPage.placeholder_form.consolidated.and_more", {
+                            extraCount: (field.templates.length - 2).toString()
+                          })}
+                        </>
+                      )}
                     </p>
                   </div>
                 );
@@ -716,19 +735,20 @@ const ConsolidatedPlaceholderForm: React.FC<
           return (
             <div
               key={doc.documentId}
-              className="border border-gray-200 rounded-lg p-5 bg-gray-50/30"
+              className="border border-gray-200 rounded-lg p-5 bg-gray-50/30  dark:bg-white/5 dark:border-gray-700"
             >
-              <h3 className="text-lg font-semibold text-gray-900 mb-3 flex items-center gap-2">
-                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-200 text-gray-700 text-sm font-bold">
+              <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
+                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-200 text-gray-700 text-sm font-bold dark:border dark:border-background dark:bg-background dark:text-gray-300">
                   {docIndex + 1}
                 </span>
                 {doc.documentName}
               </h3>
 
-              <p className="text-sm text-gray-600 mb-4">
-                {doc.uniquePlaceholders.length} additional field
-                {doc.uniquePlaceholders.length !== 1 ? "s" : ""} specific to
-                this template
+              <p className="text-sm text-gray-600 dark:text-foreground/60 mb-4">
+                {t("DocumentsPage.placeholder_form.consolidated.additional_fields", {
+                  count: doc.uniquePlaceholders.length.toString(),
+                  plural: doc.uniquePlaceholders.length !== 1 ? "s" : ""
+                })}
               </p>
 
               <div className="space-y-4">
@@ -737,9 +757,9 @@ const ConsolidatedPlaceholderForm: React.FC<
                   <div className="form-group">
                     <label
                       htmlFor={`date-picker-${doc.documentId}`}
-                      className="block text-sm font-medium text-gray-700 mb-1"
+                      className="block text-sm font-medium text-foreground  mb-1"
                     >
-                      Date
+                      {t("DocumentsPage.placeholder_form.consolidated.date_label")}
                       <span className="text-red-500 ml-1">*</span>
                     </label>
 
@@ -754,7 +774,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                             e.target.value
                           )
                         }
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                        className="w-full h-10 px-3 border border-gray-300 text-foreground bg-white dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-white/5 dark:[color-scheme:dark]"
                         required
                       />
                     ) : dateFields.year && dateFields.month ? (
@@ -768,7 +788,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                             e.target.value
                           )
                         }
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                        className="w-full h-10 px-3 border border-gray-300 text-foreground bg-white dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500  dark:[color-scheme:dark]"
                         required
                       />
                     ) : dateFields.year ? (
@@ -784,7 +804,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                             e.target.value
                           )
                         }
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
+                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 5 dark:[color-scheme:dark]"
                         placeholder="YYYY"
                         required
                       />
@@ -797,7 +817,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                   <div key={placeholder} className="form-group">
                     <label
                       htmlFor={`field-${doc.documentId}-${placeholder}`}
-                      className="block text-sm font-medium text-gray-700 mb-1"
+                      className="block text-sm font-medium text-foreground mb-1"
                     >
                       {formatPlaceholderLabel(placeholder)}
                       <span className="text-red-500 ml-1">*</span>
@@ -816,10 +836,10 @@ const ConsolidatedPlaceholderForm: React.FC<
                             e.target.value
                           )
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white resize-y min-h-[80px]"
-                        placeholder={`Enter ${formatPlaceholderLabel(
-                          placeholder
-                        ).toLowerCase()}`}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500  resize-y min-h-[80px] bg-background"
+                        placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
+                          field: formatPlaceholderLabel(placeholder).toLowerCase()
+                        })}
                         required
                       />
                     ) : (
@@ -836,17 +856,17 @@ const ConsolidatedPlaceholderForm: React.FC<
                             e.target.value
                           )
                         }
-                        className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-                        placeholder={`Enter ${formatPlaceholderLabel(
-                          placeholder
-                        ).toLowerCase()}`}
+                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background"
+                        placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
+                          field: formatPlaceholderLabel(placeholder).toLowerCase()
+                        })}
                         required
                       />
                     )}
 
-                    <p className="text-xs text-gray-500 mt-1">
-                      Placeholder:{" "}
-                      <code className="bg-gray-100 px-1 py-0.5 rounded">
+                    <p className="text-xs text-gray-500 dark:text-foreground/60  mt-1">
+                      {t("DocumentsPage.placeholder_form.consolidated.placeholder")}{" "}
+                      <code className="bg-gray-100 px-1 py-0.5 rounded dark:bg-white/10">
                         ${"{" + placeholder + "}"}
                       </code>
                     </p>
@@ -864,14 +884,16 @@ const ConsolidatedPlaceholderForm: React.FC<
             onClick={onCancel}
             className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
           >
-            Cancel
+            {t("DocumentsPage.placeholder_form.consolidated.cancel_button")}
           </button>
 
           <button
             type="submit"
             className="w-full sm:w-auto px-6 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
           >
-            Generate All Documents ({documents.length})
+            {t("DocumentsPage.placeholder_form.consolidated.generate_button", {
+              count: documents.length.toString()
+            })}
           </button>
         </div>
       </form>

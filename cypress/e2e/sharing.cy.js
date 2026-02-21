@@ -107,7 +107,7 @@ describe('Document Sharing Functionality', () => {
         cy.wait('@getArchivedDocuments');
     });
 
-    
+
     it('should display an error message if an error occurs during the sharing process', () => {
         cy.intercept('POST', '/api/documents/share', {
             statusCode: 500,
@@ -134,10 +134,10 @@ describe('Document Sharing Functionality', () => {
 
         cy.contains('button', 'Send Invitation').click();
 
-       
+
 
         cy.wait('@shareDocumentError');
-        cy.contains('div','An error occurred while sharing the document \" Project Proposal.docx\", please try again.').should('exist');
+        cy.contains('div', 'An error occurred while sharing the document \" Project Proposal.docx\", please try again.').should('exist');
         cy.contains('button', 'Close').click();
 
     });
@@ -168,7 +168,7 @@ describe('Document Sharing Functionality', () => {
         cy.contains('button', 'Send Invitation').click();
 
         cy.wait('@shareDocumentSuccess');
-        cy.contains('div','\"Project Proposal.docx\" has been shared successfully').should('exist');
+        cy.contains('div', '\"Project Proposal.docx\" has been shared successfully').should('exist');
         cy.contains('button', 'Close').click();
     });
 
@@ -178,28 +178,32 @@ describe('Document Sharing Functionality', () => {
         cy.wait('@documentStats');
         cy.wait('@documentsList').its('response.statusCode').should('be.equal', 200);
         cy.wait('@drafts');
-        
-               cy.contains('p', 'Client Contract.docx', { timeout: 10000 }).should('exist')
-               .parent()
-               .parent()
-                .parent()
-               .within(() => {
-            cy.get('#shared-badge').should('exist');
-               });
+
+        cy.contains('p', 'Client Contract.docx', { timeout: 10000 }).should('exist')
+            .parent()
+            .parent()
+            .parent()
+            .within(() => {
+                cy.get('#shared-badge').should('exist');
+            });
     });
 
     it('should not allow sharing shared document', () => {
         cy.contains('span', 'Client Contract.docx')
-            .parent()
-            .parent()
+            .parent() // First parent: div with flex items-center gap-2
+            .parent() // Second parent: div.flex.flex-col.min-w-0.flex-1
+            .parent() // Third parent: div.flex-[2]
+            .parent() // Fourth parent: the row div
             .within(() => {
-                cy.contains('button', 'Share').should('be.disabled');
+                // Click the kebab menu button
+                cy.get('button[title="More options"]').click();
             });
-
+        // Check that Share option is disabled (search outside .within() scope)
+        cy.get('[data-testid="kebab-menu-share-button"]').should('be.visible').and('be.disabled');
     });
 
     it("should open and close the share document modal", () => {
-       cy.getShareableDocumentByName('Project Proposal.docx');
+        cy.getShareableDocumentByName('Project Proposal.docx');
 
         cy.wait('@getUsers');
         cy.get('#exit-initial-modal-button').click();
@@ -219,8 +223,8 @@ describe('Document Sharing Functionality', () => {
 
         cy.get('#users-list-container').should('exist');
         cy.get('#users-list-container')
-        .find('[id="user-item-container"]')
-        .should('have.length.gt', 0);
+            .find('[id="user-item-container"]')
+            .should('have.length.gt', 0);
     });
 
     it("should add and remove users from the selected users list", () => {
@@ -252,7 +256,7 @@ describe('Document Sharing Functionality', () => {
             });
     });
 
-    
+
     it("should display a message if no users were found to share the document with", () => {
         cy.intercept('GET', '/api/auth/users', {
             statusCode: 200,
@@ -261,13 +265,13 @@ describe('Document Sharing Functionality', () => {
 
         cy.getShareableDocumentByName('Project Proposal.docx');
         cy.wait('@getNoUsers');
-        
+
         cy.get('#users-list-container')
-        .find('[id="user-item-container"]')
-        .should('have.length', 0);
-        
+            .find('[id="user-item-container"]')
+            .should('have.length', 0);
+
         cy.get('#users-list-container')
-        .contains('No users found.')
-        .should('exist');
+            .contains('No users found.')
+            .should('exist');
     });
 });
