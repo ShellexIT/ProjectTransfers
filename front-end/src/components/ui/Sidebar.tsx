@@ -51,15 +51,15 @@ export default function Sidebar() {
   }, [theme]);
 
   const linkStyling = (path: string) =>
-    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-muted ${
+    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${
       location.pathname === path
-        ? "bg-muted text-foreground font-medium"
-        : "text-muted-foreground hover:text-foreground"
+        ? "bg-(--hovering) text-sidebar-primary font-medium"
+        : "text-sidebar-foreground hover:text-foreground"
     }`;
 
   return (
     <div
-      className={`bg-card border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${
+      className={`bg-sidebar border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${
         isOpen ? "w-64" : "w-16"
       }`}
     >
@@ -74,7 +74,7 @@ export default function Sidebar() {
               className="cursor-pointer dark:invert"
               alt="Logo"
             />
-            <p className="text-xs tracking-widest text-muted-foreground">
+            <p className="text-xs tracking-widest text-sidebar-foreground">
               {t("sidebar.title")}
             </p>
           </div>
@@ -84,9 +84,9 @@ export default function Sidebar() {
           className="cursor-pointer p-1 rounded hover:bg-muted transition-colors"
         >
           {isOpen ? (
-            <PanelLeftClose className="w-5 h-5 text-foreground" />
+            <PanelLeftClose className="w-5 h-5 text-sidebar-foreground" />
           ) : (
-            <PanelLeftOpen className="w-5 h-5 text-foreground" />
+            <PanelLeftOpen className="w-5 h-5 text-sidebar-foreground" />
           )}
         </div>
       </div>
@@ -94,7 +94,7 @@ export default function Sidebar() {
       {/* Main Menu */}
       <div className="flex flex-col py-4 gap-1 flex-1">
         {isOpen && (
-          <p className="font-semibold tracking-widest text-muted-foreground text-xs mb-2 px-2">
+          <p className="font-semibold tracking-widest text-sidebar-foreground/50 text-s mb-2 px-2">
             {t("sidebar.menu")}
           </p>
         )}
@@ -127,7 +127,7 @@ export default function Sidebar() {
       {/* Bottom Section */}
       <div className="flex flex-col gap-2">
         <div
-          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-muted transition-colors text-foreground"
+          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-(--hovering) transition-colors text-foreground"
           onClick={toggleTheme}
         >
           {isOpen && (
@@ -145,7 +145,7 @@ export default function Sidebar() {
         </div>
 
         <div
-          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-muted transition-colors text-foreground"
+          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-(--hovering) transition-colors text-foreground"
           onClick={() => navigateWithTransition("/profile")}
         >
           {isOpen && <span className="text-sm">{t("sidebar.profile")}</span>}

@@ -198,10 +198,10 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
   return (
     <>
       <div
-        className={`w-full min-h-[72px] border-b border-border px-6 sm:px-7 flex items-center transition-colors
+        className={`w-full min-h-[72px] border border-border px-6 sm:px-7 flex items-center transition-colors
           ${isFolder ? 'cursor-pointer hover:bg-muted/50' : ''} 
-          ${isArchived ? 'bg-muted/20  dark:bg-muted/20' : ''}
-          ${isSelected ? 'bg-[#9B9A30]/10' : ''}
+          ${isArchived ? 'bg-muted/20  dark:bg-muted/60' : ''}
+          ${isSelected ? 'bg-[#9B9A30]/10 border-l-2 border-l-(--tab-highlight)' : ''}
           ${!isFolder && showCheckbox && !isArchived ? 'cursor-pointer hover:bg-muted/30' : ''}
         `}
         onClick={handleRowClick}

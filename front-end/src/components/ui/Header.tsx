@@ -89,7 +89,7 @@ export default function Header({ location }: { location?: string }) {
   return (
     <>
       <header
-        className="border-b bg-card"
+        className="border-b bg-background"
         style={{
           borderColor: "var(--border)",
           backdropFilter: "blur(12px)",

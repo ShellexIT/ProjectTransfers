@@ -7,7 +7,7 @@ const DocumentListHeader: React.FC = () => {
   const { t } = useLanguageContext();
   
   return (
-    <div className="w-full h-10 bg-muted/30 px-6 sm:px-7 flex items-center mb-4">
+    <div className="w-full h-10 bg-table-header sm:px-7 flex items-center border border-border rounded-t-lg">
       
       {/* File Name */}
       <div className="flex-[2] px-6 min-w-0 ">
