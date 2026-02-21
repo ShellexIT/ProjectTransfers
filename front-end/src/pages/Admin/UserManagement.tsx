@@ -8,6 +8,7 @@ import {
 import Header from "../../components/ui/Header";
 import Sidebar from "../../components/ui/Sidebar";
 import { useNavigate } from "react-router-dom";
+import { useAuthContext } from "../../context/authContext";
 
 // ── Custom confirmation modal ──────────────────────────────────────────────────
 interface ConfirmModalProps {
@@ -91,6 +92,7 @@ export default function UserManagement() {
     const [pendingRole, setPendingRole] = useState<"admin" | "user">("user");
 
     const navigate = useNavigate();
+    const { user: currentUser } = useAuthContext();
 
     useEffect(() => { fetchUsers(); }, []);
 
@@ -284,84 +286,92 @@ export default function UserManagement() {
                                     </tr>
                                 </thead>
                                 <tbody className="bg-white divide-y divide-gray-200">
-                                    {filteredUsers.map((user) => (
-                                        <tr key={user.id} className="hover:bg-gray-50">
-                                            {/* User */}
-                                            <td className="px-4 py-3">
-                                                <div className="flex items-center gap-3 min-w-0">
-                                                    <div className="flex-shrink-0 h-8 w-8 bg-gray-200 rounded-full flex items-center justify-center">
-                                                        <UserIcon className="h-4 w-4 text-gray-600" />
-                                                    </div>
-                                                    <div className="min-w-0">
-                                                        <div className="text-sm font-medium text-gray-900 truncate">
-                                                            {user.displayName || user.username}
+                                    {filteredUsers.map((user) => {
+                                        const isSelf = currentUser?.id === user.id;
+                                        return (
+                                            <tr key={user.id} className={`${isSelf ? "opacity-50 pointer-events-none" : "hover:bg-gray-50"}`}>
+                                                {/* User */}
+                                                <td className="px-4 py-3">
+                                                    <div className="flex items-center gap-3 min-w-0">
+                                                        <div className="flex-shrink-0 h-8 w-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                            <UserIcon className="h-4 w-4 text-gray-600" />
                                                         </div>
-                                                        <div className="text-xs text-gray-500 truncate">{user.email}</div>
+                                                        <div className="min-w-0">
+                                                            <div className="flex items-center gap-1.5">
+                                                                <span className="text-sm font-medium text-gray-900 truncate">
+                                                                    {user.displayName || user.username}
+                                                                </span>
+                                                                {isSelf && (
+                                                                    <span className="text-xs font-semibold text-gray-400 border border-gray-300 rounded px-1 py-px">You</span>
+                                                                )}
+                                                            </div>
+                                                            <div className="text-xs text-gray-500 truncate">{user.email}</div>
+                                                        </div>
                                                     </div>
-                                                </div>
-                                            </td>
+                                                </td>
 
-                                            {/* Auth */}
-                                            <td className="px-4 py-3">
-                                                <span
-                                                    className={`px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${user.authProvider === "azure_ad"
-                                                        ? "bg-blue-100 text-blue-800"
-                                                        : "bg-gray-100 text-gray-800"
-                                                        }`}
-                                                >
-                                                    {user.authProvider === "azure_ad" ? "Azure AD" : "Local"}
-                                                </span>
-                                            </td>
+                                                {/* Auth */}
+                                                <td className="px-4 py-3">
+                                                    <span
+                                                        className={`px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${user.authProvider === "azure_ad"
+                                                            ? "bg-blue-100 text-blue-800"
+                                                            : "bg-gray-100 text-gray-800"
+                                                            }`}
+                                                    >
+                                                        {user.authProvider === "azure_ad" ? "Azure AD" : "Local"}
+                                                    </span>
+                                                </td>
 
-                                            {/* Role — clickable badge that triggers the modal */}
-                                            <td className="px-4 py-3">
-                                                <button
-                                                    onClick={() => requestRoleChange(user)}
-                                                    disabled={updatingUserId === user.id}
-                                                    title={user.role === "admin" ? "Click to demote to User" : "Click to promote to Admin"}
-                                                    className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${user.role === "admin"
-                                                        ? "bg-purple-100 text-purple-700 hover:bg-purple-200"
-                                                        : "bg-gray-100 text-gray-700 hover:bg-blue-100 hover:text-blue-700"
-                                                        }`}
-                                                >
-                                                    {updatingUserId === user.id ? (
-                                                        <span className="animate-pulse">Updating…</span>
-                                                    ) : user.role === "admin" ? (
-                                                        <>
-                                                            <Shield className="w-3 h-3 flex-shrink-0" />
-                                                            Admin
-                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
-                                                        </>
+                                                {/* Role — clickable badge; disabled for self */}
+                                                <td className="px-4 py-3">
+                                                    <button
+                                                        onClick={() => requestRoleChange(user)}
+                                                        disabled={isSelf || updatingUserId === user.id}
+                                                        title={user.role === "admin" ? "Click to demote to User" : "Click to promote to Admin"}
+                                                        className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${user.role === "admin"
+                                                            ? "bg-purple-100 text-purple-700 hover:bg-purple-200"
+                                                            : "bg-gray-100 text-gray-700 hover:bg-blue-100 hover:text-blue-700"
+                                                            }`}
+                                                    >
+                                                        {updatingUserId === user.id ? (
+                                                            <span className="animate-pulse">Updating…</span>
+                                                        ) : user.role === "admin" ? (
+                                                            <>
+                                                                <Shield className="w-3 h-3 flex-shrink-0" />
+                                                                Admin
+                                                                <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                User
+                                                                <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                            </>
+                                                        )}
+                                                    </button>
+                                                </td>
+
+                                                {/* Docs */}
+                                                <td className="px-4 py-3 text-sm text-gray-500">
+                                                    {user.documentCount || 0}
+                                                </td>
+
+                                                {/* Status */}
+                                                <td className="px-4 py-3">
+                                                    {user.emailVerified ? (
+                                                        <span className="flex items-center gap-1 text-green-600 text-sm">
+                                                            <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                                                            Verified
+                                                        </span>
                                                     ) : (
-                                                        <>
-                                                            User
-                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
-                                                        </>
+                                                        <span className="flex items-center gap-1 text-orange-600 text-sm">
+                                                            <XCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                                                            Unverified
+                                                        </span>
                                                     )}
-                                                </button>
-                                            </td>
-
-                                            {/* Docs */}
-                                            <td className="px-4 py-3 text-sm text-gray-500">
-                                                {user.documentCount || 0}
-                                            </td>
-
-                                            {/* Status */}
-                                            <td className="px-4 py-3">
-                                                {user.emailVerified ? (
-                                                    <span className="flex items-center gap-1 text-green-600 text-sm">
-                                                        <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                                        Verified
-                                                    </span>
-                                                ) : (
-                                                    <span className="flex items-center gap-1 text-orange-600 text-sm">
-                                                        <XCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                                        Unverified
-                                                    </span>
-                                                )}
-                                            </td>
-                                        </tr>
-                                    ))}
+                                                </td>
+                                            </tr>
+                                        );
+                                    })}
                                 </tbody>
                             </table>
 
