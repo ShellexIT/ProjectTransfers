@@ -510,13 +510,13 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         />
                       ) : null}
 
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-foreground/70 mt-1">
                         {t('DocumentsPage.placeholder_form.placeholders_label')}{" "}
                         {[
                           dateFields.year && (
                             <code
                               key="year"
-                              className="bg-gray-100 px-1 py-0.5 rounded"
+                              className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded"
                             >
                               ${"{" + dateFields.year + "}"}
                             </code>
@@ -524,7 +524,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                           dateFields.month && (
                             <code
                               key="month"
-                              className="bg-gray-100 px-1 py-0.5 rounded"
+                              className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded"
                             >
                               ${"{" + dateFields.month + "}"}
                             </code>
@@ -532,7 +532,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                           dateFields.day && (
                             <code
                               key="day"
-                              className="bg-gray-100 px-1 py-0.5 rounded"
+                              className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded"
                             >
                               ${"{" + dateFields.day + "}"}
                             </code>
@@ -544,7 +544,7 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
 
                   {/* Render other fields */}
                   {otherFields.map((placeholder) => (
-                    <div key={placeholder} className="form-group">
+                    <div key={placeholder} className="form-group ">
                       <label
                         htmlFor={`field-${placeholder}`}
                         className="block text-sm font-medium text-foreground mb-1"
@@ -583,9 +583,9 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                       )}
 
                       {/* Show placeholder name as helper text */}
-                      <p className="text-xs text-gray-500 mt-1">
+                      <p className="text-xs text-foreground/70 mt-1">
                         {t('DocumentsPage.placeholder_form.placeholder_label')}{" "}
-                        <code className="bg-gray-100 px-1 py-0.5 rounded">
+                        <code className=" bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded">
                           ${"{" + placeholder + "}"}
                         </code>
                       </p>

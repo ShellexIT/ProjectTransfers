@@ -554,7 +554,7 @@ const ConsolidatedPlaceholderForm: React.FC<
 
   return (
     <div
-      className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6 dark:bg-white/5 dark:border-gray-700"
+      className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6 dark:bg-muted/40 dark:border-border"
       style={{ fontFamily: "Inter, sans-serif" }}
     >
       {/* Header */}
@@ -573,9 +573,8 @@ const ConsolidatedPlaceholderForm: React.FC<
         {enableAutoSave && (
           <div className="text-sm text-gray-500 dark:text-gray-50 italic mt-1">
             {saveStatus === 'saving' && t("DocumentsPage.placeholder_form.auto_save.saving")}
-            {saveStatus === 'saved' && lastSaved && t("DocumentsPage.placeholder_form.auto_save.saved", {
-              time: lastSaved.toLocaleTimeString()
-            })}
+            {saveStatus === 'saved' && lastSaved && (<span className="text-green-600">({t("DocumentsPage.placeholder_form.auto_save.saved", {
+              time: lastSaved.toLocaleTimeString()})})</span>)}
             {saveStatus === 'error' && <span className="text-red-500">{t("DocumentsPage.placeholder_form.auto_save.error")}</span>}
           </div>
         )}
@@ -588,7 +587,7 @@ const ConsolidatedPlaceholderForm: React.FC<
       <form onSubmit={handleSubmit} className="space-y-8">
         {/* COMMON FIELDS SECTION */}
         {commonFields.length > 0 && (
-          <div className="border border-blue-200 rounded-lg p-5 bg-blue-50/30  dark:bg-white/10 dark:border-gray-700">
+          <div className="border border-blue-200 rounded-lg p-5 bg-blue-100/30  dark:bg-blue-300/10 dark:border-border">
             <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-3 flex items-center gap-2">
               <svg
                 className="w-5 h-5 text-blue-600"
@@ -626,7 +625,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                       type="date"
                       value={commonDateValue}
                       onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:[color-scheme:dark]"
+                      className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted  dark:[color-scheme:dark]"
                       required
                     />
                   ) : commonDateFields.year && commonDateFields.month ? (
@@ -635,7 +634,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                       type="month"
                       value={commonDateValue}
                       onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300  dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:[color-scheme:dark]"
+                      className="w-full h-10 px-3 border border-gray-300  dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted dark:[color-scheme:dark]"
                       required
                     />
                   ) : commonDateFields.year ? (
@@ -646,7 +645,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                       max="2100"
                       value={commonDateValue}
                       onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:[color-scheme:dark]"
+                      className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background  dark:bg-muted  dark:[color-scheme:dark]"
                       placeholder="YYYY"
                       required
                     />
@@ -682,7 +681,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                         onChange={(e) =>
                           handleCommonFieldChange(placeholder, e.target.value)
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background resize-y min-h-[80px]"
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted  resize-y min-h-[80px]"
                         placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
                           field: formatPlaceholderLabel(placeholder).toLowerCase()
                         })}
@@ -696,7 +695,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                         onChange={(e) =>
                           handleCommonFieldChange(placeholder, e.target.value)
                         }
-                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background "
+                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted "
                         placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
                           field: formatPlaceholderLabel(placeholder).toLowerCase()
                         })}
@@ -735,7 +734,7 @@ const ConsolidatedPlaceholderForm: React.FC<
           return (
             <div
               key={doc.documentId}
-              className="border border-gray-200 rounded-lg p-5 bg-gray-50/30  dark:bg-white/5 dark:border-gray-700"
+              className="border border-gray-200 rounded-lg p-5 bg-muted/20  dark:bg-white/5 dark:border-border"
             >
               <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
                 <span className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-200 text-gray-700 text-sm font-bold dark:border dark:border-background dark:bg-background dark:text-gray-300">
@@ -836,7 +835,8 @@ const ConsolidatedPlaceholderForm: React.FC<
                             e.target.value
                           )
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500  resize-y min-h-[80px] bg-background"
+                        
+                        className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500  resize-y min-h-[80px] bg-background dark:bg-muted "
                         placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
                           field: formatPlaceholderLabel(placeholder).toLowerCase()
                         })}
@@ -856,7 +856,7 @@ const ConsolidatedPlaceholderForm: React.FC<
                             e.target.value
                           )
                         }
-                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background"
+                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted "
                         placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
                           field: formatPlaceholderLabel(placeholder).toLowerCase()
                         })}
