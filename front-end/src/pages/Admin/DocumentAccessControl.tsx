@@ -26,6 +26,7 @@ interface DeleteModalProps {
     onConfirm: () => void;
     onCancel: () => void;
     isDeleting: boolean;
+    // eslint-disable-next-line no-unused-vars
     t: (key: string) => string;
 }
 function DeleteModal({ doc, onConfirm, onCancel, isDeleting, t }: DeleteModalProps) {
