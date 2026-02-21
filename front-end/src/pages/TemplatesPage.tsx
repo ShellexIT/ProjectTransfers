@@ -764,7 +764,7 @@ useEffect(() => {
                       elems.push(
                         <TableRow 
                           key={`file-${i}`} 
-                          className={`hover:bg-(--hovering) ${isSelected ? "border-l-2 border-l-(--tab-highlight) bg-(--hovering)":"border-none bg-card"}`}
+                          className={`hover:bg-(--hovering) ${isSelected ? "border-l-2 border-l-(--tab-highlight)  bg-accent/10":"border-none bg-card"}`}
                         >
                           <TableCell style={{ textAlign: "center" }}>
                             <div
