@@ -9,7 +9,6 @@ import {
   TableRow,
   TableBody,
   TableCell,
-  TableCaption,
 } from "../components/ui/table";
 import { Button } from "../components/ui/button";
 import { templateApiService} from "../services/dataFetchingApi";
