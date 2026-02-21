@@ -5,8 +5,6 @@ import {
     updateUserRole,
     type UserWithStats,
 } from "../../api/adminApi";
-import Header from "../../components/ui/Header";
-import Sidebar from "../../components/ui/Sidebar";
 import { useNavigate } from "react-router-dom";
 import { useAuthContext } from "../../context/authContext";
 import { useLanguageContext } from "../../context/LanguageContext";
@@ -162,16 +160,10 @@ export default function UserManagement() {
     // ── Loading / error states ─────────────────────────────────────────────────
     if (loading) {
         return (
-            <div className="flex flex-row h-screen overflow-hidden bg-background text-foreground">
-                <Sidebar />
-                <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
-                    <Header />
-                    <div className="flex items-center justify-center flex-1">
-                        <div className="text-center">
-                            <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
-                            <p className="text-muted-foreground">{t("Admin.users.loading")}</p>
-                        </div>
-                    </div>
+            <div className="flex flex-col h-[calc(100vh-4rem)] overflow-hidden bg-background text-foreground items-center justify-center">
+                <div className="text-center">
+                    <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600 mx-auto mb-4"></div>
+                    <p className="text-muted-foreground">{t("Admin.users.loading")}</p>
                 </div>
             </div>
         );
@@ -179,16 +171,10 @@ export default function UserManagement() {
 
     if (error) {
         return (
-            <div className="flex flex-row h-screen overflow-hidden bg-background text-foreground">
-                <Sidebar />
-                <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
-                    <Header />
-                    <div className="flex items-center justify-center flex-1">
-                        <div className="text-center">
-                            <Users className="w-16 h-16 text-red-500 mx-auto mb-4" />
-                            <p className="text-red-600 text-lg">{error}</p>
-                        </div>
-                    </div>
+            <div className="flex flex-col h-[calc(100vh-4rem)] overflow-hidden bg-background text-foreground items-center justify-center">
+                <div className="text-center">
+                    <Users className="w-16 h-16 text-red-500 mx-auto mb-4" />
+                    <p className="text-red-600 text-lg">{error}</p>
                 </div>
             </div>
         );
@@ -196,199 +182,192 @@ export default function UserManagement() {
 
     // ── Main render ────────────────────────────────────────────────────────────
     return (
-        <div className="flex flex-row h-screen overflow-hidden bg-background text-foreground">
-            <Sidebar />
+        <div className="flex flex-col h-[calc(100vh-4rem)] overflow-hidden bg-background text-foreground">
+            {/* Non-scrolling chrome: page title, stats, search */}
+            <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 pt-6 pb-4 space-y-4">
+                {/* Page Header */}
+                <div>
+                    <button
+                        onClick={() => navigate("/admin")}
+                        className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3 transition-colors"
+                    >
+                        <ArrowLeft className="w-4 h-4" />
+                        {t("Admin.users.back")}
+                    </button>
+                    <div className="flex items-center gap-3 mb-1">
+                        <Users className="w-7 h-7 text-blue-600" />
+                        <h1 className="text-2xl font-bold text-foreground">{t("Admin.users.title")}</h1>
+                    </div>
+                    <p className="text-muted-foreground text-sm">
+                        {t("Admin.users.subtitle")}
+                    </p>
+                </div>
 
-            {/* Right-hand column: header + non-scrolling chrome + scrollable table */}
-            <div className="flex-1 flex flex-col h-screen overflow-hidden bg-background">
-                <Header />
-
-                {/* Non-scrolling chrome: page title, stats, search */}
-                <div className="flex-shrink-0 px-4 sm:px-6 lg:px-8 pt-6 pb-4 space-y-4">
-                    {/* Page Header */}
-                    <div>
-                        <button
-                            onClick={() => navigate("/admin")}
-                            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3 transition-colors"
-                        >
-                            <ArrowLeft className="w-4 h-4" />
-                            {t("Admin.users.back")}
-                        </button>
-                        <div className="flex items-center gap-3 mb-1">
-                            <Users className="w-7 h-7 text-blue-600" />
-                            <h1 className="text-2xl font-bold text-foreground">{t("Admin.users.title")}</h1>
-                        </div>
-                        <p className="text-muted-foreground text-sm">
-                            {t("Admin.users.subtitle")}
+                {/* Stats */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-blue-500 border border-border">
+                        <p className="text-xs text-muted-foreground">{t("Admin.users.stats.total")}</p>
+                        <p className="text-xl font-bold text-foreground">{users.length}</p>
+                    </div>
+                    <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-purple-500 border border-border">
+                        <p className="text-xs text-muted-foreground">{t("Admin.users.stats.admins")}</p>
+                        <p className="text-xl font-bold text-foreground">
+                            {users.filter((u) => u.role === "admin").length}
                         </p>
                     </div>
-
-                    {/* Stats */}
-                    <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-blue-500 border border-border">
-                            <p className="text-xs text-muted-foreground">{t("Admin.users.stats.total")}</p>
-                            <p className="text-xl font-bold text-foreground">{users.length}</p>
-                        </div>
-                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-purple-500 border border-border">
-                            <p className="text-xs text-muted-foreground">{t("Admin.users.stats.admins")}</p>
-                            <p className="text-xl font-bold text-foreground">
-                                {users.filter((u) => u.role === "admin").length}
-                            </p>
-                        </div>
-                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-green-500 border border-border">
-                            <p className="text-xs text-muted-foreground">{t("Admin.users.stats.regular")}</p>
-                            <p className="text-xl font-bold text-foreground">
-                                {users.filter((u) => u.role === "user").length}
-                            </p>
-                        </div>
-                        <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-orange-500 border border-border">
-                            <p className="text-xs text-muted-foreground">{t("Admin.users.stats.azure")}</p>
-                            <p className="text-xl font-bold text-foreground">
-                                {users.filter((u) => u.authProvider === "azure_ad").length}
-                            </p>
-                        </div>
+                    <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-green-500 border border-border">
+                        <p className="text-xs text-muted-foreground">{t("Admin.users.stats.regular")}</p>
+                        <p className="text-xl font-bold text-foreground">
+                            {users.filter((u) => u.role === "user").length}
+                        </p>
                     </div>
-
-                    {/* Search */}
-                    <div className="bg-card rounded-lg shadow-sm p-3 border border-border">
-                        <div className="relative">
-                            <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
-                            <input
-                                type="text"
-                                placeholder={t("Admin.users.search_placeholder")}
-                                value={searchQuery}
-                                onChange={(e) => setSearchQuery(e.target.value)}
-                                className="w-full pl-9 pr-4 py-2 text-sm border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
-                            />
-                        </div>
-                        {searchQuery && (
-                            <p className="mt-1 text-xs text-muted-foreground">
-                                Found {filteredUsers.length} {t("Admin.users.found_count", { count: String(filteredUsers.length) })}
-                            </p>
-                        )}
+                    <div className="bg-card rounded-lg shadow-sm p-3 border-l-4 border-orange-500 border border-border">
+                        <p className="text-xs text-muted-foreground">{t("Admin.users.stats.azure")}</p>
+                        <p className="text-xl font-bold text-foreground">
+                            {users.filter((u) => u.authProvider === "azure_ad").length}
+                        </p>
                     </div>
                 </div>
 
-                {/* Scrollable table — takes all remaining height */}
-                <div className="flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 pb-6 min-h-0">
-                    <div className="h-full bg-card rounded-lg shadow-md flex flex-col overflow-hidden border border-border">
-                        <div className="overflow-y-auto flex-1">
-                            <table className="w-full table-fixed divide-y divide-border">
-                                <colgroup>
-                                    <col className="w-[32%]" />
-                                    <col className="w-[13%]" />
-                                    <col className="w-[22%]" />
-                                    <col className="w-[10%]" />
-                                    <col className="w-[13%]" />
-                                </colgroup>
-                                <thead className="bg-muted sticky top-0 z-10">
-                                    <tr>
-                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.user")}</th>
-                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.auth")}</th>
-                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.role")}</th>
-                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.docs")}</th>
-                                        <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.status")}</th>
-                                    </tr>
-                                </thead>
-                                <tbody className="bg-card divide-y divide-border">
-                                    {filteredUsers.map((user) => {
-                                        const isSelf = currentUser?.id === user.id;
-                                        return (
-                                            <tr key={user.id} className={`${isSelf ? "opacity-50 pointer-events-none" : "hover:bg-muted"}`}>
-                                                {/* User */}
-                                                <td className="px-4 py-3">
-                                                    <div className="flex items-center gap-3 min-w-0">
-                                                        <div className="flex-shrink-0 h-8 w-8 bg-muted rounded-full flex items-center justify-center">
-                                                            <UserIcon className="h-4 w-4 text-muted-foreground" />
-                                                        </div>
-                                                        <div className="min-w-0">
-                                                            <div className="flex items-center gap-1.5">
-                                                                <span className="text-sm font-medium text-foreground truncate">
-                                                                    {user.displayName || user.username}
-                                                                </span>
-                                                                {isSelf && (
-                                                                    <span className="text-xs font-semibold text-muted-foreground border border-border rounded px-1 py-px">{t("Admin.users.table.you_badge")}</span>
-                                                                )}
-                                                            </div>
-                                                            <div className="text-xs text-muted-foreground truncate">{user.email}</div>
-                                                        </div>
+                {/* Search */}
+                <div className="bg-card rounded-lg shadow-sm p-3 border border-border">
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                        <input
+                            type="text"
+                            placeholder={t("Admin.users.search_placeholder")}
+                            value={searchQuery}
+                            onChange={(e) => setSearchQuery(e.target.value)}
+                            className="w-full pl-9 pr-4 py-2 text-sm border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:ring-2 focus:ring-primary focus:border-transparent"
+                        />
+                    </div>
+                    {searchQuery && (
+                        <p className="mt-1 text-xs text-muted-foreground">
+                            Found {filteredUsers.length} {t("Admin.users.found_count", { count: String(filteredUsers.length) })}
+                        </p>
+                    )}
+                </div>
+            </div>
+
+            {/* Scrollable table — takes all remaining height */}
+            <div className="flex-1 overflow-hidden px-4 sm:px-6 lg:px-8 pb-6 min-h-0">
+                <div className="h-full bg-card rounded-lg shadow-md flex flex-col overflow-hidden border border-border">
+                    <div className="overflow-y-auto flex-1">
+                        <table className="w-full table-fixed divide-y divide-border">
+                            <colgroup>
+                                <col className="w-[32%]" />
+                                <col className="w-[13%]" />
+                                <col className="w-[22%]" />
+                                <col className="w-[10%]" />
+                                <col className="w-[13%]" />
+                            </colgroup>
+                            <thead className="bg-muted sticky top-0 z-10">
+                                <tr>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.user")}</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.auth")}</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.role")}</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.docs")}</th>
+                                    <th className="px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider">{t("Admin.users.table.status")}</th>
+                                </tr>
+                            </thead>
+                            <tbody className="bg-card divide-y divide-border">
+                                {filteredUsers.map((user) => {
+                                    const isSelf = currentUser?.id === user.id;
+                                    return (
+                                        <tr key={user.id} className={`${isSelf ? "opacity-50 pointer-events-none" : "hover:bg-muted"}`}>
+                                            {/* User */}
+                                            <td className="px-4 py-3">
+                                                <div className="flex items-center gap-3 min-w-0">
+                                                    <div className="flex-shrink-0 h-8 w-8 bg-muted rounded-full flex items-center justify-center">
+                                                        <UserIcon className="h-4 w-4 text-muted-foreground" />
                                                     </div>
-                                                </td>
+                                                    <div className="min-w-0">
+                                                        <div className="flex items-center gap-1.5">
+                                                            <span className="text-sm font-medium text-foreground truncate">
+                                                                {user.displayName || user.username}
+                                                            </span>
+                                                            {isSelf && (
+                                                                <span className="text-xs font-semibold text-muted-foreground border border-border rounded px-1 py-px">{t("Admin.users.table.you_badge")}</span>
+                                                            )}
+                                                        </div>
+                                                        <div className="text-xs text-muted-foreground truncate">{user.email}</div>
+                                                    </div>
+                                                </div>
+                                            </td>
 
-                                                {/* Auth */}
-                                                <td className="px-4 py-3">
-                                                    <span
-                                                        className={`px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${user.authProvider === "azure_ad"
-                                                            ? "bg-blue-500/10 text-blue-500"
-                                                            : "bg-muted text-muted-foreground"
-                                                            }`}
-                                                    >
-                                                        {user.authProvider === "azure_ad" ? t("Admin.users.table.azure_ad") : t("Admin.users.table.local")}
-                                                    </span>
-                                                </td>
+                                            {/* Auth */}
+                                            <td className="px-4 py-3">
+                                                <span
+                                                    className={`px-2 py-0.5 inline-flex text-xs leading-5 font-semibold rounded-full ${user.authProvider === "azure_ad"
+                                                        ? "bg-blue-500/10 text-blue-500"
+                                                        : "bg-muted text-muted-foreground"
+                                                        }`}
+                                                >
+                                                    {user.authProvider === "azure_ad" ? t("Admin.users.table.azure_ad") : t("Admin.users.table.local")}
+                                                </span>
+                                            </td>
 
-                                                {/* Role — clickable badge; disabled for self */}
-                                                <td className="px-4 py-3">
-                                                    <button
-                                                        onClick={() => requestRoleChange(user)}
-                                                        disabled={isSelf || updatingUserId === user.id}
-                                                        title={user.role === "admin" ? t("Admin.users.role_modal.demote_title") : t("Admin.users.role_modal.promote_title")}
-                                                        className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${user.role === "admin"
-                                                            ? "bg-purple-500/10 text-purple-500 hover:bg-purple-500/20"
-                                                            : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                                                            }`}
-                                                    >
-                                                        {updatingUserId === user.id ? (
-                                                            <span className="animate-pulse">Updating…</span>
-                                                        ) : user.role === "admin" ? (
-                                                            <>
-                                                                <Shield className="w-3 h-3 flex-shrink-0" />
-                                                                {t("Admin.users.table.role_admin")}
-                                                                <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
-                                                            </>
-                                                        ) : (
-                                                            <>
-                                                                {t("Admin.users.table.role_user")}
-                                                                <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
-                                                            </>
-                                                        )}
-                                                    </button>
-                                                </td>
-
-                                                {/* Docs */}
-                                                <td className="px-4 py-3 text-sm text-muted-foreground">
-                                                    {user.documentCount || 0}
-                                                </td>
-
-                                                {/* Status */}
-                                                <td className="px-4 py-3">
-                                                    {user.emailVerified ? (
-                                                        <span className="flex items-center gap-1 text-green-600 text-sm">
-                                                            <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                                            {t("Admin.users.status.active")}
-                                                        </span>
+                                            {/* Role — clickable badge; disabled for self */}
+                                            <td className="px-4 py-3">
+                                                <button
+                                                    onClick={() => requestRoleChange(user)}
+                                                    disabled={isSelf || updatingUserId === user.id}
+                                                    title={user.role === "admin" ? t("Admin.users.role_modal.demote_title") : t("Admin.users.role_modal.promote_title")}
+                                                    className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${user.role === "admin"
+                                                        ? "bg-purple-500/10 text-purple-500 hover:bg-purple-500/20"
+                                                        : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                                                        }`}
+                                                >
+                                                    {updatingUserId === user.id ? (
+                                                        <span className="animate-pulse">Updating…</span>
+                                                    ) : user.role === "admin" ? (
+                                                        <>
+                                                            <Shield className="w-3 h-3 flex-shrink-0" />
+                                                            {t("Admin.users.table.role_admin")}
+                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                        </>
                                                     ) : (
-                                                        <span className="flex items-center gap-1 text-orange-600 text-sm">
-                                                            <XCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                                                            {t("Admin.users.status.inactive")}
-                                                        </span>
+                                                        <>
+                                                            {t("Admin.users.table.role_user")}
+                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                        </>
                                                     )}
-                                                </td>
-                                            </tr>
-                                        );
-                                    })}
-                                </tbody>
-                            </table>
+                                                </button>
+                                            </td>
 
-                            {filteredUsers.length === 0 && (
-                                <div className="text-center py-16">
-                                    <Users className="mx-auto h-12 w-12 text-muted-foreground/40" />
-                                    <p className="mt-2 text-sm text-muted-foreground">
-                                        {searchQuery ? t("Admin.users.table.no_users") : t("Admin.users.table.no_users_empty")}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
+                                            {/* Docs */}
+                                            <td className="px-4 py-3 text-sm text-muted-foreground">
+                                                {user.documentCount || 0}
+                                            </td>
+
+                                            {/* Status */}
+                                            <td className="px-4 py-3">
+                                                {user.emailVerified ? (
+                                                    <span className="flex items-center gap-1 text-green-600 text-sm">
+                                                        <CheckCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                                                        {t("Admin.users.status.active")}
+                                                    </span>
+                                                ) : (
+                                                    <span className="flex items-center gap-1 text-orange-600 text-sm">
+                                                        <XCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                                                        {t("Admin.users.status.inactive")}
+                                                    </span>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+
+                        {filteredUsers.length === 0 && (
+                            <div className="text-center py-16">
+                                <Users className="mx-auto h-12 w-12 text-muted-foreground/40" />
+                                <p className="mt-2 text-sm text-muted-foreground">
+                                    {searchQuery ? t("Admin.users.table.no_users") : t("Admin.users.table.no_users_empty")}
+                                </p>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
