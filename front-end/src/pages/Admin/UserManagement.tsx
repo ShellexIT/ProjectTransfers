@@ -16,6 +16,7 @@ interface ConfirmModalProps {
     isUpdating: boolean;
     onConfirm: () => void;
     onCancel: () => void;
+    // eslint-disable-next-line no-unused-vars
     t: (key: string) => string;
 }
 
