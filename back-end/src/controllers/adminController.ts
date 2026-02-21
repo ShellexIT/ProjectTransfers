@@ -359,6 +359,80 @@ export class AdminController {
             });
         }
     }
+    /**
+     * Archive a document (admin — no ownership check)
+     * POST /api/admin/documents/:id/archive
+     */
+    async archiveDocument(req: Request, res: Response): Promise<void> {
+        try {
+            const documentId = Number.parseInt(req.params.id as string, 10);
+
+            if (Number.isNaN(documentId) || documentId <= 0) {
+                res.status(400).json({ error: "Invalid document ID" });
+                return;
+            }
+
+            // Find true owner
+            const ownerId = await container.adminService.getDocumentOwner(documentId);
+            if (!ownerId) {
+                res.status(404).json({ error: "Document not found" });
+                return;
+            }
+
+            const compress = req.body.compress !== false;
+            const compressionLevel = req.body.compressionLevel || 6;
+
+            const archiveResult = await container.archiveService.archiveDocument(documentId, ownerId, { compress, compressionLevel });
+
+            res.status(200).json({
+                success: true,
+                message: "Document archived successfully",
+                data: archiveResult
+            });
+        } catch (error) {
+            console.error("Error in admin archiveDocument:", error);
+            res.status(500).json({
+                error: "Failed to archive document",
+                message: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    }
+
+    /**
+     * Unarchive a document (admin — no ownership check)
+     * POST /api/admin/documents/:id/unarchive
+     */
+    async unarchiveDocument(req: Request, res: Response): Promise<void> {
+        try {
+            const documentId = Number.parseInt(req.params.id as string, 10);
+
+            if (Number.isNaN(documentId) || documentId <= 0) {
+                res.status(400).json({ error: "Invalid document ID" });
+                return;
+            }
+
+            // Find true owner
+            const ownerId = await container.adminService.getDocumentOwner(documentId);
+            if (!ownerId) {
+                res.status(404).json({ error: "Document not found" });
+                return;
+            }
+
+            const unarchiveResult = await container.archiveService.unarchiveDocument(documentId, ownerId);
+
+            res.status(200).json({
+                success: true,
+                message: "Document unarchived successfully",
+                data: unarchiveResult
+            });
+        } catch (error) {
+            console.error("Error in admin unarchiveDocument:", error);
+            res.status(500).json({
+                error: "Failed to unarchive document",
+                message: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    }
 }
 
 export default new AdminController();

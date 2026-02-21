@@ -153,11 +153,25 @@ export async function adminDownloadDocument(documentId: number, fileName: string
         type: response.headers["content-type"] || "application/octet-stream",
     });
     const url = window.URL.createObjectURL(blob);
-    const link = window.document.createElement("a");
+    const link = document.createElement("a");
     link.href = url;
     link.download = filename;
-    window.document.body.appendChild(link);
+    document.body.appendChild(link);
     link.click();
-    window.document.body.removeChild(link);
+    document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
+}
+
+/**
+ * Archive a document (admin only)
+ */
+export async function adminArchiveDocument(documentId: number): Promise<void> {
+    await api.post(`/api/admin/documents/${documentId}/archive`);
+}
+
+/**
+ * Unarchive a document (admin only)
+ */
+export async function adminUnarchiveDocument(documentId: number): Promise<void> {
+    await api.post(`/api/admin/documents/${documentId}/unarchive`);
 }

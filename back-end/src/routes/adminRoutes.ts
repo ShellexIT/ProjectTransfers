@@ -78,4 +78,18 @@ router.delete(
     asyncHandler(adminController.deleteDocument.bind(adminController))
 );
 
+// Archive a document (no ownership check)
+router.post(
+    "/documents/:id/archive",
+    adminMiddleware,
+    asyncHandler(adminController.archiveDocument.bind(adminController))
+);
+
+// Unarchive a document (no ownership check)
+router.post(
+    "/documents/:id/unarchive",
+    adminMiddleware,
+    asyncHandler(adminController.unarchiveDocument.bind(adminController))
+);
+
 export default router;
