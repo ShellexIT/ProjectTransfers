@@ -4,11 +4,13 @@ import { Link } from "react-router-dom";
 import { getSystemStats, type SystemStats } from "../../api/adminApi";
 import Header from "../../components/ui/Header";
 import Sidebar from "../../components/ui/Sidebar";
+import { useLanguageContext } from "../../context/LanguageContext";
 
 export default function AdminDashboard() {
     const [stats, setStats] = useState<SystemStats | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
+    const { t } = useLanguageContext();
 
     useEffect(() => {
         async function fetchStats() {
@@ -18,7 +20,7 @@ export default function AdminDashboard() {
                 setStats(data);
             } catch (err) {
                 console.error("Failed to fetch system stats:", err);
-                setError("Failed to load system statistics");
+                setError(t("Admin.dashboard.load_error"));
             } finally {
                 setLoading(false);
             }
@@ -36,7 +38,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-center h-[80vh]">
                         <div className="text-center">
                             <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary mx-auto mb-4"></div>
-                            <p className="text-muted-foreground">Loading admin dashboard...</p>
+                            <p className="text-muted-foreground">{t("Admin.dashboard.loading")}</p>
                         </div>
                     </div>
                 </div>
@@ -53,7 +55,7 @@ export default function AdminDashboard() {
                     <div className="flex items-center justify-center h-[80vh]">
                         <div className="text-center">
                             <Shield className="w-16 h-16 text-destructive mx-auto mb-4" />
-                            <p className="text-destructive text-lg">{error || "Failed to load dashboard"}</p>
+                            <p className="text-destructive text-lg">{error || t("Admin.dashboard.load_error")}</p>
                         </div>
                     </div>
                 </div>
@@ -71,72 +73,82 @@ export default function AdminDashboard() {
                     <div className="mb-8">
                         <div className="flex items-center gap-3 mb-2">
                             <Shield className="w-8 h-8 text-primary" />
-                            <h1 className="text-3xl font-bold text-foreground">Admin Dashboard</h1>
+                            <h1 className="text-3xl font-bold text-foreground">{t("Admin.dashboard.title")}</h1>
                         </div>
                         <p className="text-muted-foreground">
-                            System overview and administrative controls
+                            {t("Admin.dashboard.subtitle")}
                         </p>
                     </div>
 
                     {/* Stats Grid */}
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
                         <StatCard
-                            title="Total Users"
+                            title={t("Admin.dashboard.stats.total_users")}
                             value={stats.totalUsers}
                             icon={<Users className="w-6 h-6" />}
                             color="blue"
-                            subtitle={`${stats.adminUsers} admins, ${stats.regularUsers} users`}
+                            subtitle={t("Admin.dashboard.stats.total_users_sub", {
+                                admins: String(stats.adminUsers),
+                                users: String(stats.regularUsers),
+                            })}
                         />
                         <StatCard
-                            title="Total Documents"
+                            title={t("Admin.dashboard.stats.total_documents")}
                             value={stats.totalDocuments}
                             icon={<FileText className="w-6 h-6" />}
                             color="green"
-                            subtitle={`${stats.documentsCreatedToday} created today`}
+                            subtitle={t("Admin.dashboard.stats.total_documents_sub", {
+                                count: String(stats.documentsCreatedToday),
+                            })}
                         />
                         <StatCard
-                            title="Local Auth Users"
+                            title={t("Admin.dashboard.stats.local_auth")}
                             value={stats.localAuthUsers}
                             icon={<Shield className="w-6 h-6" />}
                             color="purple"
-                            subtitle={`${stats.azureAdUsers} Azure AD users`}
+                            subtitle={t("Admin.dashboard.stats.local_auth_sub", {
+                                count: String(stats.azureAdUsers),
+                            })}
                         />
                         <StatCard
-                            title="This Week"
+                            title={t("Admin.dashboard.stats.this_week")}
                             value={stats.documentsCreatedThisWeek}
                             icon={<Activity className="w-6 h-6" />}
                             color="orange"
-                            subtitle={`${stats.documentsCreatedThisMonth} this month`}
+                            subtitle={t("Admin.dashboard.stats.this_week_sub", {
+                                count: String(stats.documentsCreatedThisMonth),
+                            })}
                         />
                     </div>
 
                     {/* Quick Actions */}
                     <div className="bg-card rounded-lg shadow-md p-6 mb-8 border border-border">
                         <h2 className="text-xl font-semibold text-foreground mb-4">
-                            Quick Actions
+                            {t("Admin.dashboard.quick_actions.title")}
                         </h2>
                         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                             <ActionCard
-                                title="Manage Users"
-                                description="View and manage user roles"
+                                title={t("Admin.dashboard.quick_actions.users")}
+                                description={t("Admin.dashboard.quick_actions.users_desc")}
                                 icon={<Users className="w-5 h-5" />}
                                 link="/admin/users"
                                 color="blue"
                             />
                             <ActionCard
-                                title="Document Management"
-                                description="View, download, archive, delete and manage document access"
+                                title={t("Admin.dashboard.quick_actions.documents")}
+                                description={t("Admin.dashboard.quick_actions.documents_desc")}
                                 icon={<FileText className="w-5 h-5" />}
                                 link="/admin/documents"
                                 color="green"
                             />
                             <ActionCard
-                                title="System Settings"
-                                description="Configure system options"
+                                title={t("Admin.dashboard.quick_actions.settings")}
+                                description={t("Admin.dashboard.quick_actions.settings_desc")}
                                 icon={<Shield className="w-5 h-5" />}
                                 link="/admin/settings"
                                 color="purple"
                                 disabled
+                                comingSoon={t("Admin.dashboard.quick_actions.coming_soon")}
                             />
                         </div>
                     </div>
@@ -144,12 +156,12 @@ export default function AdminDashboard() {
                     {/* Recent Activity Summary */}
                     <div className="bg-card rounded-lg shadow-md p-6 border border-border">
                         <h2 className="text-xl font-semibold text-foreground mb-4">
-                            Recent Activity
+                            {t("Admin.dashboard.activity.title")}
                         </h2>
                         <div className="space-y-3">
-                            <ActivityItem label="Documents created today" value={stats.documentsCreatedToday} />
-                            <ActivityItem label="Documents created this week" value={stats.documentsCreatedThisWeek} />
-                            <ActivityItem label="Documents created this month" value={stats.documentsCreatedThisMonth} />
+                            <ActivityItem label={t("Admin.dashboard.activity.today")} value={stats.documentsCreatedToday} />
+                            <ActivityItem label={t("Admin.dashboard.activity.this_week")} value={stats.documentsCreatedThisWeek} />
+                            <ActivityItem label={t("Admin.dashboard.activity.this_month")} value={stats.documentsCreatedThisMonth} />
                         </div>
                     </div>
                 </div>
@@ -195,9 +207,10 @@ interface ActionCardProps {
     link: string;
     color: "blue" | "green" | "purple";
     disabled?: boolean;
+    comingSoon?: string;
 }
 
-function ActionCard({ title, description, icon, link, color, disabled }: ActionCardProps) {
+function ActionCard({ title, description, icon, link, color, disabled, comingSoon }: ActionCardProps) {
     const colorClasses = {
         blue: "border-blue-500/30 hover:border-blue-500/60 hover:bg-blue-500/5",
         green: "border-green-500/30 hover:border-green-500/60 hover:bg-green-500/5",
@@ -218,7 +231,7 @@ function ActionCard({ title, description, icon, link, color, disabled }: ActionC
         return (
             <div className="border-2 border-border rounded-lg p-4 opacity-50 cursor-not-allowed">
                 {content}
-                <span className="text-xs text-muted-foreground mt-2 block">Coming soon</span>
+                {comingSoon && <span className="text-xs text-muted-foreground mt-2 block">{comingSoon}</span>}
             </div>
         );
     }
