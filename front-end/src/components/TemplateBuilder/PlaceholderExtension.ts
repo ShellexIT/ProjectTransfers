@@ -19,8 +19,10 @@ export interface PlaceholderAttributes {
 }
 
 declare module "@tiptap/core" {
+  // eslint-disable-next-line no-unused-vars
   interface Commands<ReturnType> {
     placeholder: {
+      // eslint-disable-next-line no-unused-vars
       insertPlaceholder: (attrs: Partial<PlaceholderAttributes>) => ReturnType;
     };
   }
