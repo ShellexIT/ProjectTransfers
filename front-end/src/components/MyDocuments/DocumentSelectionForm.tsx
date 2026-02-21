@@ -655,7 +655,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 <ul className="text-sm text-muted-foreground space-y-2">
                   {repeatedFieldsState.fields.map((field) => (
                     <li key={field.placeholder} className="flex items-start">
-                      <code className="bg-muted px-2 py-1 rounded mr-3 font-mono text-xs text-foreground">
+                      <code className="bg-muted dark:bg-foreground/10 px-2 py-1 rounded mr-3 font-mono text-xs text-foreground">
                         {"${" + field.placeholder + "}"}
                       </code>
                       <span className="text-muted-foreground">
@@ -716,7 +716,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               </span>
             </div>
 
-            <div className="w-full bg-muted rounded-full h-2 mb-3">
+            <div className="w-full bg-muted dark:bg-background rounded-full h-2 mb-3 border border-border">
               <div
                 className="bg-[#9B9A30] h-2 rounded-full transition-all duration-300"
                 style={{
@@ -810,14 +810,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             {/* Document Table */}
             <div className="p-6">
               <form onSubmit={(e) => e.preventDefault()}>
-                <div className="mb-8">
-                  <h2 className="text-lg font-semibold text-foreground mb-4">
+                <div className="mb-8 ">
+                  <h2 className="text-lg font-semibold text-foreground mb-4 ">
                     {t("DocumentsPage.selection_form.table.available_templates")} {selectedCount > 0 && `${t("DocumentsPage.selection_form.header.selected_count", { count: String(selectedCount) })}`}
                   </h2>
 
                   {/* Bulk Destination Folder Control */}
                   {selectedCount > 0 && (
-                    <div className="mb-4 p-4 border border-border rounded-lg bg-card">
+                    <div className="mb-4 p-4 rounded-lg bg-foreground/10">
                       <div className="flex flex-col sm:flex-row gap-3 items-start sm:items-center">
                         <label className="text-sm font-medium text-foreground whitespace-nowrap">
                           {t("DocumentsPage.selection_form.table.set_destination", { count: String(selectedCount) })}
@@ -826,7 +826,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                           <select
                             value={bulkDestinationFolder}
                             onChange={(e) => setBulkDestinationFolder(e.target.value)}
-                            className="flex-1 h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
+                            className="flex-1 h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card/10 text-foreground text-sm"
                           >
                             <option value="">{t("DocumentsPage.selection_form.table.select_destination_placeholder")}</option>
                             {projects.map((project) => (
@@ -855,7 +855,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                     </div>
                   ) : (
                     <div className="max-h-[48vh]  border border-border rounded-lg overflow-y-auto">
-                      <Table>
+                      <Table >
                         <TableHeader>
                           <TableRow>
                             <TableHead className="w-[5%]"></TableHead>
@@ -983,7 +983,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                               elems.push(
                                 <React.Fragment key={`file-${row.id || i}`}>
                                   <TableRow
-                                    className={`bg-card cursor-pointer ${isSelected ? "border-[#9B9A30] bg-[#9B9A30]/5" : ""
+                                    className={`bg-card cursor-pointer ${isSelected ? "border-[#9B9A30] bg-[#9B9A30]/" : ""
                                       }`}
                                     onClick={() => handleDocumentSelect(row)}
                                   >
@@ -1025,9 +1025,9 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                   </TableRow>
 
                                   {isSelected && docState && (
-                                    <TableRow className="bg-[#9B9A30]/5 border-b border-[#9B9A30]/20">
+                                    <TableRow className="bg-accent/10 border-b border-accent/20 dark:bg-accent/20">
                                       <TableCell colSpan={6} className="p-4">
-                                        <div className="bg-card rounded-lg border border-border p-4">
+                                        <div className="bg-card dark:bg-background/50 rounded-lg border border-border p-4">
                                           <h4 className="font-medium text-foreground mb-3">
                                             {t("DocumentsPage.selection_form.settings.title", { fileName: row.fileName })}
                                           </h4>
@@ -1046,7 +1046,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                                     e.target.value + ".docx"
                                                   )
                                                 }
-                                                className={`w-full h-9 px-3 border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm ${namingConflicts[row.id]
+                                                className={`w-full h-9 px-3 border rounded-md focus:outline-none focus:ring-2  dark:bg-background/40 focus:ring-ring bg-card text-foreground text-sm ${namingConflicts[row.id]
                                                   ? "border-destructive focus:ring-destructive"
                                                   : "border-border"
                                                   }`}
@@ -1073,7 +1073,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                                     e.target.value
                                                   )
                                                 }
-                                                className="w-full h-9 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
+                                                className="w-full h-9 px-3 border border-border dark:bg-background/40 rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground text-sm"
                                                 required
                                               >
                                                 <option value="">{t("DocumentsPage.selection_form.settings.destination_placeholder")}</option>
