@@ -564,6 +564,203 @@
             }
         }
     },
+    "TemplateBuilder": {
+        "title": "Template Builder",
+        "my_templates": "My Templates",
+        "create_template": "Create Template",
+        "edit_template": "Edit Template",
+        "new_template": "New Template",
+        "breadcrumbs": {
+            "templates": "Templates",
+            "new": "New",
+            "edit": "Edit"
+        },
+        "actions": {
+            "save": "Save",
+            "publish": "Publish",
+            "update_publish": "Update & Publish",
+            "back": "Back to Templates",
+            "settings": "Settings"
+        },
+        "messages": {
+            "template_saved": "Template saved!",
+            "template_published": "Template published!",
+            "save_failed": "Save failed",
+            "loading_template": "Failed to load template",
+            "enter_name": "Please enter a template name"
+        },
+        "settings": {
+            "template_name": "Template Name",
+            "template_name_placeholder": "e.g. Invoice Template",
+            "category": "Category",
+            "description": "Description",
+            "description_placeholder": "Brief description of this template"
+        },
+        "categories": {
+            "general": "General",
+            "invoice": "Invoice",
+            "contract": "Contract",
+            "report": "Report",
+            "letter": "Letter",
+            "other": "Other"
+        },
+        "dynamic_fields": {
+            "title": "Dynamic Fields",
+            "subtitle": "Fields that become form inputs",
+            "no_fields_yet": "No Dynamic Fields Yet",
+            "no_fields_description": "Click the \"Insert Field\" button in the toolbar to add dynamic placeholders to your template.",
+            "total_fields": "Total Fields",
+            "required": "Required",
+            "required_badge": "REQUIRED",
+            "expand_panel": "Expand panel",
+            "collapse_panel": "Collapse panel"
+        },
+        "placeholder_dialog": {
+            "insert_title": "Insert Dynamic Field",
+            "edit_title": "Edit Dynamic Field",
+            "field_label": "Field Label",
+            "field_label_placeholder": "e.g., Client Name, Invoice Number, Due Date",
+            "variable_key": "Variable Key",
+            "variable_key_placeholder": "client_name",
+            "variable_key_info": "This is how the field will appear in your template:",
+            "field_type": "Field Type",
+            "field_types": {
+                "text": "Text",
+                "number": "Number",
+                "date": "Date",
+                "dropdown": "Dropdown",
+                "checkbox": "Checkbox",
+                "textarea": "Long Text"
+            },
+            "field_type_descriptions": {
+                "text": "Single line text input",
+                "number": "Numeric input only",
+                "date": "Date picker",
+                "dropdown": "Select from list",
+                "checkbox": "Yes/No toggle",
+                "textarea": "Multi-line text"
+            },
+            "dropdown_options": "Dropdown Options",
+            "dropdown_options_placeholder": "Option 1\nOption 2\nOption 3",
+            "dropdown_options_hint": "Enter one option per line",
+            "required_field": "Required Field",
+            "required_field_description": "Users must fill this field before generating the document",
+            "default_value": "Default Value",
+            "default_value_optional": "(Optional)",
+            "default_value_placeholder": "Pre-fill with this value",
+            "help_text": "Help Text",
+            "help_text_placeholder": "Helpful instructions or examples",
+            "cancel": "Cancel",
+            "insert_field": "Insert Field",
+            "update_field": "Update Field",
+            "errors": {
+                "label_required": "Label is required",
+                "key_required": "Key is required",
+                "key_format": "Key must start with a letter and contain only letters, numbers, and underscores",
+                "key_exists": "This key already exists. Please use a different name.",
+                "dropdown_options_required": "Dropdown fields need at least one option"
+            }
+        },
+        "placeholder_list": {
+            "edit": "Edit field",
+            "remove": "Remove field",
+            "remove_confirm": "Remove field \"{{label}}\"?",
+            "default": "Default:",
+            "options": "Options:",
+            "help": "Help:",
+            "more_options": "+{{count}} more"
+        },
+        "toolbar": {
+            "insert_field": "Insert dynamic field",
+            "undo": "Undo",
+            "redo": "Redo",
+            "bold": "Bold",
+            "italic": "Italic",
+            "underline": "Underline",
+            "strikethrough": "Strikethrough",
+            "subscript": "Subscript",
+            "superscript": "Superscript",
+            "font_family": "Font family",
+            "font_size": "Font size",
+            "text_color": "Text color",
+            "highlight": "Highlight",
+            "align_left": "Align left",
+            "align_center": "Align center",
+            "align_right": "Align right",
+            "align_justify": "Justify",
+            "bullet_list": "Bullet list",
+            "ordered_list": "Numbered list",
+            "link": "Insert link",
+            "image": "Insert image",
+            "table": "Insert table",
+            "page_break": "Page break"
+        },
+        "page_setup": {
+            "title": "Page Setup",
+            "page_size": "Page Size",
+            "orientation": "Orientation",
+            "portrait": "Portrait",
+            "landscape": "Landscape",
+            "margins": "Margins",
+            "top": "Top",
+            "bottom": "Bottom",
+            "left": "Left",
+            "right": "Right"
+        }
+    },
+    "MyTemplates": {
+        "title": "My Templates",
+        "stats": {
+            "count": "{{count}} template",
+            "count_plural": "{{count}} templates",
+            "published": "{{count}} published"
+        },
+        "actions": {
+            "new_template": "New Template",
+            "create_template": "Create Template",
+            "edit": "Edit",
+            "duplicate": "Duplicate",
+            "publish": "Publish",
+            "unpublish": "Unpublish",
+            "delete": "Delete"
+        },
+        "search_placeholder": "Search templates...",
+        "filters": {
+            "all": "All",
+            "published": "Published",
+            "draft": "Draft"
+        },
+        "sort": {
+            "updated": "Last Updated",
+            "name": "Name",
+            "status": "Status"
+        },
+        "status": {
+            "published": "Published",
+            "draft": "Draft"
+        },
+        "table": {
+            "name": "Name",
+            "status": "Status",
+            "category": "Category",
+            "updated": "Updated",
+            "actions": "Actions"
+        },
+        "tooltips": {
+            "edit": "Edit",
+            "duplicate": "Duplicate",
+            "delete": "Delete"
+        },
+        "empty": {
+            "no_templates_title": "No Templates Yet",
+            "no_results_title": "No Results",
+            "no_templates_subtitle": "Create your first template",
+            "no_results_subtitle": "Try a different search or filter"
+        },
+        "confirm": {
+            "delete": "Are you sure you want to delete this template?"
+        }
+    },
     "Admin": {
         "dashboard": {
             "title": "Admin Dashboard",

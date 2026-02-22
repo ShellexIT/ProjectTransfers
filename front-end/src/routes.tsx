@@ -1,4 +1,4 @@
-// src/routes.tsx
+// routes.tsx
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import App from './App';
 import { LoginPage } from './pages/Auth/LoginPage';
@@ -20,6 +20,10 @@ import DocumentAccessControl from './pages/Admin/DocumentAccessControl';
 
 // Layout
 import DashboardLayout from './components/layouts/DashboardLayout';
+
+// Template Builder Pages
+import TemplateBuilderPage from './pages/TemplateBuilder/TemplateBuilderPage';
+import MyTemplatesPage from './pages/TemplateBuilder/MyTemplatesPage';
 
 export const router = createBrowserRouter([
   {
@@ -44,7 +48,6 @@ export const router = createBrowserRouter([
       },
 
       // Protected routes WITH persistent DashboardLayout
-      // The parent loader protects the layout; child loaders provide useLoaderData()
       {
         element: <DashboardLayout />,
         loader: requireAuthLoader,
@@ -97,8 +100,14 @@ export const router = createBrowserRouter([
             element: <HelpPage />,
             errorElement: <RouteErrorBoundary />,
           },
-
-          // Admin Routes
+          // Template Builder Routes (From your branch)
+          {
+            path: "/my-templates",
+            loader: requireAuthLoader,
+            element: <MyTemplatesPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          // Admin Routes (From staging)
           {
             path: "/admin",
             loader: requireAdminLoader,
@@ -119,10 +128,14 @@ export const router = createBrowserRouter([
           },
         ],
       },
+      {
+        path: "/template-builder",
+        loader: requireAuthLoader,
+        element: <TemplateBuilderPage />,
+        errorElement: <RouteErrorBoundary />,
+      },
     ],
   },
-
-  // Catch-all for 404s
   {
     path: "*",
     element: <RouteErrorBoundary />,

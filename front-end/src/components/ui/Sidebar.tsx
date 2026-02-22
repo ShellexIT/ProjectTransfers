@@ -1,3 +1,8 @@
+// components/ui/Sidebar.tsx — UPDATED WITH TEMPLATE BUILDER LINK
+//
+// Changes: Added "Template Builder" navigation item with Wand2 icon
+// Add the highlighted section to your existing Sidebar component.
+
 import { useState, useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import logo from "../../assets/logo-black.png";
@@ -10,6 +15,7 @@ import {
   PanelsTopLeft,
   Sun,
   Moon,
+  Wand2,  // ← NEW IMPORT
   Shield,
 } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
@@ -19,6 +25,7 @@ import { useAuthContext } from "../../context/authContext";
 export default function Sidebar() {
   const navigateWithTransition = useViewTransitionNavigate();
   const location = useLocation();
+  
   const { isAdmin } = useAuthContext();
 
   // Persist sidebar state in localStorage (from staging)
@@ -30,7 +37,6 @@ export default function Sidebar() {
   const { t } = useLanguageContext();
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
 
-  // Save sidebar state to localStorage (from staging)
   const toggleSidebar = () => {
     setIsOpen((prev: boolean) => {
       const newValue = !prev;
@@ -57,6 +63,14 @@ export default function Sidebar() {
     `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${location.pathname === path || (path === "/admin" && location.pathname.startsWith("/admin"))
       ? "bg-(--hovering) text-sidebar-primary font-medium"
       : "text-sidebar-foreground hover:text-foreground"
+    }`;
+
+  // Helper for matching multiple paths (e.g., /my-templates AND /template-builder)
+  const linkStylingMulti = (paths: string[]) =>
+    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-muted ${
+      paths.some((p) => location.pathname.startsWith(p))
+        ? "bg-muted text-foreground font-medium"
+        : "text-muted-foreground hover:text-foreground"
     }`;
 
   return (
@@ -115,6 +129,16 @@ export default function Sidebar() {
           <PanelsTopLeft className="w-5 h-5" />
           {isOpen && <span className="px-2">{t("sidebar.templates")}</span>}
         </div>
+
+        {/* ─── NEW: Template Builder Link ─────────────────────────── */}
+        <div
+          className={linkStylingMulti(["/my-templates", "/template-builder"])}
+          onClick={() => navigateWithTransition("/my-templates")}
+        >
+          <Wand2 className="w-5 h-5" />
+          {isOpen && <span className="px-2">Template Builder</span>}
+        </div>
+        {/* ────────────────────────────────────────────────────────── */}
 
         <div
           className={linkStyling("/myDocuments")}

@@ -42,8 +42,6 @@ export interface AzureAdConfiguration {
   isConfigured: boolean;
 }
 
- // Parse comma-separated environment variable into array
- 
 function parseCommaSeparatedEnv(value: string | undefined): string[] {
   if (!value || value.trim() === '') {
     return [];
@@ -51,19 +49,16 @@ function parseCommaSeparatedEnv(value: string | undefined): string[] {
   return value.split(',').map(item => item.trim()).filter(item => item !== '');
 }
 
-/**
- * Build Azure AD configuration from environment variables
- */
 function buildAzureAdConfig(): AzureAdConfiguration {
   const tenantId = process.env.AZURE_AD_TENANT_ID || '';
   const clientId = process.env.AZURE_AD_CLIENT_ID || '';
   const clientSecret = process.env.AZURE_AD_CLIENT_SECRET || '';
   const redirectUri = process.env.AZURE_AD_REDIRECT_URI || '';
-  
+
   const allowedGroups = parseCommaSeparatedEnv(process.env.AZURE_AD_ALLOWED_GROUPS);
   const adminGroups = parseCommaSeparatedEnv(process.env.AZURE_AD_ADMIN_GROUPS);
   const userGroups = parseCommaSeparatedEnv(process.env.AZURE_AD_USER_GROUPS);
-  
+
   const sessionDays = Number.parseInt(process.env.AZURE_AD_SESSION_DAYS || '7', 10);
 
   return {
@@ -74,46 +69,31 @@ function buildAzureAdConfig(): AzureAdConfiguration {
       redirectUri,
       postLogoutRedirectUri: process.env.AZURE_AD_POST_LOGOUT_URI || process.env.FRONTEND_URL || 'http://localhost:7000',
     },
-
     graph: {
       endpoint: 'https://graph.microsoft.com/v1.0',
-      scopes: [
-        'openid',
-        'profile', 
-        'email',
-        'User.Read',
-        'GroupMember.Read.All'
-      ]
+      scopes: ['openid', 'profile', 'email', 'User.Read', 'GroupMember.Read.All'],
     },
-
     accessControl: {
       allowedGroups,
       requireGroupMembership: allowedGroups.length > 0,
     },
-
     roleMapping: {
       adminGroups,
       userGroups,
       defaultRole: 'user',
     },
-
     session: {
       expiresInDays: Number.isNaN(sessionDays) ? 7 : sessionDays,
     },
-
     validation: {
       validateIssuer: true,
       issuer: `https://login.microsoftonline.com/${tenantId}/v2.0`,
       audience: clientId,
     },
-
     isConfigured: !!(clientId && clientSecret && tenantId && redirectUri),
   };
 }
 
-/**
- * Validate Azure AD configuration
- */
 export interface ConfigValidationResult {
   valid: boolean;
   errors: string[];
@@ -121,7 +101,9 @@ export interface ConfigValidationResult {
 }
 
 /**
- * Validate required fields
+ * Validate required fields purely from the config object.
+ * Extracts tenantId from config.auth.authority so the check is self-contained
+ * and is not affected by process.env leaking across tests.
  */
 function validateRequiredFields(config: AzureAdConfiguration, errors: string[]): void {
   if (!config.auth.clientId) {
@@ -130,7 +112,12 @@ function validateRequiredFields(config: AzureAdConfiguration, errors: string[]):
   if (!config.auth.clientSecret) {
     errors.push('AZURE_AD_CLIENT_SECRET is required');
   }
-  if (!process.env.AZURE_AD_TENANT_ID) {
+  // Derive tenantId from authority instead of re-reading process.env.
+  // authority = "https://login.microsoftonline.com/<tenantId>"
+  const tenantId = config.auth.authority
+    .replace('https://login.microsoftonline.com/', '')
+    .replace(/\/$/, '');
+  if (!tenantId) {
     errors.push('AZURE_AD_TENANT_ID is required');
   }
   if (!config.auth.redirectUri) {
@@ -138,12 +125,8 @@ function validateRequiredFields(config: AzureAdConfiguration, errors: string[]):
   }
 }
 
-/**
- * Validate redirect URI format
- */
 function validateRedirectUri(redirectUri: string, errors: string[]): void {
   if (!redirectUri) return;
-
   try {
     const url = new URL(redirectUri);
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
@@ -154,12 +137,8 @@ function validateRedirectUri(redirectUri: string, errors: string[]): void {
   }
 }
 
-/**
- * Add production-specific warnings
- */
 function addProductionWarnings(config: AzureAdConfiguration, warnings: string[]): void {
   if (process.env.NODE_ENV !== 'production') return;
-
   if (config.auth.redirectUri.startsWith('http://')) {
     warnings.push('AZURE_AD_REDIRECT_URI should use HTTPS in production');
   }
@@ -168,31 +147,24 @@ function addProductionWarnings(config: AzureAdConfiguration, warnings: string[])
   }
 }
 
-/**
- * Add general configuration warnings
- */
 function addGeneralWarnings(config: AzureAdConfiguration, warnings: string[]): void {
   if (!config.accessControl.requireGroupMembership) {
     warnings.push('No group restrictions configured - any Azure AD user can authenticate');
   }
-  
-  const hasNoRoleMappings = config.roleMapping.adminGroups.length === 0 && 
-                            config.roleMapping.userGroups.length === 0;
+  const hasNoRoleMappings =
+    config.roleMapping.adminGroups.length === 0 &&
+    config.roleMapping.userGroups.length === 0;
   if (hasNoRoleMappings) {
     warnings.push('No role mappings configured - all users will have default role');
   }
 }
 
-/**
- * Validate group ID format (should be GUIDs)
- */
 function validateGroupIds(config: AzureAdConfiguration, warnings: string[]): void {
   const allGroups = [
     ...config.accessControl.allowedGroups,
     ...config.roleMapping.adminGroups,
-    ...config.roleMapping.userGroups
+    ...config.roleMapping.userGroups,
   ];
-  
   const guidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
   for (const groupId of allGroups) {
     if (!guidPattern.test(groupId)) {
@@ -211,97 +183,46 @@ export function validateAzureAdConfig(config: AzureAdConfiguration): ConfigValid
   addGeneralWarnings(config, warnings);
   validateGroupIds(config, warnings);
 
-  return {
-    valid: errors.length === 0,
-    errors,
-    warnings,
-  };
+  return { valid: errors.length === 0, errors, warnings };
 }
 
-/**
- * Map Azure AD groups to application role
- * Priority: admin > user > default
- */
 export function mapGroupsToRole(userGroups: string[], config: AzureAdConfiguration): string {
-  // Check if user is in any admin groups
-  const isAdmin = config.roleMapping.adminGroups.some(adminGroup => 
-    userGroups.includes(adminGroup)
-  );
-  
-  if (isAdmin) {
-    return 'admin';
-  }
-
-  // Check if user is in any user groups
-  const isUser = config.roleMapping.userGroups.some(userGroup => 
-    userGroups.includes(userGroup)
-  );
-  
-  if (isUser) {
-    return 'user';
-  }
-
-  // Return default role
+  const isAdmin = config.roleMapping.adminGroups.some(g => userGroups.includes(g));
+  if (isAdmin) return 'admin';
+  const isUser = config.roleMapping.userGroups.some(g => userGroups.includes(g));
+  if (isUser) return 'user';
   return config.roleMapping.defaultRole;
 }
 
-/**
- * Check if user has access based on group membership
- */
 export function hasGroupAccess(userGroups: string[], config: AzureAdConfiguration): boolean {
-  // If no group restrictions, allow all
-  if (!config.accessControl.requireGroupMembership) {
-    return true;
-  }
-
-  // Check if user is in any allowed groups
-  return config.accessControl.allowedGroups.some(allowedGroup => 
-    userGroups.includes(allowedGroup)
-  );
+  if (!config.accessControl.requireGroupMembership) return true;
+  return config.accessControl.allowedGroups.some(g => userGroups.includes(g));
 }
 
-/**
- * Get human-readable configuration status
- */
 export function getConfigurationStatus(config: AzureAdConfiguration): string {
-  if (!config.isConfigured) {
-    return 'Not Configured';
-  }
-
+  if (!config.isConfigured) return 'Not Configured';
   const validation = validateAzureAdConfig(config);
-  
-  if (!validation.valid) {
-    return `Invalid Configuration (${validation.errors.length} errors)`;
-  }
-
-  if (validation.warnings.length > 0) {
-    return `Configured with Warnings (${validation.warnings.length})`;
-  }
-
+  if (!validation.valid) return `Invalid Configuration (${validation.errors.length} errors)`;
+  if (validation.warnings.length > 0) return `Configured with Warnings (${validation.warnings.length})`;
   return 'Configured';
 }
 
-// Export singleton instance
 export const azureAdConfig = buildAzureAdConfig();
 
-// Log configuration status on startup
 if (process.env.NODE_ENV !== 'test') {
   const status = getConfigurationStatus(azureAdConfig);
   console.log(`[Azure AD] Configuration Status: ${status}`);
 
   if (azureAdConfig.isConfigured) {
     const validation = validateAzureAdConfig(azureAdConfig);
-    
     if (validation.errors.length > 0) {
       console.error('[Azure AD] Configuration Errors:');
       validation.errors.forEach(error => console.error(`  ❌ ${error}`));
     }
-    
     if (validation.warnings.length > 0) {
       console.warn('[Azure AD] Configuration Warnings:');
       validation.warnings.forEach(warning => console.warn(`  ⚠️  ${warning}`));
     }
-
     if (validation.valid) {
       console.log('[Azure AD] Configuration Details:');
       console.log(`  Tenant ID: ${process.env.AZURE_AD_TENANT_ID}`);

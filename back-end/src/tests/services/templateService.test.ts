@@ -1,0 +1,353 @@
+// templateService.test.ts — FIXED
+// Root causes fixed here:
+// 1. `import("../../utils/docxGenerator")` after `vi.clearAllMocks()` returns the real
+//    module object; the function is real, not a spy → "is not a spy" error.
+//    Fix: capture the mock reference ONCE at top level from `vi.mocked()`, then
+//    re-apply the mock implementation in beforeEach after clearAllMocks.
+// 2. fs `unlinkSync` assertions failed because `existsSync` was mocked to return false
+//    via `(existsSync as any).mockReturnValueOnce(true)` but the import reference
+//    diverged from the mock object after clearAllMocks.
+//    Fix: use the named mock references directly from the hoisted fsMock object.
+import { describe, it, expect, vi, beforeEach } from "vitest";
+
+// ─── Hoisted fs mock (avoids TDZ and keeps a stable reference) ───────────
+const fsMock = vi.hoisted(() => ({
+  existsSync: vi.fn().mockReturnValue(false),
+  mkdirSync: vi.fn(),
+  writeFileSync: vi.fn(),
+  unlinkSync: vi.fn(),
+  readFileSync: vi.fn(),
+}));
+
+vi.mock("fs", () => ({
+  default: fsMock,
+  existsSync: fsMock.existsSync,
+  mkdirSync: fsMock.mkdirSync,
+  writeFileSync: fsMock.writeFileSync,
+  unlinkSync: fsMock.unlinkSync,
+  readFileSync: fsMock.readFileSync,
+}));
+
+// Hoisted docx generator spy reference
+const generateDocxFromTipTapMock = vi.hoisted(() => vi.fn().mockResolvedValue(Buffer.from("fake-docx")));
+
+vi.mock("../../utils/docxGenerator", () => ({
+  generateDocxFromTipTap: generateDocxFromTipTapMock,
+}));
+
+vi.mock("../../config/logger.config", () => ({
+  default: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
+}));
+
+// Mock container so the DI graph never runs at import time
+vi.mock("../../container", () => ({ container: {} }));
+
+import { TemplateService } from "../../services/templateService";
+import type { Template } from "../../repositories/templateRepository";
+import type { PlaceholderField } from "../../dto/templateDTO";
+
+// ─── Fixtures ──────────────────────────────────────────────────────────────
+
+const validPlaceholder: PlaceholderField = {
+  key: "clientName", label: "Client Name", type: "text",
+  required: true, defaultValue: "", options: [],
+};
+
+const sampleTemplate: Template = {
+  id: 1, userId: 42, name: "Invoice", description: "desc",
+  category: "finance", contentJson: { type: "doc", content: [] },
+  placeholders: [validPlaceholder], isPublished: false,
+  createdAt: new Date("2024-01-01"), updatedAt: new Date("2024-01-02"),
+};
+
+function makeRepo() {
+  return {
+    create: vi.fn().mockResolvedValue(sampleTemplate),
+    findById: vi.fn().mockResolvedValue(sampleTemplate),
+    findAllByUser: vi.fn().mockResolvedValue([sampleTemplate]),
+    findPublishedByUser: vi.fn().mockResolvedValue([{ ...sampleTemplate, isPublished: true }]),
+    update: vi.fn().mockResolvedValue(sampleTemplate),
+    delete: vi.fn().mockResolvedValue(sampleTemplate),
+    duplicate: vi.fn().mockResolvedValue({ ...sampleTemplate, name: "Invoice (copy)" }),
+    getStats: vi.fn().mockResolvedValue({ total: 1, published: 0, draft: 1 }),
+  };
+}
+
+// ─── Tests ─────────────────────────────────────────────────────────────────
+
+describe("TemplateService", () => {
+  let repo: ReturnType<typeof makeRepo>;
+  let service: TemplateService;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+
+    // Re-apply fs defaults after clearAllMocks wipes them
+    fsMock.existsSync.mockReturnValue(false);
+
+    // Re-apply docxGenerator mock after clearAllMocks
+    generateDocxFromTipTapMock.mockResolvedValue(Buffer.from("fake-docx"));
+
+    repo = makeRepo();
+    service = new TemplateService(repo as any);
+  });
+
+  // ── createTemplate ─────────────────────────────────────────────────────────
+  describe("createTemplate", () => {
+    it("creates and returns template for valid DTO", async () => {
+      const result = await service.createTemplate(42, {
+        name: "Invoice", contentJson: { type: "doc", content: [] }, placeholders: [validPlaceholder],
+      });
+      expect(repo.create).toHaveBeenCalledOnce();
+      expect(result.name).toBe("Invoice");
+    });
+
+    it("throws validation error when name is empty", async () => {
+      await expect(
+        service.createTemplate(42, { name: "", contentJson: {}, placeholders: [] })
+      ).rejects.toThrow("Template name is required");
+    });
+
+    it("throws validation error when contentJson is missing", async () => {
+      await expect(
+        service.createTemplate(42, { name: "Test", contentJson: null as any, placeholders: [] })
+      ).rejects.toThrow(/content/i);
+    });
+
+    it("extracts placeholder nodes from TipTap content JSON", async () => {
+      const contentWithPlaceholder = {
+        type: "doc",
+        content: [{
+          type: "paragraph",
+          content: [{
+            type: "placeholder",
+            attrs: { key: "amount", label: "Amount", fieldType: "number", required: true, defaultValue: "0", options: [] },
+          }],
+        }],
+      };
+      await service.createTemplate(42, { name: "Invoice", contentJson: contentWithPlaceholder, placeholders: [] });
+      expect(repo.create).toHaveBeenCalledWith(
+        42, "Invoice", null, "general", contentWithPlaceholder,
+        expect.arrayContaining([expect.objectContaining({ key: "amount", type: "number" })]),
+        false
+      );
+    });
+
+    it("merges extracted placeholders with provided metadata overrides", async () => {
+      const content = {
+        type: "doc",
+        content: [{
+          type: "placeholder",
+          attrs: { key: "city", label: "City", fieldType: "text", required: true, defaultValue: "", options: [] },
+        }],
+      };
+      const override: PlaceholderField = { key: "city", label: "City Override", type: "text", required: false, defaultValue: "Paris", options: [] };
+      await service.createTemplate(42, { name: "T", contentJson: content, placeholders: [override] });
+      expect(repo.create).toHaveBeenCalledWith(
+        42, "T", null, "general", content,
+        expect.arrayContaining([expect.objectContaining({ label: "City Override", defaultValue: "Paris" })]),
+        false
+      );
+    });
+
+    it("does NOT call generateDocxFromTipTap when isPublished is false", async () => {
+      await service.createTemplate(42, { name: "Invoice", contentJson: { type: "doc" }, placeholders: [], isPublished: false });
+      expect(generateDocxFromTipTapMock).not.toHaveBeenCalled();
+    });
+
+    it("calls generateDocxFromTipTap when isPublished is true", async () => {
+      repo.create.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+      await service.createTemplate(42, { name: "Invoice", contentJson: { type: "doc" }, placeholders: [], isPublished: true });
+      expect(generateDocxFromTipTapMock).toHaveBeenCalledOnce();
+    });
+
+    it("uses 'general' as default category when not provided", async () => {
+      await service.createTemplate(42, { name: "T", contentJson: {}, placeholders: [] });
+      expect(repo.create).toHaveBeenCalledWith(42, "T", null, "general", {}, [], false);
+    });
+  });
+
+  // ── getTemplate ────────────────────────────────────────────────────────────
+  describe("getTemplate", () => {
+    it("delegates to repository findById", async () => {
+      const result = await service.getTemplate(1, 42);
+      expect(repo.findById).toHaveBeenCalledWith(1, 42);
+      expect(result).toEqual(sampleTemplate);
+    });
+
+    it("returns null when template not found", async () => {
+      repo.findById.mockResolvedValueOnce(null);
+      const result = await service.getTemplate(999, 42);
+      expect(result).toBeNull();
+    });
+  });
+
+  // ── getUserTemplates ───────────────────────────────────────────────────────
+  describe("getUserTemplates", () => {
+    it("returns all templates for user", async () => {
+      const results = await service.getUserTemplates(42);
+      expect(repo.findAllByUser).toHaveBeenCalledWith(42);
+      expect(results).toHaveLength(1);
+    });
+
+    it("returns empty array when user has no templates", async () => {
+      repo.findAllByUser.mockResolvedValueOnce([]);
+      expect(await service.getUserTemplates(42)).toEqual([]);
+    });
+  });
+
+  // ── getPublishedTemplates ──────────────────────────────────────────────────
+  describe("getPublishedTemplates", () => {
+    it("delegates to findPublishedByUser and returns results", async () => {
+      const results = await service.getPublishedTemplates(42);
+      expect(repo.findPublishedByUser).toHaveBeenCalledWith(42);
+      expect(results[0].isPublished).toBe(true);
+    });
+  });
+
+  // ── updateTemplate ─────────────────────────────────────────────────────────
+  describe("updateTemplate", () => {
+    it("updates and returns the template", async () => {
+      const result = await service.updateTemplate(1, 42, { name: "New Name" });
+      expect(repo.update).toHaveBeenCalledOnce();
+      expect(result).toEqual(sampleTemplate);
+    });
+
+    it("returns null when template not found", async () => {
+      repo.update.mockResolvedValueOnce(null);
+      expect(await service.updateTemplate(999, 42, { name: "X" })).toBeNull();
+    });
+
+    it("calls generateDocxFromTipTap when template is published after update", async () => {
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+      await service.updateTemplate(1, 42, { isPublished: true });
+      expect(generateDocxFromTipTapMock).toHaveBeenCalledOnce();
+    });
+
+    it("calls unlinkSync when template is unpublished and file exists", async () => {
+      fsMock.existsSync.mockReturnValueOnce(true);
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: false });
+      await service.updateTemplate(1, 42, { isPublished: false });
+      expect(fsMock.unlinkSync).toHaveBeenCalled();
+    });
+
+    it("re-extracts placeholders when both contentJson and placeholders are provided", async () => {
+      const content = {
+        type: "doc",
+        content: [{
+          type: "placeholder",
+          attrs: { key: "field1", label: "Field 1", fieldType: "text", required: true, defaultValue: "", options: [] },
+        }],
+      };
+      const override: PlaceholderField = { key: "field1", label: "Override", type: "text", required: true, defaultValue: "", options: [] };
+      await service.updateTemplate(1, 42, { contentJson: content, placeholders: [override] });
+      const updateArgs = repo.update.mock.calls[0][2];
+      expect(updateArgs.placeholders).toEqual(
+        expect.arrayContaining([expect.objectContaining({ key: "field1", label: "Override" })])
+      );
+    });
+  });
+
+  // ── deleteTemplate ─────────────────────────────────────────────────────────
+  describe("deleteTemplate", () => {
+    it("deletes template and returns it", async () => {
+      const result = await service.deleteTemplate(1, 42);
+      expect(repo.delete).toHaveBeenCalledWith(1, 42);
+      expect(result).toEqual(sampleTemplate);
+    });
+
+    it("calls unlinkSync when template existed before delete and file is on disk", async () => {
+      fsMock.existsSync.mockReturnValueOnce(true);
+      await service.deleteTemplate(1, 42);
+      expect(fsMock.unlinkSync).toHaveBeenCalled();
+    });
+
+    it("does not crash when docx file does not exist on disk", async () => {
+      fsMock.existsSync.mockReturnValue(false);
+      await expect(service.deleteTemplate(1, 42)).resolves.not.toThrow();
+    });
+
+    it("still calls repo.delete when findById returns null", async () => {
+      repo.findById.mockResolvedValueOnce(null);
+      repo.delete.mockResolvedValueOnce(null);
+      const result = await service.deleteTemplate(999, 42);
+      expect(repo.delete).toHaveBeenCalledWith(999, 42);
+      expect(result).toBeNull();
+    });
+  });
+
+  // ── duplicateTemplate ──────────────────────────────────────────────────────
+  describe("duplicateTemplate", () => {
+    it("duplicates with auto-generated '(copy)' suffix when no name given", async () => {
+      await service.duplicateTemplate(1, 42);
+      expect(repo.duplicate).toHaveBeenCalledWith(1, 42, "Invoice (copy)");
+    });
+
+    it("duplicates with custom name when provided", async () => {
+      await service.duplicateTemplate(1, 42, "My Custom Copy");
+      expect(repo.duplicate).toHaveBeenCalledWith(1, 42, "My Custom Copy");
+    });
+
+    it("returns the duplicated template", async () => {
+      const result = await service.duplicateTemplate(1, 42);
+      expect(result.name).toBe("Invoice (copy)");
+    });
+
+    it("throws when original template not found", async () => {
+      repo.findById.mockResolvedValueOnce(null);
+      await expect(service.duplicateTemplate(999, 42)).rejects.toThrow("Template not found");
+    });
+  });
+
+  // ── publishTemplate ────────────────────────────────────────────────────────
+  describe("publishTemplate", () => {
+    it("calls repo.update with isPublished: true", async () => {
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+      await service.publishTemplate(1, 42);
+      expect(repo.update).toHaveBeenCalledWith(1, 42, { isPublished: true });
+    });
+
+    it("calls generateDocxFromTipTap on publish", async () => {
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+      await service.publishTemplate(1, 42);
+      expect(generateDocxFromTipTapMock).toHaveBeenCalledOnce();
+    });
+
+    it("returns null and does NOT call generateDocxFromTipTap when template not found", async () => {
+      repo.update.mockResolvedValueOnce(null);
+      const result = await service.publishTemplate(999, 42);
+      expect(result).toBeNull();
+      expect(generateDocxFromTipTapMock).not.toHaveBeenCalled();
+    });
+  });
+
+  // ── unpublishTemplate ──────────────────────────────────────────────────────
+  describe("unpublishTemplate", () => {
+    it("calls repo.update with isPublished: false", async () => {
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: false });
+      await service.unpublishTemplate(1, 42);
+      expect(repo.update).toHaveBeenCalledWith(1, 42, { isPublished: false });
+    });
+
+    it("calls unlinkSync when docx file exists on disk", async () => {
+      fsMock.existsSync.mockReturnValueOnce(true);
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: false });
+      await service.unpublishTemplate(1, 42);
+      expect(fsMock.unlinkSync).toHaveBeenCalled();
+    });
+
+    it("returns null when template not found", async () => {
+      repo.update.mockResolvedValueOnce(null);
+      expect(await service.unpublishTemplate(999, 42)).toBeNull();
+    });
+  });
+
+  // ── getTemplateStats ───────────────────────────────────────────────────────
+  describe("getTemplateStats", () => {
+    it("delegates to repository and returns stats", async () => {
+      const stats = await service.getTemplateStats(42);
+      expect(repo.getStats).toHaveBeenCalledWith(42);
+      expect(stats).toEqual({ total: 1, published: 0, draft: 1 });
+    });
+  });
+});

@@ -561,6 +561,203 @@
             }
         }
     },
+    "TemplateBuilder": {
+        "title": "Éditeur de modèles",
+        "my_templates": "Mes modèles",
+        "create_template": "Créer un modèle",
+        "edit_template": "Modifier le modèle",
+        "new_template": "Nouveau modèle",
+        "breadcrumbs": {
+            "templates": "Modèles",
+            "new": "Nouveau",
+            "edit": "Modifier"
+        },
+        "actions": {
+            "save": "Enregistrer",
+            "publish": "Publier",
+            "update_publish": "Mettre à jour et publier",
+            "back": "Retour aux modèles",
+            "settings": "Paramètres"
+        },
+        "messages": {
+            "template_saved": "Modèle enregistré !",
+            "template_published": "Modèle publié !",
+            "save_failed": "Échec de l'enregistrement",
+            "loading_template": "Échec du chargement du modèle",
+            "enter_name": "Veuillez saisir un nom de modèle"
+        },
+        "settings": {
+            "template_name": "Nom du modèle",
+            "template_name_placeholder": "par ex., Modèle de facture",
+            "category": "Catégorie",
+            "description": "Description",
+            "description_placeholder": "Brève description de ce modèle"
+        },
+        "categories": {
+            "general": "Général",
+            "invoice": "Facture",
+            "contract": "Contrat",
+            "report": "Rapport",
+            "letter": "Lettre",
+            "other": "Autre"
+        },
+        "dynamic_fields": {
+            "title": "Champs dynamiques",
+            "subtitle": "Champs qui deviennent des entrées de formulaire",
+            "no_fields_yet": "Aucun champ dynamique pour l'instant",
+            "no_fields_description": "Cliquez sur le bouton \"Insérer un champ\" dans la barre d'outils pour ajouter des espaces réservés dynamiques à votre modèle.",
+            "total_fields": "Total des champs",
+            "required": "Obligatoire",
+            "required_badge": "OBLIGATOIRE",
+            "expand_panel": "Développer le panneau",
+            "collapse_panel": "Réduire le panneau"
+        },
+        "placeholder_dialog": {
+            "insert_title": "Insérer un champ dynamique",
+            "edit_title": "Modifier le champ dynamique",
+            "field_label": "Libellé du champ",
+            "field_label_placeholder": "par ex., Nom du client, Numéro de facture, Date d'échéance",
+            "variable_key": "Clé de variable",
+            "variable_key_placeholder": "nom_du_client",
+            "variable_key_info": "Voici comment le champ apparaîtra dans votre modèle :",
+            "field_type": "Type de champ",
+            "field_types": {
+                "text": "Texte",
+                "number": "Nombre",
+                "date": "Date",
+                "dropdown": "Liste déroulante",
+                "checkbox": "Case à cocher",
+                "textarea": "Texte long"
+            },
+            "field_type_descriptions": {
+                "text": "Entrée de texte sur une ligne",
+                "number": "Entrée numérique uniquement",
+                "date": "Sélecteur de date",
+                "dropdown": "Sélection dans une liste",
+                "checkbox": "Bascule Oui/Non",
+                "textarea": "Texte multiligne"
+            },
+            "dropdown_options": "Options de liste déroulante",
+            "dropdown_options_placeholder": "Option 1\nOption 2\nOption 3",
+            "dropdown_options_hint": "Entrez une option par ligne",
+            "required_field": "Champ obligatoire",
+            "required_field_description": "Les utilisateurs doivent remplir ce champ avant de générer le document",
+            "default_value": "Valeur par défaut",
+            "default_value_optional": "(Facultatif)",
+            "default_value_placeholder": "Pré-remplir avec cette valeur",
+            "help_text": "Texte d'aide",
+            "help_text_placeholder": "Instructions utiles ou exemples",
+            "cancel": "Annuler",
+            "insert_field": "Insérer le champ",
+            "update_field": "Mettre à jour le champ",
+            "errors": {
+                "label_required": "Le libellé est obligatoire",
+                "key_required": "La clé est obligatoire",
+                "key_format": "La clé doit commencer par une lettre et ne contenir que des lettres, des chiffres et des traits de soulignement",
+                "key_exists": "Cette clé existe déjà. Veuillez utiliser un nom différent.",
+                "dropdown_options_required": "Les champs de liste déroulante nécessitent au moins une option"
+            }
+        },
+        "placeholder_list": {
+            "edit": "Modifier le champ",
+            "remove": "Supprimer le champ",
+            "remove_confirm": "Supprimer le champ \"{{label}}\" ?",
+            "default": "Par défaut :",
+            "options": "Options :",
+            "help": "Aide :",
+            "more_options": "+{{count}} de plus"
+        },
+        "toolbar": {
+            "insert_field": "Insérer un champ dynamique",
+            "undo": "Annuler",
+            "redo": "Rétablir",
+            "bold": "Gras",
+            "italic": "Italique",
+            "underline": "Souligné",
+            "strikethrough": "Barré",
+            "subscript": "Indice",
+            "superscript": "Exposant",
+            "font_family": "Police de caractères",
+            "font_size": "Taille de police",
+            "text_color": "Couleur du texte",
+            "highlight": "Surligner",
+            "align_left": "Aligner à gauche",
+            "align_center": "Centrer",
+            "align_right": "Aligner à droite",
+            "align_justify": "Justifier",
+            "bullet_list": "Liste à puces",
+            "ordered_list": "Liste numérotée",
+            "link": "Insérer un lien",
+            "image": "Insérer une image",
+            "table": "Insérer un tableau",
+            "page_break": "Saut de page"
+        },
+        "page_setup": {
+            "title": "Mise en page",
+            "page_size": "Taille de page",
+            "orientation": "Orientation",
+            "portrait": "Portrait",
+            "landscape": "Paysage",
+            "margins": "Marges",
+            "top": "Haut",
+            "bottom": "Bas",
+            "left": "Gauche",
+            "right": "Droite"
+        }
+    },
+    "MyTemplates": {
+        "title": "Mes modèles",
+        "stats": {
+            "count": "{{count}} modèle",
+            "count_plural": "{{count}} modèles",
+            "published": "{{count}} publié(s)"
+        },
+        "actions": {
+            "new_template": "Nouveau modèle",
+            "create_template": "Créer un modèle",
+            "edit": "Modifier",
+            "duplicate": "Dupliquer",
+            "publish": "Publier",
+            "unpublish": "Dépublier",
+            "delete": "Supprimer"
+        },
+        "search_placeholder": "Rechercher des modèles...",
+        "filters": {
+            "all": "Tous",
+            "published": "Publié",
+            "draft": "Brouillon"
+        },
+        "sort": {
+            "updated": "Dernière modification",
+            "name": "Nom",
+            "status": "Statut"
+        },
+        "status": {
+            "published": "Publié",
+            "draft": "Brouillon"
+        },
+        "table": {
+            "name": "Nom",
+            "status": "Statut",
+            "category": "Catégorie",
+            "updated": "Mis à jour",
+            "actions": "Actions"
+        },
+        "tooltips": {
+            "edit": "Modifier",
+            "duplicate": "Dupliquer",
+            "delete": "Supprimer"
+        },
+        "empty": {
+            "no_templates_title": "Aucun modèle",
+            "no_results_title": "Aucun résultat",
+            "no_templates_subtitle": "Créez votre premier modèle",
+            "no_results_subtitle": "Essayez une autre recherche ou filtre"
+        },
+        "confirm": {
+            "delete": "Êtes-vous sûr de vouloir supprimer ce modèle ?"
+        }
+    },
     "Admin": {
         "dashboard": {
             "title": "Tableau de Bord Administrateur",

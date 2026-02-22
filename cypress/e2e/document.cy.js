@@ -518,9 +518,8 @@ describe("Documents page test", () => {
     cy.wait("@documentsListRefresh");
 
     cy.contains("h1", "Select Template").should("not.exist");
-    cy.contains("span", "Test Project", { timeout: 5000 })
-      .should("be.visible")
-      .click();
+    cy.contains("span", "Test Project", { timeout: 5000 }).should("be.visible");
+    cy.contains("span", "Test Project").click();
     cy.contains("span", "Test Document.docx", { timeout: 5000 }).should(
       "be.visible",
     );
