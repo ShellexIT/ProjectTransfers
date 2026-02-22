@@ -15,6 +15,8 @@ vi.mock("../../container", () => ({
     documentRepository: {
       shareDocument: vi.fn(),
       getSharedDocuments: vi.fn(),
+      getUnseenSharedDocuments: vi.fn(),
+      markSharedDocumentsAsSeen: vi.fn(),
     },
   },
 }));
@@ -1216,7 +1218,7 @@ describe("DocumentController", () => {
       );
 
       expect(global.fetch).toHaveBeenCalledWith(
-        "http://sda-data-fetching:5000/download-doc?filename=test.docx",
+        "http://sda-data-fetching:5001/download-doc?filename=test.docx",
         expect.objectContaining({
           method: "GET",
           headers: { "x-internal-service": "sda-back-end" }
@@ -1251,7 +1253,7 @@ describe("DocumentController", () => {
       );
 
       expect(global.fetch).toHaveBeenCalledWith(
-        "http://sda-data-fetching:5000/download-doc?filename=test.docx&relative_path=templates%2Flegal",
+        "http://sda-data-fetching:5001/download-doc?filename=test.docx&relative_path=templates%2Flegal",
         expect.any(Object)
       );
     });
@@ -1412,6 +1414,178 @@ describe("DocumentController", () => {
     });
   });
 
+  describe("getUnseenShares", () => {
+    it("should return unseen shared documents successfully", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+
+      const mockShares = [
+        {
+          id: 10,
+          documentName: "Contract.docx",
+          ownerUsername: "alice",
+          sharedAt: new Date("2026-01-15"),
+        },
+        {
+          id: 11,
+          documentName: "Report.docx",
+          ownerUsername: "bob",
+          sharedAt: new Date("2026-01-16"),
+        },
+      ];
+
+      (container.documentRepository.getUnseenSharedDocuments as any).mockResolvedValueOnce(
+        mockShares
+      );
+
+      await documentController.getUnseenShares(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentRepository.getUnseenSharedDocuments).toHaveBeenCalledWith(userId);
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        data: mockShares,
+      });
+    });
+
+    it("should return 401 when no session exists", async () => {
+      (mockRequest as any).userId = undefined;
+
+      await documentController.getUnseenShares(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized",
+      });
+    });
+
+    it("should return empty array when there are no unseen shares", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+
+      (container.documentRepository.getUnseenSharedDocuments as any).mockResolvedValueOnce([]);
+
+      await documentController.getUnseenShares(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        data: [],
+      });
+    });
+
+    it("should handle repository errors", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+
+      const error = new Error("Database error");
+      (container.documentRepository.getUnseenSharedDocuments as any).mockRejectedValueOnce(error);
+
+      await documentController.getUnseenShares(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Get unseen shares error:", error);
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to retrieve unseen shares",
+        error: "Database error",
+      });
+    });
+  });
+
+  describe("markSharesAsSeen", () => {
+    it("should mark all unseen shares as seen successfully", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+
+      (container.documentRepository.markSharedDocumentsAsSeen as any).mockResolvedValueOnce(
+        undefined
+      );
+
+      await documentController.markSharesAsSeen(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentRepository.markSharedDocumentsAsSeen).toHaveBeenCalledWith(userId);
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Shares marked as seen",
+      });
+    });
+
+    it("should return 401 when no session exists", async () => {
+      (mockRequest as any).userId = undefined;
+
+      await documentController.markSharesAsSeen(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized",
+      });
+    });
+
+    it("should handle repository errors", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+
+      const error = new Error("Database error");
+      (container.documentRepository.markSharedDocumentsAsSeen as any).mockRejectedValueOnce(error);
+
+      await documentController.markSharesAsSeen(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith("Mark shares as seen error:", error);
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to mark shares as seen",
+        error: "Database error",
+      });
+    });
+
+    it("should be a no-op when there are no unseen shares (resolves cleanly)", async () => {
+      const userId = 1;
+      (mockRequest as any).userId = userId;
+
+      // Repository updates 0 rows — still resolves without error
+      (container.documentRepository.markSharedDocumentsAsSeen as any).mockResolvedValueOnce(
+        undefined
+      );
+
+      await documentController.markSharesAsSeen(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Shares marked as seen",
+      });
+    });
+  });
+
   describe("deleteTemplate", () => {
     beforeEach(() => {
       // Mock global fetch
@@ -1443,7 +1617,7 @@ describe("DocumentController", () => {
       );
 
       expect(global.fetch).toHaveBeenCalledWith(
-        "http://sda-data-fetching:5000/delete-doc?filename=test.docx",
+        "http://sda-data-fetching:5001/delete-doc?filename=test.docx",
         expect.objectContaining({
           method: "DELETE",
           headers: { "x-internal-service": "sda-back-end" }
@@ -1486,7 +1660,7 @@ describe("DocumentController", () => {
       );
 
       expect(global.fetch).toHaveBeenCalledWith(
-        "http://sda-data-fetching:5000/delete-doc?filename=test.docx&relative_path=templates%2Flegal",
+        "http://sda-data-fetching:5001/delete-doc?filename=test.docx&relative_path=templates%2Flegal",
         expect.any(Object)
       );
     });
