@@ -1218,7 +1218,7 @@ describe("DocumentController", () => {
       );
 
       expect(global.fetch).toHaveBeenCalledWith(
-        "http://sda-data-fetching:5001/download-doc?filename=test.docx",
+        "http://sda-data-fetching:5000/download-doc?filename=test.docx",
         expect.objectContaining({
           method: "GET",
           headers: { "x-internal-service": "sda-back-end" }
@@ -1253,7 +1253,7 @@ describe("DocumentController", () => {
       );
 
       expect(global.fetch).toHaveBeenCalledWith(
-        "http://sda-data-fetching:5001/download-doc?filename=test.docx&relative_path=templates%2Flegal",
+        "http://sda-data-fetching:5000/download-doc?filename=test.docx&relative_path=templates%2Flegal",
         expect.any(Object)
       );
     });
@@ -1617,7 +1617,7 @@ describe("DocumentController", () => {
       );
 
       expect(global.fetch).toHaveBeenCalledWith(
-        "http://sda-data-fetching:5001/delete-doc?filename=test.docx",
+        "http://sda-data-fetching:5000/delete-doc?filename=test.docx",
         expect.objectContaining({
           method: "DELETE",
           headers: { "x-internal-service": "sda-back-end" }
@@ -1660,7 +1660,7 @@ describe("DocumentController", () => {
       );
 
       expect(global.fetch).toHaveBeenCalledWith(
-        "http://sda-data-fetching:5001/delete-doc?filename=test.docx&relative_path=templates%2Flegal",
+        "http://sda-data-fetching:5000/delete-doc?filename=test.docx&relative_path=templates%2Flegal",
         expect.any(Object)
       );
     });
