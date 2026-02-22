@@ -13,6 +13,10 @@ import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 import ProfilePage from './pages/ProfilePage';
 import HelpPage from './pages/HelpPage';
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
+import { requireAdminLoader } from './loaders/adminLoader';
+import AdminDashboard from './pages/Admin/AdminDashboard';
+import UserManagement from './pages/Admin/UserManagement';
+import DocumentAccessControl from './pages/Admin/DocumentAccessControl';
 
 // Layout
 import DashboardLayout from './components/layouts/DashboardLayout';
@@ -91,6 +95,26 @@ export const router = createBrowserRouter([
             path: "/help",
             loader: requireAuthLoader,
             element: <HelpPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+
+          // Admin Routes
+          {
+            path: "/admin",
+            loader: requireAdminLoader,
+            element: <AdminDashboard />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/admin/users",
+            loader: requireAdminLoader,
+            element: <UserManagement />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/admin/documents",
+            loader: requireAdminLoader,
+            element: <DocumentAccessControl />,
             errorElement: <RouteErrorBoundary />,
           },
         ],

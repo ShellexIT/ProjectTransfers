@@ -1,6 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Plus, Search, X, ChevronLeft, Star, Download, Trash2 } from "lucide-react";
-import { useLoaderData, useNavigate} from "react-router-dom";
+import { useLoaderData, useNavigate } from "react-router-dom";
 import { useAuthContext, type User } from "../context/authContext";
 import {
   Table,
@@ -11,15 +11,15 @@ import {
   TableCell,
 } from "../components/ui/table";
 import { Button } from "../components/ui/button";
-import { templateApiService} from "../services/dataFetchingApi";
+import { templateApiService } from "../services/dataFetchingApi";
 import { templateFavoriteApi } from "../services/templateFavoriteApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
-import {useLanguageContext} from "../context/LanguageContext";
+import { useLanguageContext } from "../context/LanguageContext";
 
 export default function TemplatePage() {
   const userData = useLoaderData() as User;
-  const { setUser } = useAuthContext();
+  const { setUser, isAdmin } = useAuthContext();
   const { t } = useLanguageContext();
   const navigate = useNavigate();
 
@@ -49,30 +49,30 @@ export default function TemplatePage() {
 
   const [favoritesLoaded, setFavoritesLoaded] = useState(false);
 
-// Load favorite status ONCE when templates are first loaded
-useEffect(() => {
-  async function loadFavoriteStatus() {
-    if (templates.length === 0 || favoritesLoaded) return;
+  // Load favorite status ONCE when templates are first loaded
+  useEffect(() => {
+    async function loadFavoriteStatus() {
+      if (templates.length === 0 || favoritesLoaded) return;
 
-    setIsLoadingFavorites(true);
-    try {
-      const templateList = templates.map(t => ({
-        name: t.fileName,
-        path: t.filePath,
-      }));
+      setIsLoadingFavorites(true);
+      try {
+        const templateList = templates.map(t => ({
+          name: t.fileName,
+          path: t.filePath,
+        }));
 
-      const status = await templateFavoriteApi.getFavoriteStatus(templateList);
-      setFavoriteStatus(status);
-      setFavoritesLoaded(true);
-    } catch (error) {
-      console.error("Error loading favorite status:", error);
-    } finally {
-      setIsLoadingFavorites(false);
+        const status = await templateFavoriteApi.getFavoriteStatus(templateList);
+        setFavoriteStatus(status);
+        setFavoritesLoaded(true);
+      } catch (error) {
+        console.error("Error loading favorite status:", error);
+      } finally {
+        setIsLoadingFavorites(false);
+      }
     }
-  }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  loadFavoriteStatus();
-}, [templates.length, favoritesLoaded]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    loadFavoriteStatus();
+  }, [templates.length, favoritesLoaded]);
 
   /**
    * Extract relative path from full file path
@@ -81,25 +81,25 @@ useEffect(() => {
    */
   const extractRelativePath = (filePath: string, fileName: string): string | undefined => {
     if (!filePath) return undefined;
-    
+
     // Normalize path separators
     const normalizedPath = filePath.replace(/\\/g, '/');
-    
+
     // Remove "sharedFiles/" or "sharedfiles/" prefix if present
     let pathWithoutPrefix = normalizedPath;
     if (normalizedPath.toLowerCase().startsWith('sharedfiles/')) {
       pathWithoutPrefix = normalizedPath.substring('sharedfiles/'.length);
     }
-    
+
     // Remove filename from the end
     const parts = pathWithoutPrefix.split('/');
     const lastPart = parts[parts.length - 1];
-    
+
     // Check if last part is the filename
     if (lastPart.toLowerCase() === fileName.toLowerCase()) {
       parts.pop();
     }
-    
+
     // Join remaining parts
     const relativePath = parts.join('/');
     return relativePath || undefined;
@@ -113,17 +113,17 @@ useEffect(() => {
 
     try {
       setIsDownloading(template.id);
-      
+
       const filename = template.fileName;
       const relativePath = extractRelativePath(template.filePath, template.fileName);
-      
+
       console.log('Downloading:', { filename, relativePath });
-      
+
       await templateApiService.downloadTemplateFromBackend(filename, relativePath);
-      
+
       // Show success message
       alert(t("TemplatesPage.table.download_success"));
-      
+
     } catch (error) {
       console.error('Error downloading template:', error);
       alert(t("TemplatesPage.table.download_error"));
@@ -141,36 +141,36 @@ useEffect(() => {
     // Show confirmation dialog
     const confirmMessage = `${t("TemplatesPage.table.delete_confirm")}\n\nTemplate: ${template.fileName}`;
     const confirmed = window.confirm(confirmMessage);
-    
+
     if (!confirmed) {
       return; // User cancelled
     }
 
     try {
       setIsDeleting(template.id);
-      
+
       const filename = template.fileName;
       const relativePath = extractRelativePath(template.filePath, template.fileName);
-      
+
       console.log('Deleting:', { filename, relativePath });
-      
+
       await templateApiService.deleteTemplateFromBackend(filename, relativePath);
-      
+
       // Remove from templates list
-      setTemplates(prevTemplates => 
+      setTemplates(prevTemplates =>
         prevTemplates.filter(t => t.id !== template.id)
       );
-      
+
       // Remove from favorites if present
       setFavoriteStatus(prev => {
         const updated = { ...prev };
         delete updated[template.filePath];
         return updated;
       });
-      
+
       // Show success message
       alert(t("TemplatesPage.table.delete_success"));
-      
+
     } catch (error) {
       console.error('Error deleting template:', error);
       alert(t("TemplatesPage.table.delete_error"));
@@ -190,20 +190,20 @@ useEffect(() => {
         template.filePath
       );
       const key = template.filePath;
-      
+
       // Update favorite status
       setFavoriteStatus(prev => ({
         ...prev,
         [key]: result.isFavorite,
       }));
-      
+
       // Update template's isFavorite field
       setTemplates(prevTemplates =>
         prevTemplates.map(t =>
           t.id === template.id ? { ...t, isFavorite: result.isFavorite } : t
         )
       );
-      
+
       // Check if we need to navigate back
       // This happens when:
       // 1. In favorites tab (activeTab === "favs")
@@ -222,15 +222,15 @@ useEffect(() => {
           }
           return node || null;
         };
-        
+
         const currentNode = getNodeAtPath(currentPath);
-        
+
         // Count remaining favorites in current folder after this change
         // to heck the files in the current node, excluding the one that was just unfavorited
         const remainingFavoritesInFolder = currentNode?.files.filter(
           t => t.id !== template.id // Exclude the one we just unfavorited
         ).length || 0;
-        
+
         // If no favorites remain in this folder, navigate back to root favorites
         if (remainingFavoritesInFolder === 0) {
           setCurrentPath([]); // Navigate back to root
@@ -276,7 +276,7 @@ useEffect(() => {
 
     const selectedIds = Array.from(selectedTemplates);
     const templatesToDownload = templates.filter(t => selectedIds.includes(t.id));
-    
+
     let successCount = 0;
     let failedCount = 0;
     const failedTemplates: string[] = [];
@@ -284,13 +284,13 @@ useEffect(() => {
     for (const template of templatesToDownload) {
       try {
         setIsDownloading(template.id);
-        
+
         const filename = template.fileName;
         const relativePath = extractRelativePath(template.filePath, template.fileName);
-        
+
         await templateApiService.downloadTemplateFromBackend(filename, relativePath);
         successCount++;
-        
+
       } catch (error) {
         console.error(`Error downloading template ${template.fileName}:`, error);
         failedCount++;
@@ -305,10 +305,10 @@ useEffect(() => {
       alert(t("TemplatesPage.table.bulk_download_success", { count: String(successCount) }));
     } else {
       alert(
-        t("TemplatesPage.table.bulk_download_partial", { 
-          successCount: String(successCount), 
-          failedCount: String(failedCount), 
-          failedFiles: failedTemplates.join(', ') 
+        t("TemplatesPage.table.bulk_download_partial", {
+          successCount: String(successCount),
+          failedCount: String(failedCount),
+          failedFiles: failedTemplates.join(', ')
         })
       );
     }
@@ -322,23 +322,23 @@ useEffect(() => {
 
     const selectedIds = Array.from(selectedTemplates);
     const templatesToDelete = templates.filter(t => selectedIds.includes(t.id));
-    
+
     // Show confirmation dialog with name limiting
     const templateNames = templatesToDelete.map(t => t.fileName);
     const displayNames = templateNames.slice(0, 10);
     const remainingCount = templateNames.length - 10;
     const namesList = displayNames.map(name => `• ${name}`).join('\n');
-    const moreText = remainingCount > 0 
+    const moreText = remainingCount > 0
       ? `\n${t("TemplatesPage.table.bulk_delete_confirm_more", { count: String(remainingCount) })}`
       : '';
 
-    const confirmMessage = 
+    const confirmMessage =
       `${t("TemplatesPage.table.bulk_delete_confirm_message", { count: String(templatesToDelete.length) })}\n\n` +
       `${t("TemplatesPage.table.bulk_delete_confirm_warning")}\n\n` +
       `${t("TemplatesPage.table.bulk_delete_confirm_list")}\n${namesList}${moreText}`;
-    
+
     const confirmed = window.confirm(confirmMessage);
-    
+
     if (!confirmed) {
       return; // User cancelled
     }
@@ -350,26 +350,26 @@ useEffect(() => {
     for (const template of templatesToDelete) {
       try {
         setIsDeleting(template.id);
-        
+
         const filename = template.fileName;
         const relativePath = extractRelativePath(template.filePath, template.fileName);
-        
+
         await templateApiService.deleteTemplateFromBackend(filename, relativePath);
-        
+
         // Remove from templates list
-        setTemplates(prevTemplates => 
+        setTemplates(prevTemplates =>
           prevTemplates.filter(t => t.id !== template.id)
         );
-        
+
         // Remove from favorites if present
         setFavoriteStatus(prev => {
           const updated = { ...prev };
           delete updated[template.filePath];
           return updated;
         });
-        
+
         successCount++;
-        
+
       } catch (error) {
         console.error(`Error deleting template ${template.fileName}:`, error);
         failedCount++;
@@ -384,10 +384,10 @@ useEffect(() => {
       alert(t("TemplatesPage.table.bulk_delete_success", { count: String(successCount) }));
     } else {
       alert(
-        t("TemplatesPage.table.bulk_delete_partial", { 
-          successCount: String(successCount), 
-          failedCount: String(failedCount), 
-          failedFiles: failedTemplates.join(', ') 
+        t("TemplatesPage.table.bulk_delete_partial", {
+          successCount: String(successCount),
+          failedCount: String(failedCount),
+          failedFiles: failedTemplates.join(', ')
         })
       );
     }
@@ -420,9 +420,8 @@ useEffect(() => {
   const tabsStyling = (tabName: "all" | "favs") => ({
     display: "flex",
     padding: "0.25rem 1rem",
-    borderBottom: `2px solid ${
-      activeTab === tabName ? "var(--tab-highlight)" : "var(--tab-inactive)"
-    }`,
+    borderBottom: `2px solid ${activeTab === tabName ? "var(--tab-highlight)" : "var(--tab-inactive)"
+      }`,
     color: activeTab === tabName ? "var(--tab-highlight)" : "var(--foreground)",
     cursor: "pointer",
   });
@@ -463,7 +462,7 @@ useEffect(() => {
       let folderParts = normalizedParts.slice();
       if (folderParts.length > 0) {
         const lastPart = folderParts[folderParts.length - 1] || "";
-        const fileName = (t.fileName|| "").toLowerCase();
+        const fileName = (t.fileName || "").toLowerCase();
         const lastLower = lastPart.toLowerCase();
         if (
           fileName &&
@@ -541,7 +540,7 @@ useEffect(() => {
             <div className="flex w-full gap-2">
               <div className=" flex flex-2 items-center border dark:border-2 border-border rounded-(--radius) p-1"
               >
-                <Search className={` ${searchTerm == "" ? 'text-foreground/50': 'text-foreground'}`} />
+                <Search className={` ${searchTerm == "" ? 'text-foreground/50' : 'text-foreground'}`} />
                 <input
                   id="template-search"
                   value={searchTerm}
@@ -559,8 +558,8 @@ useEffect(() => {
               </div>
             </div>
 
-            <Button  className="text-left hover:bg-muted flex items-center gap-3"
-            style={{ fontFamily: 'Inter, sans-serif' }} onClick={() => navigate('/upload-template')}>
+            <Button className="text-left hover:bg-muted flex items-center gap-3"
+              style={{ fontFamily: 'Inter, sans-serif' }} onClick={() => navigate('/upload-template')}>
               <div>
                 <Plus size={16} strokeWidth={2} />
               </div>
@@ -572,8 +571,8 @@ useEffect(() => {
             {filteredTemplatesList(searchTerm).length} {t("TemplatesPage.total_templates")}
           </p>
 
-          {/* Bulk Actions Bar */}
-          {selectedTemplates.size > 0 && (
+          {/* Bulk Actions Bar — admin only */}
+          {isAdmin && selectedTemplates.size > 0 && (
             <div className="m-2 px-3 py-4 bg-foreground/10 rounded-lg flex items-center justify-between gap-4 ">
               <span className="text-foreground font-medium">
                 {t("TemplatesPage.table.selected_count", { count: String(selectedTemplates.size) })}
@@ -582,7 +581,7 @@ useEffect(() => {
                 <Button
                   onClick={handleBulkDownload}
                   disabled={isDownloading !== null || isDeleting !== null}
-                  className = {`bg-primary text-foreground hover:opacity-90 px-2 py-4 radius-lg transition-opacity flex items-center font-sans gap-2 
+                  className={`bg-primary text-foreground hover:opacity-90 px-2 py-4 radius-lg transition-opacity flex items-center font-sans gap-2 
                     ${isDownloading !== null || isDeleting !== null ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 >
                   <Download size={16} />
@@ -602,12 +601,12 @@ useEffect(() => {
           )}
 
           <div className="m-2 overflow-hidden border border-border rounded-lg shadow-md"
-            // style={{
-            //   margin: "0.5rem",
-            //   overflow: "hidden",
-            //   borderRadius: "var(--radius)",
-            //   boxShadow: "var(--shadow-md)",
-            // }}
+          // style={{
+          //   margin: "0.5rem",
+          //   overflow: "hidden",
+          //   borderRadius: "var(--radius)",
+          //   boxShadow: "var(--shadow-md)",
+          // }}
           >
             <div style={{ maxHeight: "75vh", overflowY: "auto" }}>
               <Table className="bg-card text-(--card-foreground) ">
@@ -627,8 +626,8 @@ useEffect(() => {
                 <TableBody>
                   {Object.keys(rootFolders).length === 0 && !isLoadingFavorites && (
                     <TableRow className="pointer-events-none">
-                      <TableCell colSpan={7} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
-                        {activeTab === "favs" 
+                      <TableCell colSpan={8} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
+                        {activeTab === "favs"
                           ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
                           : t("TemplatesPage.table.no_templates")}
                       </TableCell>
@@ -652,47 +651,44 @@ useEffect(() => {
                     };
 
                     const node = getNodeAtPath(currentPath);
-                      if (!node) {
-                        elems.push(
-                          <TableRow key="no-node" className="pointer-events-none">
-                            <TableCell colSpan={7}> 
-                              {activeTab === "favs" 
-                                ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
-                                : t("TemplatesPage.table.no_templates")}
-                            </TableCell>
-                          </TableRow>
-                        );
-                        return elems;
-                      }
-
-                      // Calculate select all state
-                      const filesInCurrentFolder = node.files;
-                      const allFilesSelected = filesInCurrentFolder.length > 0 && 
-                        filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
-                      const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
-                      const isIndeterminate = someFilesSelected && !allFilesSelected;
-
-                    
-                      if (currentPath.length > 0 || filesInCurrentFolder.length > 0) {
+                    if (!node) {
                       elems.push(
-                        <TableRow key={`breadcrumb-${currentPath.join("/")}`} /*style={{ backgroundColor: "var(--muted)" }}*/>
-                        
+                        <TableRow key="no-node" className="pointer-events-none">
+                          <TableCell colSpan={8}>
+                            {activeTab === "favs"
+                              ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
+                              : t("TemplatesPage.table.no_templates")}
+                          </TableCell>
+                        </TableRow>
+                      );
+                      return elems;
+                    }
+
+                    // Calculate select all state
+                    const filesInCurrentFolder = node.files;
+                    const allFilesSelected = filesInCurrentFolder.length > 0 &&
+                      filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
+                    const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
+                    const isIndeterminate = someFilesSelected && !allFilesSelected;
+
+                    if (currentPath.length > 0 || filesInCurrentFolder.length > 0) {
+                      elems.push(
+                        <TableRow key={`breadcrumb-${currentPath.join("/")}`} className="bg-muted/30">
                           <TableCell style={{ textAlign: "center" }}>
                             {filesInCurrentFolder.length > 0 && (
                               <div
-                                className={`w-4 h-4 hover:bg-hovering rounded border flex items-center justify-center cursor-pointer ${
-                                  allFilesSelected
-                                    ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
-                                    : isIndeterminate
+                                className={`w-4 h-4 hover:bg-hovering rounded border flex items-center justify-center cursor-pointer ${allFilesSelected
+                                  ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                  : isIndeterminate
                                     ? "bg-[var(--tab-highlight)]/50 border-[var(--tab-highlight)]"
                                     : "border-[var(--muted-foreground)]"
-                                }`}
+                                  }`}
                                 style={{
-                                  backgroundColor: allFilesSelected 
-                                    ? "var(--tab-highlight)" 
-                                    : isIndeterminate 
-                                    ? "rgba(155, 154, 48, 0.5)"
-                                    : "transparent"
+                                  backgroundColor: allFilesSelected
+                                    ? "var(--tab-highlight)"
+                                    : isIndeterminate
+                                      ? "rgba(155, 154, 48, 0.5)"
+                                      : "transparent"
                                 }}
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -759,43 +755,45 @@ useEffect(() => {
                     node.files.forEach((row, i) => {
                       const isFav = favoriteStatus[row.filePath] || false;
                       const isSelected = selectedTemplates.has(row.id);
-                      
+
                       elems.push(
-                        <TableRow 
-                          key={`file-${i}`} 
-                          className={`hover:bg-(--hovering) ${isSelected ? "border-l-2 border-l-(--tab-highlight)  bg-accent/10":"border-none bg-card"}`}
+                        <TableRow
+                          key={`file-${i}`}
+                          className={`hover:bg-(--hovering) ${isSelected ? "border-l-2 border-l-(--tab-highlight) bg-accent/10" : "border-none bg-card"}`}
                         >
+                          {/* Checkbox column — admin only */}
                           <TableCell style={{ textAlign: "center" }}>
-                            <div
-                              className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${
-                                isSelected
+                            {isAdmin && (
+                              <div
+                                className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${isSelected
                                   ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
                                   : "border-[var(--muted-foreground)]"
-                              }`}
-                              style={{
-                                backgroundColor: isSelected ? "var(--tab-highlight)" : "transparent"
-                              }}
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                handleTemplateSelect(row.id);
-                              }}
-                            >
-                              {isSelected && (
-                                <svg
-                                  className="w-3 h-3 text-white"
-                                  fill="none"
-                                  stroke="currentColor"
-                                  viewBox="0 0 24 24"
-                                >
-                                  <path
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                    strokeWidth={3}
-                                    d="M5 13l4 4L19 7"
-                                  />
-                                </svg>
-                              )}
-                            </div>
+                                  }`}
+                                style={{
+                                  backgroundColor: isSelected ? "var(--tab-highlight)" : "transparent"
+                                }}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleTemplateSelect(row.id);
+                                }}
+                              >
+                                {isSelected && (
+                                  <svg
+                                    className="w-3 h-3 text-white"
+                                    fill="none"
+                                    stroke="currentColor"
+                                    viewBox="0 0 24 24"
+                                  >
+                                    <path
+                                      strokeLinecap="round"
+                                      strokeLinejoin="round"
+                                      strokeWidth={3}
+                                      d="M5 13l4 4L19 7"
+                                    />
+                                  </svg>
+                                )}
+                              </div>
+                            )}
                           </TableCell>
                           <TableCell style={{ textAlign: "center" }}>
                             <button
@@ -829,11 +827,11 @@ useEffect(() => {
                           </TableCell>
                           <TableCell>{row.language}</TableCell>
                           <TableCell>
-                            <div style={{ 
-                              display: "flex", 
-                              gap: "0.5rem", 
+                            <div style={{
+                              display: "flex",
+                              gap: "0.5rem",
                               justifyContent: "center",
-                              alignItems: "center" 
+                              alignItems: "center"
                             }}>
                               {/* Download Button */}
                               <button
@@ -864,36 +862,38 @@ useEffect(() => {
                                 <Download size={16} />
                               </button>
 
-                              {/* Delete Button */}
-                              <button
-                                onClick={(e) => handleDeleteTemplate(row, e)}
-                                disabled={isDownloading === row.id || isDeleting === row.id}
-                                title={t("TemplatesPage.table.delete")}
-                                style={{
-                                  background: "none",
-                                  border: "none",
-                                  cursor: isDownloading === row.id || isDeleting === row.id ? "not-allowed" : "pointer",
-                                  padding: "0.25rem",
-                                  display: "flex",
-                                  alignItems: "center",
-                                  justifyContent: "center",
-                                  color: isDeleting === row.id ? "var(--muted-foreground)" : "var(--destructive)",
-                                  transition: "all 0.2s",
-                                  opacity: isDownloading === row.id || isDeleting === row.id ? 0.5 : 1,
-                                }}
-                                onMouseEnter={(e) => {
-                                  if (isDownloading !== row.id && isDeleting !== row.id) {
+                              {/* Delete Button — admin only */}
+                              {isAdmin && (
+                                <button
+                                  onClick={(e) => handleDeleteTemplate(row, e)}
+                                  disabled={isDownloading === row.id || isDeleting === row.id}
+                                  title={t("TemplatesPage.table.delete")}
+                                  style={{
+                                    background: "none",
+                                    border: "none",
+                                    cursor: isDownloading === row.id || isDeleting === row.id ? "not-allowed" : "pointer",
+                                    padding: "0.25rem",
+                                    display: "flex",
+                                    alignItems: "center",
+                                    justifyContent: "center",
+                                    color: isDeleting === row.id ? "var(--muted-foreground)" : "var(--destructive)",
+                                    transition: "all 0.2s",
+                                    opacity: isDownloading === row.id || isDeleting === row.id ? 0.5 : 1,
+                                  }}
+                                  onMouseEnter={(e) => {
+                                    if (isDownloading !== row.id && isDeleting !== row.id) {
+                                      e.currentTarget.style.color = "var(--destructive)";
+                                      e.currentTarget.style.transform = "scale(1.1)";
+                                    }
+                                  }}
+                                  onMouseLeave={(e) => {
                                     e.currentTarget.style.color = "var(--destructive)";
-                                    e.currentTarget.style.transform = "scale(1.1)";
-                                  }
-                                }}
-                                onMouseLeave={(e) => {
-                                  e.currentTarget.style.color = "var(--destructive)";
-                                  e.currentTarget.style.transform = "scale(1)";
-                                }}
-                              >
-                                <Trash2 size={16} />
-                              </button>
+                                    e.currentTarget.style.transform = "scale(1)";
+                                  }}
+                                >
+                                  <Trash2 size={16} />
+                                </button>
+                              )}
                             </div>
                           </TableCell>
                         </TableRow>

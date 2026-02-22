@@ -146,7 +146,6 @@ export default function Header({ location }: { location?: string }) {
               </p>
             </div>
           </div>
-
           {/* Right: Actions */}
           <div className="flex items-center gap-1">
             {/* Help */}
@@ -256,7 +255,6 @@ export default function Header({ location }: { location?: string }) {
           </div>
         </div>
       </header>
-
       <div>
         <SettingsModal
           isOpen={settingsOpen}

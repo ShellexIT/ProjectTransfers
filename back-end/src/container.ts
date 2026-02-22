@@ -23,6 +23,8 @@ import { ProjectFolderRepository } from "./repositories/projectFolderRepository"
 import { DraftRepository } from "./repositories/draftRepository";
 import { DraftService } from "./services/draftService";
 import { DraftController } from "./controllers/draftController";
+import { AdminService } from "./services/adminService";
+import { AdminController } from "./controllers/adminController";
 
 // Repositories
 const userRepository = new UserRepository(pool);
@@ -45,6 +47,7 @@ const documentService = new DocumentService(documentRepository);
 const archiveService = new ArchiveService(documentRepository);
 const templateFavoriteService = new TemplateFavoriteService(documentRepository);
 const draftService = new DraftService(draftRepository);
+const adminService = new AdminService(pool);
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -70,6 +73,7 @@ const archiveController = new ArchiveController();
 const projectFolderController = new ProjectFolderController();
 const templateFavoriteController = new TemplateFavoriteController();
 const draftController = new DraftController();
+const adminController = new AdminController();
 
 // Azure AD Controller
 let azureAdController: AzureAdController;
@@ -129,10 +133,12 @@ export const container = {
   profileRepository,
   draftRepository,
   draftService,
+  adminService,
 
   // Controllers
   draftController,
   azureAdController,
+  adminController,
 };
 
 // Log container initialization status

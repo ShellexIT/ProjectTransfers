@@ -10,20 +10,23 @@ import {
   PanelsTopLeft,
   Sun,
   Moon,
+  Shield,
 } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useViewTransitionNavigate } from "../../hooks/useViewTransitionNavigate";
+import { useAuthContext } from "../../context/authContext";
 
 export default function Sidebar() {
   const navigateWithTransition = useViewTransitionNavigate();
   const location = useLocation();
-  
+  const { isAdmin } = useAuthContext();
+
   // Persist sidebar state in localStorage (from staging)
   const [isOpen, setIsOpen] = useState(() => {
     const saved = localStorage.getItem("sidebarOpen");
     return saved !== null ? JSON.parse(saved) : true;
   });
-  
+
   const { t } = useLanguageContext();
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
 
@@ -51,17 +54,15 @@ export default function Sidebar() {
   }, [theme]);
 
   const linkStyling = (path: string) =>
-    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${
-      location.pathname === path
-        ? "bg-(--hovering) text-sidebar-primary font-medium"
-        : "text-sidebar-foreground hover:text-foreground"
+    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${location.pathname === path || (path === "/admin" && location.pathname.startsWith("/admin"))
+      ? "bg-(--hovering) text-sidebar-primary font-medium"
+      : "text-sidebar-foreground hover:text-foreground"
     }`;
 
   return (
     <div
-      className={`bg-sidebar border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${
-        isOpen ? "w-64" : "w-16"
-      }`}
+      className={`bg-sidebar border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${isOpen ? "w-64" : "w-16"
+        }`}
     >
       {/* Header */}
       <div className="flex flex-row items-center justify-between">
@@ -122,6 +123,16 @@ export default function Sidebar() {
           <FileText className="w-5 h-5" />
           {isOpen && <span className="px-2">{t("sidebar.documents")}</span>}
         </div>
+
+        {isAdmin && (
+          <div
+            className={linkStyling("/admin")}
+            onClick={() => navigateWithTransition("/admin")}
+          >
+            <Shield className="w-5 h-5" />
+            {isOpen && <span className="px-2">Admin</span>}
+          </div>
+        )}
       </div>
 
       {/* Bottom Section */}
