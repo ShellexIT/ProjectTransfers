@@ -245,6 +245,42 @@ describe('ArchiveService', () => {
     });
   });
 
+  describe('unarchiveMultipleDocuments', () => {
+    it('should unarchive multiple documents successfully', async () => {
+      const unarchiveSpy = vi.spyOn(archiveService, 'unarchiveDocument');
+      unarchiveSpy
+        .mockResolvedValueOnce({ success: true, decompressed: false })
+        .mockResolvedValueOnce({ success: true, decompressed: true })
+        .mockResolvedValueOnce({ success: true, decompressed: false });
+
+      const result = await archiveService.unarchiveMultipleDocuments([1, 2, 3], 1);
+
+      expect(unarchiveSpy).toHaveBeenCalledTimes(3);
+      expect(result.success).toBe(3);
+      expect(result.failed).toBe(0);
+      expect(result.results).toHaveLength(3);
+    });
+
+    it('should handle mixed success and failure', async () => {
+      const unarchiveSpy = vi.spyOn(archiveService, 'unarchiveDocument');
+      unarchiveSpy
+        .mockResolvedValueOnce({ success: true, decompressed: false })
+        .mockRejectedValueOnce(new Error('Document not found'))
+        .mockResolvedValueOnce({ success: true, decompressed: true });
+
+      const result = await archiveService.unarchiveMultipleDocuments([1, 2, 3], 1);
+
+      expect(unarchiveSpy).toHaveBeenCalledTimes(3);
+      expect(result.success).toBe(2);
+      expect(result.failed).toBe(1);
+      expect(result.results).toEqual([
+        expect.objectContaining({ documentId: 1, success: true }),
+        expect.objectContaining({ documentId: 2, success: false, error: 'Document not found' }),
+        expect.objectContaining({ documentId: 3, success: true }),
+      ]);
+    });
+  });
+
   describe('getArchivedDocuments', () => {
     it('should get archived documents', async () => {
       const mockDocuments = [
