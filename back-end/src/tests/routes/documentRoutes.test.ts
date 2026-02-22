@@ -11,6 +11,7 @@ vi.mock("../../container", () => {
     downloadDocument: vi.fn(),
     getDashboardStats: vi.fn(),
     deleteDocument: vi.fn(),
+    deleteMultipleDocuments: vi.fn(),
     shareDocument: vi.fn(),           
     getSharedDocuments: vi.fn(),
     downloadTemplate: vi.fn(),
@@ -21,6 +22,7 @@ vi.mock("../../container", () => {
     archiveDocument: vi.fn(),
     archiveMultipleDocuments: vi.fn(),
     unarchiveDocument: vi.fn(),
+    unarchiveMultipleDocuments: vi.fn(),
     getArchivedDocuments: vi.fn(),
     getArchiveStats: vi.fn(),
     downloadArchivedDocument: vi.fn(),
@@ -685,6 +687,55 @@ describe("Document Routes", () => {
       expect(response.body).toEqual({
         success: false,
         message: "Failed to retrieve shared documents",
+        error: "Database error",
+      });
+    });
+  });
+
+  describe("POST /api/documents/unarchive-batch", () => {
+    it("should call unarchiveMultipleDocuments controller method", async () => {
+      (container.archiveController.unarchiveMultipleDocuments as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(200).json({
+            success: true,
+            message: "Unarchived 2 documents successfully",
+            data: { success: 2, failed: 0, results: [] },
+          });
+        }
+      );
+
+      const response = await request(app)
+        .post("/api/documents/unarchive-batch")
+        .send({ documentIds: [1, 2] })
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        message: "Unarchived 2 documents successfully",
+        data: { success: 2, failed: 0, results: [] },
+      });
+      expect(container.archiveController.unarchiveMultipleDocuments).toHaveBeenCalled();
+    });
+
+    it("should handle controller errors", async () => {
+      (container.archiveController.unarchiveMultipleDocuments as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(500).json({
+            success: false,
+            message: "Failed to unarchive documents",
+            error: "Database error",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .post("/api/documents/unarchive-batch")
+        .send({ documentIds: [1, 2] })
+        .expect(500);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Failed to unarchive documents",
         error: "Database error",
       });
     });

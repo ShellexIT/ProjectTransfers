@@ -51,50 +51,51 @@ export const router = createBrowserRouter([
       {
         element: <DashboardLayout />,
         loader: requireAuthLoader,
-        errorElement: <RouteErrorBoundary />,
         children: [
           {
             index: true,
             element: <Navigate to="/dashboard" replace />,
           },
+
+          // Protected routes
           {
-            path: "/dashboard",
+            path: "dashboard",
             loader: requireAuthLoader,
             element: <ShellexDashboard />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/templates",
+            path: "templates",
             loader: requireAuthLoader,
             element: <TemplatePage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/myDocuments",
+            path: "myDocuments",
             loader: requireAuthLoader,
             element: <MyDocumentsPage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/upload-template",
+            path: "upload-template",
             loader: requireAuthLoader,
             element: <UploadTemplatePage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/form",
+            path: "form",
             loader: requireAuthLoader,
             element: <Form />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/profile",
+            path: "profile",
             loader: requireAuthLoader,
             element: <ProfilePage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/help",
+            path: "help",
             loader: requireAuthLoader,
             element: <HelpPage />,
             errorElement: <RouteErrorBoundary />,
