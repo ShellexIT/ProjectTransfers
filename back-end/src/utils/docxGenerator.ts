@@ -1,7 +1,8 @@
 // utils/docxGenerator.ts
 //
 // Converts TipTap editor JSON into a .docx file with ${placeholder} syntax.
-// Supports: page settings, page breaks (multi-section), header/footer, resizable images.
+// Supports: page settings, page breaks (multi-section), header/footer (with images),
+// different first page header/footer, resizable images with alignment.
 
 import {
   Document, Packer, Paragraph, TextRun, ImageRun, Table, TableRow, TableCell,
@@ -30,8 +31,17 @@ const PAGE_SIZES: Record<string, { w: number; h: number }> = {
   executive: { w: 10440, h: 15120 },
 };
 
-interface PageSettings { pageSize?: string; orientation?: "portrait" | "landscape"; margins?: { top?: number; right?: number; bottom?: number; left?: number }; }
-interface GenerateDocxOptions { contentJson: any; placeholders: PlaceholderField[]; templateName: string; }
+interface PageSettings {
+  pageSize?: string;
+  orientation?: "portrait" | "landscape";
+  margins?: { top?: number; right?: number; bottom?: number; left?: number };
+}
+
+interface GenerateDocxOptions {
+  contentJson: any;
+  placeholders: PlaceholderField[];
+  templateName: string;
+}
 
 function resolvePageConfig(contentJson: any) {
   const ps: PageSettings = contentJson?.pageSettings || {};
@@ -50,7 +60,8 @@ function resolvePageConfig(contentJson: any) {
 }
 
 /**
- * Build header/footer from TipTap JSON stored in contentJson.headerJson / footerJson
+ * Build header/footer from TipTap JSON stored in contentJson.headerJson / footerJson.
+ * Now supports images inside headers/footers.
  */
 async function buildHeaderFooter(json: any): Promise<Paragraph[]> {
   if (!json || !json.content) return [];
@@ -60,6 +71,9 @@ async function buildHeaderFooter(json: any): Promise<Paragraph[]> {
       const runs = await extractRuns(node.content || []);
       const alignment = node.attrs?.textAlign ? ALIGNMENT_MAP[node.attrs.textAlign] : undefined;
       paragraphs.push(new Paragraph({ children: runs, alignment }));
+    } else if (node.type === "image") {
+      const imgParagraph = await convertImage(node);
+      if (imgParagraph) paragraphs.push(imgParagraph);
     }
   }
   return paragraphs;
@@ -68,12 +82,13 @@ async function buildHeaderFooter(json: any): Promise<Paragraph[]> {
 /**
  * Generate a .docx Buffer from TipTap editor JSON content.
  * Page breaks in the content split into multiple sections.
+ * Supports different first page header/footer via titlePage.
  */
 export async function generateDocxFromTipTap(options: GenerateDocxOptions): Promise<Buffer> {
   const { contentJson } = options;
   const pageConfig = resolvePageConfig(contentJson);
 
-  // Build header/footer
+  // Build default header/footer
   const headerParagraphs = await buildHeaderFooter(contentJson?.headerJson);
   const footerParagraphs = await buildHeaderFooter(contentJson?.footerJson);
 
@@ -84,8 +99,29 @@ export async function generateDocxFromTipTap(options: GenerateDocxOptions): Prom
     ? new Footer({ children: footerParagraphs })
     : undefined;
 
+  // Build first page header/footer if different first page is enabled
+  const firstPageDifferent = contentJson?.firstPageDifferent === true;
+  let firstPageHeader: Header | undefined;
+  let firstPageFooter: Header | undefined;
+
+  if (firstPageDifferent) {
+    const fpHeaderParagraphs = await buildHeaderFooter(contentJson?.firstPageHeaderJson);
+    const fpFooterParagraphs = await buildHeaderFooter(contentJson?.firstPageFooterJson);
+
+    firstPageHeader = fpHeaderParagraphs.length > 0
+      ? new Header({ children: fpHeaderParagraphs })
+      : new Header({ children: [new Paragraph({})] }); // Empty header for first page
+
+    firstPageFooter = fpFooterParagraphs.length > 0
+      ? new Footer({ children: fpFooterParagraphs })
+      : new Footer({ children: [new Paragraph({})] }); // Empty footer for first page
+  }
+
   // Convert content, splitting on pageBreak nodes into separate sections
-  const sections = await buildSections(contentJson, pageConfig, defaultHeader, defaultFooter);
+  const sections = await buildSections(
+    contentJson, pageConfig, defaultHeader, defaultFooter,
+    firstPageDifferent, firstPageHeader, firstPageFooter
+  );
 
   const doc = new Document({
     styles: {
@@ -117,22 +153,29 @@ export async function generateDocxFromTipTap(options: GenerateDocxOptions): Prom
 /**
  * Split content at pageBreak nodes into multiple docx sections.
  * Each section shares the same page properties + header/footer.
+ * The first section may have a different header/footer if firstPageDifferent is enabled.
  */
 async function buildSections(
   contentJson: any,
   pageConfig: ReturnType<typeof resolvePageConfig>,
   defaultHeader: Header | undefined,
   defaultFooter: Footer | undefined,
+  firstPageDifferent: boolean,
+  firstPageHeader: Header | undefined,
+  firstPageFooter: Footer | undefined,
 ) {
-  const sectionProps = {
+  const baseSectionProps = {
     page: { size: pageConfig.size, margin: pageConfig.margin },
   };
 
   if (!contentJson || !contentJson.content) {
     return [{
-      properties: sectionProps,
-      headers: defaultHeader ? { default: defaultHeader } : undefined,
-      footers: defaultFooter ? { default: defaultFooter } : undefined,
+      properties: {
+        ...baseSectionProps,
+        titlePage: firstPageDifferent || undefined,
+      },
+      headers: buildHeadersObject(defaultHeader, firstPageDifferent, firstPageHeader),
+      footers: buildFootersObject(defaultFooter, firstPageDifferent, firstPageFooter),
       children: [new Paragraph({})],
     }];
   }
@@ -140,17 +183,26 @@ async function buildSections(
   // Walk top-level nodes, split at pageBreak
   const sections: any[] = [];
   let currentChildren: (Paragraph | Table)[] = [];
+  let isFirstSection = true;
 
   for (const node of contentJson.content) {
     if (node.type === "pageBreak") {
       // Flush current section
       sections.push({
-        properties: sectionProps,
-        headers: defaultHeader ? { default: defaultHeader } : undefined,
-        footers: defaultFooter ? { default: defaultFooter } : undefined,
+        properties: {
+          ...baseSectionProps,
+          titlePage: (isFirstSection && firstPageDifferent) || undefined,
+        },
+        headers: isFirstSection
+          ? buildHeadersObject(defaultHeader, firstPageDifferent, firstPageHeader)
+          : (defaultHeader ? { default: defaultHeader } : undefined),
+        footers: isFirstSection
+          ? buildFootersObject(defaultFooter, firstPageDifferent, firstPageFooter)
+          : (defaultFooter ? { default: defaultFooter } : undefined),
         children: currentChildren.length > 0 ? currentChildren : [new Paragraph({})],
       });
       currentChildren = [];
+      isFirstSection = false;
     } else {
       const converted = await convertNode(node, pageConfig.contentWidth);
       if (Array.isArray(converted)) currentChildren.push(...converted);
@@ -160,13 +212,44 @@ async function buildSections(
 
   // Final section
   sections.push({
-    properties: sectionProps,
-    headers: defaultHeader ? { default: defaultHeader } : undefined,
-    footers: defaultFooter ? { default: defaultFooter } : undefined,
+    properties: {
+      ...baseSectionProps,
+      titlePage: (isFirstSection && firstPageDifferent) || undefined,
+    },
+    headers: isFirstSection
+      ? buildHeadersObject(defaultHeader, firstPageDifferent, firstPageHeader)
+      : (defaultHeader ? { default: defaultHeader } : undefined),
+    footers: isFirstSection
+      ? buildFootersObject(defaultFooter, firstPageDifferent, firstPageFooter)
+      : (defaultFooter ? { default: defaultFooter } : undefined),
     children: currentChildren.length > 0 ? currentChildren : [new Paragraph({})],
   });
 
   return sections;
+}
+
+function buildHeadersObject(
+  defaultHeader: Header | undefined,
+  firstPageDifferent: boolean,
+  firstPageHeader: Header | undefined,
+) {
+  if (!defaultHeader && !firstPageHeader) return undefined;
+  const headers: any = {};
+  if (defaultHeader) headers.default = defaultHeader;
+  if (firstPageDifferent && firstPageHeader) headers.first = firstPageHeader;
+  return Object.keys(headers).length > 0 ? headers : undefined;
+}
+
+function buildFootersObject(
+  defaultFooter: Footer | undefined,
+  firstPageDifferent: boolean,
+  firstPageFooter: Footer | undefined,
+) {
+  if (!defaultFooter && !firstPageFooter) return undefined;
+  const footers: any = {};
+  if (defaultFooter) footers.default = defaultFooter;
+  if (firstPageDifferent && firstPageFooter) footers.first = firstPageFooter;
+  return Object.keys(footers).length > 0 ? footers : undefined;
 }
 
 // ─── Content Conversion ──────────────────────────────────────────────
@@ -270,9 +353,15 @@ async function convertImage(node: any): Promise<Paragraph | null> {
     }
     imageBuffer = await ensureDocxCompatibleFormat(imageBuffer, src);
     const dims = getImageDimensions(imageBuffer, node.attrs);
+
+    // Map alignment from the image node attributes
+    const imgAlignment = node.attrs?.alignment || "center";
+    const docxAlignment = ALIGNMENT_MAP[imgAlignment] || AlignmentType.CENTER;
+
     return new Paragraph({
       children: [new ImageRun({ data: imageBuffer, transformation: { width: dims.width, height: dims.height }, type: getImageType(src) })],
-      alignment: AlignmentType.CENTER, spacing: { before: 120, after: 120 },
+      alignment: docxAlignment,
+      spacing: { before: 120, after: 120 },
     });
   } catch (error) {
     console.error(`Failed to embed image: ${src}`, error);

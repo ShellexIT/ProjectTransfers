@@ -3,14 +3,15 @@
 // Custom node view that renders images with:
 // 1. Drag handles on corners/edges for resizing
 // 2. Click-to-select with a floating toolbar (alignment + size presets)
+// 3. Left / Center / Right alignment controls
 
 import { useCallback, useRef, useState } from "react";
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
-import { Trash2 } from "lucide-react";
+import { Trash2, AlignLeft, AlignCenter, AlignRight } from "lucide-react";
 
-export default function ResizableImageView({ node, updateAttributes, selected, deleteNode}: NodeViewProps) {
-  const { src, alt, width } = node.attrs;
+export default function ResizableImageView({ node, updateAttributes, selected, deleteNode }: NodeViewProps) {
+  const { src, alt, width, alignment } = node.attrs;
   const containerRef = useRef<HTMLDivElement>(null);
   const [isResizing, setIsResizing] = useState(false);
   const [currentWidth, setCurrentWidth] = useState<number>(width || 0);
@@ -24,9 +25,8 @@ export default function ResizableImageView({ node, updateAttributes, selected, d
     naturalWidth.current = img.naturalWidth;
     naturalHeight.current = img.naturalHeight;
     if (!width) {
-      // Set initial width to min(naturalWidth, 100% of container)
       const containerWidth = containerRef.current?.parentElement?.clientWidth || 750;
-      const initial = Math.min(img.naturalWidth, containerWidth - 64); // 64 for padding
+      const initial = Math.min(img.naturalWidth, containerWidth - 64);
       setCurrentWidth(initial);
       updateAttributes({ width: initial, height: Math.round(initial * (img.naturalHeight / img.naturalWidth)) });
     } else {
@@ -71,13 +71,27 @@ export default function ResizableImageView({ node, updateAttributes, selected, d
     updateAttributes({ width: target, height: Math.round(target * ratio) });
   }, [updateAttributes]);
 
+  // Alignment
+  const setAlignment = useCallback((align: "left" | "center" | "right") => {
+    updateAttributes({ alignment: align });
+  }, [updateAttributes]);
+
+  const currentAlignment = alignment || "center";
+
   const imgWidth = currentWidth || width || undefined;
   const aspectRatio = naturalWidth.current && naturalHeight.current
     ? `${naturalWidth.current} / ${naturalHeight.current}`
     : undefined;
 
+  // Map alignment to CSS
+  // eslint-disable-next-line no-undef
+  const alignmentStyle: React.CSSProperties = {
+    display: "flex",
+    justifyContent: currentAlignment === "left" ? "flex-start" : currentAlignment === "right" ? "flex-end" : "center",
+  };
+
   return (
-    <NodeViewWrapper className="relative my-2" ref={containerRef}>
+    <NodeViewWrapper className="relative my-2" ref={containerRef} style={alignmentStyle}>
       <div
         className={`relative inline-block max-w-full ${selected ? "ring-2 ring-ring ring-offset-2 rounded-md" : ""}`}
         style={{ width: imgWidth ? `${imgWidth}px` : "auto" }}
@@ -120,6 +134,40 @@ export default function ResizableImageView({ node, updateAttributes, selected, d
         {/* Floating toolbar — visible when selected */}
         {selected && (
           <div className="absolute -top-10 left-1/2 -translate-x-1/2 flex items-center gap-0.5 px-1.5 py-1 bg-card border border-border rounded-lg shadow-lg z-20">
+            {/* Alignment controls */}
+            <button
+              type="button"
+              onClick={() => setAlignment("left")}
+              className={`p-1 rounded transition-colors ${
+                currentAlignment === "left" ? "bg-primary/15 text-primary" : "hover:bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+              title="Align left"
+            >
+              <AlignLeft className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAlignment("center")}
+              className={`p-1 rounded transition-colors ${
+                currentAlignment === "center" ? "bg-primary/15 text-primary" : "hover:bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+              title="Align center"
+            >
+              <AlignCenter className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setAlignment("right")}
+              className={`p-1 rounded transition-colors ${
+                currentAlignment === "right" ? "bg-primary/15 text-primary" : "hover:bg-muted text-muted-foreground hover:text-foreground"
+              }`}
+              title="Align right"
+            >
+              <AlignRight className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="w-px h-5 bg-border mx-0.5" />
+
             {/* Size presets */}
             {[25, 50, 75, 100].map((pct) => (
               <button

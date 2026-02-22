@@ -1,5 +1,5 @@
 // pages/TemplateBuilder/TemplateBuilderPage.tsx
-import { useState, useEffect, useMemo, useCallback } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef, type ChangeEvent } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { useLanguageContext } from "../../context/LanguageContext";
@@ -30,6 +30,7 @@ import PlaceholderDialog from "../../components/TemplateBuilder/PlaceholderDialo
 import type { PlaceholderConfig } from "../../components/TemplateBuilder/PlaceholderDialog";
 import PlaceholderList from "../../components/TemplateBuilder/PlaceholderList";
 import PageSetup from "../../components/TemplateBuilder/PageSetup";
+import PaginatedCanvas from "../../components/TemplateBuilder/PaginatedCanvas"
 import Sidebar from "../../components/ui/Sidebar";
 import type { PageSettings } from "../../components/TemplateBuilder/pageSettings";
 import { DEFAULT_PAGE_SETTINGS, getEditorCanvasStyle, PAGE_SIZE_PRESETS } from "../../components/TemplateBuilder/pageSettings";
@@ -40,7 +41,7 @@ import type { PlaceholderField } from "../../api/templateBuilderApi";
 
 import {
   Save, Upload, ArrowLeft, FileText, Settings, ChevronRight, ChevronLeft, Loader2,
-  ZoomIn, ZoomOut,
+  ZoomIn, ZoomOut, Image as ImageIcon,
 } from "lucide-react";
 
 import "../../styles/template-builder.css";
@@ -55,8 +56,43 @@ function createMiniEditorExtensions() {
     Color,
     FontFamily.configure({ types: ["textStyle"] }),
     FontSize,
+    ResizableImage.configure({ inline: false, allowBase64: true }),
+    ImageUploadExtension,
+    PlaceholderExtension,
     Placeholder.configure({ placeholder: "Click to edit..." }),
   ];
+}
+
+// ─── Mini toolbar for header/footer editors ──────────────────────────
+function MiniEditorToolbar({ editor, label, onInsertImage }: {
+  editor: any;
+  label: string;
+  // eslint-disable-next-line no-unused-vars
+  onInsertImage: (editor: any) => void;
+}) {
+  if (!editor) return null;
+
+  return (
+    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 bg-card border border-border rounded-md shadow-sm px-1 py-0.5 z-10">
+      <button type="button" onClick={() => editor.chain().focus().setTextAlign("left").run()}
+        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "left" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align left">
+        L
+      </button>
+      <button type="button" onClick={() => editor.chain().focus().setTextAlign("center").run()}
+        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "center" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align center">
+        C
+      </button>
+      <button type="button" onClick={() => editor.chain().focus().setTextAlign("right").run()}
+        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "right" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align right">
+        R
+      </button>
+      <div className="w-px h-3 bg-border mx-0.5" />
+      <button type="button" onClick={() => onInsertImage(editor)}
+        className="p-0.5 rounded hover:bg-muted text-muted-foreground" title={`Insert image in ${label}`}>
+        <ImageIcon className="w-3 h-3" />
+      </button>
+    </div>
+  );
 }
 
 export default function TemplateBuilderPage() {
@@ -75,6 +111,9 @@ export default function TemplateBuilderPage() {
   // Page format
   const [pageSettings, setPageSettings] = useState<PageSettings>({ ...DEFAULT_PAGE_SETTINGS });
 
+  // First page different
+  const [firstPageDifferent, setFirstPageDifferent] = useState(false);
+
   // UI state
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPlaceholder, setEditingPlaceholder] = useState<Partial<PlaceholderConfig> | undefined>();
@@ -86,6 +125,11 @@ export default function TemplateBuilderPage() {
   const [zoom, setZoom] = useState(100);
   const [wordCount, setWordCount] = useState({ words: 0, characters: 0 });
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
+  const [pageCount, setPageCount] = useState(1);
+
+  // Image upload ref for header/footer
+  const headerFooterImageRef = useRef<HTMLInputElement>(null);
+  const imageTargetEditorRef = useRef<any>(null);
 
   // ─── Main Editor ───────────────────────────────────────────────────
   const editor = useEditor({
@@ -119,7 +163,6 @@ export default function TemplateBuilderPage() {
       },
     },
     onUpdate: ({ editor }) => {
-      // Live word/char count via onUpdate callback
       const storage = editor.storage.characterCount;
       setWordCount({
         words: storage?.words?.() ?? 0,
@@ -128,34 +171,39 @@ export default function TemplateBuilderPage() {
     },
   });
 
-  // ─── Header Editor (mini) ──────────────────────────────────────────
+  // ─── Header Editor (default — pages 2+, or all pages if !firstPageDifferent) ──
   const headerEditor = useEditor({
     extensions: createMiniEditorExtensions(),
     content: "",
-    editorProps: {
-      attributes: {
-        class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1",
-      },
-    },
+    editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
 
-  // ─── Footer Editor (mini) ──────────────────────────────────────────
+  // ─── Footer Editor (default) ──
   const footerEditor = useEditor({
     extensions: createMiniEditorExtensions(),
     content: "",
-    editorProps: {
-      attributes: {
-        class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1",
-      },
-    },
+    editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
 
-  // Extract placeholders from editor
+  // ─── First Page Header Editor ──
+  const firstPageHeaderEditor = useEditor({
+    extensions: createMiniEditorExtensions(),
+    content: "",
+    editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
+  });
+
+  // ─── First Page Footer Editor ──
+  const firstPageFooterEditor = useEditor({
+    extensions: createMiniEditorExtensions(),
+    content: "",
+    editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
+  });
+
+  // Extract placeholders from all editors
   const placeholders = useMemo(() => {
-    if (!editor) return [];
-    const json = editor.getJSON();
     const fields: PlaceholderField[] = [];
     const seen = new Set<string>();
+
     const walk = (node: any) => {
       if (node.type === "placeholder" && node.attrs?.key && !seen.has(node.attrs.key)) {
         seen.add(node.attrs.key);
@@ -168,9 +216,24 @@ export default function TemplateBuilderPage() {
       }
       if (node.content) node.content.forEach(walk);
     };
-    walk(json);
+
+    if (editor) walk(editor.getJSON());
+    if (headerEditor) walk(headerEditor.getJSON());
+    if (footerEditor) walk(footerEditor.getJSON());
+    if (firstPageDifferent) {
+      if (firstPageHeaderEditor) walk(firstPageHeaderEditor.getJSON());
+      if (firstPageFooterEditor) walk(firstPageFooterEditor.getJSON());
+    }
+
     return fields;
-  }, [editor?.state.doc.content]);
+  }, [
+    editor?.state.doc.content,
+    headerEditor?.state.doc.content,
+    footerEditor?.state.doc.content,
+    firstPageHeaderEditor?.state.doc.content,
+    firstPageFooterEditor?.state.doc.content,
+    firstPageDifferent,
+  ]);
 
   // Canvas style from page settings + zoom
   const canvasStyle = useMemo(() => {
@@ -193,8 +256,11 @@ export default function TemplateBuilderPage() {
 
       const content = template.contentJson as any;
       if (content?.pageSettings) setPageSettings(content.pageSettings);
+      if (content?.firstPageDifferent) setFirstPageDifferent(true);
       if (content?.headerJson && headerEditor) headerEditor.commands.setContent(content.headerJson);
       if (content?.footerJson && footerEditor) footerEditor.commands.setContent(content.footerJson);
+      if (content?.firstPageHeaderJson && firstPageHeaderEditor) firstPageHeaderEditor.commands.setContent(content.firstPageHeaderJson);
+      if (content?.firstPageFooterJson && firstPageFooterEditor) firstPageFooterEditor.commands.setContent(content.firstPageFooterJson);
       if (editor && template.contentJson) editor.commands.setContent(template.contentJson);
     } catch { setSaveMessage(t("TemplateBuilder.messages.loading_template")); }
     finally { setLoadingTemplate(false); }
@@ -211,6 +277,9 @@ export default function TemplateBuilderPage() {
       (contentJson as any).pageSettings = pageSettings;
       (contentJson as any).headerJson = headerEditor?.getJSON() || null;
       (contentJson as any).footerJson = footerEditor?.getJSON() || null;
+      (contentJson as any).firstPageDifferent = firstPageDifferent;
+      (contentJson as any).firstPageHeaderJson = firstPageDifferent ? (firstPageHeaderEditor?.getJSON() || null) : null;
+      (contentJson as any).firstPageFooterJson = firstPageDifferent ? (firstPageFooterEditor?.getJSON() || null) : null;
 
       const payload = {
         name: templateName.trim(), description: templateDescription.trim() || undefined,
@@ -279,6 +348,38 @@ export default function TemplateBuilderPage() {
     setZoom((prev) => Math.min(200, Math.max(50, prev + delta)));
   }, []);
 
+  // Handle image upload for header/footer mini-editors
+  const handleHeaderFooterImageUpload = useCallback((targetEditor: any) => {
+    imageTargetEditorRef.current = targetEditor;
+    headerFooterImageRef.current?.click();
+  }, []);
+
+  const onHeaderFooterImageSelected = useCallback((event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    const targetEditor = imageTargetEditorRef.current;
+    if (!file || !targetEditor) return;
+
+    import("../../api/templateImageApi").then(({ uploadTemplateImage }) => {
+      const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+      uploadTemplateImage(file).then((result) => {
+        const fullUrl = result.url.startsWith("http") ? result.url : `${baseUrl}${result.url}`;
+        targetEditor.chain().focus().setImage({ src: fullUrl }).run();
+      });
+    });
+    event.target.value = "";
+  }, []);
+
+  // Render mini toolbar for header/footer (passed to PaginatedCanvas)
+  const renderMiniToolbar = useCallback((hfEditor: any, label: string) => {
+    return (
+      <MiniEditorToolbar
+        editor={hfEditor}
+        label={label}
+        onInsertImage={handleHeaderFooterImageUpload}
+      />
+    );
+  }, [handleHeaderFooterImageUpload]);
+
   if (loadingTemplate) {
     return (
       <div className="flex min-h-screen bg-background">
@@ -294,6 +395,9 @@ export default function TemplateBuilderPage() {
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
+
+        {/* Hidden file input for header/footer image uploads */}
+        <input ref={headerFooterImageRef} type="file" accept="image/*" onChange={onHeaderFooterImageSelected} className="hidden" />
 
         {/* ── Top Bar ──────────────────────────────────────────── */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card">
@@ -370,6 +474,53 @@ export default function TemplateBuilderPage() {
                       className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
                   </div>
                 </div>
+
+                {/* Header/Footer Options */}
+                <div className="pt-3 border-t border-border">
+                  <div className="flex items-center justify-between mb-3">
+                    <h4 className="text-xs font-semibold text-foreground uppercase tracking-wide">Header &amp; Footer</h4>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <span className="text-xs text-muted-foreground">Different first page</span>
+                      <button
+                        type="button"
+                        onClick={() => setFirstPageDifferent(!firstPageDifferent)}
+                        className="relative w-10 h-5 rounded-full transition-colors duration-200"
+                        style={{ backgroundColor: firstPageDifferent ? "hsl(var(--primary))" : "hsl(var(--muted))" }}
+                      >
+                        <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-transform duration-200 ${
+                          firstPageDifferent ? "translate-x-5" : "translate-x-0.5"
+                        }`} />
+                      </button>
+                    </label>
+                  </div>
+                  {firstPageDifferent && (
+                    <p className="text-xs text-muted-foreground mb-2">
+                      Page 1 shows a unique header/footer. Pages 2+ use the default header/footer below.
+                    </p>
+                  )}
+                </div>
+
+                {/* Default Header/Footer editors (shown when firstPageDifferent, for pages 2+) */}
+                {firstPageDifferent && (
+                  <div className="space-y-3 pt-2 border-t border-border">
+                    <h5 className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide">Default Header &amp; Footer (Pages 2+)</h5>
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[10px] text-muted-foreground mb-1">Default Header</label>
+                        <div className="border border-border rounded-md bg-background p-2 min-h-[48px]">
+                          <EditorContent editor={headerEditor} />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[10px] text-muted-foreground mb-1">Default Footer</label>
+                        <div className="border border-border rounded-md bg-background p-2 min-h-[48px]">
+                          <EditorContent editor={footerEditor} />
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 <div className="pt-3 border-t border-border">
                   <h4 className="text-xs font-semibold text-foreground mb-3 uppercase tracking-wide">Page Format</h4>
                   <PageSetup settings={pageSettings ?? DEFAULT_PAGE_SETTINGS} onChange={setPageSettings} />
@@ -390,36 +541,21 @@ export default function TemplateBuilderPage() {
               <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />
             </div>
 
-            {/* ── Editor Canvas with Header/Footer ── */}
+            {/* ── Paginated Editor Canvas ── */}
             <div className="flex-1 overflow-y-auto bg-muted/20">
-              <div className="mx-auto my-6 bg-card border border-border rounded-lg shadow-sm transition-all duration-200" style={canvasStyle}>
-
-                {/* Header zone */}
-                <div
-                  className="border-b border-dashed border-border/50 px-8 py-2 min-h-[36px] cursor-text group relative"
-                  title="Header — repeats on every page"
-                >
-                  <div className="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/40 uppercase tracking-widest opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                    Header
-                  </div>
-                  <EditorContent editor={headerEditor} />
-                </div>
-
-                {/* Main content */}
-                <EditorContent editor={editor} />
-
-                {/* Footer zone */}
-                <div
-                  className="border-t border-dashed border-border/50 px-8 py-2 min-h-[36px] cursor-text group relative"
-                  title="Footer — repeats on every page"
-                >
-                  <div className="absolute left-2 top-1/2 -translate-y-1/2 text-[9px] text-muted-foreground/40 uppercase tracking-widest opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
-                    Footer
-                  </div>
-                  <EditorContent editor={footerEditor} />
-                </div>
-              </div>
-              {zoom < 100 && <div style={{ height: "200px" }} />}
+              <PaginatedCanvas
+                editor={editor}
+                headerEditor={firstPageDifferent ? headerEditor : headerEditor}
+                footerEditor={firstPageDifferent ? footerEditor : footerEditor}
+                firstPageHeaderEditor={firstPageHeaderEditor}
+                firstPageFooterEditor={firstPageFooterEditor}
+                firstPageDifferent={firstPageDifferent}
+                pageSettings={pageSettings}
+                zoom={zoom}
+                canvasStyle={canvasStyle}
+                onPageCountChange={setPageCount}
+                renderMiniToolbar={renderMiniToolbar}
+              />
             </div>
 
             {/* Status Bar */}
@@ -428,8 +564,10 @@ export default function TemplateBuilderPage() {
                 <span>{wordCount.words} words</span>
                 <span>{wordCount.characters} chars</span>
                 <span>{placeholders.length} fields</span>
+                <span>{pageCount} {pageCount === 1 ? "page" : "pages"}</span>
                 <span className="text-muted-foreground/60">
                   {PAGE_SIZE_PRESETS[pageSettings.pageSize]?.label ?? "Letter"} · {pageSettings.orientation}
+                  {firstPageDifferent && " · Different 1st page"}
                 </span>
               </div>
               <div className="flex items-center gap-1">
