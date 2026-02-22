@@ -1,6 +1,7 @@
 // components/TemplateBuilder/PlaceholderDialog.tsx
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { X, Info, Sparkles, Check } from "lucide-react";
+import { useLanguageContext } from "../../context/LanguageContext";
 
 export interface PlaceholderConfig {
   key: string;
@@ -21,27 +22,27 @@ interface PlaceholderDialogProps {
   existingKeys?: string[];
 }
 
-// Each field type has a unique hue so the dialog header & buttons change color.
-// We use HSL inline styles instead of Tailwind gradient classes so they
-// respect the theme and don't require hardcoded colors.
-const FIELD_TYPES = [
-  { value: "text" as const, label: "Text", icon: "Aa", description: "Single line text input",
-    hue: "217, 91%, 60%" },       // blue-ish
-  { value: "number" as const, label: "Number", icon: "#", description: "Numeric input only",
-    hue: "160, 84%, 39%" },       // emerald-ish
-  { value: "date" as const, label: "Date", icon: "📅", description: "Date picker",
-    hue: "38, 92%, 50%" },        // amber-ish
-  { value: "dropdown" as const, label: "Dropdown", icon: "▾", description: "Select from list",
-    hue: "271, 76%, 53%" },       // purple-ish
-  { value: "checkbox" as const, label: "Checkbox", icon: "☑", description: "Yes/No toggle",
-    hue: "347, 77%, 50%" },       // rose-ish
-  { value: "textarea" as const, label: "Long Text", icon: "¶", description: "Multi-line text",
-    hue: "189, 94%, 43%" },       // cyan-ish
-] as const;
-
 export default function PlaceholderDialog({
   isOpen, onClose, onSubmit, initialData, existingKeys = [],
 }: PlaceholderDialogProps) {
+  const { t } = useLanguageContext();
+  
+  // Field types with translated labels and descriptions
+  const FIELD_TYPES = useMemo(() => [
+    { value: "text" as const, label: t("TemplateBuilder.placeholder_dialog.field_types.text"), icon: "Aa", description: t("TemplateBuilder.placeholder_dialog.field_type_descriptions.text"),
+      hue: "217, 91%, 60%" },
+    { value: "number" as const, label: t("TemplateBuilder.placeholder_dialog.field_types.number"), icon: "#", description: t("TemplateBuilder.placeholder_dialog.field_type_descriptions.number"),
+      hue: "160, 84%, 39%" },
+    { value: "date" as const, label: t("TemplateBuilder.placeholder_dialog.field_types.date"), icon: "📅", description: t("TemplateBuilder.placeholder_dialog.field_type_descriptions.date"),
+      hue: "38, 92%, 50%" },
+    { value: "dropdown" as const, label: t("TemplateBuilder.placeholder_dialog.field_types.dropdown"), icon: "▾", description: t("TemplateBuilder.placeholder_dialog.field_type_descriptions.dropdown"),
+      hue: "271, 76%, 53%" },
+    { value: "checkbox" as const, label: t("TemplateBuilder.placeholder_dialog.field_types.checkbox"), icon: "☑", description: t("TemplateBuilder.placeholder_dialog.field_type_descriptions.checkbox"),
+      hue: "347, 77%, 50%" },
+    { value: "textarea" as const, label: t("TemplateBuilder.placeholder_dialog.field_types.textarea"), icon: "¶", description: t("TemplateBuilder.placeholder_dialog.field_type_descriptions.textarea"),
+      hue: "189, 94%, 43%" },
+  ] as const, [t]);
+  
   const [config, setConfig] = useState<PlaceholderConfig>({
     key: "", label: "", fieldType: "text", required: true, defaultValue: "", options: [], helpText: "",
   });
@@ -74,17 +75,17 @@ export default function PlaceholderDialog({
   };
 
   const handleSubmit = () => {
-    if (!config.label.trim()) { setError("Label is required"); return; }
-    if (!config.key.trim()) { setError("Key is required"); return; }
+    if (!config.label.trim()) { setError(t("TemplateBuilder.placeholder_dialog.errors.label_required")); return; }
+    if (!config.key.trim()) { setError(t("TemplateBuilder.placeholder_dialog.errors.key_required")); return; }
     if (!/^[a-zA-Z_][a-zA-Z0-9_]*$/.test(config.key)) {
-      setError("Key must start with a letter and contain only letters, numbers, and underscores"); return;
+      setError(t("TemplateBuilder.placeholder_dialog.errors.key_format")); return;
     }
     if (!initialData?.key && existingKeys.includes(config.key)) {
-      setError("This key already exists. Please use a different name."); return;
+      setError(t("TemplateBuilder.placeholder_dialog.errors.key_exists")); return;
     }
     if (config.fieldType === "dropdown") {
       const opts = optionsText.split("\n").map((o) => o.trim()).filter(Boolean);
-      if (opts.length === 0) { setError("Dropdown fields need at least one option"); return; }
+      if (opts.length === 0) { setError(t("TemplateBuilder.placeholder_dialog.errors.dropdown_options_required")); return; }
       config.options = opts;
     }
     onSubmit(config);
@@ -112,7 +113,7 @@ export default function PlaceholderDialog({
               </div>
               <div>
                 <h3 className="text-xl font-bold">
-                  {initialData?.key ? "Edit Dynamic Field" : "Insert Dynamic Field"}
+                  {initialData?.key ? t("TemplateBuilder.placeholder_dialog.edit_title") : t("TemplateBuilder.placeholder_dialog.insert_title")}
                 </h3>
                 <p className="text-white/80 text-sm mt-0.5">{selectedType.description}</p>
               </div>
@@ -129,38 +130,38 @@ export default function PlaceholderDialog({
           {/* Label */}
           <div>
             <label className="block text-sm font-semibold text-foreground mb-2">
-              Field Label <span className="text-destructive">*</span>
+              {t("TemplateBuilder.placeholder_dialog.field_label")} <span className="text-destructive">*</span>
             </label>
             <input ref={labelRef} type="text" value={config.label}
               onChange={(e) => handleLabelChange(e.target.value)}
-              placeholder="e.g., Client Name, Invoice Number, Due Date"
+              placeholder={t("TemplateBuilder.placeholder_dialog.field_label_placeholder")}
               className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all" />
           </div>
 
           {/* Key */}
           <div>
             <label className="block text-sm font-semibold text-foreground mb-2">
-              Variable Key <span className="text-destructive">*</span>
+              {t("TemplateBuilder.placeholder_dialog.variable_key")} <span className="text-destructive">*</span>
             </label>
             <div className="flex items-center gap-2">
               <span className="text-sm text-muted-foreground font-mono font-semibold">${"{"}</span>
               <input type="text" value={config.key}
                 onChange={(e) => setConfig((prev) => ({ ...prev, key: e.target.value }))}
-                placeholder="client_name"
+                placeholder={t("TemplateBuilder.placeholder_dialog.variable_key_placeholder")}
                 className="flex-1 px-4 py-3 rounded-xl border-2 border-border bg-muted/30 text-foreground text-sm font-mono focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all" />
               <span className="text-sm text-muted-foreground font-mono font-semibold">{"}"}</span>
             </div>
             <div className="flex items-start gap-2 mt-2 p-3 bg-primary/5 rounded-lg border border-primary/10">
               <Info className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
               <p className="text-xs text-primary">
-                This is how the field will appear in your template: <code className="font-mono font-semibold">${"{" + (config.key || "field_name") + "}"}</code>
+                {t("TemplateBuilder.placeholder_dialog.variable_key_info")} <code className="font-mono font-semibold">${"{" + (config.key || "field_name") + "}"}</code>
               </p>
             </div>
           </div>
 
           {/* Field Type Grid */}
           <div>
-            <label className="block text-sm font-semibold text-foreground mb-3">Field Type</label>
+            <label className="block text-sm font-semibold text-foreground mb-3">{t("TemplateBuilder.placeholder_dialog.field_type")}</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
               {FIELD_TYPES.map((type) => {
                 const isSelected = config.fieldType === type.value;
@@ -196,52 +197,57 @@ export default function PlaceholderDialog({
           {config.fieldType === "dropdown" && (
             <div className="animate-in slide-in-from-top duration-200">
               <label className="block text-sm font-semibold text-foreground mb-2">
-                Dropdown Options <span className="text-destructive">*</span>
+                {t("TemplateBuilder.placeholder_dialog.dropdown_options")} <span className="text-destructive">*</span>
               </label>
               <textarea value={optionsText} onChange={(e) => setOptionsText(e.target.value)}
-                placeholder={"Option 1\nOption 2\nOption 3"} rows={5}
+                placeholder={t("TemplateBuilder.placeholder_dialog.dropdown_options_placeholder")} rows={5}
                 className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all resize-none font-mono" />
-              <p className="text-xs text-muted-foreground mt-2">Enter one option per line</p>
+              <p className="text-xs text-muted-foreground mt-2">{t("TemplateBuilder.placeholder_dialog.dropdown_options_hint")}</p>
             </div>
           )}
 
           {/* Required Toggle */}
-          <div className="flex items-center justify-between p-4 bg-muted/30 rounded-xl border border-border">
+          <button 
+            type="button" 
+            onClick={() => setConfig((prev) => ({ ...prev, required: !prev.required }))}
+            className="flex items-center justify-between p-4 bg-muted/30 rounded-xl border border-border w-full text-left hover:bg-muted/50 transition-colors cursor-pointer"
+          >
             <div className="flex items-start gap-3">
               <Sparkles className="w-5 h-5 text-accent-foreground mt-0.5" />
               <div>
-                <p className="font-semibold text-sm text-foreground">Required Field</p>
-                <p className="text-xs text-muted-foreground mt-0.5">Users must fill this field before generating the document</p>
+                <p className="font-semibold text-sm text-foreground">{t("TemplateBuilder.placeholder_dialog.required_field")}</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{t("TemplateBuilder.placeholder_dialog.required_field_description")}</p>
               </div>
             </div>
-            <button type="button" onClick={() => setConfig((prev) => ({ ...prev, required: !prev.required }))}
-              className="relative w-14 h-7 rounded-full transition-colors duration-200 ease-in-out"
-              style={{ backgroundColor: config.required ? accentColor : "hsl(var(--muted))" }}>
+            <div
+              className="relative w-14 h-7 rounded-full transition-colors duration-200 ease-in-out flex-shrink-0"
+              style={{ backgroundColor: config.required ? accentColor : "hsl(var(--muted))" }}
+            >
               <span className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow-md transition-transform duration-200 ease-in-out ${
                 config.required ? "translate-x-7" : "translate-x-0.5"
               }`} />
-            </button>
-          </div>
+            </div>
+          </button>
 
           {/* Default Value */}
           <div>
             <label className="block text-sm font-semibold text-foreground mb-2">
-              Default Value <span className="text-muted-foreground text-xs font-normal">(Optional)</span>
+              {t("TemplateBuilder.placeholder_dialog.default_value")} <span className="text-muted-foreground text-xs font-normal">{t("TemplateBuilder.placeholder_dialog.default_value_optional")}</span>
             </label>
             <input type="text" value={config.defaultValue}
               onChange={(e) => setConfig((prev) => ({ ...prev, defaultValue: e.target.value }))}
-              placeholder="Pre-fill with this value"
+              placeholder={t("TemplateBuilder.placeholder_dialog.default_value_placeholder")}
               className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all" />
           </div>
 
           {/* Help Text */}
           <div>
             <label className="block text-sm font-semibold text-foreground mb-2">
-              Help Text <span className="text-muted-foreground text-xs font-normal">(Optional)</span>
+              {t("TemplateBuilder.placeholder_dialog.help_text")} <span className="text-muted-foreground text-xs font-normal">{t("TemplateBuilder.placeholder_dialog.default_value_optional")}</span>
             </label>
             <input type="text" value={config.helpText}
               onChange={(e) => setConfig((prev) => ({ ...prev, helpText: e.target.value }))}
-              placeholder="Helpful instructions or examples"
+              placeholder={t("TemplateBuilder.placeholder_dialog.help_text_placeholder")}
               className="w-full px-4 py-3 rounded-xl border-2 border-border bg-background text-foreground text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent transition-all" />
           </div>
 
@@ -257,12 +263,12 @@ export default function PlaceholderDialog({
         <div className="flex items-center justify-end gap-3 p-6 border-t border-border bg-muted/30">
           <button type="button" onClick={onClose}
             className="px-6 py-2.5 text-sm font-semibold rounded-xl border-2 border-border text-foreground hover:bg-muted transition-colors">
-            Cancel
+            {t("TemplateBuilder.placeholder_dialog.cancel")}
           </button>
           <button type="button" onClick={handleSubmit}
             className="px-6 py-2.5 text-sm font-semibold rounded-xl text-white transition-all hover:shadow-lg hover:scale-105"
             style={{ backgroundColor: accentColor }}>
-            {initialData?.key ? "Update Field" : "Insert Field"}
+            {initialData?.key ? t("TemplateBuilder.placeholder_dialog.update_field") : t("TemplateBuilder.placeholder_dialog.insert_field")}
           </button>
         </div>
       </div>

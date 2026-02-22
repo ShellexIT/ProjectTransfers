@@ -1,5 +1,7 @@
 // components/TemplateBuilder/PlaceholderList.tsx
+import { useMemo } from "react";
 import { Pencil, Trash2, Sparkles } from "lucide-react";
+import { useLanguageContext } from "../../context/LanguageContext";
 
 interface PlaceholderField {
   key: string;
@@ -12,34 +14,35 @@ interface PlaceholderField {
 }
 
 interface PlaceholderListProps {
-  placeholders: PlaceholderField[];
+  readonly placeholders: PlaceholderField[];
   // eslint-disable-next-line no-unused-vars
-  onEdit: (key: string) => void;
+  readonly onEdit: (key: string) => void;
   // eslint-disable-next-line no-unused-vars
-  onRemove: (key: string) => void;
+  readonly onRemove: (key: string) => void;
 }
 
-// Each field type gets a unique accent hue (HSL) for the color bar and badge,
-// while all other colors use CSS variables for theme compatibility.
-const TYPE_CONFIG: Record<string, { hue: string; icon: string; label: string }> = {
-  text:     { hue: "217, 91%, 60%", icon: "Aa", label: "Text" },
-  number:   { hue: "160, 84%, 39%", icon: "#",  label: "Number" },
-  date:     { hue: "38, 92%, 50%",  icon: "📅", label: "Date" },
-  dropdown: { hue: "271, 76%, 53%", icon: "▾",  label: "Dropdown" },
-  checkbox: { hue: "347, 77%, 50%", icon: "☑",  label: "Checkbox" },
-  textarea: { hue: "189, 94%, 43%", icon: "¶",  label: "Long Text" },
-};
-
 export default function PlaceholderList({ placeholders, onEdit, onRemove }: PlaceholderListProps) {
+  const { t } = useLanguageContext();
+
+  // Each field type gets a unique accent hue (HSL) for the color bar and badge,
+  // while all other colors use CSS variables for theme compatibility.
+  const TYPE_CONFIG: Record<string, { hue: string; icon: string; label: string }> = useMemo(() => ({
+    text:     { hue: "217, 91%, 60%", icon: "Aa", label: t("TemplateBuilder.placeholder_dialog.field_types.text") },
+    number:   { hue: "160, 84%, 39%", icon: "#",  label: t("TemplateBuilder.placeholder_dialog.field_types.number") },
+    date:     { hue: "38, 92%, 50%",  icon: "📅", label: t("TemplateBuilder.placeholder_dialog.field_types.date") },
+    dropdown: { hue: "271, 76%, 53%", icon: "▾",  label: t("TemplateBuilder.placeholder_dialog.field_types.dropdown") },
+    checkbox: { hue: "347, 77%, 50%", icon: "☑",  label: t("TemplateBuilder.placeholder_dialog.field_types.checkbox") },
+    textarea: { hue: "189, 94%, 43%", icon: "¶",  label: t("TemplateBuilder.placeholder_dialog.field_types.textarea") },
+  }), [t]);
   if (placeholders.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-8 text-center h-64">
         <div className="w-20 h-20 bg-muted rounded-2xl flex items-center justify-center mb-4">
           <Sparkles className="w-10 h-10 text-muted-foreground/50" />
         </div>
-        <h4 className="text-sm font-semibold text-foreground mb-2">No Dynamic Fields Yet</h4>
+        <h4 className="text-sm font-semibold text-foreground mb-2">{t("TemplateBuilder.dynamic_fields.no_fields_yet")}</h4>
         <p className="text-xs text-muted-foreground max-w-xs">
-          Click the <span className="font-semibold text-primary">"Insert Field"</span> button in the toolbar to add dynamic placeholders to your template.
+          {t("TemplateBuilder.dynamic_fields.no_fields_description")}
         </p>
       </div>
     );
@@ -66,7 +69,7 @@ export default function PlaceholderList({ placeholders, onEdit, onRemove }: Plac
                     <span className="text-base font-semibold text-foreground truncate" title={field.label}>{field.label}</span>
                     {field.required && (
                       <span className="flex-shrink-0 px-1.5 py-0.5 text-[10px] font-bold text-destructive bg-destructive/10 rounded border border-destructive/20">
-                        REQUIRED
+                        {t("TemplateBuilder.dynamic_fields.required_badge")}
                       </span>
                     )}
                   </div>
@@ -78,12 +81,12 @@ export default function PlaceholderList({ placeholders, onEdit, onRemove }: Plac
                 {/* Actions */}
                 <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button type="button" onClick={() => onEdit(field.key)}
-                    className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" title="Edit field">
+                    className="p-1.5 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors" title={t("TemplateBuilder.placeholder_list.edit")}>
                     <Pencil className="w-4 h-4" />
                   </button>
                   <button type="button"
-                    onClick={() => { if (confirm(`Remove field "${field.label}"?`)) onRemove(field.key); }}
-                    className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors" title="Remove field">
+                    onClick={() => { if (confirm(t("TemplateBuilder.placeholder_list.remove_confirm", { label: field.label }))) onRemove(field.key); }}
+                    className="p-1.5 rounded-lg hover:bg-destructive/10 text-muted-foreground hover:text-destructive transition-colors" title={t("TemplateBuilder.placeholder_list.remove")}>
                     <Trash2 className="w-4 h-4" />
                   </button>
                 </div>
@@ -103,22 +106,22 @@ export default function PlaceholderList({ placeholders, onEdit, onRemove }: Plac
                 <div className="space-y-1.5 text-xs">
                   {field.defaultValue && (
                     <div className="flex items-start gap-2 overflow-hidden">
-                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">Default:</span>
+                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">{t("TemplateBuilder.placeholder_list.default")}</span>
                       <span className="text-foreground truncate flex-1" title={field.defaultValue}>{field.defaultValue}</span>
                     </div>
                   )}
                   {field.options.length > 0 && (
                     <div className="flex items-start gap-2 overflow-hidden">
-                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">Options:</span>
+                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">{t("TemplateBuilder.placeholder_list.options")}</span>
                       <span className="text-foreground truncate flex-1" title={field.options.join(", ")}>
                         {field.options.slice(0, 3).join(", ")}
-                        {field.options.length > 3 && ` +${field.options.length - 3} more`}
+                        {field.options.length > 3 && t("TemplateBuilder.placeholder_list.more_options", { count: String(field.options.length - 3) })}
                       </span>
                     </div>
                   )}
                   {field.helpText && (
                     <div className="flex items-start gap-2 overflow-hidden">
-                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">Help:</span>
+                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">{t("TemplateBuilder.placeholder_list.help")}</span>
                       <span className="text-muted-foreground truncate flex-1 italic" title={field.helpText}>{field.helpText}</span>
                     </div>
                   )}
@@ -132,11 +135,11 @@ export default function PlaceholderList({ placeholders, onEdit, onRemove }: Plac
       {/* Summary Footer */}
       <div className="pt-3 mt-2 border-t-2 border-border">
         <div className="flex items-center justify-between px-3 py-2 bg-muted/30 rounded-lg">
-          <span className="text-xs font-semibold text-muted-foreground">Total Fields</span>
+          <span className="text-xs font-semibold text-muted-foreground">{t("TemplateBuilder.dynamic_fields.total_fields")}</span>
           <span className="text-sm font-bold text-foreground">{placeholders.length}</span>
         </div>
         <div className="flex items-center justify-between px-3 py-2 mt-1">
-          <span className="text-xs text-muted-foreground">Required</span>
+          <span className="text-xs text-muted-foreground">{t("TemplateBuilder.dynamic_fields.required")}</span>
           <span className="text-xs font-semibold text-foreground">{placeholders.filter(p => p.required).length}</span>
         </div>
       </div>

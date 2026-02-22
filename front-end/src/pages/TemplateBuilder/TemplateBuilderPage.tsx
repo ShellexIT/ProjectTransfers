@@ -2,6 +2,7 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
+import { useLanguageContext } from "../../context/LanguageContext";
 import StarterKit from "@tiptap/starter-kit";
 import Underline from "@tiptap/extension-underline";
 import TextAlign from "@tiptap/extension-text-align";
@@ -62,6 +63,7 @@ export default function TemplateBuilderPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get("id");
+  const { t } = useLanguageContext();
 
   // Template metadata
   const [templateName, setTemplateName] = useState("");
@@ -194,13 +196,13 @@ export default function TemplateBuilderPage() {
       if (content?.headerJson && headerEditor) headerEditor.commands.setContent(content.headerJson);
       if (content?.footerJson && footerEditor) footerEditor.commands.setContent(content.footerJson);
       if (editor && template.contentJson) editor.commands.setContent(template.contentJson);
-    } catch { setSaveMessage("Failed to load template"); }
+    } catch { setSaveMessage(t("TemplateBuilder.messages.loading_template")); }
     finally { setLoadingTemplate(false); }
   };
 
   const handleSave = async (publish = false) => {
     if (!editor) return;
-    if (!templateName.trim()) { setSaveMessage("Please enter a template name"); return; }
+    if (!templateName.trim()) { setSaveMessage(t("TemplateBuilder.messages.enter_name")); return; }
 
     publish ? setPublishing(true) : setSaving(true);
 
@@ -231,10 +233,10 @@ export default function TemplateBuilderPage() {
         window.history.replaceState(null, "", `/template-builder?id=${saved.id}`);
       }
 
-      setSaveMessage(publish ? "Template published!" : "Template saved!");
+      setSaveMessage(publish ? t("TemplateBuilder.messages.template_published") : t("TemplateBuilder.messages.template_saved"));
       setTimeout(() => setSaveMessage(""), 3000);
     } catch (error: any) {
-      setSaveMessage(String(error?.response?.data?.error || error?.message || "Save failed"));
+      setSaveMessage(String(error?.response?.data?.error || error?.message || t("TemplateBuilder.messages.save_failed")));
     } finally { setSaving(false); setPublishing(false); }
   };
 
@@ -301,9 +303,9 @@ export default function TemplateBuilderPage() {
             </button>
             <div className="flex items-center gap-2 text-sm text-muted-foreground">
               <FileText className="w-4 h-4" />
-              <span>Templates</span>
+              <span>{t("TemplateBuilder.breadcrumbs.templates")}</span>
               <ChevronRight className="w-3 h-3" />
-              <span className="text-foreground font-medium">{templateId ? "Edit" : "New"} Template</span>
+              <span className="text-foreground font-medium">{templateId ? t("TemplateBuilder.breadcrumbs.edit") : t("TemplateBuilder.breadcrumbs.new")} {t("TemplateBuilder.new_template")}</span>
             </div>
           </div>
 
@@ -324,13 +326,13 @@ export default function TemplateBuilderPage() {
             <button onClick={() => handleSave(false)} disabled={saving}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              Save
+              {t("TemplateBuilder.actions.save")}
             </button>
 
             <button onClick={() => handleSave(true)} disabled={publishing}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors disabled:opacity-50">
               {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-              {isPublished ? "Update & Publish" : "Publish"}
+              {isPublished ? t("TemplateBuilder.actions.update_publish") : t("TemplateBuilder.actions.publish")}
             </button>
           </div>
         </div>
@@ -344,27 +346,27 @@ export default function TemplateBuilderPage() {
               <div className="px-6 py-4 border-b border-border bg-muted/30 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                   <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1">Template Name *</label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">{t("TemplateBuilder.settings.template_name")} *</label>
                     <input type="text" value={templateName} onChange={(e) => setTemplateName(e.target.value)}
-                      placeholder="e.g. Invoice Template"
+                      placeholder={t("TemplateBuilder.settings.template_name_placeholder")}
                       className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1">Category</label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">{t("TemplateBuilder.settings.category")}</label>
                     <select value={templateCategory} onChange={(e) => setTemplateCategory(e.target.value)}
                       className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring">
-                      <option value="general">General</option>
-                      <option value="contract">Contract</option>
-                      <option value="invoice">Invoice</option>
-                      <option value="letter">Letter</option>
-                      <option value="report">Report</option>
-                      <option value="proposal">Proposal</option>
+                      <option value="general">{t("TemplateBuilder.categories.general")}</option>
+                      <option value="contract">{t("TemplateBuilder.categories.contract")}</option>
+                      <option value="invoice">{t("TemplateBuilder.categories.invoice")}</option>
+                      <option value="letter">{t("TemplateBuilder.categories.letter")}</option>
+                      <option value="report">{t("TemplateBuilder.categories.report")}</option>
+                      <option value="proposal">{t("TemplateBuilder.categories.other")}</option>
                     </select>
                   </div>
                   <div>
-                    <label className="block text-xs font-medium text-muted-foreground mb-1">Description</label>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">{t("TemplateBuilder.settings.description")}</label>
                     <input type="text" value={templateDescription} onChange={(e) => setTemplateDescription(e.target.value)}
-                      placeholder="Short description"
+                      placeholder={t("TemplateBuilder.settings.description_placeholder")}
                       className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
                   </div>
                 </div>
@@ -451,14 +453,14 @@ export default function TemplateBuilderPage() {
             <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
               {!rightPanelCollapsed && (
                 <div className="flex-1 min-w-0">
-                  <h3 className="text-sm font-semibold text-foreground">Dynamic Fields</h3>
-                  <p className="text-xs text-muted-foreground mt-0.5">Fields that become form inputs</p>
+                  <h3 className="text-sm font-semibold text-foreground">{t("TemplateBuilder.dynamic_fields.title")}</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">{t("TemplateBuilder.dynamic_fields.subtitle")}</p>
                 </div>
               )}
               <button
                 onClick={() => setRightPanelCollapsed(!rightPanelCollapsed)}
                 className="p-1.5 rounded-lg hover:bg-muted transition-colors flex-shrink-0"
-                title={rightPanelCollapsed ? "Expand panel" : "Collapse panel"}
+                title={rightPanelCollapsed ? t("TemplateBuilder.dynamic_fields.expand_panel") : t("TemplateBuilder.dynamic_fields.collapse_panel")}
               >
                 {rightPanelCollapsed ? (
                   <ChevronLeft className="w-4 h-4" />
