@@ -415,4 +415,67 @@ describe("DocumentService", () => {
       ).rejects.toThrow("Database constraint error");
     });
   });
+
+  describe("deleteMultipleDocuments", () => {
+    it("should delete multiple documents successfully", async () => {
+      const userId = 1;
+      const documentIds = [1, 2, 3];
+
+      mockDocumentRepository.deleteDocument
+        .mockResolvedValueOnce({
+          id: 1,
+          documentName: "Doc 1",
+          fileSize: 100,
+        })
+        .mockResolvedValueOnce({
+          id: 2,
+          documentName: "Doc 2",
+          fileSize: 200,
+        })
+        .mockResolvedValueOnce({
+          id: 3,
+          documentName: "Doc 3",
+          fileSize: 300,
+        });
+
+      const result = await documentService.deleteMultipleDocuments(documentIds, userId);
+
+      expect(mockDocumentRepository.deleteDocument).toHaveBeenCalledTimes(3);
+      expect(result.success).toBe(3);
+      expect(result.failed).toBe(0);
+      expect(result.results).toHaveLength(3);
+    });
+
+    it("should handle mixed success and failure", async () => {
+      const userId = 1;
+      const documentIds = [1, 2, 3];
+
+      mockDocumentRepository.deleteDocument
+        .mockResolvedValueOnce({
+          id: 1,
+          documentName: "Doc 1",
+          fileSize: 100,
+        })
+        .mockResolvedValueOnce(null)
+        .mockRejectedValueOnce(new Error("Delete failed"));
+
+      const result = await documentService.deleteMultipleDocuments(documentIds, userId);
+
+      expect(result.success).toBe(1);
+      expect(result.failed).toBe(2);
+      expect(result.results).toEqual([
+        expect.objectContaining({ documentId: 1, success: true }),
+        expect.objectContaining({
+          documentId: 2,
+          success: false,
+          error: "Document not found or no permission",
+        }),
+        expect.objectContaining({
+          documentId: 3,
+          success: false,
+          error: "Delete failed",
+        }),
+      ]);
+    });
+  });
 });
