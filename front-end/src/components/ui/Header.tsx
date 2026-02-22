@@ -1,4 +1,4 @@
-import { FileText, Settings, LogOut, HelpCircle } from "lucide-react";
+import { Settings, LogOut, HelpCircle, ChevronRight } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
 import { useState } from "react";
