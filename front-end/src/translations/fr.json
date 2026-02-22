@@ -741,6 +741,8 @@
         },
         "confirm": {
             "delete": "Êtes-vous sûr de vouloir supprimer ce modèle ?"
+        }
+    },
     "Admin": {
         "dashboard": {
             "title": "Tableau de Bord Administrateur",
