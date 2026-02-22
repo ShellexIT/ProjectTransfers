@@ -54,17 +54,15 @@ export default function Sidebar() {
   }, [theme]);
 
   const linkStyling = (path: string) =>
-    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${
-      location.pathname === path
-        ? "bg-(--hovering) text-sidebar-primary font-medium"
-        : "text-sidebar-foreground hover:text-foreground"
+    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${location.pathname === path || (path === "/admin" && location.pathname.startsWith("/admin"))
+      ? "bg-(--hovering) text-sidebar-primary font-medium"
+      : "text-sidebar-foreground hover:text-foreground"
     }`;
 
   return (
     <div
-      className={`bg-sidebar border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${
-        isOpen ? "w-64" : "w-16"
-      }`}
+      className={`bg-sidebar border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${isOpen ? "w-64" : "w-16"
+        }`}
     >
       {/* Header */}
       <div className="flex flex-row items-center justify-between">

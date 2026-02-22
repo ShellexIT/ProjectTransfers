@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback } from "react";
 import { Plus, Search, X, ChevronLeft, Star, Download, Trash2 } from "lucide-react";
 import { useLoaderData, useNavigate } from "react-router-dom";
-import Sidebar from "../components/ui/Sidebar";
 import { useAuthContext, type User } from "../context/authContext";
 import {
   Table,
@@ -16,7 +15,6 @@ import { templateApiService } from "../services/dataFetchingApi";
 import { templateFavoriteApi } from "../services/templateFavoriteApi";
 import { formatLastOpenedDate } from "../utils/formatting";
 import { SourceDocument } from "../types/document";
-import Header from "../components/ui/Header";
 import { useLanguageContext } from "../context/LanguageContext";
 
 export default function TemplatePage() {
@@ -422,9 +420,8 @@ export default function TemplatePage() {
   const tabsStyling = (tabName: "all" | "favs") => ({
     display: "flex",
     padding: "0.25rem 1rem",
-    borderBottom: `2px solid ${
-      activeTab === tabName ? "var(--tab-highlight)" : "var(--tab-inactive)"
-    }`,
+    borderBottom: `2px solid ${activeTab === tabName ? "var(--tab-highlight)" : "var(--tab-inactive)"
+      }`,
     color: activeTab === tabName ? "var(--tab-highlight)" : "var(--foreground)",
     cursor: "pointer",
   });
@@ -543,7 +540,7 @@ export default function TemplatePage() {
             <div className="flex w-full gap-2">
               <div className=" flex flex-2 items-center border dark:border-2 border-border rounded-(--radius) p-1"
               >
-                <Search className={` ${searchTerm == "" ? 'text-foreground/50': 'text-foreground'}`} />
+                <Search className={` ${searchTerm == "" ? 'text-foreground/50' : 'text-foreground'}`} />
                 <input
                   id="template-search"
                   value={searchTerm}
@@ -574,8 +571,8 @@ export default function TemplatePage() {
             {filteredTemplatesList(searchTerm).length} {t("TemplatesPage.total_templates")}
           </p>
 
-          {/* Bulk Actions Bar */}
-          {selectedTemplates.size > 0 && (
+          {/* Bulk Actions Bar — admin only */}
+          {isAdmin && selectedTemplates.size > 0 && (
             <div className="m-2 px-3 py-4 bg-foreground/10 rounded-lg flex items-center justify-between gap-4 ">
               <span className="text-foreground font-medium">
                 {t("TemplatesPage.table.selected_count", { count: String(selectedTemplates.size) })}
@@ -584,7 +581,7 @@ export default function TemplatePage() {
                 <Button
                   onClick={handleBulkDownload}
                   disabled={isDownloading !== null || isDeleting !== null}
-                  className = {`bg-primary text-foreground hover:opacity-90 px-2 py-4 radius-lg transition-opacity flex items-center font-sans gap-2 
+                  className={`bg-primary text-foreground hover:opacity-90 px-2 py-4 radius-lg transition-opacity flex items-center font-sans gap-2 
                     ${isDownloading !== null || isDeleting !== null ? 'cursor-not-allowed opacity-60' : 'cursor-pointer'}`}
                 >
                   <Download size={16} />
@@ -604,12 +601,12 @@ export default function TemplatePage() {
           )}
 
           <div className="m-2 overflow-hidden border border-border rounded-lg shadow-md"
-            // style={{
-            //   margin: "0.5rem",
-            //   overflow: "hidden",
-            //   borderRadius: "var(--radius)",
-            //   boxShadow: "var(--shadow-md)",
-            // }}
+          // style={{
+          //   margin: "0.5rem",
+          //   overflow: "hidden",
+          //   borderRadius: "var(--radius)",
+          //   boxShadow: "var(--shadow-md)",
+          // }}
           >
             <div style={{ maxHeight: "75vh", overflowY: "auto" }}>
               <Table className="bg-card text-(--card-foreground) ">
@@ -629,8 +626,8 @@ export default function TemplatePage() {
                 <TableBody>
                   {Object.keys(rootFolders).length === 0 && !isLoadingFavorites && (
                     <TableRow className="pointer-events-none">
-                      <TableCell colSpan={7} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
-                        {activeTab === "favs" 
+                      <TableCell colSpan={8} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
+                        {activeTab === "favs"
                           ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
                           : t("TemplatesPage.table.no_templates")}
                       </TableCell>
@@ -654,47 +651,44 @@ export default function TemplatePage() {
                     };
 
                     const node = getNodeAtPath(currentPath);
-                      if (!node) {
-                        elems.push(
-                          <TableRow key="no-node" className="pointer-events-none">
-                            <TableCell colSpan={7}> 
-                              {activeTab === "favs" 
-                                ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
-                                : t("TemplatesPage.table.no_templates")}
-                            </TableCell>
-                          </TableRow>
-                        );
-                        return elems;
-                      }
-
-                      // Calculate select all state
-                      const filesInCurrentFolder = node.files;
-                      const allFilesSelected = filesInCurrentFolder.length > 0 && 
-                        filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
-                      const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
-                      const isIndeterminate = someFilesSelected && !allFilesSelected;
-
-                    
-                      if (currentPath.length > 0 || filesInCurrentFolder.length > 0) {
+                    if (!node) {
                       elems.push(
-                        <TableRow key={`breadcrumb-${currentPath.join("/")}`} /*style={{ backgroundColor: "var(--muted)" }}*/>
-                        
+                        <TableRow key="no-node" className="pointer-events-none">
+                          <TableCell colSpan={8}>
+                            {activeTab === "favs"
+                              ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
+                              : t("TemplatesPage.table.no_templates")}
+                          </TableCell>
+                        </TableRow>
+                      );
+                      return elems;
+                    }
+
+                    // Calculate select all state
+                    const filesInCurrentFolder = node.files;
+                    const allFilesSelected = filesInCurrentFolder.length > 0 &&
+                      filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
+                    const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
+                    const isIndeterminate = someFilesSelected && !allFilesSelected;
+
+                    if (currentPath.length > 0 || filesInCurrentFolder.length > 0) {
+                      elems.push(
+                        <TableRow key={`breadcrumb-${currentPath.join("/")}`} className="bg-muted/30">
                           <TableCell style={{ textAlign: "center" }}>
                             {filesInCurrentFolder.length > 0 && (
                               <div
-                                className={`w-4 h-4 hover:bg-hovering rounded border flex items-center justify-center cursor-pointer ${
-                                  allFilesSelected
-                                    ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
-                                    : isIndeterminate
+                                className={`w-4 h-4 hover:bg-hovering rounded border flex items-center justify-center cursor-pointer ${allFilesSelected
+                                  ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                  : isIndeterminate
                                     ? "bg-[var(--tab-highlight)]/50 border-[var(--tab-highlight)]"
                                     : "border-[var(--muted-foreground)]"
-                                }`}
-                              style={{
-                                backgroundColor: allFilesSelected
-                                  ? "var(--tab-highlight)"
-                                  : isIndeterminate
-                                    ? "rgba(155, 154, 48, 0.5)"
-                                    : "transparent"
+                                  }`}
+                                style={{
+                                  backgroundColor: allFilesSelected
+                                    ? "var(--tab-highlight)"
+                                    : isIndeterminate
+                                      ? "rgba(155, 154, 48, 0.5)"
+                                      : "transparent"
                                 }}
                                 onClick={(e) => {
                                   e.stopPropagation();
@@ -763,17 +757,17 @@ export default function TemplatePage() {
                       const isSelected = selectedTemplates.has(row.id);
 
                       elems.push(
-                        <TableRow 
-                          key={`file-${i}`} 
-                          className={`hover:bg-(--hovering) ${isSelected ? "border-l-2 border-l-(--tab-highlight)  bg-accent/10":"border-none bg-card"}`}
+                        <TableRow
+                          key={`file-${i}`}
+                          className={`hover:bg-(--hovering) ${isSelected ? "border-l-2 border-l-(--tab-highlight) bg-accent/10" : "border-none bg-card"}`}
                         >
                           {/* Checkbox column — admin only */}
                           <TableCell style={{ textAlign: "center" }}>
                             {isAdmin && (
                               <div
                                 className={`w-4 h-4 rounded border flex items-center justify-center cursor-pointer ${isSelected
-                                    ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
-                                    : "border-[var(--muted-foreground)]"
+                                  ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                  : "border-[var(--muted-foreground)]"
                                   }`}
                                 style={{
                                   backgroundColor: isSelected ? "var(--tab-highlight)" : "transparent"

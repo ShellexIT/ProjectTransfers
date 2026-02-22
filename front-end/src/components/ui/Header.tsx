@@ -146,8 +146,9 @@ export default function Header({ location }: { location?: string }) {
               </p>
             </div>
           </div>
-          <div className="flex items-center gap-4">
-
+          {/* Right: Actions */}
+          <div className="flex items-center gap-1">
+            {/* Help */}
             <button
               className="relative p-2 rounded-lg transition-all duration-200"
               onClick={handleHelpClick}
@@ -254,7 +255,6 @@ export default function Header({ location }: { location?: string }) {
           </div>
         </div>
       </header>
-
       <div>
         <SettingsModal
           isOpen={settingsOpen}
