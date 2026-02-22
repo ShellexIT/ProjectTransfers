@@ -136,7 +136,17 @@ const DocumentCreationWizard: React.FC = () => {
 
   const fetchUserDocuments = useCallback(async () => {
     try {
-      const storedDocuments = await documentApiService.getUserDocuments();
+      const [storedDocuments, sharedDocs] = await Promise.all([
+        documentApiService.getUserDocuments(),
+        documentApiService.getSharedDocuments()
+      ]);
+
+      // deduplicate
+      const mergedDocsMap = new Map();
+      storedDocuments.forEach((doc: any) => mergedDocsMap.set(doc.id, doc));
+      sharedDocs.forEach((doc: any) => mergedDocsMap.set(doc.id, doc));
+
+      const allStoredDocuments = Array.from(mergedDocsMap.values());
 
       // fetch archived documents to know their status
       let archivedIds = new Set<number>();
@@ -147,7 +157,7 @@ const DocumentCreationWizard: React.FC = () => {
         console.error("Failed to fetch archived documents", error);
       }
 
-      const transformedDocuments: GeneratedDocument[] = storedDocuments.map(
+      const transformedDocuments: GeneratedDocument[] = allStoredDocuments.map(
         (doc: any) => ({
           id: doc.id.toString(),
           fileName: doc.documentName,

@@ -78,6 +78,21 @@ const mockProjectFolderController = vi.hoisted(() => ({
   deleteProject: vi.fn((req: any, res: any) => res.status(200).send({ success: true })),
 }));
 
+
+const mockAdminController = {
+  getAllUsers: vi.fn((req, res) => res.status(200).send([])),
+  updateUserRole: vi.fn((req, res) => res.status(200).send({ success: true })),
+  getSystemStats: vi.fn((req, res) => res.status(200).send({ users: 0, documents: 0 })),
+  getAllDocuments: vi.fn((req, res) => res.status(200).send([])),
+  grantDocumentAccess: vi.fn((req, res) => res.status(200).send({ success: true })),
+  revokeDocumentAccess: vi.fn((req, res) => res.status(200).send({ success: true })),
+  getDocumentAccessList: vi.fn((req, res) => res.status(200).send([])),
+  downloadDocument: vi.fn((req, res) => res.status(200).send('File Content')),
+  deleteDocument: vi.fn((req, res) => res.status(200).send({ success: true })),
+  archiveDocument: vi.fn((req, res) => res.status(200).send({ success: true })),
+  unarchiveDocument: vi.fn((req, res) => res.status(200).send({ success: true })),
+};
+
 vi.mock('../container', () => ({
   container: {
     sessionRepository: {
@@ -89,6 +104,7 @@ vi.mock('../container', () => ({
     archiveController: mockArchiveController,
     projectFolderController: mockProjectFolderController,
     templateController: mockTemplateController,
+    adminController: mockAdminController,
     resolve: vi.fn((service: string) => {
       if (service === "SessionService") {
         return {

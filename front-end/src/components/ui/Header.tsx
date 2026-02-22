@@ -89,7 +89,7 @@ export default function Header({ location }: { location?: string }) {
   return (
     <>
       <header
-        className="border-b bg-card"
+        className="border-b bg-background"
         style={{
           borderColor: "var(--border)",
           backdropFilter: "blur(12px)",
@@ -146,7 +146,6 @@ export default function Header({ location }: { location?: string }) {
               </p>
             </div>
           </div>
-
           {/* Right: Actions */}
           <div className="flex items-center gap-1">
             {/* Help */}
@@ -256,7 +255,6 @@ export default function Header({ location }: { location?: string }) {
           </div>
         </div>
       </header>
-
       <div>
         <SettingsModal
           isOpen={settingsOpen}

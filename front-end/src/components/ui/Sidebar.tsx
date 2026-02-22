@@ -16,19 +16,24 @@ import {
   Sun,
   Moon,
   Wand2,  // ← NEW IMPORT
+  Shield,
 } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useViewTransitionNavigate } from "../../hooks/useViewTransitionNavigate";
+import { useAuthContext } from "../../context/authContext";
 
 export default function Sidebar() {
   const navigateWithTransition = useViewTransitionNavigate();
   const location = useLocation();
   
+  const { isAdmin } = useAuthContext();
+
+  // Persist sidebar state in localStorage (from staging)
   const [isOpen, setIsOpen] = useState(() => {
     const saved = localStorage.getItem("sidebarOpen");
     return saved !== null ? JSON.parse(saved) : true;
   });
-  
+
   const { t } = useLanguageContext();
   const [theme, setTheme] = useState(localStorage.getItem("theme") || "light");
 
@@ -55,10 +60,9 @@ export default function Sidebar() {
   }, [theme]);
 
   const linkStyling = (path: string) =>
-    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-muted ${
-      location.pathname === path
-        ? "bg-muted text-foreground font-medium"
-        : "text-muted-foreground hover:text-foreground"
+    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${location.pathname === path || (path === "/admin" && location.pathname.startsWith("/admin"))
+      ? "bg-(--hovering) text-sidebar-primary font-medium"
+      : "text-sidebar-foreground hover:text-foreground"
     }`;
 
   // Helper for matching multiple paths (e.g., /my-templates AND /template-builder)
@@ -71,9 +75,8 @@ export default function Sidebar() {
 
   return (
     <div
-      className={`bg-card border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${
-        isOpen ? "w-64" : "w-16"
-      }`}
+      className={`bg-sidebar border-r border-border sticky top-0 h-screen flex flex-col px-4 py-6 justify-between transition-all duration-300 ${isOpen ? "w-64" : "w-16"
+        }`}
     >
       {/* Header */}
       <div className="flex flex-row items-center justify-between">
@@ -86,7 +89,7 @@ export default function Sidebar() {
               className="cursor-pointer dark:invert"
               alt="Logo"
             />
-            <p className="text-xs tracking-widest text-muted-foreground">
+            <p className="text-xs tracking-widest text-sidebar-foreground">
               {t("sidebar.title")}
             </p>
           </div>
@@ -96,9 +99,9 @@ export default function Sidebar() {
           className="cursor-pointer p-1 rounded hover:bg-muted transition-colors"
         >
           {isOpen ? (
-            <PanelLeftClose className="w-5 h-5 text-foreground" />
+            <PanelLeftClose className="w-5 h-5 text-sidebar-foreground" />
           ) : (
-            <PanelLeftOpen className="w-5 h-5 text-foreground" />
+            <PanelLeftOpen className="w-5 h-5 text-sidebar-foreground" />
           )}
         </div>
       </div>
@@ -106,7 +109,7 @@ export default function Sidebar() {
       {/* Main Menu */}
       <div className="flex flex-col py-4 gap-1 flex-1">
         {isOpen && (
-          <p className="font-semibold tracking-widest text-muted-foreground text-xs mb-2 px-2">
+          <p className="font-semibold tracking-widest text-sidebar-foreground/50 text-s mb-2 px-2">
             {t("sidebar.menu")}
           </p>
         )}
@@ -144,12 +147,22 @@ export default function Sidebar() {
           <FileText className="w-5 h-5" />
           {isOpen && <span className="px-2">{t("sidebar.documents")}</span>}
         </div>
+
+        {isAdmin && (
+          <div
+            className={linkStyling("/admin")}
+            onClick={() => navigateWithTransition("/admin")}
+          >
+            <Shield className="w-5 h-5" />
+            {isOpen && <span className="px-2">Admin</span>}
+          </div>
+        )}
       </div>
 
       {/* Bottom Section */}
       <div className="flex flex-col gap-2">
         <div
-          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-muted transition-colors text-foreground"
+          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-(--hovering) transition-colors text-foreground"
           onClick={toggleTheme}
         >
           {isOpen && (
@@ -167,7 +180,7 @@ export default function Sidebar() {
         </div>
 
         <div
-          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-muted transition-colors text-foreground"
+          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-(--hovering) transition-colors text-foreground"
           onClick={() => navigateWithTransition("/profile")}
         >
           {isOpen && <span className="text-sm">{t("sidebar.profile")}</span>}

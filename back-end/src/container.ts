@@ -50,6 +50,8 @@ import { ProjectFolderRepository } from "./repositories/projectFolderRepository"
 import { DraftRepository } from "./repositories/draftRepository";
 import { DraftService } from "./services/draftService";
 import { DraftController } from "./controllers/draftController";
+import { AdminService } from "./services/adminService";
+import { AdminController } from "./controllers/adminController";
 
 // ─── NEW: Template Builder ───────────────────────────────────────────
 import { TemplateRepository } from "./repositories/templateRepository";
@@ -79,6 +81,7 @@ const archiveService = new ArchiveService(documentRepository);
 const templateFavoriteService = new TemplateFavoriteService(documentRepository);
 const draftService = new DraftService(draftRepository);
 const templateService = new TemplateService(templateRepository);  // ← NEW
+const adminService = new AdminService(pool);
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -102,6 +105,7 @@ const projectFolderController = new ProjectFolderController();
 const templateFavoriteController = new TemplateFavoriteController();
 const draftController = new DraftController();
 const templateController = new TemplateController();  // ← NEW
+const adminController = new AdminController();
 
 // Azure AD Controller
 let azureAdController: AzureAdController;
@@ -159,6 +163,7 @@ export const container = {
   profileRepository,
   draftRepository,
   draftService,
+  adminService,
 
   // Controllers
   draftController,
@@ -168,6 +173,7 @@ export const container = {
   templateRepository,
   templateService,
   templateController,
+  adminController,
 };
 
 // Log container initialization status

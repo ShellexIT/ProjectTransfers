@@ -12,9 +12,11 @@ import { dataFetchingProxy } from "../middlewares/dataFetchingMiddleware";
 import type { Router as ExpressRouter } from "express";
 import { documentCreationProxy } from "../middlewares/documentCreationMiddleware";
 import { authMiddleware } from "../middlewares/authMiddleware";
+import { adminMiddleware } from "../middlewares/adminMiddleware";
 import profileRoutes from "./profileRoutes";
 import projectFolderRoutes from "./projectFolderRoutes";
 import templateRoutes from "./templateRoutes";  // ← NEW
+import adminRoutes from "./adminRoutes";
 
 const router: ExpressRouter = Router();
 
@@ -22,12 +24,15 @@ router.use("/auth", authRoutes);
 router.use("/documents", authMiddleware, documentRoutes);
 router.use("/drafts", authMiddleware, draftRoutes);
 router.use('/auth/azure', azureAdRoutes);
+// Template delete is admin-only — must be registered BEFORE the general data-fetching proxy
+router.delete("/data-fetching/delete-doc", authMiddleware, adminMiddleware, dataFetchingProxy);
 router.use("/data-fetching", authMiddleware, dataFetchingProxy);
 router.use("/document-creation", authMiddleware, documentCreationProxy);
 router.use("/documents", authMiddleware, documentRoutes);
-router.use("/profile", authMiddleware, profileRoutes);
-router.use("/project-folders", authMiddleware, projectFolderRoutes);
-router.use("/templates", authMiddleware, templateRoutes);  // ← NEW
+router.use("/profile", authMiddleware, profileRoutes)
+router.use("/project-folders", authMiddleware, projectFolderRoutes)
+router.use("/profile", authMiddleware, profileRoutes)
+router.use("/admin", authMiddleware, adminRoutes);
 
 router.use("/health", (_req, res) => {
   res.status(200).send("OK");

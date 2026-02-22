@@ -28,7 +28,7 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   const { t } = useLanguageContext();
 
   const isActive = 'border-b-2 border-blue-500 text-foreground bg-card';
-  const inactive = 'text-foreground hover:bg-muted';
+  const inactive = 'border-b-2 border-muted text-foreground hover:bg-muted';
 
   return (
     <div className="w-full py-0.25 px-3 gap-3.25 flex flex-col sm:flex-row items-start sm:items-center justify-start mb-8">

@@ -106,42 +106,66 @@ class DocumentApiService {
     }
   }
 
-  async getDocumentBlobFromBackend(
-  documentId: number
-): Promise<{ blob: Blob; filename: string; mimeType: string }> {
-  const response = await fetch(`/api/documents/download/${documentId}`, {
-    method: 'GET',
-    credentials: 'include'
-  });
+  // Fetch shared documents from backend
+  async getSharedDocuments(): Promise<any[]> {
+    try {
+      const response = await fetch(`/api/documents/shared?t=${Date.now()}`, {
+        method: 'GET',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json'
+        }
+      });
 
-  if (!response.ok) {
-    throw new Error(`Failed to fetch document: ${response.status}`);
-  }
+      if (!response.ok) {
+        console.error('Failed to fetch shared documents:', response.status);
+        return [];
+      }
 
-  const blob = await response.blob();
-  const contentDisposition = response.headers.get('Content-Disposition');
-  const mimeType = response.headers.get('Content-Type') || 'application/octet-stream';
-  let filename = `document_${documentId}.docx`;
-
-  if (contentDisposition) {
-    const match = contentDisposition.match(/filename="(.+)"/);
-    if (match && match[1]) {
-      filename = match[1];
+      const result = await response.json();
+      return result.success && result.data ? result.data : [];
+    } catch (error) {
+      console.error('Error fetching shared documents:', error);
+      return [];
     }
   }
 
-  return { blob, filename, mimeType };
-}
+  async getDocumentBlobFromBackend(
+    documentId: number
+  ): Promise<{ blob: Blob; filename: string; mimeType: string }> {
+    const response = await fetch(`/api/documents/download/${documentId}`, {
+      method: 'GET',
+      credentials: 'include'
+    });
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch document: ${response.status}`);
+    }
+
+    const blob = await response.blob();
+    const contentDisposition = response.headers.get('Content-Disposition');
+    const mimeType = response.headers.get('Content-Type') || 'application/octet-stream';
+    let filename = `document_${documentId}.docx`;
+
+    if (contentDisposition) {
+      const match = contentDisposition.match(/filename="(.+)"/);
+      if (match && match[1]) {
+        filename = match[1];
+      }
+    }
+
+    return { blob, filename, mimeType };
+  }
 
   // Download document from backend by ID
   async downloadDocumentFromBackend(documentId: number): Promise<void> {
     try {
-    const { blob, filename } = await this.getDocumentBlobFromBackend(documentId);
-    await this.downloadDocument(blob, filename);
-  } catch (error) {
-    console.error('Error downloading document from backend:', error);
-    throw error;
-  }
+      const { blob, filename } = await this.getDocumentBlobFromBackend(documentId);
+      await this.downloadDocument(blob, filename);
+    } catch (error) {
+      console.error('Error downloading document from backend:', error);
+      throw error;
+    }
   }
 
   // Test connection method

@@ -233,10 +233,10 @@ export default function UploadTemplatePage() {
 
                 {selectedFiles.length > 0 && (
                   <Button
-                    variant="outline"
+                    variant="destructive"
                     size="sm"
                     onClick={handleClearAll}
-                    className="text-destructive hover:text-destructive"
+                    // className="text-destructive hover:text-destructive"
                   >
                     <X className="w-4 h-4" />
                     {t("UploadPage.clear_all")}
@@ -252,7 +252,7 @@ export default function UploadTemplatePage() {
                 className={`border-2 border-dashed rounded-lg p-12 text-center transition-colors cursor-pointer
                   ${isDragging
                     ? "border-primary bg-primary/10"
-                    : "border-border hover:border-primary hover:bg-muted"
+                    : "border-border hover:border-hovering-border hover:bg-hovering"
                   }
                 `}
               >
@@ -282,7 +282,7 @@ export default function UploadTemplatePage() {
                 </p>
               </div>
 
-              {selectedFiles.length > 0 && (
+              {selectedFiles.length > 0 && ( 
                 <div className="mt-4 space-y-2">
                   <div className="flex items-center justify-between">
                     <p className="text-sm font-medium text-foreground">
@@ -300,7 +300,7 @@ export default function UploadTemplatePage() {
                     </Button>
                   </div>
 
-                  {/* FIX: dark-mode aware list background */}
+                 
                   <div className="max-h-64 overflow-y-auto space-y-2 border border-border rounded-lg p-3 bg-background">
                     {selectedFiles.map((fileWithStatus) => (
                       <div
@@ -346,15 +346,15 @@ export default function UploadTemplatePage() {
                           </div>
                         </div>
 
-                        {fileWithStatus.status !== "uploading" && (
+                        {fileWithStatus.status !== "uploading" &&  fileWithStatus.status !== "success" &&  fileWithStatus.status !== "error" && (
                           <Button
-                            variant="ghost"
+                            variant="destructive"
                             size="icon"
                             onClick={(e) => {
                               e.stopPropagation();
                               handleRemoveFile(fileWithStatus.file);
                             }}
-                            className="shrink-0 text-muted-foreground hover:text-destructive"
+                            className="shrink-0"
                           >
                             <X className="w-4 h-4" />
                           </Button>
@@ -374,7 +374,7 @@ export default function UploadTemplatePage() {
                     ))}
                   </div>
                 </div>
-              )}
+              )} 
 
               <div className="mt-4">
                 <label
@@ -390,7 +390,7 @@ export default function UploadTemplatePage() {
                   value={relativePath}
                   onChange={(e) => setRelativePath(e.target.value)}
                   placeholder={t("UploadPage.optional.placeholder")}
-                  className="w-full px-3 py-2 border border-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  className="w-full px-3 py-2 border border-border hover:border-hovering-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
                 />
 
                 <p className="text-xs text-muted-foreground mt-1">
@@ -461,12 +461,12 @@ export default function UploadTemplatePage() {
                 {t("UploadPage.upload_instructions.title")}
               </h3>
 
-              <ul className="space-y-2 text-sm text-muted-foreground">
+              <ul className="text-sm text-muted-foreground">
 
                 {tArray("UploadPage.upload_instructions.instructions").map((instruction, index) => (
-                  <li key={index} className="flex items-start gap-2">
-                    <span className="text-primary mt-1">•</span>
-                    <span>{instruction}</span>
+                  <li key={index} className="flex items-center gap-2">
+                    <span className="text-primary text-2xl shrink-0 mt-0.5">•</span>
+                    <span className="">{instruction}</span>
                   </li>
                 ))}
               </ul>
