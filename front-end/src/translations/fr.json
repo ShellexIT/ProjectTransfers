@@ -104,7 +104,8 @@
             "delete_failed": "Échec de la suppression du document",
             "document_creation_failed": "Échec de la création du document. Veuillez réessayer.",
             "multiple_document_creation_failed": "Échec de la création de certains documents. Veuillez réessayer.",
-            "download_failed": "Échec du téléchargement du document. Veuillez réessayer."
+            "download_failed": "Échec du téléchargement du document. Veuillez réessayer.",
+            "no_valid_documents_for_delete": "Aucun document valide sélectionné pour la suppression."
         },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
@@ -123,7 +124,12 @@
             "selected_count": "{{count}} document{{plural}} sélectionné{{plural}}",
             "clear_selection": "Effacer la sélection",
             "archive_selected": "Archiver la Sélection",
-            "archiving": "Archivage..."
+            "archiving": "Archivage...",
+            "unarchive_selected": "Désarchiver la Sélection",
+            "unarchiving": "Désarchivage...",
+            "delete_selected": "Supprimer la Sélection",
+            "deleting": "Suppression..."
+
         },
         "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {
@@ -175,7 +181,15 @@
             "confirmation_message": "Êtes-vous sûr de vouloir supprimer \"{{documentName}}\"?",
             "no_button": "Non",
             "yes_button": "Oui",
-            "deleting": "Suppression..."
+            "deleting": "Suppression...",
+            "bulk_title": "Supprimer Plusieurs Documents",
+            "bulk_question": "Êtes-vous sûr de vouloir supprimer définitivement {{count}} document(s)?",
+            "bulk_warning": "Cette action ne peut pas être annulée. Ces documents seront définitivement supprimés.",
+            "bulk_list_label": "Documents à supprimer :",
+            "bulk_more": "...et {{count}} de plus",
+            "confirmation_checkbox": "Je comprends que cela ne peut pas être annulé",
+            "bulk_confirm_button": "Supprimer les Documents",
+            "bulk_cancel_button": "Annuler"
         },
         "empty_folder_state": {
             "title": "{{folderName}} est vide",
@@ -190,6 +204,7 @@
             "name": "Nom du Document",
             "type": "Type",
             "size": "Taille",
+            "select_all": "Tout Sélectionner",
             "download": "Télécharger",
             "preview": "Aperçu",
             "status": "Statut",

@@ -1,4 +1,3 @@
-// src/components/ui/Header.tsx
 import { Settings, LogOut, HelpCircle, ChevronRight } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
@@ -52,6 +51,7 @@ export default function Header({ location }: { location?: string }) {
   const { t } = useLanguageContext();
   const { user } = useAuthContext();
   const { avatarUrl, isLoading } = useAvatar();
+
 
   const handleLogout = async () => {
     try {

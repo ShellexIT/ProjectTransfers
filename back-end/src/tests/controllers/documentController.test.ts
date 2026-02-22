@@ -11,6 +11,7 @@ vi.mock("../../container", () => ({
       getDocument: vi.fn(),
       getDashboardStats: vi.fn(),
       deleteDocument: vi.fn(),
+      deleteMultipleDocuments: vi.fn(),
     },
     documentRepository: {
       shareDocument: vi.fn(),
@@ -845,6 +846,132 @@ describe("DocumentController", () => {
       });
       // Ensure service is not called when validation fails
       expect(container.documentService.deleteDocument).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("deleteMultipleDocuments", () => {
+    it("should delete multiple documents successfully", async () => {
+      const userId = 1;
+      const documentIds = [1, 2, 3];
+
+      (mockRequest as any).userId = userId;
+      mockRequest.body = { documentIds };
+
+      (container.documentService.deleteMultipleDocuments as any).mockResolvedValueOnce({
+        success: 3,
+        failed: 0,
+        results: [],
+      });
+
+      await documentController.deleteMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.documentService.deleteMultipleDocuments).toHaveBeenCalledWith(
+        documentIds,
+        userId
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: true,
+        message: "Deleted 3 documents successfully",
+        data: { success: 3, failed: 0, results: [] },
+      });
+    });
+
+    it("should return 401 when user is not authenticated", async () => {
+      mockRequest.body = { documentIds: [1, 2] };
+
+      await documentController.deleteMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Unauthorized",
+      });
+      expect(container.documentService.deleteMultipleDocuments).not.toHaveBeenCalled();
+    });
+
+    it("should return 400 when documentIds is missing", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.body = {};
+
+      await documentController.deleteMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "documentIds array is required and must not be empty",
+      });
+    });
+
+    it("should return 400 when documentIds is empty", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.body = { documentIds: [] };
+
+      await documentController.deleteMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "documentIds array is required and must not be empty",
+      });
+    });
+
+    it("should return 400 when documentIds contains invalid values", async () => {
+      (mockRequest as any).userId = 1;
+      mockRequest.body = { documentIds: [1, -2, 3] };
+
+      await documentController.deleteMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "All document IDs must be positive numbers",
+      });
+      expect(container.documentService.deleteMultipleDocuments).not.toHaveBeenCalled();
+    });
+
+    it("should handle service errors", async () => {
+      const userId = 1;
+      const documentIds = [1, 2];
+
+      (mockRequest as any).userId = userId;
+      mockRequest.body = { documentIds };
+
+      const error = new Error("Database error");
+      (container.documentService.deleteMultipleDocuments as any).mockRejectedValueOnce(
+        error
+      );
+
+      await documentController.deleteMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(consoleErrorSpy).toHaveBeenCalledWith(
+        "Delete multiple documents error:",
+        error
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: "Failed to delete documents",
+        error: "Database error",
+      });
     });
   });
 

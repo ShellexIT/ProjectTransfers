@@ -182,6 +182,38 @@ export class ArchiveService {
   }
 
   /**
+   * Unarchive multiple documents in batch
+   * @param documentIds - Array of document IDs to unarchive
+   * @param userId - The user ID who owns the documents
+   */
+  public async unarchiveMultipleDocuments(
+    documentIds: number[],
+    userId: number
+  ): Promise<{ success: number; failed: number; results: any[] }> {
+    const results = [];
+    let successCount = 0;
+    let failedCount = 0;
+
+    for (const documentId of documentIds) {
+      try {
+        const result = await this.unarchiveDocument(documentId, userId);
+        results.push({ documentId, ...result });
+        successCount++;
+      } catch (error: any) {
+        results.push({ documentId, success: false, error: error.message });
+        failedCount++;
+      }
+    }
+
+    return {
+      success: successCount,
+      failed: failedCount,
+      results
+    };
+  }
+
+
+  /**
    * Get archive statistics for a user
    * @param userId - The user ID
    */

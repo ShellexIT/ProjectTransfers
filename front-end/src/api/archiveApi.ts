@@ -50,6 +50,17 @@ export interface UnarchiveResult {
   decompressed: boolean;
 }
 
+export interface BatchUnarchiveResult {
+  success: number;
+  failed: number;
+  results: Array<{
+    documentId: number;
+    success: boolean;
+    decompressed?: boolean;
+    error?: string;
+  }>;
+}
+
 export interface ArchiveOldResult {
   archivedCount: number;
   totalSizeReduced: number;
@@ -97,6 +108,50 @@ export async function unarchiveDocument(documentId: number): Promise<UnarchiveRe
   }
 }
 
+export async function unarchiveMultipleDocuments(
+  documentIds: number[]
+): Promise<BatchUnarchiveResult> {
+  try {
+    const response = await api.post("/api/documents/unarchive-batch", {
+      documentIds
+    });
+    return response.data.data as BatchUnarchiveResult;
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to unarchive documents.");
+    throw new Error(message);
+  }
+}
+
+export interface BatchDeleteResult {
+  success: number;
+  failed: number;
+  results: Array<{
+    documentId: number;
+    success: boolean;
+    documentName?: string;
+    fileSize?: number;
+    error?: string;
+  }>;
+}
+
+/**
+ * Permanently delete multiple documents in batch
+ * @param documentIds - Array of document IDs to delete
+ * @returns Batch deletion results
+ */
+export async function deleteMultipleDocuments(
+  documentIds: number[]
+): Promise<BatchDeleteResult> {
+  try {
+    const response = await api.delete("/api/documents/delete-batch", {
+      data: { documentIds }
+    });
+    return response.data.data as BatchDeleteResult;
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to delete documents.");
+    throw new Error(message);
+  }
+}
 
 export async function getArchivedDocuments(limit?: number): Promise<ArchivedDocument[]> {
   try {
