@@ -38,7 +38,7 @@ import {
 import type { PlaceholderField } from "../../api/templateBuilderApi";
 
 import {
-  Save, Upload, ArrowLeft, FileText, Settings, ChevronRight, Loader2,
+  Save, Upload, ArrowLeft, FileText, Settings, ChevronRight, ChevronLeft, Loader2,
   ZoomIn, ZoomOut,
 } from "lucide-react";
 
@@ -83,6 +83,7 @@ export default function TemplateBuilderPage() {
   const [saveMessage, setSaveMessage] = useState("");
   const [zoom, setZoom] = useState(100);
   const [wordCount, setWordCount] = useState({ words: 0, characters: 0 });
+  const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
 
   // ─── Main Editor ───────────────────────────────────────────────────
   const editor = useEditor({
@@ -444,14 +445,33 @@ export default function TemplateBuilderPage() {
           </div>
 
           {/* Right Sidebar */}
-          <div className="w-72 border-l border-border bg-card flex-shrink-0 flex flex-col">
-            <div className="px-4 py-3 border-b border-border">
-              <h3 className="text-sm font-semibold text-foreground">Dynamic Fields</h3>
-              <p className="text-xs text-muted-foreground mt-0.5">Fields that become form inputs</p>
+          <div className={`border-l border-border bg-card flex-shrink-0 flex flex-col transition-all duration-300 ${
+            rightPanelCollapsed ? "w-12" : "w-72"
+          }`}>
+            <div className="px-4 py-3 border-b border-border flex items-center justify-between gap-2">
+              {!rightPanelCollapsed && (
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-sm font-semibold text-foreground">Dynamic Fields</h3>
+                  <p className="text-xs text-muted-foreground mt-0.5">Fields that become form inputs</p>
+                </div>
+              )}
+              <button
+                onClick={() => setRightPanelCollapsed(!rightPanelCollapsed)}
+                className="p-1.5 rounded-lg hover:bg-muted transition-colors flex-shrink-0"
+                title={rightPanelCollapsed ? "Expand panel" : "Collapse panel"}
+              >
+                {rightPanelCollapsed ? (
+                  <ChevronLeft className="w-4 h-4" />
+                ) : (
+                  <ChevronRight className="w-4 h-4" />
+                )}
+              </button>
             </div>
-            <div className="flex-1 overflow-y-auto">
-              <PlaceholderList placeholders={placeholders as any} onEdit={handleEditPlaceholder} onRemove={handleRemovePlaceholder} />
-            </div>
+            {!rightPanelCollapsed && (
+              <div className="flex-1 overflow-y-auto">
+                <PlaceholderList placeholders={placeholders as any} onEdit={handleEditPlaceholder} onRemove={handleRemovePlaceholder} />
+              </div>
+            )}
           </div>
         </div>
       </div>

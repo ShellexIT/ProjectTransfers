@@ -61,16 +61,16 @@ export default function PlaceholderList({ placeholders, onEdit, onRemove }: Plac
             <div className="pl-2">
               {/* Header */}
               <div className="flex items-start justify-between gap-2 mb-2">
-                <div className="flex-1 min-w-0">
+                <div className="flex-1 min-w-0 overflow-hidden">
                   <div className="flex items-center gap-2 mb-1">
-                    <span className="text-base font-semibold text-foreground truncate">{field.label}</span>
+                    <span className="text-base font-semibold text-foreground truncate" title={field.label}>{field.label}</span>
                     {field.required && (
                       <span className="flex-shrink-0 px-1.5 py-0.5 text-[10px] font-bold text-destructive bg-destructive/10 rounded border border-destructive/20">
                         REQUIRED
                       </span>
                     )}
                   </div>
-                  <code className="text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded">
+                  <code className="block text-xs text-muted-foreground font-mono bg-muted px-2 py-1 rounded truncate" title={`\${${field.key}}`}>
                     ${"{" + field.key + "}"}
                   </code>
                 </div>
@@ -102,24 +102,24 @@ export default function PlaceholderList({ placeholders, onEdit, onRemove }: Plac
               {(field.defaultValue || field.helpText || field.options.length > 0) && (
                 <div className="space-y-1.5 text-xs">
                   {field.defaultValue && (
-                    <div className="flex items-start gap-2">
-                      <span className="text-muted-foreground font-medium min-w-[60px]">Default:</span>
-                      <span className="text-foreground truncate flex-1">{field.defaultValue}</span>
+                    <div className="flex items-start gap-2 overflow-hidden">
+                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">Default:</span>
+                      <span className="text-foreground truncate flex-1" title={field.defaultValue}>{field.defaultValue}</span>
                     </div>
                   )}
                   {field.options.length > 0 && (
-                    <div className="flex items-start gap-2">
-                      <span className="text-muted-foreground font-medium min-w-[60px]">Options:</span>
-                      <span className="text-foreground truncate flex-1">
+                    <div className="flex items-start gap-2 overflow-hidden">
+                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">Options:</span>
+                      <span className="text-foreground truncate flex-1" title={field.options.join(", ")}>
                         {field.options.slice(0, 3).join(", ")}
                         {field.options.length > 3 && ` +${field.options.length - 3} more`}
                       </span>
                     </div>
                   )}
                   {field.helpText && (
-                    <div className="flex items-start gap-2">
-                      <span className="text-muted-foreground font-medium min-w-[60px]">Help:</span>
-                      <span className="text-muted-foreground truncate flex-1 italic">{field.helpText}</span>
+                    <div className="flex items-start gap-2 overflow-hidden">
+                      <span className="text-muted-foreground font-medium min-w-[60px] flex-shrink-0">Help:</span>
+                      <span className="text-muted-foreground truncate flex-1 italic" title={field.helpText}>{field.helpText}</span>
                     </div>
                   )}
                 </div>
