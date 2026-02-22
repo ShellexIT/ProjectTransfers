@@ -50,6 +50,7 @@ export default function Header({ location }: { location?: string }) {
   const navigate = useNavigate();
   const { t } = useLanguageContext();
   const { user } = useAuthContext();
+  const { avatarUrl, isLoading } = useAvatar();
 
 
   const handleLogout = async () => {
