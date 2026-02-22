@@ -56,3 +56,32 @@ export async function getSharedDocuments(limit?: number) {
         throw new Error(message);
     }
 }
+
+export interface UnseenShare {
+    id: number;
+    documentName: string;
+    ownerUsername: string;
+    sharedAt: string;
+}
+
+// Get unseen shared documents (for login notification)
+export async function getUnseenSharedDocuments(): Promise<UnseenShare[]> {
+    try {
+        const response = await api.get("/api/documents/share/unseen");
+        return response.data.data as UnseenShare[];
+    } catch (error: unknown) {
+        const message = extractErrorMessage(error, "Failed to fetch unseen shares.");
+        throw new Error(message);
+    }
+}
+
+// Mark all unseen shares as seen
+export async function markSharesAsSeen(): Promise<void> {
+    try {
+        await api.patch("/api/documents/share/mark-seen");
+    } catch (error: unknown) {
+        const message = extractErrorMessage(error, "Failed to mark shares as seen.");
+        throw new Error(message);
+    }
+}
+
