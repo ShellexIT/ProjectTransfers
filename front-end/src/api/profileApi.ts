@@ -4,6 +4,7 @@ export async function updateProfile(data: {
     jobTitle: string;
     department: string;
     avatarFile?: File | null;
+    removeAvatar?: boolean;
 }) {
     try {
         const form = new FormData();
@@ -11,6 +12,8 @@ export async function updateProfile(data: {
         form.append("department", data.department);
         if (data.avatarFile) 
             form.append("avatar", data.avatarFile);
+        if (data.removeAvatar) 
+            form.append("removeAvatar", "true");
 
         const res = await api.put("/api/profile/", form, {
             headers: { "Content-Type": "multipart/form-data" },
