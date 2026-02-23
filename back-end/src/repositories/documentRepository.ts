@@ -360,6 +360,36 @@ export class DocumentRepository {
     await this.pool.query(query, [documentId, sharedWithUserId]);
   }
 
+  // Get unseen shared documents for a user (shares where seen_at IS NULL)
+  public async getUnseenSharedDocuments(userId: number): Promise<Array<{ id: number; documentName: string; ownerUsername: string; sharedAt: Date }>> {
+    const query = `
+      SELECT ds.id, d.document_name, u.username AS owner_username, ds.shared_at
+      FROM "document_share" ds
+      JOIN "document" d ON d.id = ds.document_id
+      JOIN "user" u ON u.id = ds.owner_user_id
+      WHERE ds.shared_with_user_id = $1
+        AND ds.seen_at IS NULL
+        AND d.archived = FALSE
+      ORDER BY ds.shared_at DESC
+    `;
+    const result = await this.pool.query(query, [userId]);
+    return result.rows.map(row => ({
+      id: row.id,
+      documentName: row.document_name,
+      ownerUsername: row.owner_username,
+      sharedAt: row.shared_at,
+    }));
+  }
+
+  // Mark all unseen shares as seen for a user
+  public async markSharedDocumentsAsSeen(userId: number): Promise<void> {
+    const query = `
+      UPDATE "document_share" SET seen_at = NOW()
+      WHERE shared_with_user_id = $1 AND seen_at IS NULL
+    `;
+    await this.pool.query(query, [userId]);
+  }
+
   /**
    * Add a template to user's favorites
    */

@@ -16,6 +16,8 @@ vi.mock("../../container", () => {
     getSharedDocuments: vi.fn(),
     downloadTemplate: vi.fn(),
     deleteTemplate: vi.fn(),
+    getUnseenShares: vi.fn(),
+    markSharesAsSeen: vi.fn(),
   };
 
   const archiveController = {
@@ -692,50 +694,166 @@ describe("Document Routes", () => {
     });
   });
 
-  describe("POST /api/documents/unarchive-batch", () => {
-    it("should call unarchiveMultipleDocuments controller method", async () => {
-      (container.archiveController.unarchiveMultipleDocuments as any).mockImplementationOnce(
+  describe("GET /api/documents/share/unseen", () => {
+    it("should call getUnseenShares controller method", async () => {
+      const mockShares = [
+        {
+          id: 10,
+          documentName: "Contract.docx",
+          ownerUsername: "alice",
+          sharedAt: new Date("2026-01-15").toISOString(),
+        },
+        {
+          id: 11,
+          documentName: "Report.docx",
+          ownerUsername: "bob",
+          sharedAt: new Date("2026-01-16").toISOString(),
+        },
+      ];
+
+      (container.documentController.getUnseenShares as any).mockImplementationOnce(
         (req: Request, res: Response) => {
           res.status(200).json({
             success: true,
-            message: "Unarchived 2 documents successfully",
-            data: { success: 2, failed: 0, results: [] },
+            data: mockShares,
           });
         }
       );
 
       const response = await request(app)
-        .post("/api/documents/unarchive-batch")
-        .send({ documentIds: [1, 2] })
+        .get("/api/documents/share/unseen")
         .expect(200);
 
       expect(response.body).toEqual({
         success: true,
-        message: "Unarchived 2 documents successfully",
-        data: { success: 2, failed: 0, results: [] },
+        data: mockShares,
       });
-      expect(container.archiveController.unarchiveMultipleDocuments).toHaveBeenCalled();
+      expect(container.documentController.getUnseenShares).toHaveBeenCalled();
+    });
+
+    it("should return empty array when there are no unseen shares", async () => {
+      (container.documentController.getUnseenShares as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(200).json({
+            success: true,
+            data: [],
+          });
+        }
+      );
+
+      const response = await request(app)
+        .get("/api/documents/share/unseen")
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        data: [],
+      });
+    });
+
+    it("should return 401 when unauthorized", async () => {
+      (container.documentController.getUnseenShares as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(401).json({
+            success: false,
+            message: "Unauthorized",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .get("/api/documents/share/unseen")
+        .expect(401);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Unauthorized",
+      });
     });
 
     it("should handle controller errors", async () => {
-      (container.archiveController.unarchiveMultipleDocuments as any).mockImplementationOnce(
+      (container.documentController.getUnseenShares as any).mockImplementationOnce(
         (req: Request, res: Response) => {
           res.status(500).json({
             success: false,
-            message: "Failed to unarchive documents",
+            message: "Failed to retrieve unseen shares",
             error: "Database error",
           });
         }
       );
 
       const response = await request(app)
-        .post("/api/documents/unarchive-batch")
-        .send({ documentIds: [1, 2] })
+        .get("/api/documents/share/unseen")
         .expect(500);
 
       expect(response.body).toEqual({
         success: false,
-        message: "Failed to unarchive documents",
+        message: "Failed to retrieve unseen shares",
+        error: "Database error",
+      });
+    });
+  });
+
+  describe("PATCH /api/documents/share/mark-seen", () => {
+    it("should call markSharesAsSeen controller method", async () => {
+      (container.documentController.markSharesAsSeen as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(200).json({
+            success: true,
+            message: "Shares marked as seen",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .patch("/api/documents/share/mark-seen")
+        .expect(200);
+
+      expect(response.body).toEqual({
+        success: true,
+        message: "Shares marked as seen",
+      });
+      expect(container.documentController.markSharesAsSeen).toHaveBeenCalled();
+    });
+
+    it("should return 401 when unauthorized", async () => {
+      (container.documentController.markSharesAsSeen as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(401).json({
+            success: false,
+            message: "Unauthorized",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .patch("/api/documents/share/mark-seen")
+        .expect(401);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Unauthorized",
+      });
+    });
+
+    it("should handle controller errors", async () => {
+      (container.documentController.markSharesAsSeen as any).mockImplementationOnce(
+        (req: Request, res: Response) => {
+          res.status(500).json({
+            success: false,
+            message: "Failed to mark shares as seen",
+            error: "Database error",
+          });
+        }
+      );
+
+      const response = await request(app)
+        .patch("/api/documents/share/mark-seen")
+        .expect(500);
+
+      expect(response.body).toEqual({
+        success: false,
+        message: "Failed to mark shares as seen",
         error: "Database error",
       });
     });

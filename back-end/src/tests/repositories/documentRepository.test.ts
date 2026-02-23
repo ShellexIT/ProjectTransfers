@@ -867,4 +867,167 @@ describe("DocumentRepository", () => {
       ).rejects.toThrow("Database error");
     });
   });
+
+  describe("getUnseenSharedDocuments", () => {
+    it("should return unseen shared documents for a user", async () => {
+      const userId = 2;
+      const mockRows = [
+        {
+          id: 10,
+          document_name: "Contract.docx",
+          owner_username: "alice",
+          shared_at: new Date("2026-01-15"),
+        },
+        {
+          id: 11,
+          document_name: "Report.docx",
+          owner_username: "bob",
+          shared_at: new Date("2026-01-16"),
+        },
+      ];
+
+      (pool.query as any).mockResolvedValueOnce({ rows: mockRows });
+
+      const result = await documentRepository.getUnseenSharedDocuments(userId);
+
+      expect(result).toHaveLength(2);
+      expect(result[0]).toEqual({
+        id: mockRows[0].id,
+        documentName: mockRows[0].document_name,
+        ownerUsername: mockRows[0].owner_username,
+        sharedAt: mockRows[0].shared_at,
+      });
+      expect(result[1]).toEqual({
+        id: mockRows[1].id,
+        documentName: mockRows[1].document_name,
+        ownerUsername: mockRows[1].owner_username,
+        sharedAt: mockRows[1].shared_at,
+      });
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("seen_at IS NULL"),
+        [userId]
+      );
+    });
+
+    it("should filter out archived documents", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      await documentRepository.getUnseenSharedDocuments(userId);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("d.archived = FALSE"),
+        [userId]
+      );
+    });
+
+    it("should return results ordered by shared_at DESC", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      await documentRepository.getUnseenSharedDocuments(userId);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("ORDER BY ds.shared_at DESC"),
+        [userId]
+      );
+    });
+
+    it("should return empty array when there are no unseen shares", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      const result = await documentRepository.getUnseenSharedDocuments(userId);
+
+      expect(result).toEqual([]);
+    });
+
+    it("should join document_share, document, and user tables", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({ rows: [] });
+
+      await documentRepository.getUnseenSharedDocuments(userId);
+
+      const callArg: string = (pool.query as any).mock.calls[0][0];
+      expect(callArg).toContain("document_share");
+      expect(callArg).toContain("document");
+      expect(callArg).toContain("user");
+    });
+
+    it("should handle database errors", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.getUnseenSharedDocuments(userId)
+      ).rejects.toThrow("Database error");
+    });
+  });
+
+  describe("markSharedDocumentsAsSeen", () => {
+    it("should set seen_at to NOW() for all unseen shares of the user", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 3 });
+
+      await documentRepository.markSharedDocumentsAsSeen(userId);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("seen_at = NOW()"),
+        [userId]
+      );
+    });
+
+    it("should only update rows where seen_at IS NULL", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 1 });
+
+      await documentRepository.markSharedDocumentsAsSeen(userId);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("seen_at IS NULL"),
+        [userId]
+      );
+    });
+
+    it("should only update shares for the given user", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 0 });
+
+      await documentRepository.markSharedDocumentsAsSeen(userId);
+
+      expect(pool.query).toHaveBeenCalledWith(
+        expect.stringContaining("shared_with_user_id = $1"),
+        [userId]
+      );
+    });
+
+    it("should resolve without error when there are no unseen shares", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockResolvedValueOnce({ rowCount: 0 });
+
+      await expect(
+        documentRepository.markSharedDocumentsAsSeen(userId)
+      ).resolves.not.toThrow();
+    });
+
+    it("should handle database errors", async () => {
+      const userId = 2;
+
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.markSharedDocumentsAsSeen(userId)
+      ).rejects.toThrow("Database error");
+    });
+  });
 });

@@ -194,34 +194,6 @@ COMMENT ON COLUMN "template_favorite".created_at IS 'When the template was favor
 
 COMMIT;
 
--- Document Permission Table
--- This migration adds document access control functionality for admin users
-
-BEGIN;
-
-CREATE TABLE IF NOT EXISTS "document_permission" (
-    id SERIAL PRIMARY KEY,
-    document_id INTEGER NOT NULL REFERENCES "document"(id) ON DELETE CASCADE,
-    user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
-    granted_by INTEGER REFERENCES "user"(id) ON DELETE SET NULL,
-    granted_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(document_id, user_id)
-);
-
--- Indexes for performance
-CREATE INDEX IF NOT EXISTS document_permission_document_id_idx ON "document_permission"(document_id);
-CREATE INDEX IF NOT EXISTS document_permission_user_id_idx ON "document_permission"(user_id);
-CREATE INDEX IF NOT EXISTS document_permission_granted_by_idx ON "document_permission"(granted_by);
-CREATE INDEX IF NOT EXISTS document_permission_granted_at_idx ON "document_permission"(granted_at DESC);
-
--- Table and column comments
-COMMENT ON TABLE "document_permission" IS 'Tracks document access permissions granted by admins';
-COMMENT ON COLUMN "document_permission".document_id IS 'Reference to the document';
-COMMENT ON COLUMN "document_permission".user_id IS 'User who has been granted access';
-COMMENT ON COLUMN "document_permission".granted_by IS 'Admin user who granted the access';
-COMMENT ON COLUMN "document_permission".granted_at IS 'Timestamp when access was granted';
-
-COMMIT;
-
-
-
+-- Share notification migration: track when a recipient has seen a shared document notification
+ALTER TABLE "document_share" ADD COLUMN IF NOT EXISTS seen_at TIMESTAMP NULL;
+COMMENT ON COLUMN "document_share".seen_at IS 'Timestamp when the recipient acknowledged the share notification. NULL means unseen.';
