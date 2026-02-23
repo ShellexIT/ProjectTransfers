@@ -104,7 +104,8 @@
             "delete_failed": "Échec de la suppression du document",
             "document_creation_failed": "Échec de la création du document. Veuillez réessayer.",
             "multiple_document_creation_failed": "Échec de la création de certains documents. Veuillez réessayer.",
-            "download_failed": "Échec du téléchargement du document. Veuillez réessayer."
+            "download_failed": "Échec du téléchargement du document. Veuillez réessayer.",
+            "no_valid_documents_for_delete": "Aucun document valide sélectionné pour la suppression."
         },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
@@ -123,7 +124,12 @@
             "selected_count": "{{count}} document{{plural}} sélectionné{{plural}}",
             "clear_selection": "Effacer la sélection",
             "archive_selected": "Archiver la Sélection",
-            "archiving": "Archivage..."
+            "archiving": "Archivage...",
+            "unarchive_selected": "Désarchiver la Sélection",
+            "unarchiving": "Désarchivage...",
+            "delete_selected": "Supprimer la Sélection",
+            "deleting": "Suppression..."
+
         },
         "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {
@@ -175,7 +181,15 @@
             "confirmation_message": "Êtes-vous sûr de vouloir supprimer \"{{documentName}}\"?",
             "no_button": "Non",
             "yes_button": "Oui",
-            "deleting": "Suppression..."
+            "deleting": "Suppression...",
+            "bulk_title": "Supprimer Plusieurs Documents",
+            "bulk_question": "Êtes-vous sûr de vouloir supprimer définitivement {{count}} document(s)?",
+            "bulk_warning": "Cette action ne peut pas être annulée. Ces documents seront définitivement supprimés.",
+            "bulk_list_label": "Documents à supprimer :",
+            "bulk_more": "...et {{count}} de plus",
+            "confirmation_checkbox": "Je comprends que cela ne peut pas être annulé",
+            "bulk_confirm_button": "Supprimer les Documents",
+            "bulk_cancel_button": "Annuler"
         },
         "empty_folder_state": {
             "title": "{{folderName}} est vide",
@@ -190,6 +204,7 @@
             "name": "Nom du Document",
             "type": "Type",
             "size": "Taille",
+            "select_all": "Tout Sélectionner",
             "download": "Télécharger",
             "preview": "Aperçu",
             "status": "Statut",
@@ -543,6 +558,358 @@
                 "submitting_button": "Envoi en cours...",
                 "success_message": "Merci de nous avoir contactés ! Nous vous répondrons bientôt.",
                 "error_message": "Une erreur s'est produite lors de l'envoi de votre message. Veuillez réessayer."
+            }
+        }
+    },
+    "TemplateBuilder": {
+        "title": "Éditeur de modèles",
+        "my_templates": "Mes modèles",
+        "create_template": "Créer un modèle",
+        "edit_template": "Modifier le modèle",
+        "new_template": "Nouveau modèle",
+        "breadcrumbs": {
+            "templates": "Modèles",
+            "new": "Nouveau",
+            "edit": "Modifier"
+        },
+        "actions": {
+            "save": "Enregistrer",
+            "publish": "Publier",
+            "update_publish": "Mettre à jour et publier",
+            "back": "Retour aux modèles",
+            "settings": "Paramètres"
+        },
+        "messages": {
+            "template_saved": "Modèle enregistré !",
+            "template_published": "Modèle publié !",
+            "save_failed": "Échec de l'enregistrement",
+            "loading_template": "Échec du chargement du modèle",
+            "enter_name": "Veuillez saisir un nom de modèle"
+        },
+        "settings": {
+            "template_name": "Nom du modèle",
+            "template_name_placeholder": "par ex., Modèle de facture",
+            "category": "Catégorie",
+            "description": "Description",
+            "description_placeholder": "Brève description de ce modèle"
+        },
+        "categories": {
+            "general": "Général",
+            "invoice": "Facture",
+            "contract": "Contrat",
+            "report": "Rapport",
+            "letter": "Lettre",
+            "other": "Autre"
+        },
+        "dynamic_fields": {
+            "title": "Champs dynamiques",
+            "subtitle": "Champs qui deviennent des entrées de formulaire",
+            "no_fields_yet": "Aucun champ dynamique pour l'instant",
+            "no_fields_description": "Cliquez sur le bouton \"Insérer un champ\" dans la barre d'outils pour ajouter des espaces réservés dynamiques à votre modèle.",
+            "total_fields": "Total des champs",
+            "required": "Obligatoire",
+            "required_badge": "OBLIGATOIRE",
+            "expand_panel": "Développer le panneau",
+            "collapse_panel": "Réduire le panneau"
+        },
+        "placeholder_dialog": {
+            "insert_title": "Insérer un champ dynamique",
+            "edit_title": "Modifier le champ dynamique",
+            "field_label": "Libellé du champ",
+            "field_label_placeholder": "par ex., Nom du client, Numéro de facture, Date d'échéance",
+            "variable_key": "Clé de variable",
+            "variable_key_placeholder": "nom_du_client",
+            "variable_key_info": "Voici comment le champ apparaîtra dans votre modèle :",
+            "field_type": "Type de champ",
+            "field_types": {
+                "text": "Texte",
+                "number": "Nombre",
+                "date": "Date",
+                "dropdown": "Liste déroulante",
+                "checkbox": "Case à cocher",
+                "textarea": "Texte long"
+            },
+            "field_type_descriptions": {
+                "text": "Entrée de texte sur une ligne",
+                "number": "Entrée numérique uniquement",
+                "date": "Sélecteur de date",
+                "dropdown": "Sélection dans une liste",
+                "checkbox": "Bascule Oui/Non",
+                "textarea": "Texte multiligne"
+            },
+            "dropdown_options": "Options de liste déroulante",
+            "dropdown_options_placeholder": "Option 1\nOption 2\nOption 3",
+            "dropdown_options_hint": "Entrez une option par ligne",
+            "required_field": "Champ obligatoire",
+            "required_field_description": "Les utilisateurs doivent remplir ce champ avant de générer le document",
+            "default_value": "Valeur par défaut",
+            "default_value_optional": "(Facultatif)",
+            "default_value_placeholder": "Pré-remplir avec cette valeur",
+            "help_text": "Texte d'aide",
+            "help_text_placeholder": "Instructions utiles ou exemples",
+            "cancel": "Annuler",
+            "insert_field": "Insérer le champ",
+            "update_field": "Mettre à jour le champ",
+            "errors": {
+                "label_required": "Le libellé est obligatoire",
+                "key_required": "La clé est obligatoire",
+                "key_format": "La clé doit commencer par une lettre et ne contenir que des lettres, des chiffres et des traits de soulignement",
+                "key_exists": "Cette clé existe déjà. Veuillez utiliser un nom différent.",
+                "dropdown_options_required": "Les champs de liste déroulante nécessitent au moins une option"
+            }
+        },
+        "placeholder_list": {
+            "edit": "Modifier le champ",
+            "remove": "Supprimer le champ",
+            "remove_confirm": "Supprimer le champ \"{{label}}\" ?",
+            "default": "Par défaut :",
+            "options": "Options :",
+            "help": "Aide :",
+            "more_options": "+{{count}} de plus"
+        },
+        "toolbar": {
+            "insert_field": "Insérer un champ dynamique",
+            "undo": "Annuler",
+            "redo": "Rétablir",
+            "bold": "Gras",
+            "italic": "Italique",
+            "underline": "Souligné",
+            "strikethrough": "Barré",
+            "subscript": "Indice",
+            "superscript": "Exposant",
+            "font_family": "Police de caractères",
+            "font_size": "Taille de police",
+            "text_color": "Couleur du texte",
+            "highlight": "Surligner",
+            "align_left": "Aligner à gauche",
+            "align_center": "Centrer",
+            "align_right": "Aligner à droite",
+            "align_justify": "Justifier",
+            "bullet_list": "Liste à puces",
+            "ordered_list": "Liste numérotée",
+            "link": "Insérer un lien",
+            "image": "Insérer une image",
+            "table": "Insérer un tableau",
+            "page_break": "Saut de page"
+        },
+        "page_setup": {
+            "title": "Mise en page",
+            "page_size": "Taille de page",
+            "orientation": "Orientation",
+            "portrait": "Portrait",
+            "landscape": "Paysage",
+            "margins": "Marges",
+            "top": "Haut",
+            "bottom": "Bas",
+            "left": "Gauche",
+            "right": "Droite"
+        }
+    },
+    "MyTemplates": {
+        "title": "Mes modèles",
+        "stats": {
+            "count": "{{count}} modèle",
+            "count_plural": "{{count}} modèles",
+            "published": "{{count}} publié(s)"
+        },
+        "actions": {
+            "new_template": "Nouveau modèle",
+            "create_template": "Créer un modèle",
+            "edit": "Modifier",
+            "duplicate": "Dupliquer",
+            "publish": "Publier",
+            "unpublish": "Dépublier",
+            "delete": "Supprimer"
+        },
+        "search_placeholder": "Rechercher des modèles...",
+        "filters": {
+            "all": "Tous",
+            "published": "Publié",
+            "draft": "Brouillon"
+        },
+        "sort": {
+            "updated": "Dernière modification",
+            "name": "Nom",
+            "status": "Statut"
+        },
+        "status": {
+            "published": "Publié",
+            "draft": "Brouillon"
+        },
+        "table": {
+            "name": "Nom",
+            "status": "Statut",
+            "category": "Catégorie",
+            "updated": "Mis à jour",
+            "actions": "Actions"
+        },
+        "tooltips": {
+            "edit": "Modifier",
+            "duplicate": "Dupliquer",
+            "delete": "Supprimer"
+        },
+        "empty": {
+            "no_templates_title": "Aucun modèle",
+            "no_results_title": "Aucun résultat",
+            "no_templates_subtitle": "Créez votre premier modèle",
+            "no_results_subtitle": "Essayez une autre recherche ou filtre"
+        },
+        "confirm": {
+            "delete": "Êtes-vous sûr de vouloir supprimer ce modèle ?"
+        }
+    },
+    "Admin": {
+        "dashboard": {
+            "title": "Tableau de Bord Administrateur",
+            "subtitle": "Vue d'ensemble du système et contrôles administratifs",
+            "loading": "Chargement du tableau de bord...",
+            "load_error": "Échec du chargement des statistiques système",
+            "stats": {
+                "total_users": "Total Utilisateurs",
+                "total_users_sub": "{{admins}} administrateurs, {{users}} utilisateurs",
+                "total_documents": "Total Documents",
+                "total_documents_sub": "{{count}} créé(s) aujourd'hui",
+                "local_auth": "Utilisateurs Auth Locale",
+                "local_auth_sub": "{{count}} utilisateurs Azure AD",
+                "this_week": "Cette Semaine",
+                "this_week_sub": "{{count}} ce mois-ci"
+            },
+            "quick_actions": {
+                "title": "Actions Rapides",
+                "users": "Gérer les Utilisateurs",
+                "users_desc": "Voir et gérer les rôles des utilisateurs",
+                "documents": "Gestion des Documents",
+                "documents_desc": "Voir, télécharger, archiver, supprimer et gérer l'accès aux documents",
+                "settings": "Paramètres Système",
+                "settings_desc": "Configurer les options du système",
+                "coming_soon": "Bientôt disponible"
+            },
+            "activity": {
+                "title": "Activité Récente",
+                "today": "Documents créés aujourd'hui",
+                "this_week": "Documents créés cette semaine",
+                "this_month": "Documents créés ce mois-ci"
+            }
+        },
+        "users": {
+            "title": "Gestion des Utilisateurs",
+            "subtitle": "Gérer les rôles et permissions des utilisateurs dans le système",
+            "back": "Retour au Tableau de Bord Admin",
+            "loading": "Chargement des utilisateurs...",
+            "stats": {
+                "total": "Total Utilisateurs",
+                "admins": "Administrateurs",
+                "regular": "Utilisateurs Standard",
+                "azure": "Utilisateurs Azure AD"
+            },
+            "search_placeholder": "Rechercher par e-mail, nom d'utilisateur ou nom affiché…",
+            "found_count": "{{count}} utilisateur(s) trouvé(s)",
+            "table": {
+                "user": "Utilisateur",
+                "auth": "Auth",
+                "role": "Rôle",
+                "docs": "Docs",
+                "status": "Statut",
+                "you_badge": "Vous",
+                "azure_ad": "Azure AD",
+                "local": "Locale",
+                "role_admin": "Admin",
+                "role_user": "Utilisateur",
+                "no_users": "Aucun utilisateur ne correspond à votre recherche",
+                "no_users_empty": "Aucun utilisateur trouvé"
+            },
+            "role_modal": {
+                "promote_title": "Promouvoir en Administrateur",
+                "demote_title": "Rétrograder en Utilisateur",
+                "confirm_text": "Êtes-vous sûr de vouloir modifier",
+                "role_to": "en",
+                "this_grants": "Cela accordera un accès administratif complet au système.",
+                "this_removes": "Cela supprimera les privilèges administratifs.",
+                "cancel": "Annuler",
+                "promoting": "Promotion…",
+                "demoting": "Rétrogradation…",
+                "promote_btn": "Promouvoir en Admin",
+                "demote_btn": "Rétrograder en Utilisateur"
+            },
+            "status": {
+                "active": "Actif",
+                "inactive": "Inactif"
+            }
+        },
+        "documents": {
+            "title": "Gestion des Documents",
+            "subtitle": "Voir et gérer tous les documents du système",
+            "back": "Retour au Tableau de Bord Admin",
+            "loading": "Chargement des documents…",
+            "stats": {
+                "total": "Total",
+                "active": "Actifs",
+                "archived": "Archivés"
+            },
+            "search_placeholder": "Rechercher par nom de document ou propriétaire…",
+            "filters": {
+                "status": "Statut Cible:",
+                "status_all": "Tous les Documents",
+                "status_active": "Actifs Uniquement",
+                "status_archived": "Archivés Uniquement",
+                "date_start": "Date de Début",
+                "date_end": "Date de Fin",
+                "clear": "Effacer"
+            },
+            "found_count": "{{count}} document(s) trouvé(s)",
+            "table": {
+                "document": "Document",
+                "owner": "Propriétaire",
+                "status": "Statut",
+                "created": "Créé",
+                "actions": "Actions",
+                "active": "Actif",
+                "archived": "Archivé",
+                "no_documents": "Aucun document ne correspond à votre recherche",
+                "no_documents_empty": "Aucun document trouvé"
+            },
+            "actions": {
+                "preview": "Aperçu",
+                "download": "Télécharger",
+                "archive": "Archiver",
+                "restore": "Restaurer",
+                "share": "Gérer l'Accès",
+                "delete": "Supprimer",
+                "archiving": "Archivage…",
+                "restoring": "Restauration…",
+                "downloading": "Téléchargement…"
+            },
+            "delete_modal": {
+                "title": "Supprimer le Document",
+                "message": "Êtes-vous sûr de vouloir supprimer définitivement",
+                "cannot_undo": "Cette action est irréversible.",
+                "cancel": "Annuler",
+                "deleting": "Suppression…",
+                "delete": "Supprimer"
+            },
+            "share_modal": {
+                "title": "Partager",
+                "owner_label": "Propriétaire :",
+                "grant_title": "Accorder l'Accès",
+                "select_user_placeholder": "— sélectionner un utilisateur —",
+                "grant_btn": "Accorder",
+                "granting": "Octroi…",
+                "access_list_title": "Utilisateurs avec Accès ({{count}})",
+                "loading": "Chargement…",
+                "no_access": "Aucun autre utilisateur n'a accès à ce document.",
+                "granted_by": "Par {{name}}",
+                "revoke": "Révoquer l'Accès",
+                "processing": "Traitement…",
+                "access_count": "{{count}} utilisateur(s) ont accès",
+                "close": "Fermer",
+                "error": "Échec du chargement des détails de partage. Veuillez réessayer."
+            },
+            "preview_modal": {
+                "title": "Aperçu du Document",
+                "close": "Fermer",
+                "loading": "Chargement de l'aperçu…",
+                "unsupported": "L'aperçu est uniquement disponible pour les fichiers .docx.",
+                "error": "Échec du chargement de l'aperçu."
             }
         }
     }

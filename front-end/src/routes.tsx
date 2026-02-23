@@ -1,4 +1,4 @@
-// src/routes.tsx
+// routes.tsx
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import App from './App';
 import { LoginPage } from './pages/Auth/LoginPage';
@@ -13,9 +13,17 @@ import { requireAuthLoader, requireNotAuthLoader } from './loaders/authLoader';
 import ProfilePage from './pages/ProfilePage';
 import HelpPage from './pages/HelpPage';
 import RouteErrorBoundary from './components/ui/RouteErrorBoundary';
+import { requireAdminLoader } from './loaders/adminLoader';
+import AdminDashboard from './pages/Admin/AdminDashboard';
+import UserManagement from './pages/Admin/UserManagement';
+import DocumentAccessControl from './pages/Admin/DocumentAccessControl';
 
 // Layout
 import DashboardLayout from './components/layouts/DashboardLayout';
+
+// Template Builder Pages
+import TemplateBuilderPage from './pages/TemplateBuilder/TemplateBuilderPage';
+import MyTemplatesPage from './pages/TemplateBuilder/MyTemplatesPage';
 
 export const router = createBrowserRouter([
   {
@@ -40,65 +48,94 @@ export const router = createBrowserRouter([
       },
 
       // Protected routes WITH persistent DashboardLayout
-      // The parent loader protects the layout; child loaders provide useLoaderData()
       {
         element: <DashboardLayout />,
         loader: requireAuthLoader,
-        errorElement: <RouteErrorBoundary />,
         children: [
-          // Default redirect
           {
             index: true,
             element: <Navigate to="/dashboard" replace />,
           },
+
+          // Protected routes
           {
-            path: "/dashboard",
+            path: "dashboard",
             loader: requireAuthLoader,
             element: <ShellexDashboard />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/templates",
+            path: "templates",
             loader: requireAuthLoader,
             element: <TemplatePage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/myDocuments",
+            path: "myDocuments",
             loader: requireAuthLoader,
             element: <MyDocumentsPage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/upload-template",
+            path: "upload-template",
             loader: requireAuthLoader,
             element: <UploadTemplatePage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/form",
+            path: "form",
             loader: requireAuthLoader,
             element: <Form />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/profile",
+            path: "profile",
             loader: requireAuthLoader,
             element: <ProfilePage />,
             errorElement: <RouteErrorBoundary />,
           },
           {
-            path: "/help",
+            path: "help",
             loader: requireAuthLoader,
             element: <HelpPage />,
             errorElement: <RouteErrorBoundary />,
           },
+          // Template Builder Routes (From your branch)
+          {
+            path: "/my-templates",
+            loader: requireAuthLoader,
+            element: <MyTemplatesPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          // Admin Routes (From staging)
+          {
+            path: "/admin",
+            loader: requireAdminLoader,
+            element: <AdminDashboard />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/admin/users",
+            loader: requireAdminLoader,
+            element: <UserManagement />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/admin/documents",
+            loader: requireAdminLoader,
+            element: <DocumentAccessControl />,
+            errorElement: <RouteErrorBoundary />,
+          },
         ],
+      },
+      {
+        path: "/template-builder",
+        loader: requireAuthLoader,
+        element: <TemplateBuilderPage />,
+        errorElement: <RouteErrorBoundary />,
       },
     ],
   },
-
-  // Catch-all for 404s
   {
     path: "*",
     element: <RouteErrorBoundary />,

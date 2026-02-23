@@ -10,6 +10,7 @@ vi.mock('../../container', () => ({
       archiveDocument: vi.fn(),
       archiveMultipleDocuments: vi.fn(),
       unarchiveDocument: vi.fn(),
+      unarchiveMultipleDocuments: vi.fn(),
       getArchivedDocuments: vi.fn(),
       getArchiveStats: vi.fn(),
       downloadArchivedDocument: vi.fn(),
@@ -218,6 +219,104 @@ describe('ArchiveController', () => {
       );
 
       expect(mockResponse.status).toHaveBeenCalledWith(401);
+    });
+  });
+
+  describe('unarchiveMultipleDocuments', () => {
+    it('should unarchive multiple documents successfully', async () => {
+      mockRequest.body = { documentIds: [1, 2, 3] };
+      (mockRequest as any).userId = 1;
+
+      vi.mocked(container.archiveService.unarchiveMultipleDocuments).mockResolvedValue({
+        success: 3,
+        failed: 0,
+        results: [],
+      });
+
+      await archiveController.unarchiveMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(container.archiveService.unarchiveMultipleDocuments).toHaveBeenCalledWith(
+        [1, 2, 3],
+        1
+      );
+      expect(mockResponse.status).toHaveBeenCalledWith(200);
+      expect(mockResponse.json).toHaveBeenCalledWith(
+        expect.objectContaining({
+          success: true,
+          message: 'Unarchived 3 documents successfully',
+        })
+      );
+    });
+
+    it('should return 401 if user not authenticated', async () => {
+      mockRequest.body = { documentIds: [1, 2] };
+
+      await archiveController.unarchiveMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(401);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: 'Unauthorized',
+      });
+    });
+
+    it('should return 400 if documentIds is missing', async () => {
+      mockRequest.body = {};
+      (mockRequest as any).userId = 1;
+
+      await archiveController.unarchiveMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: 'documentIds array is required and must not be empty',
+      });
+    });
+
+    it('should return 400 if documentIds is empty', async () => {
+      mockRequest.body = { documentIds: [] };
+      (mockRequest as any).userId = 1;
+
+      await archiveController.unarchiveMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(400);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: 'documentIds array is required and must not be empty',
+      });
+    });
+
+    it('should handle errors from the service', async () => {
+      mockRequest.body = { documentIds: [1, 2] };
+      (mockRequest as any).userId = 1;
+
+      vi.mocked(container.archiveService.unarchiveMultipleDocuments).mockRejectedValue(
+        new Error('Unarchive failed')
+      );
+
+      await archiveController.unarchiveMultipleDocuments(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(500);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        message: 'Failed to unarchive documents',
+        error: 'Unarchive failed',
+      });
     });
   });
 

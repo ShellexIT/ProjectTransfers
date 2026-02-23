@@ -9,7 +9,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       >
         <table
           data-slot="table"
-          className={cn("w-full caption-top text-sm", className)}
+          className={cn("w-full caption-top border-collapse text-sm", className)}
           {...props}
         />
       </div>
@@ -54,7 +54,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       <tr
         data-slot="table-row"
         className={cn(
-          "hover:bg-muted/50 data-[state=selected]:bg-muted border-b border-border transition-colors",
+          "hover:bg-[var(--hovering)]  data-[state=selected]:bg-muted border-b border-border transition-colors",
           className
         )}
         {...props}
@@ -67,7 +67,7 @@ function Table({ className, ...props }: React.ComponentProps<"table">) {
       <th
         data-slot="table-head"
         className={cn(
-          "bg-(--table-header)  text-foreground h-10 px-4 text-left align-middle font-medium whitespace-wrap ",
+          "bg-table-header text-foreground h-10 px-4 text-left align-middle font-medium whitespace-wrap ",
           className
         )}
         {...props}

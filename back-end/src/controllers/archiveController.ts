@@ -141,6 +141,51 @@ export class ArchiveController {
     }
   }
 
+ /**
+   * Unarchive multiple documents
+   * POST /api/documents/unarchive-batch
+   */
+  async unarchiveMultipleDocuments(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+      const { documentIds } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      if (!documentIds || !Array.isArray(documentIds) || documentIds.length === 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'documentIds array is required and must not be empty'
+        });
+      }
+
+      console.info(`Unarchiving ${documentIds.length} documents for user ${userId}`);
+
+      const result = await container.archiveService.unarchiveMultipleDocuments(
+        documentIds,
+        userId
+      );
+
+      return res.status(200).json({
+        success: true,
+        message: `Unarchived ${result.success} documents successfully`,
+        data: result
+      });
+    } catch (error: any) {
+      console.error('Unarchive multiple documents error:', error);
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to unarchive documents',
+        error: error.message
+      });
+    }
+  }
+
   /**
    * Get list of archived documents
    * GET /api/documents/archived

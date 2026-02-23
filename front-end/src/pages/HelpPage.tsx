@@ -300,7 +300,7 @@ export default function HelpPage() {
             </section>
 
             {/* Need More Help Section */}
-            <section className="bg-primary/5 border border-primary/20 rounded-lg p-6">
+            <section className="bg-primary/20 border border-primary/20 rounded-lg p-6">
               <div className="flex items-center justify-center gap-3 mb-3">
                 <LifeBuoy className="w-12 h-12 text-primary" />
                 <h3 className="text-xl font-semibold text-foreground">
@@ -330,7 +330,7 @@ export default function HelpPage() {
                       name="name"
                       required
                       placeholder={getText('HelpPage.support.contact_form.name_placeholder', 'John Doe')}
-                      className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                      className="w-full px-4 py-2 border border-border rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                     />
                     <ValidationError 
                       prefix="Name" 
@@ -351,7 +351,7 @@ export default function HelpPage() {
                       name="email"
                       required
                       placeholder={getText('HelpPage.support.contact_form.email_placeholder', 'your.email@example.com')}
-                      className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
+                      className="w-full px-4 py-2 border border-border rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all"
                     />
                     <ValidationError 
                       prefix="Email" 
@@ -372,7 +372,7 @@ export default function HelpPage() {
                       required
                       rows={5}
                       placeholder={getText('HelpPage.support.contact_form.message_placeholder', 'Describe your issue or question...')}
-                      className="w-full px-4 py-2 border border-border rounded-lg bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
+                      className="w-full px-4 py-2 border border-border rounded-lg bg-card text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent transition-all resize-none"
                     />
                     <ValidationError 
                       prefix="Message" 
