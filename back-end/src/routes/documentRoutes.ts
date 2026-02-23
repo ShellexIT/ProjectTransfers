@@ -3,7 +3,6 @@ import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { container } from "../container";
 import { dataFetchingUploadProxy } from "../middlewares/dataFetchingMiddleware";
-import { ArchiveController } from "../controllers/archiveController";
 
 const router: Router = Router();
 const upload = multer({
@@ -90,13 +89,13 @@ router.post(
 // Unarchive multiple documents in batch
 router.post(
   "/unarchive-batch",
-  asyncHandler(archiveController.unarchiveMultipleDocuments.bind(archiveController))
+  asyncHandler((req, res) => container.archiveController.unarchiveMultipleDocuments(req, res))
 );
 
 // Delete multiple documents in batch
 router.post(
   "/delete-batch",
-  asyncHandler(documentController.deleteMultipleDocuments.bind(documentController))
+  asyncHandler((req, res) => container.documentController.deleteMultipleDocuments(req, res))
 );
 
 // Get list of archived documents
