@@ -17,14 +17,16 @@ router.put(
   upload.single("avatar"),
   asyncHandler(async (req, res) => {
     const userId = (req as any).userId as number;
-    const { jobTitle, department } = req.body;
+    const { jobTitle, department, removeAvatar } = req.body;
+    const shouldRemoveAvatar = removeAvatar === "true" || removeAvatar === true;
     const file = req.file;
 
     const profile = await container.profileRepository.upsert(userId, {
       jobTitle,
       department,
-      avatarData: file ? file.buffer : undefined,
-      avatarMimeType: file ? file.mimetype : undefined,
+      avatarData: shouldRemoveAvatar ? null : file ? file.buffer : undefined,
+      avatarMimeType: shouldRemoveAvatar ? null : file ? file.mimetype : undefined,
+      clearAvatar: shouldRemoveAvatar,
     });
 
     res.json({ profile });
