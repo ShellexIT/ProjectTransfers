@@ -62,6 +62,7 @@ describe("ProfileRepository", () => {
           payload.department,
           payload.avatarData,
           payload.avatarMimeType,
+          false,
         ]
       );
 
