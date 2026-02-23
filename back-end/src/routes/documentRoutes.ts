@@ -3,6 +3,7 @@ import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { container } from "../container";
 import { dataFetchingUploadProxy } from "../middlewares/dataFetchingMiddleware";
+import { ArchiveController } from "../controllers/archiveController";
 
 const router: Router = Router();
 const upload = multer({
