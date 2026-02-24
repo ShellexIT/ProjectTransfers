@@ -228,11 +228,11 @@ export default function MyTemplatesPage() {
                             <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
                             <div className="absolute right-0 top-full mt-1 w-44 bg-card rounded-lg shadow-xl border border-border z-20 py-1">
                               <button onClick={() => { navigate(`/template-builder?id=${tpl.id}`); setOpenMenuId(null); }}
-                                className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-muted transition-colors"><Pencil className="w-4 h-4" /> {t("MyTemplates.actions.edit")}</button>
+                                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"><Pencil className="w-4 h-4" /> {t("MyTemplates.actions.edit")}</button>
                               <button onClick={() => handleDuplicate(tpl.id, tpl.name)}
-                                className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-muted transition-colors"><Copy className="w-4 h-4" /> {t("MyTemplates.actions.duplicate")}</button>
+                                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"><Copy className="w-4 h-4" /> {t("MyTemplates.actions.duplicate")}</button>
                               <button onClick={() => handleTogglePublish(tpl)}
-                                className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-muted transition-colors">
+                                className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors">
                                 {tpl.isPublished ? <><FileX className="w-4 h-4" /> {t("MyTemplates.actions.unpublish")}</> : <><Upload className="w-4 h-4" /> {t("MyTemplates.actions.publish")}</>}
                               </button>
                               <div className="h-px bg-border my-1" />
