@@ -58,21 +58,21 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const activeFontFamily = useMemo(() => {
-    if (!editor) return "Arial";
+    if (!editor?.view) return "Arial";
     const attrs = editor.getAttributes("textStyle");
     if (attrs.fontFamily) {
       const match = FONT_FAMILIES.find((f) => f.value === attrs.fontFamily);
       return match?.label || attrs.fontFamily.split(",")[0].trim();
     }
     return "Arial";
-  }, [editor?.state.selection]);
+  }, [editor?.view, editor?.state.selection]);
 
   const activeFontSize = useMemo(() => {
-    if (!editor) return "14";
+    if (!editor?.view) return "14";
     const attrs = editor.getAttributes("textStyle");
     if (attrs.fontSize) return attrs.fontSize.replace("px", "");
     return "14";
-  }, [editor?.state.selection]);
+  }, [editor?.view, editor?.state.selection]);
 
   if (!editor) return null;
 

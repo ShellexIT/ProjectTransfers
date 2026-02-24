@@ -120,6 +120,7 @@ export default function TemplateBuilderPage() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [loadingTemplate, setLoadingTemplate] = useState(!!editId);
+  const [editorsReady, setEditorsReady] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [zoom, setZoom] = useState(100);
@@ -217,16 +218,21 @@ export default function TemplateBuilderPage() {
       if (node.content) node.content.forEach(walk);
     };
 
-    if (editor) walk(editor.getJSON());
-    if (headerEditor) walk(headerEditor.getJSON());
-    if (footerEditor) walk(footerEditor.getJSON());
+    if (editor?.view) walk(editor.getJSON());
+    if (headerEditor?.view) walk(headerEditor.getJSON());
+    if (footerEditor?.view) walk(footerEditor.getJSON());
     if (firstPageDifferent) {
-      if (firstPageHeaderEditor) walk(firstPageHeaderEditor.getJSON());
-      if (firstPageFooterEditor) walk(firstPageFooterEditor.getJSON());
+      if (firstPageHeaderEditor?.view) walk(firstPageHeaderEditor.getJSON());
+      if (firstPageFooterEditor?.view) walk(firstPageFooterEditor.getJSON());
     }
 
     return fields;
   }, [
+    editor?.view,
+    headerEditor?.view,
+    footerEditor?.view,
+    firstPageHeaderEditor?.view,
+    firstPageFooterEditor?.view,
     editor?.state.doc.content,
     headerEditor?.state.doc.content,
     footerEditor?.state.doc.content,
@@ -239,6 +245,27 @@ export default function TemplateBuilderPage() {
   const canvasStyle = useMemo(() => {
     return getEditorCanvasStyle(pageSettings, zoom);
   }, [pageSettings, zoom]);
+
+  // Check when all editors are ready
+  useEffect(() => {
+    const allReady = !!(
+      editor?.view &&
+      headerEditor?.view &&
+      footerEditor?.view &&
+      firstPageHeaderEditor?.view &&
+      firstPageFooterEditor?.view
+    );
+    if (allReady && !editorsReady) {
+      setEditorsReady(true);
+    }
+  }, [
+    editor?.view,
+    headerEditor?.view,
+    footerEditor?.view,
+    firstPageHeaderEditor?.view,
+    firstPageFooterEditor?.view,
+    editorsReady,
+  ]);
 
   useEffect(() => {
     if (editId && editor) loadTemplate(parseInt(editId));
@@ -333,7 +360,7 @@ export default function TemplateBuilderPage() {
   };
 
   const handleRemovePlaceholder = (key: string) => {
-    if (!editor) return;
+    if (!editor?.view) return;
     const { doc, tr } = editor.state;
     doc.descendants((node, pos) => {
       if (node.type.name === "placeholder" && node.attrs.key === key) {
@@ -380,7 +407,7 @@ export default function TemplateBuilderPage() {
     );
   }, [handleHeaderFooterImageUpload]);
 
-  if (loadingTemplate) {
+  if (loadingTemplate || !editorsReady) {
     return (
       <div className="flex min-h-screen bg-background">
         <Sidebar />
@@ -508,13 +535,13 @@ export default function TemplateBuilderPage() {
                       <div>
                         <label className="block text-[10px] text-muted-foreground mb-1">Default Header</label>
                         <div className="border border-border rounded-md bg-background p-2 min-h-[48px]">
-                          <EditorContent editor={headerEditor} />
+                          {headerEditor?.view && <EditorContent editor={headerEditor} />}
                         </div>
                       </div>
                       <div>
                         <label className="block text-[10px] text-muted-foreground mb-1">Default Footer</label>
                         <div className="border border-border rounded-md bg-background p-2 min-h-[48px]">
-                          <EditorContent editor={footerEditor} />
+                          {footerEditor?.view && <EditorContent editor={footerEditor} />}
                         </div>
                       </div>
                     </div>
@@ -538,24 +565,30 @@ export default function TemplateBuilderPage() {
 
             {/* ── Sticky Toolbar ── */}
             <div className="sticky top-0 z-10">
-              <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />
+              {editor?.view && <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />}
             </div>
 
             {/* ── Paginated Editor Canvas ── */}
             <div className="flex-1 overflow-y-auto bg-muted/20">
-              <PaginatedCanvas
-                editor={editor}
-                headerEditor={firstPageDifferent ? headerEditor : headerEditor}
-                footerEditor={firstPageDifferent ? footerEditor : footerEditor}
-                firstPageHeaderEditor={firstPageHeaderEditor}
-                firstPageFooterEditor={firstPageFooterEditor}
-                firstPageDifferent={firstPageDifferent}
-                pageSettings={pageSettings}
-                zoom={zoom}
-                canvasStyle={canvasStyle}
-                onPageCountChange={setPageCount}
-                renderMiniToolbar={renderMiniToolbar}
-              />
+              {editor?.view ? (
+                <PaginatedCanvas
+                  editor={editor}
+                  headerEditor={firstPageDifferent ? headerEditor : headerEditor}
+                  footerEditor={firstPageDifferent ? footerEditor : footerEditor}
+                  firstPageHeaderEditor={firstPageHeaderEditor}
+                  firstPageFooterEditor={firstPageFooterEditor}
+                  firstPageDifferent={firstPageDifferent}
+                  pageSettings={pageSettings}
+                  zoom={zoom}
+                  canvasStyle={canvasStyle}
+                  onPageCountChange={setPageCount}
+                  renderMiniToolbar={renderMiniToolbar}
+                />
+              ) : (
+                <div className="flex items-center justify-center min-h-[400px]">
+                  <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                </div>
+              )}
             </div>
 
             {/* Status Bar */}
