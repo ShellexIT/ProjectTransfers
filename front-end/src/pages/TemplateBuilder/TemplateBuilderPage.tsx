@@ -19,6 +19,8 @@ import FontFamily from "@tiptap/extension-font-family";
 import Subscript from "@tiptap/extension-subscript";
 import Superscript from "@tiptap/extension-superscript";
 import CharacterCount from "@tiptap/extension-character-count";
+import { Extension } from "@tiptap/core";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 
 import PlaceholderExtension from "../../components/TemplateBuilder/PlaceholderExtension";
 import { ImageUploadExtension } from "../../components/TemplateBuilder/ImageUploadExtension";
@@ -46,14 +48,136 @@ import {
 
 import "../../styles/template-builder.css";
 
+// ─── Auto-Apply Default Text Color Extension ──────────────────────────
+/**
+ * Extension that automatically applies default text color to new text based on theme.
+ * When users type in dark mode, text gets white color; in light mode, black color.
+ */
+function createAutoColorExtension(getDefaultColor: () => string) {
+  return Extension.create({
+    name: "autoTextColor",
+
+    addProseMirrorPlugins() {
+      return [
+        new Plugin({
+          key: new PluginKey("autoTextColor"),
+          appendTransaction: (transactions, _oldState, newState) => {
+            // Only process if there was a typing change
+            const hasTextChange = transactions.some((tr) => tr.docChanged && !tr.getMeta("preventAutoColor"));
+            if (!hasTextChange) return null;
+
+            const tr = newState.tr;
+            let modified = false;
+            const defaultColor = getDefaultColor();
+
+            // Walk through the document and add color to text that doesn't have it
+            newState.doc.descendants((node, pos) => {
+              if (node.isText) {
+                const marks = node.marks;
+                const hasColorMark = marks.some(
+                  (mark) => mark.type.name === "textStyle" && mark.attrs.color
+                );
+
+                // If text doesn't have a color mark, add the default one
+                if (!hasColorMark && defaultColor) {
+                  const textStyleType = newState.schema.marks.textStyle;
+                  if (textStyleType) {
+                    const colorMark = textStyleType.create({ color: defaultColor });
+                    tr.addMark(pos, pos + node.nodeSize, colorMark);
+                    modified = true;
+                  }
+                }
+              }
+              return true;
+            });
+
+            return modified ? tr : null;
+          },
+        }),
+      ];
+    },
+  });
+}
+
+// ─── Color Normalization for Document Output ──────────────────────────
+/** 
+ * Recursively walks through TipTap JSON and removes theme-specific colors
+ * (white, light colors from dark mode) to ensure document output has
+ * appropriate colors regardless of editor theme when it was created.
+ */
+function normalizeColorsForDocument(json: any): any {
+  if (!json || typeof json !== "object") return json;
+
+  // If this is an array, process each item
+  if (Array.isArray(json)) {
+    return json.map(item => normalizeColorsForDocument(item));
+  }
+
+  // Clone the object to avoid mutations
+  const normalized = { ...json };
+
+  // Process marks array if present
+  if (normalized.marks && Array.isArray(normalized.marks)) {
+    normalized.marks = normalized.marks
+      .map((mark: any) => {
+        // For textStyle marks with color, check if it's a theme color
+        if (mark.type === "textStyle" && mark.attrs?.color) {
+          const color = mark.attrs.color.toLowerCase();
+          
+          // Remove white/very light colors (dark mode theme colors)
+          // These include: white, #fff, #ffffff, rgb(255,255,255), very light grays
+          if (
+            color === "#fff" ||
+            color === "#ffffff" ||
+            color === "white" ||
+            color === "rgb(255, 255, 255)" ||
+            color === "rgb(255,255,255)" ||
+            color.match(/^#[e-f]{6}$/i) // Very light colors (eee-fff range)
+          ) {
+            // Remove the color attribute
+            const restAttrs = { ...mark.attrs };
+            delete restAttrs.color;
+            // If no other attrs remain, filter out this mark entirely
+            if (Object.keys(restAttrs).length === 0) {
+              return null;
+            }
+            return { ...mark, attrs: restAttrs };
+          }
+        }
+        return mark;
+      })
+      .filter(Boolean); // Remove null marks
+
+    // Remove marks array if empty
+    if (normalized.marks.length === 0) {
+      delete normalized.marks;
+    }
+  }
+
+  // Recursively process content array
+  if (normalized.content && Array.isArray(normalized.content)) {
+    normalized.content = normalizeColorsForDocument(normalized.content);
+  }
+
+  // Process other nested objects
+  for (const key in normalized) {
+    if (key !== "marks" && key !== "content" && typeof normalized[key] === "object") {
+      normalized[key] = normalizeColorsForDocument(normalized[key]);
+    }
+  }
+
+  return normalized;
+}
+
 // ─── Shared extension config for header/footer mini-editors ──────────
-function createMiniEditorExtensions() {
+function createMiniEditorExtensions(getDefaultTextColor: () => string) {
   return [
     StarterKit.configure({ heading: false, codeBlock: false, blockquote: false, bulletList: false, orderedList: false }),
     Underline,
     TextAlign.configure({ types: ["paragraph"] }),
     TextStyle,
     Color,
+    createAutoColorExtension(getDefaultTextColor), // Auto-apply text color based on theme
     FontFamily.configure({ types: ["textStyle"] }),
     FontSize,
     ResizableImage.configure({ inline: false, allowBase64: true }),
@@ -101,6 +225,34 @@ export default function TemplateBuilderPage() {
   const editId = searchParams.get("id");
   const { t } = useLanguageContext();
 
+  // Detect current theme for default text color
+  const [currentTheme, setCurrentTheme] = useState<"light" | "dark">(() => {
+    const savedTheme = localStorage.getItem("theme");
+    const isDark = savedTheme === "dark" || document.documentElement.classList.contains("dark");
+    return isDark ? "dark" : "light";
+  });
+
+  // Get default text color based on theme
+  const getDefaultTextColor = () => currentTheme === "dark" ? "#ffffff" : "#000000";
+
+  // Listen for theme changes
+  useEffect(() => {
+    const observer = new MutationObserver(() => {
+      const isDark = document.documentElement.classList.contains("dark");
+      const newTheme = isDark ? "dark" : "light";
+      if (newTheme !== currentTheme) {
+        setCurrentTheme(newTheme);
+      }
+    });
+
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ["class"],
+    });
+
+    return () => observer.disconnect();
+  }, [currentTheme]);
+
   // Template metadata
   const [templateName, setTemplateName] = useState("");
   const [templateDescription, setTemplateDescription] = useState("");
@@ -120,6 +272,7 @@ export default function TemplateBuilderPage() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [loadingTemplate, setLoadingTemplate] = useState(!!editId);
+  const [editorsReady, setEditorsReady] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
   const [zoom, setZoom] = useState(100);
@@ -145,6 +298,7 @@ export default function TemplateBuilderPage() {
       Link.configure({ openOnClick: false, HTMLAttributes: { class: "tiptap-link" } }),
       TextStyle,
       Color,
+      createAutoColorExtension(getDefaultTextColor), // Auto-apply text color based on theme
       Highlight.configure({ multicolor: true }),
       FontFamily.configure({ types: ["textStyle"] }),
       FontSize,
@@ -173,28 +327,28 @@ export default function TemplateBuilderPage() {
 
   // ─── Header Editor (default — pages 2+, or all pages if !firstPageDifferent) ──
   const headerEditor = useEditor({
-    extensions: createMiniEditorExtensions(),
+    extensions: createMiniEditorExtensions(getDefaultTextColor),
     content: "",
     editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
 
   // ─── Footer Editor (default) ──
   const footerEditor = useEditor({
-    extensions: createMiniEditorExtensions(),
+    extensions: createMiniEditorExtensions(getDefaultTextColor),
     content: "",
     editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
 
   // ─── First Page Header Editor ──
   const firstPageHeaderEditor = useEditor({
-    extensions: createMiniEditorExtensions(),
+    extensions: createMiniEditorExtensions(getDefaultTextColor),
     content: "",
     editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
 
   // ─── First Page Footer Editor ──
   const firstPageFooterEditor = useEditor({
-    extensions: createMiniEditorExtensions(),
+    extensions: createMiniEditorExtensions(getDefaultTextColor),
     content: "",
     editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
@@ -217,16 +371,26 @@ export default function TemplateBuilderPage() {
       if (node.content) node.content.forEach(walk);
     };
 
-    if (editor) walk(editor.getJSON());
-    if (headerEditor) walk(headerEditor.getJSON());
-    if (footerEditor) walk(footerEditor.getJSON());
+    if (editor?.view) walk(editor.getJSON());
+    if (headerEditor?.view) walk(headerEditor.getJSON());
+    if (footerEditor?.view) walk(footerEditor.getJSON());
     if (firstPageDifferent) {
-      if (firstPageHeaderEditor) walk(firstPageHeaderEditor.getJSON());
-      if (firstPageFooterEditor) walk(firstPageFooterEditor.getJSON());
+      if (firstPageHeaderEditor?.view) walk(firstPageHeaderEditor.getJSON());
+      if (firstPageFooterEditor?.view) walk(firstPageFooterEditor.getJSON());
     }
 
     return fields;
   }, [
+    editor,
+    headerEditor,
+    footerEditor,
+    firstPageHeaderEditor,
+    firstPageFooterEditor,
+    editor?.view,
+    headerEditor?.view,
+    footerEditor?.view,
+    firstPageHeaderEditor?.view,
+    firstPageFooterEditor?.view,
     editor?.state.doc.content,
     headerEditor?.state.doc.content,
     footerEditor?.state.doc.content,
@@ -240,8 +404,30 @@ export default function TemplateBuilderPage() {
     return getEditorCanvasStyle(pageSettings, zoom);
   }, [pageSettings, zoom]);
 
+  // Check when all editors are ready
+  useEffect(() => {
+    const allReady = !!(
+      editor?.view &&
+      headerEditor?.view &&
+      footerEditor?.view &&
+      firstPageHeaderEditor?.view &&
+      firstPageFooterEditor?.view
+    );
+    if (allReady && !editorsReady) {
+      setEditorsReady(true);
+    }
+  }, [
+    editor?.view,
+    headerEditor?.view,
+    footerEditor?.view,
+    firstPageHeaderEditor?.view,
+    firstPageFooterEditor?.view,
+    editorsReady,
+  ]);
+
   useEffect(() => {
     if (editId && editor) loadTemplate(parseInt(editId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, editor]);
 
   const loadTemplate = async (id: number) => {
@@ -273,13 +459,28 @@ export default function TemplateBuilderPage() {
     publish ? setPublishing(true) : setSaving(true);
 
     try {
-      const contentJson = editor.getJSON();
+      // Get JSON content from all editors
+      let contentJson = editor.getJSON();
+      let headerJson = headerEditor?.getJSON() || null;
+      let footerJson = footerEditor?.getJSON() || null;
+      let firstPageHeaderJson = firstPageDifferent ? (firstPageHeaderEditor?.getJSON() || null) : null;
+      let firstPageFooterJson = firstPageDifferent ? (firstPageFooterEditor?.getJSON() || null) : null;
+
+      // Normalize colors to ensure document output is theme-independent
+      // This removes white/light colors that come from dark mode editing
+      contentJson = normalizeColorsForDocument(contentJson);
+      if (headerJson) headerJson = normalizeColorsForDocument(headerJson);
+      if (footerJson) footerJson = normalizeColorsForDocument(footerJson);
+      if (firstPageHeaderJson) firstPageHeaderJson = normalizeColorsForDocument(firstPageHeaderJson);
+      if (firstPageFooterJson) firstPageFooterJson = normalizeColorsForDocument(firstPageFooterJson);
+
+      // Attach page settings and header/footer content
       (contentJson as any).pageSettings = pageSettings;
-      (contentJson as any).headerJson = headerEditor?.getJSON() || null;
-      (contentJson as any).footerJson = footerEditor?.getJSON() || null;
+      (contentJson as any).headerJson = headerJson;
+      (contentJson as any).footerJson = footerJson;
       (contentJson as any).firstPageDifferent = firstPageDifferent;
-      (contentJson as any).firstPageHeaderJson = firstPageDifferent ? (firstPageHeaderEditor?.getJSON() || null) : null;
-      (contentJson as any).firstPageFooterJson = firstPageDifferent ? (firstPageFooterEditor?.getJSON() || null) : null;
+      (contentJson as any).firstPageHeaderJson = firstPageHeaderJson;
+      (contentJson as any).firstPageFooterJson = firstPageFooterJson;
 
       const payload = {
         name: templateName.trim(), description: templateDescription.trim() || undefined,
@@ -333,7 +534,7 @@ export default function TemplateBuilderPage() {
   };
 
   const handleRemovePlaceholder = (key: string) => {
-    if (!editor) return;
+    if (!editor?.view) return;
     const { doc, tr } = editor.state;
     doc.descendants((node, pos) => {
       if (node.type.name === "placeholder" && node.attrs.key === key) {
@@ -380,7 +581,7 @@ export default function TemplateBuilderPage() {
     );
   }, [handleHeaderFooterImageUpload]);
 
-  if (loadingTemplate) {
+  if (loadingTemplate || !editorsReady) {
     return (
       <div className="flex min-h-screen bg-background">
         <Sidebar />
@@ -508,13 +709,13 @@ export default function TemplateBuilderPage() {
                       <div>
                         <label className="block text-[10px] text-muted-foreground mb-1">Default Header</label>
                         <div className="border border-border rounded-md bg-background p-2 min-h-[48px]">
-                          <EditorContent editor={headerEditor} />
+                          {headerEditor?.view && <EditorContent editor={headerEditor} />}
                         </div>
                       </div>
                       <div>
                         <label className="block text-[10px] text-muted-foreground mb-1">Default Footer</label>
                         <div className="border border-border rounded-md bg-background p-2 min-h-[48px]">
-                          <EditorContent editor={footerEditor} />
+                          {footerEditor?.view && <EditorContent editor={footerEditor} />}
                         </div>
                       </div>
                     </div>
@@ -538,24 +739,30 @@ export default function TemplateBuilderPage() {
 
             {/* ── Sticky Toolbar ── */}
             <div className="sticky top-0 z-10">
-              <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />
+              {editor?.view && <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />}
             </div>
 
             {/* ── Paginated Editor Canvas ── */}
             <div className="flex-1 overflow-y-auto bg-muted/20">
-              <PaginatedCanvas
-                editor={editor}
-                headerEditor={firstPageDifferent ? headerEditor : headerEditor}
-                footerEditor={firstPageDifferent ? footerEditor : footerEditor}
-                firstPageHeaderEditor={firstPageHeaderEditor}
-                firstPageFooterEditor={firstPageFooterEditor}
-                firstPageDifferent={firstPageDifferent}
-                pageSettings={pageSettings}
-                zoom={zoom}
-                canvasStyle={canvasStyle}
-                onPageCountChange={setPageCount}
-                renderMiniToolbar={renderMiniToolbar}
-              />
+              {editor?.view ? (
+                <PaginatedCanvas
+                  editor={editor}
+                  headerEditor={firstPageDifferent ? headerEditor : headerEditor}
+                  footerEditor={firstPageDifferent ? footerEditor : footerEditor}
+                  firstPageHeaderEditor={firstPageHeaderEditor}
+                  firstPageFooterEditor={firstPageFooterEditor}
+                  firstPageDifferent={firstPageDifferent}
+                  pageSettings={pageSettings}
+                  zoom={zoom}
+                  canvasStyle={canvasStyle}
+                  onPageCountChange={setPageCount}
+                  renderMiniToolbar={renderMiniToolbar}
+                />
+              ) : (
+                <div className="flex items-center justify-center min-h-[400px]">
+                  <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+                </div>
+              )}
             </div>
 
             {/* Status Bar */}

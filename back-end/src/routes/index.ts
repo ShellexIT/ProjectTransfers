@@ -32,6 +32,7 @@ router.use("/documents", authMiddleware, documentRoutes);
 router.use("/profile", authMiddleware, profileRoutes)
 router.use("/project-folders", authMiddleware, projectFolderRoutes)
 router.use("/profile", authMiddleware, profileRoutes)
+router.use("/templates", authMiddleware, templateRoutes);
 router.use("/admin", authMiddleware, adminRoutes);
 
 router.use("/health", (_req, res) => {
