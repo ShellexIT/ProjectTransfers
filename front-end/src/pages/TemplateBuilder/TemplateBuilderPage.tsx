@@ -135,7 +135,8 @@ function normalizeColorsForDocument(json: any): any {
             color.match(/^#[e-f]{6}$/i) // Very light colors (eee-fff range)
           ) {
             // Remove the color attribute
-            const { color: _, ...restAttrs } = mark.attrs;
+            const restAttrs = { ...mark.attrs };
+            delete restAttrs.color;
             // If no other attrs remain, filter out this mark entirely
             if (Object.keys(restAttrs).length === 0) {
               return null;
@@ -380,6 +381,11 @@ export default function TemplateBuilderPage() {
 
     return fields;
   }, [
+    editor,
+    headerEditor,
+    footerEditor,
+    firstPageHeaderEditor,
+    firstPageFooterEditor,
     editor?.view,
     headerEditor?.view,
     footerEditor?.view,
@@ -421,6 +427,7 @@ export default function TemplateBuilderPage() {
 
   useEffect(() => {
     if (editId && editor) loadTemplate(parseInt(editId));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, editor]);
 
   const loadTemplate = async (id: number) => {
