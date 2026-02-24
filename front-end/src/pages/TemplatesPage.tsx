@@ -179,10 +179,7 @@ export default function TemplatePage() {
     }
   };
 
-  const handleToggleFavorite = async (
-    template: SourceDocument,
-    e: React.MouseEvent
-  ) => {
+  const handleToggleFavorite = async (template: SourceDocument, e: React.MouseEvent) => {
     e.stopPropagation(); // Prevent row click
     try {
       const result = await templateFavoriteApi.toggleFavorite(
@@ -226,7 +223,7 @@ export default function TemplatePage() {
         const currentNode = getNodeAtPath(currentPath);
 
         // Count remaining favorites in current folder after this change
-        // to heck the files in the current node, excluding the one that was just unfavorited
+        // to check the files in the current node, excluding the one that was just unfavorited
         const remainingFavoritesInFolder = currentNode?.files.filter(
           t => t.id !== template.id // Exclude the one we just unfavorited
         ).length || 0;
@@ -527,12 +524,8 @@ export default function TemplatePage() {
           {/* Tabs, search bar, and new template button */}
           <div className="flex justify-between items-center m-2 gap-3">
             <div className="flex">
-              <button style={tabsStyling("all")} onClick={() => setActiveTab("all")}>
-                {t("TemplatesPage.tabs.all")}
-              </button>
-              <button style={tabsStyling("favs")} onClick={() => setActiveTab("favs")}>
-                {t("TemplatesPage.tabs.favorites")}
-              </button>
+              <button style={tabsStyling("all")} onClick={() => setActiveTab("all")}>{t("TemplatesPage.tabs.all")}</button>
+              <button style={tabsStyling("favs")} onClick={() => setActiveTab("favs")}>{t("TemplatesPage.tabs.favorites")}</button>
             </div>
 
 
@@ -600,16 +593,9 @@ export default function TemplatePage() {
             </div>
           )}
 
-          <div className="m-2 overflow-hidden border border-border rounded-lg shadow-md"
-          // style={{
-          //   margin: "0.5rem",
-          //   overflow: "hidden",
-          //   borderRadius: "var(--radius)",
-          //   boxShadow: "var(--shadow-md)",
-          // }}
-          >
+          <div className="m-2 overflow-hidden border border-border rounded-lg shadow-md">
             <div style={{ maxHeight: "75vh", overflowY: "auto" }}>
-              <Table className="bg-card text-(--card-foreground) ">
+              <Table className="bg-card text-card-foreground ">
                 <TableHeader>
                   <TableRow>
                     <TableHead style={{ width: "5%" }}></TableHead>
@@ -624,16 +610,6 @@ export default function TemplatePage() {
                 </TableHeader>
 
                 <TableBody>
-                  {Object.keys(rootFolders).length === 0 && !isLoadingFavorites && (
-                    <TableRow className="pointer-events-none">
-                      <TableCell colSpan={8} style={{ textAlign: "center", color: "var(--sidebar-section)" }}>
-                        {activeTab === "favs"
-                          ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
-                          : t("TemplatesPage.table.no_templates")}
-                      </TableCell>
-                    </TableRow>
-                  )}
-
                   {(() => {
                     const elems: any[] = [];
 
@@ -650,24 +626,37 @@ export default function TemplatePage() {
                       return node || null;
                     };
 
-                    const node = getNodeAtPath(currentPath);
-                    if (!node) {
-                      elems.push(
+
+                    const getAllFiles = (nodes: Record<string, FolderNode>): SourceDocument[] => {
+                      const files: SourceDocument[] = [];
+                      Object.values(nodes).forEach(node => {
+                        files.push(...node.files);
+                        if (Object.keys(node.children).length > 0) {
+                          files.push(...getAllFiles(node.children));
+                        }
+                      });
+                      return files;
+                    };
+
+                    const node = activeTab === "favs" ? { name: "root", children: rootFolders, files: getAllFiles(rootFolders) } as FolderNode : getNodeAtPath(currentPath);
+                    const isTreeEmpty = Object.keys(rootFolders).length === 0;
+                    const isNodeEmpty = node && Object.keys(node.children).length === 0 && node.files.length === 0;
+
+
+                    if (isTreeEmpty || !node || isNodeEmpty) {
+                      if (isLoadingFavorites) return [];
+                      return [
                         <TableRow key="no-node" className="pointer-events-none">
-                          <TableCell colSpan={8}>
-                            {activeTab === "favs"
-                              ? t("TemplatesPage.table.no_favorites") || "No favorite templates"
-                              : t("TemplatesPage.table.no_templates")}
+                          <TableCell colSpan={8} className="text-center text-muted-foreground">
+                            {activeTab === "favs" ? t("TemplatesPage.table.no_favorites") || "No favorite templates" : t("TemplatesPage.table.no_templates")}
                           </TableCell>
                         </TableRow>
-                      );
-                      return elems;
+                      ]
                     }
 
                     // Calculate select all state
                     const filesInCurrentFolder = node.files;
-                    const allFilesSelected = filesInCurrentFolder.length > 0 &&
-                      filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
+                    const allFilesSelected = filesInCurrentFolder.length > 0 && filesInCurrentFolder.every(f => selectedTemplates.has(f.id));
                     const someFilesSelected = filesInCurrentFolder.some(f => selectedTemplates.has(f.id));
                     const isIndeterminate = someFilesSelected && !allFilesSelected;
 
@@ -678,10 +667,10 @@ export default function TemplatePage() {
                             {filesInCurrentFolder.length > 0 && (
                               <div
                                 className={`w-4 h-4 hover:bg-hovering rounded border flex items-center justify-center cursor-pointer ${allFilesSelected
-                                  ? "bg-[var(--tab-highlight)] border-[var(--tab-highlight)]"
+                                  ? "bg-tab-highlight border-tab-highlight"
                                   : isIndeterminate
-                                    ? "bg-[var(--tab-highlight)]/50 border-[var(--tab-highlight)]"
-                                    : "border-[var(--muted-foreground)]"
+                                    ? "bg-tab-highlight/50 border-tab-highlight"
+                                    : "border-muted-foreground"
                                   }`}
                                 style={{
                                   backgroundColor: allFilesSelected
@@ -732,25 +721,29 @@ export default function TemplatePage() {
                       );
                     }
 
-                    const childKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b));
-                    childKeys.forEach((ck) => {
-                      const child = node.children[ck];
-                      elems.push(
-                        <TableRow
-                          key={`child-${ck}`}
-                          style={{ cursor: "pointer", fontWeight: 600, color: "var(--foreground)" }}
-                          onClick={() => setCurrentPath([...currentPath, ck])}
-                        >
-                          <TableCell></TableCell>
-                          <TableCell colSpan={7}>
-                            <span style={{ paddingLeft: `16px` }}>{ck}</span>
-                            <span style={{ color: "var(--muted-foreground)", marginLeft: "0.5rem" }}>
-                              ({Object.keys(child.children).length} {t("TemplatesPage.table.folders")}, {child.files.length} {t("TemplatesPage.table.files")})
-                            </span>
-                          </TableCell>
-                        </TableRow>
-                      );
-                    });
+                  
+                    if (activeTab !== "favs") {
+                      const childKeys = Object.keys(node.children).sort((a, b) => a.localeCompare(b));
+
+                      childKeys.forEach((ck) => {
+                        const child = node.children[ck];
+                        elems.push(
+                          <TableRow
+                            key={`child-${ck}`}
+                            style={{ cursor: "pointer", fontWeight: 600, color: "var(--foreground)" }}
+                            onClick={() => setCurrentPath([...currentPath, ck])}
+                          >
+                            <TableCell></TableCell>
+                            <TableCell colSpan={7}>
+                              <span style={{ paddingLeft: `16px` }}>{ck}</span>
+                              <span style={{ color: "var(--muted-foreground)", marginLeft: "0.5rem" }}>
+                                ({Object.keys(child.children).length} {t("TemplatesPage.table.folders")}, {child.files.length} {t("TemplatesPage.table.files")})
+                              </span>
+                            </TableCell>
+                          </TableRow>
+                        );
+                      });
+                    }
 
                     node.files.forEach((row, i) => {
                       const isFav = favoriteStatus[row.filePath] || false;
