@@ -172,7 +172,7 @@ export default function PaginatedCanvas({
               </div>
               {isFirstPage && renderMiniToolbar?.(hEditor, getHeaderLabel(pageIndex))}
               {isFirstPage ? (
-                <EditorContent editor={hEditor} />
+                hEditor?.view ? <EditorContent editor={hEditor} /> : null
               ) : (
                 <HeaderFooterMirror editor={hEditor} />
               )}
@@ -213,7 +213,7 @@ export default function PaginatedCanvas({
               </div>
               {isFirstPage && renderMiniToolbar?.(fEditor, getFooterLabel(pageIndex))}
               {isFirstPage ? (
-                <EditorContent editor={fEditor} />
+                fEditor?.view ? <EditorContent editor={fEditor} /> : null
               ) : (
                 <HeaderFooterMirror editor={fEditor} />
               )}
