@@ -60,17 +60,18 @@ export default function Sidebar() {
   }, [theme]);
 
   const linkStyling = (path: string) =>
-    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-(--hovering) ${location.pathname === path || (path === "/admin" && location.pathname.startsWith("/admin"))
+    `flex items-center p-2 rounded-md  cursor-pointer transition-colors hover:bg-hovering ${isOpen ? "" : "justify-center"}
+    ${location.pathname === path || (path === "/admin" && location.pathname.startsWith("/admin"))
       ? "bg-(--hovering) text-sidebar-primary font-medium"
-      : "text-sidebar-foreground hover:text-foreground"
+      : "text-sidebar-foreground hover:text-foreground "
     }`;
 
   // Helper for matching multiple paths (e.g., /my-templates AND /template-builder)
   const linkStylingMulti = (paths: string[]) =>
-    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-muted ${
+    `flex items-center p-2 rounded-md cursor-pointer transition-colors hover:bg-hovering ${
       paths.some((p) => location.pathname.startsWith(p))
-        ? "bg-muted text-foreground font-medium"
-        : "text-muted-foreground hover:text-foreground"
+        ? "bg-muted text-sidebar-primary font-medium"
+        : "text-sidebar-foreground hover:text-foreground"
     }`;
 
   return (
@@ -79,7 +80,7 @@ export default function Sidebar() {
         }`}
     >
       {/* Header */}
-      <div className="flex flex-row items-center justify-between">
+      <div className="flex flex-row h-12 items-center justify-between">
         {isOpen && (
           <div>
             <img
@@ -107,18 +108,18 @@ export default function Sidebar() {
       </div>
 
       {/* Main Menu */}
-      <div className="flex flex-col py-4 gap-1 flex-1">
-        {isOpen && (
-          <p className="font-semibold tracking-widest text-sidebar-foreground/50 text-s mb-2 px-2">
+      <div className="flex flex-col py-4 s gap-1 flex-1">
+        <div className="h-6 flex items-center px-2 mb-2 shrink-0">
+          <p className={`font-semibold  ${isOpen ? "opacity-100" : "opacity-0"} tracking-widest text-sidebar-foreground/50 text-s px-2`}>
             {t("sidebar.menu")}
           </p>
-        )}
+        </div>
 
         <div
           className={linkStyling("/dashboard")}
           onClick={() => navigateWithTransition("/dashboard")}
         >
-          <LayoutDashboard className="w-5 h-5" />
+          <LayoutDashboard className="w-5 h-5 shrink-0" />
           {isOpen && <span className="px-2">{t("sidebar.dashboard")}</span>}
         </div>
 
@@ -126,25 +127,23 @@ export default function Sidebar() {
           className={linkStyling("/templates")}
           onClick={() => navigateWithTransition("/templates")}
         >
-          <PanelsTopLeft className="w-5 h-5" />
+          <PanelsTopLeft className="w-5 h-5 shrink-0" />
           {isOpen && <span className="px-2">{t("sidebar.templates")}</span>}
         </div>
 
-        {/* ─── NEW: Template Builder Link ─────────────────────────── */}
         <div
           className={linkStylingMulti(["/my-templates", "/template-builder"])}
           onClick={() => navigateWithTransition("/my-templates")}
         >
-          <Wand2 className="w-5 h-5" />
+          <Wand2 className="w-5 h-5 shrink-0" />
           {isOpen && <span className="px-2">Template Builder</span>}
         </div>
-        {/* ────────────────────────────────────────────────────────── */}
 
         <div
           className={linkStyling("/myDocuments")}
           onClick={() => navigateWithTransition("/myDocuments")}
         >
-          <FileText className="w-5 h-5" />
+          <FileText className="w-5 h-5 shrink-0" />
           {isOpen && <span className="px-2">{t("sidebar.documents")}</span>}
         </div>
 
@@ -153,7 +152,7 @@ export default function Sidebar() {
             className={linkStyling("/admin")}
             onClick={() => navigateWithTransition("/admin")}
           >
-            <Shield className="w-5 h-5" />
+            <Shield className="w-5 h-5 shrink-0" />
             {isOpen && <span className="px-2">Admin</span>}
           </div>
         )}
