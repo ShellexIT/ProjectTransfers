@@ -9,7 +9,6 @@ import logo from "../../assets/logo-black.png";
 import {
   PanelLeftClose,
   LayoutDashboard,
-  CircleUser,
   PanelLeftOpen,
   FileText,
   PanelsTopLeft,
@@ -178,13 +177,6 @@ export default function Sidebar() {
           )}
         </div>
 
-        <div
-          className="flex items-center justify-between p-2 rounded-md cursor-pointer hover:bg-hovering) transition-colors text-foreground"
-          onClick={() => navigateWithTransition("/profile")}
-        >
-          {isOpen && <span className="text-sm">{t("sidebar.profile")}</span>}
-          <CircleUser className="w-5 h-5" />
-        </div>
       </div>
     </div>
   );

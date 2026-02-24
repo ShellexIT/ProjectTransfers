@@ -13,6 +13,7 @@ export interface ProfileUpdate {
   department?: string | null;
   avatarMimeType?: string | null;
   avatarData?: Buffer | null;
+  clearAvatar?: boolean; 
 }
 
 export class ProfileRepository {
@@ -25,8 +26,8 @@ export class ProfileRepository {
       ON CONFLICT (user_id) DO UPDATE SET
         job_title = COALESCE(EXCLUDED.job_title, profile.job_title),
         department = COALESCE(EXCLUDED.department, profile.department),
-        avatar_data = COALESCE(EXCLUDED.avatar_data, profile.avatar_data),
-        avatar_mime_type = COALESCE(EXCLUDED.avatar_mime_type, profile.avatar_mime_type)
+        avatar_data = CASE WHEN $6 THEN NULL ELSE COALESCE(EXCLUDED.avatar_data, profile.avatar_data) END,
+        avatar_mime_type = CASE WHEN $6 THEN NULL ELSE COALESCE(EXCLUDED.avatar_mime_type, profile.avatar_mime_type) END
         
       RETURNING user_id, job_title, department, avatar_mime_type;
     `;
@@ -37,6 +38,7 @@ export class ProfileRepository {
             data.department ?? null,
             data.avatarData ?? null,
             data.avatarMimeType ?? null,
+            data.clearAvatar ?? false,
         ];
 
         const result = await this.pool.query(sql, values);

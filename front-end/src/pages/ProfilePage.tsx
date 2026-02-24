@@ -18,6 +18,8 @@ export default function ProfilePage() {
   const { avatarUrl: contextAvatarUrl, refreshAvatar } = useAvatar();
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [isRemovingAvatar, setIsRemovingAvatar] = useState(false);
+  const isAvatarBusy = isUploadingAvatar || isRemovingAvatar;
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { t } = useLanguageContext();
   const [profileForm, setProfileForm] = useState<ProfileFormState>({
@@ -97,6 +99,33 @@ export default function ProfilePage() {
     }
   };
 
+  const handleRemoveAvatar = async () => {
+    if(!avatarPreview) return; // No avatar to remove
+    
+    const previousAvatar = avatarPreview;
+    setAvatarPreview(null);
+    setIsRemovingAvatar(true);
+
+    try {
+      await updateProfile({
+        jobTitle: profileForm.jobTitle,
+        department: profileForm.department,
+        removeAvatar: true,
+      });
+      await refreshAvatar();
+    } catch (err) {
+      console.error('Failed to remove avatar:', err);
+      setAvatarPreview(previousAvatar);
+    } finally {
+      setIsRemovingAvatar(false);
+      if(fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+    }
+  }
+
+  
+
   const handleFieldChange =
     (field: keyof ProfileFormState) => (event: ChangeEvent<HTMLInputElement>) => {
       setProfileForm((prev) => ({ ...prev, [field]: event.target.value }));
@@ -135,7 +164,7 @@ export default function ProfilePage() {
                   src={avatarPreview}
                   alt="profile preview"
                   className={`w-full h-full object-cover transition-opacity ${
-                    isUploadingAvatar ? 'opacity-50' : 'opacity-100'
+                    isAvatarBusy ? 'opacity-50' : 'opacity-100'
                   }`}
                 />
               ) : (
@@ -143,7 +172,7 @@ export default function ProfilePage() {
                   {getText('ProfilePage.no_image', 'No image')}
                 </span>
               )}
-              {isUploadingAvatar && (
+              {isAvatarBusy && (
                 <div className="absolute inset-0 flex items-center justify-center">
                   <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
                 </div>
@@ -155,7 +184,7 @@ export default function ProfilePage() {
               </p>
               <label
                 className={`inline-flex items-center gap-2 cursor-pointer bg-secondary text-secondary-foreground px-2 py-1 rounded-md text-sm font-medium shadow-sm transition-opacity btn-hover-base btn-hover-primary ${
-                  isUploadingAvatar ? 'opacity-50 pointer-events-none' : 'hover:opacity-90'
+                  isAvatarBusy ? 'opacity-50 pointer-events-none' : 'hover:opacity-90'
                 }`}
               >
                 <input
@@ -164,12 +193,26 @@ export default function ProfilePage() {
                   accept="image/*"
                   className="hidden"
                   onChange={handleImageChange}
-                  disabled={isUploadingAvatar}
+                  disabled={isAvatarBusy}
                 />
-                {isUploadingAvatar
+                {isAvatarBusy
                   ? getText('ProfilePage.uploading', 'Uploading...')
                   : getText('ProfilePage.upload_image', 'Upload image')}
               </label>
+              <button
+                type="button"
+                onClick={handleRemoveAvatar}
+                disabled={isAvatarBusy || !avatarPreview}
+                className={`inline-flex items-center gap-2 border border-border px-2 py-1 rounded-md text-sm font-medium transition-colors ${
+                  isAvatarBusy || !avatarPreview
+                    ? "opacity-50 pointer-events-none"
+                    : "hover:bg-muted"
+                }`}
+              >
+                {isRemovingAvatar
+                  ? getText("ProfilePage.removing", "Removing...")
+                  : getText("ProfilePage.remove_image", "Remove picture")}
+              </button>
             </div>
           </div>
         </section>
