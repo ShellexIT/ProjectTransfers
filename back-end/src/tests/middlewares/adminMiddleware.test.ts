@@ -4,6 +4,16 @@ import { Request, Response, NextFunction } from 'express';
 type FindByIdFn = (id: number) => Promise<any | null>;
 type findByIdMock = Mock<FindByIdFn>;
 
+vi.mock('../../config/logger.config', () => ({
+    default: {
+        debug: vi.fn(),
+        info: vi.fn(),
+        warn: vi.fn(),
+        error: vi.fn(),
+        http: vi.fn()
+    }
+}));
+
 vi.mock('../../container', () => ({
     container: {
         userRepository: { findById: vi.fn() as findByIdMock },
@@ -27,7 +37,6 @@ describe('adminMiddleware', () => {
         req = {};
         res = { status: statusMock as any };
         next = vi.fn();
-        vi.spyOn(console, 'error').mockImplementation(() => { });
     });
 
     it('returns 401 when userId is missing', async () => {

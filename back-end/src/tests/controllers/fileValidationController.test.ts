@@ -5,6 +5,17 @@ import type { MulterFile } from '../../types/express-multer';
 import fileValidationController from '../../controllers/fileValidationController';
 import fileValidationService from '../../services/fileValidationService';
 
+// Mock the logger
+vi.mock('../../config/logger.config', () => ({
+  default: {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    http: vi.fn()
+  }
+}));
+
 // Mock the service
 vi.mock('../../services/fileValidationService');
 
@@ -32,11 +43,6 @@ describe('FileValidationController', () => {
 
     // Clear all mocks
     vi.clearAllMocks();
-    
-    // Mock console methods to avoid cluttering test output
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(console, 'info').mockImplementation(() => {});
-    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {

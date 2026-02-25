@@ -1,4 +1,15 @@
 import { vi } from "vitest";
+
+vi.mock("../../config/logger.config.js", () => ({
+  default: {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    http: vi.fn()
+  }
+}));
+
 vi.mock("../../container.js", () => ({
   container: {
     authService: {},
