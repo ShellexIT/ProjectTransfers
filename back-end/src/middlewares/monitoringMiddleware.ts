@@ -1,6 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
 import logger from '../config/logger.config';
-import { randomBytes } from 'crypto';
+import { randomBytes } from 'node:crypto';
 
 declare module 'express' {
   interface Request {
@@ -27,9 +27,12 @@ export const requestMonitoringMiddleware = (
   req.requestId = `${Date.now()}-${randomBytes(6).toString('hex')}`;
   req.startTime = Date.now();
 
-  const userId = req.user?.id || null;
-  const userEmail = req.user?.email || null;
-  const userRole = req.user?.role || null;
+  // Addressing feedback: 
+  // Extract user context from session or req.user
+  const sessionUser = req.session?.user;
+  const userId = sessionUser?.id || req.user?.id || null;
+  const userEmail = sessionUser?.email || req.user?.email || null;
+  const userRole = sessionUser?.role || req.user?.role || null;
 
   logger.http('Incoming request', {
     requestId: req.requestId,

@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import logger from '../utils/logger';
 import { documentApiService } from "../services/documentApi";
 
 export const useExistingFileNames = () => {
@@ -16,7 +17,7 @@ export const useExistingFileNames = () => {
         });
         setExistingFileNames(names);
       } catch (err) {
-        console.error("Failed to fetch existing documents", err);
+        logger.error("Failed to fetch existing documents", { error: err });
       }
     })();
     return () => {

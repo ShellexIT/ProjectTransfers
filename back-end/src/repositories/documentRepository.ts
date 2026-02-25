@@ -38,7 +38,7 @@ export class DocumentRepository {
     d.file_size, 
     d.created_at, 
     d.archived, 
-    d.archived_at,
+    d.archived_at
   `;
 
   private mapDocumentToRow(row: any): Document {
@@ -97,7 +97,7 @@ export class DocumentRepository {
   public async getUserDocuments(userId: number, limit?: number): Promise<Document[]> {
     let query = `
       SELECT 
-        ${this.baseDocumentSelectQuery}
+        ${this.baseDocumentSelectQuery},
         CASE 
           WHEN d.user_id = $1 THEN 'owner'
           ELSE ds.permission
@@ -127,7 +127,7 @@ export class DocumentRepository {
   public async getDocument(id: number, userId: number): Promise<Document | null> {
     const query = `
       SELECT 
-      ${this.baseDocumentSelectQuery}
+      ${this.baseDocumentSelectQuery},
         d.is_compressed,
         d.file_content, 
         CASE 
@@ -233,7 +233,7 @@ export class DocumentRepository {
   public async getArchivedDocuments(userId: number, limit?: number): Promise<Document[]> {
     let query = `
       SELECT 
-        ${this.baseDocumentSelectQuery}
+        ${this.baseDocumentSelectQuery},
         d.is_compressed
       FROM "document" d
       WHERE user_id = $1 AND archived = TRUE

@@ -1,5 +1,6 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
+import logger from '../utils/logger';
 import { useDebounce } from "./useDebounce";
 import { draftApiService, Draft } from "../services/draftService";
 
@@ -25,7 +26,7 @@ export function useAutoSave<T>({
     onError: _onError,
     enabled = true,
 }: UseAutoSaveProps<T>) {
-    console.log("[useAutoSave] Hook called. Enabled:", enabled);
+    logger.debug('useAutoSave hook called', { enabled });
     const [status, setStatus] = useState<SaveStatus>("idle");
     const [lastSaved, setLastSaved] = useState<Date | null>(null);
 
@@ -58,28 +59,28 @@ export function useAutoSave<T>({
     const saveDraft = useCallback(
         async (data: T, id: number | null | undefined, isUnload = false) => {
             if (!enabled) return;
-            console.log("[useAutoSave] saveDraft called. ID:", id, "Data:", data);
+            logger.debug('Saving draft', { hasId: !!id, isUnload });
 
             try {
                 if (!isUnload) setStatus("saving");
 
                 let result: Draft;
                 if (id) {
-                    console.log("[useAutoSave] Calling updateDraft");
+                    logger.debug('Updating existing draft', { id });
                     result = await draftApiService.updateDraft(id, {
                         formData: data,
                     });
                 } else {
-                    console.log("[useAutoSave] Calling createDraft");
+                    logger.debug('Creating new draft');
                     result = await draftApiService.createDraft({
                         formData: data,
                     });
                     if (onDraftCreatedRef.current) {
-                        console.log("[useAutoSave] Draft created. Calling onDraftCreated with ID:", result.id);
+                        logger.debug('Draft created, calling callback', { id: result.id });
                         onDraftCreatedRef.current(result.id);
                     }
                 }
-                console.log("[useAutoSave] Save success:", result);
+                logger.debug('Draft save successful', { id: result.id });
 
                 const savedDate = new Date(result.lastModified);
                 if (!isUnload) {
@@ -88,7 +89,7 @@ export function useAutoSave<T>({
                     if (onDraftSavedRef.current) onDraftSavedRef.current(savedDate);
                 }
             } catch (error: any) {
-                console.error("[useAutoSave] Auto-save error:", error);
+                logger.error('Auto-save error', { error, isUnload });
                 if (!isUnload) {
                     setStatus("error");
                     if (onErrorRef.current) onErrorRef.current(error.message);
@@ -104,7 +105,7 @@ export function useAutoSave<T>({
 
     // Effect to trigger save when debounced data changes
     useEffect(() => {
-        console.log("[useAutoSave] Effect triggered. DebouncedData:", debouncedFormData, "DraftID:", draftId);
+        logger.debug('Auto-save effect triggered', { hasDraftId: !!draftId });
 
         if (!enabled) return;
 
@@ -119,11 +120,11 @@ export function useAutoSave<T>({
         const isDataChanged = JSON.stringify(debouncedFormData) !== JSON.stringify(previousDebouncedDataRef.current);
 
         if (isDataChanged) {
-            console.log("[useAutoSave] Data changed, triggering save.");
+            logger.debug('Form data changed, triggering save');
             previousDebouncedDataRef.current = debouncedFormData;
             saveDraft(debouncedFormData, draftId);
         } else {
-            console.log("[useAutoSave] Data unchanged, skipping save.");
+            logger.debug('Form data unchanged, skipping save');
         }
     }, [debouncedFormData, enabled, saveDraft, draftId]);
 

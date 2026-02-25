@@ -1,3 +1,5 @@
+import logger from '../utils/logger';
+
 export interface CreateDocumentRequest {
   document_name: string;
   file: File;
@@ -27,16 +29,14 @@ class DocumentApiService {
       formData.append('previewOnly', 'true');
     }
 
-    console.log('Sending document creation request to:', `${this.baseUrl}/document/create`);
-    console.log('Request details:', {
+    logger.debug('Sending document creation request', {
+      url: `${this.baseUrl}/document/create`,
       documentName: request.document_name,
       templateFileName: request.file.name,
       templateFileSize: request.file.size,
       dataKeys: Object.keys(request.data || {}),
-      data: request.data,
       userId: request.userId
     });
-    console.log('FormData "data" field (stringified):', JSON.stringify(request.data || {}));
 
     try {
       const response = await fetch(`${this.baseUrl}/document/create`, {
@@ -47,24 +47,26 @@ class DocumentApiService {
         credentials: 'include', // or 'include' if your backend uses credentials
       });
 
-      console.log('Response status:', response.status);
-      console.log('Response headers:', Object.fromEntries(response.headers.entries()));
+      logger.debug('Document creation response received', {
+        status: response.status,
+        headers: Object.fromEntries(response.headers.entries())
+      });
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('API Error Response:', errorText);
+        logger.error('Document creation API error', { status: response.status, error: errorText });
         throw new Error(`Failed to create document: ${response.status} ${response.statusText}`);
       }
 
       const blob = await response.blob();
-      console.log('Document creation response:', {
+      logger.debug('Document created successfully', {
         blobSize: blob.size,
         blobType: blob.type
       });
 
       return blob;
     } catch (error) {
-      console.error('Fetch error:', error);
+      logger.error('Document creation fetch error', { error });
       if (error instanceof TypeError && error.message.includes('Failed to fetch')) {
         throw new Error('CORS error: Cannot connect to document generation service. Please check if the service is running and CORS is configured.');
       }
@@ -82,7 +84,7 @@ class DocumentApiService {
     document.body.removeChild(link);
     window.URL.revokeObjectURL(url);
 
-    console.log('Document downloaded:', filename);
+    logger.info('Document downloaded', { filename });
   }
 
   // Fetch user documents from backend
@@ -98,14 +100,14 @@ class DocumentApiService {
       });
 
       if (!response.ok) {
-        console.error('Failed to fetch documents:', response.status);
+        logger.error('Failed to fetch user documents', { status: response.status });
         return [];
       }
 
       const result = await response.json();
       return result.success && result.data ? result.data : [];
     } catch (error) {
-      console.error('Error fetching user documents:', error);
+      logger.error('Error fetching user documents', { error });
       return [];
     }
   }
@@ -122,14 +124,14 @@ class DocumentApiService {
       });
 
       if (!response.ok) {
-        console.error('Failed to fetch shared documents:', response.status);
+        logger.error('Failed to fetch shared documents', { status: response.status });
         return [];
       }
 
       const result = await response.json();
       return result.success && result.data ? result.data : [];
     } catch (error) {
-      console.error('Error fetching shared documents:', error);
+      logger.error('Error fetching shared documents', { error });
       return [];
     }
   }
@@ -167,7 +169,7 @@ class DocumentApiService {
       const { blob, filename } = await this.getDocumentBlobFromBackend(documentId);
       await this.downloadDocument(blob, filename);
     } catch (error) {
-      console.error('Error downloading document from backend:', error);
+      logger.error('Error downloading document from backend', { documentId, error });
       throw error;
     }
   }
@@ -181,7 +183,7 @@ class DocumentApiService {
       });
       return response.ok;
     } catch (error) {
-      console.error('Connection test failed:', error);
+      logger.error('Document API connection test failed', { error });
       return false;
     }
   }
@@ -207,9 +209,9 @@ class DocumentApiService {
         throw new Error(result.message || 'Failed to delete document');
       }
 
-      console.log('Document deleted successfully:', result.data);
+      logger.info('Document deleted successfully', { documentId, data: result.data });
     } catch (error) {
-      console.error('Error deleting document:', error);
+      logger.error('Error deleting document', { documentId, error });
       throw error;
     }
   }
