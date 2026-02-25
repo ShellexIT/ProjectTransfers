@@ -1,6 +1,7 @@
 
 import { randomBytes, randomInt } from "crypto";
 import { Pool } from "pg";
+import logger from "../config/logger.config";
 
 
 
@@ -82,6 +83,6 @@ export class EmailVerificationService {
 
   
   public sendVerificationEmail(email: string, code: string): void {
-    console.log(`🚀 [DEV] To ${email}: your verification code is ${code}`);
+    logger.debug(`[DEV] Verification code for ${email}: ${code}`);
   }
 }

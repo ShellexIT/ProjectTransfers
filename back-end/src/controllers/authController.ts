@@ -3,6 +3,7 @@ import { container } from "../container";
 import { RegisterDTO } from "../dto/registerDTO";
 import { LoginDTO } from "../dto/loginDTO";
 import { clearSessionCookie, setSessionCookie } from "../services/sessionService";
+import logger from "../config/logger.config";
 
 export class AuthController {
 
@@ -120,7 +121,7 @@ export class AuthController {
       
       // No token provided - just return 401 (no cookie to clear)
       if (!token) {
-        console.log("No session token provided");
+        logger.debug("No session token provided");
         res.status(401).json({ error: "No session token provided" });
         return;
       }
@@ -129,7 +130,7 @@ export class AuthController {
       const session = await container.sessionRepository.findById(token);
       
       if (!session) {
-        console.log("Invalid session token - clearing cookie");
+        logger.warn("Invalid session token - clearing cookie");
         clearSessionCookie(res); 
         res.status(401).json({ error: "Invalid session token" });
         return;
@@ -141,7 +142,7 @@ export class AuthController {
         // Delete expired session from database
         await container.sessionRepository.deleteById(token);
         
-        console.log("Session expired - clearing cookie");
+        logger.warn("Session expired - clearing cookie");
         clearSessionCookie(res); // ← ADDED THIS LINE
         res.status(401).json({ error: "Session expired" });
         return;
@@ -152,7 +153,7 @@ export class AuthController {
       
       // User not found - clean up orphaned session
       if (!user) {
-        console.log("User not found - cleaning up session");
+        logger.warn("User not found - cleaning up session");
         await container.sessionRepository.deleteById(token);
         clearSessionCookie(res); 
         res.status(404).json({ error: "User not found" });
@@ -160,7 +161,7 @@ export class AuthController {
       }
 
       // Everything is valid - return user data
-      console.log("User authenticated:", user.email);
+      logger.debug("User authenticated:", user.email);
       res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
       res.setHeader('Pragma', 'no-cache');
       res.setHeader('Expires', '0');
@@ -168,7 +169,7 @@ export class AuthController {
       
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
-      console.error("Error in /me endpoint:", message);
+      logger.error("Error in /me endpoint:", message);
       res.status(500).json({ error: message });
     }
   }
