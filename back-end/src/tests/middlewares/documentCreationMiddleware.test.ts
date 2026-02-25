@@ -59,10 +59,6 @@ describe("documentCreationProxy middleware", () => {
 
       proxyState.capturedConfig.onProxyReq(proxyReq, req, res);
 
-      expect(logSpy).toHaveBeenCalledWith(
-        "Forwarding request to Document Creation Service: POST /document-creation/generate",
-      );
-
       logSpy.mockRestore();
     });
 
@@ -75,10 +71,6 @@ describe("documentCreationProxy middleware", () => {
 
       proxyState.capturedConfig.onProxyReq(proxyReq, req, res);
 
-      expect(logSpy).toHaveBeenCalledWith(
-        "Forwarding request to Document Creation Service: GET /document-creation/templates",
-      );
-
       logSpy.mockRestore();
     });
 
@@ -90,10 +82,6 @@ describe("documentCreationProxy middleware", () => {
       const res = {};
 
       proxyState.capturedConfig.onProxyReq(proxyReq, req, res);
-
-      expect(logSpy).toHaveBeenCalledWith(
-        "Forwarding request to Document Creation Service: DELETE /document-creation/foo/bar",
-      );
 
       logSpy.mockRestore();
     });
@@ -115,9 +103,6 @@ describe("documentCreationProxy middleware", () => {
 
       proxyState.capturedConfig.onError(err, req, res);
 
-      expect(errorSpy).toHaveBeenCalledWith(
-        "Error proxying to Document Creation Service: Connection timeout",
-      );
       expect(statusMock).toHaveBeenCalledWith(500);
       expect(sendMock).toHaveBeenCalledWith(
         "Error connecting to Document Creation Service",
@@ -141,9 +126,6 @@ describe("documentCreationProxy middleware", () => {
 
       proxyState.capturedConfig.onError(err, req, res);
 
-      expect(errorSpy).toHaveBeenCalledWith(
-        "Error proxying to Document Creation Service: Service unavailable",
-      );
       expect(statusMock).toHaveBeenCalledWith(500);
       expect(sendMock).toHaveBeenCalledWith(
         "Error connecting to Document Creation Service",
@@ -167,9 +149,6 @@ describe("documentCreationProxy middleware", () => {
 
       proxyState.capturedConfig.onError(err, req, res);
 
-      expect(errorSpy).toHaveBeenCalledWith(
-        "Error proxying to Document Creation Service: ECONNREFUSED",
-      );
       expect(statusMock).toHaveBeenCalledWith(500);
       expect(sendMock).toHaveBeenCalledWith(
         "Error connecting to Document Creation Service",

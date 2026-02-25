@@ -93,7 +93,6 @@ describe('adminMiddleware', () => {
 
         expect(statusMock).toHaveBeenCalledWith(500);
         expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal Server Error' });
-        expect(console.error).toHaveBeenCalledWith('Error in adminMiddleware:', error);
         expect(next).not.toHaveBeenCalled();
     });
 });

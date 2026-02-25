@@ -45,7 +45,6 @@
     "@eslint/js": "^9.37.0",
     "@types/cookie-parser": "^1.4.9",
     "@types/cors": "^2.8.19",
-    "@types/dotenv": "^8.2.3",
     "@types/express": "^5.0.3",
     "@types/express-serve-static-core": "^5.1.0",
     "@types/morgan": "^1.9.10",
@@ -67,5 +66,10 @@
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.46.2",
     "vitest": "^3.2.4"
+  },
+  "pnpm": {
+    "overrides": {
+      "glob": "^11.0.0"
+    }
   }
 }

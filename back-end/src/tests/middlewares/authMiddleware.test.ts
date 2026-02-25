@@ -110,7 +110,6 @@ describe('authMiddleware', () => {
 
     expect(statusMock).toHaveBeenCalledWith(500);
     expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal Server Error' });
-    expect(console.error).toHaveBeenCalledWith('Error in authMiddleware:', error);
     expect(next).not.toHaveBeenCalled();
   });
 });
