@@ -1,6 +1,7 @@
 import { Request, Response } from "express";
 import { AzureAdService } from "../services/azureAdService";
 import { setSessionCookie, clearSessionCookie } from "../services/sessionService";
+import logger from "../config/logger.config";
 
 
 export class AzureAdController {
@@ -27,13 +28,13 @@ export class AzureAdController {
       // Get authorization URL
       const authUrl = await this.azureAdService.getAuthorizationUrl(state);
 
-      console.log('[Azure AD] Initiating login flow');
+      logger.info('[Azure AD] Initiating login flow');
 
       // Redirect to Microsoft login
       res.redirect(authUrl);
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
-      console.error('[Azure AD] Login initiation failed:', message);
+      logger.error('[Azure AD] Login initiation failed:', message);
       
       res.status(500).json({ 
         error: "Failed to initiate Azure AD login",
@@ -54,7 +55,7 @@ export class AzureAdController {
 
       // Handle OAuth errors
       if (error) {
-        console.error('[Azure AD] OAuth error:', error, error_description);
+        logger.error('[Azure AD] OAuth error:', error, error_description);
         
         // Redirect to frontend with error
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:7000';
@@ -69,7 +70,7 @@ export class AzureAdController {
         return;
       }
 
-      console.log('[Azure AD] Processing callback...');
+      logger.info('[Azure AD] Processing callback...');
 
       // Exchange code for tokens and authenticate user
       const result = await this.azureAdService.handleCallback(
@@ -80,7 +81,7 @@ export class AzureAdController {
       // Set session cookie with proper expiration
       setSessionCookie(res, result.sessionToken);
 
-      console.log(`[Azure AD] User authenticated: ${result.user.email} (${result.isNewUser ? 'new' : 'existing'})`);
+      logger.info(`[Azure AD] User authenticated: ${result.user.email} (${result.isNewUser ? 'new' : 'existing'})`);
 
       // Parse state to get return URL
       let returnTo = '/dashboard'; // Default redirect - changed from '/'
@@ -92,7 +93,7 @@ export class AzureAdController {
           }
         } catch (err) {
           // Invalid state, use default
-          console.warn('[Azure AD] Failed to parse state parameter, using default redirect');
+          logger.warn('[Azure AD] Failed to parse state parameter, using default redirect', { error: err });
         }
       }
 
@@ -111,7 +112,7 @@ export class AzureAdController {
       
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
-      console.error('[Azure AD] Callback failed:', message);
+      logger.error('[Azure AD] Callback failed:', message);
 
       // Redirect to frontend with error
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:7000';
@@ -136,9 +137,9 @@ export class AzureAdController {
         try {
           const { sessionRepository } = require('../container');
           await sessionRepository.deleteById(token);
-          console.log(`[Azure AD] Session deleted: ${token.substring(0, 8)}...`);
+          logger.info('[Azure AD] Session deleted successfully');
         } catch (error) {
-          console.error('[Azure AD] Failed to delete session:', error);
+          logger.error('[Azure AD] Failed to delete session:', error);
         }
       }
 
@@ -149,7 +150,7 @@ export class AzureAdController {
       const postLogoutUri = req.query.returnTo as string || process.env.FRONTEND_URL || 'http://localhost:7000';
       const logoutUrl = this.azureAdService.getLogoutUrl(postLogoutUri);
 
-      console.log('[Azure AD] User logged out');
+      logger.info('[Azure AD] User logged out');
 
       // Return logout URL for frontend to redirect
       res.status(200).json({
@@ -160,7 +161,7 @@ export class AzureAdController {
 
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
-      console.error('[Azure AD] Logout failed:', message);
+      logger.error('[Azure AD] Logout failed:', message);
       
       res.status(500).json({ 
         error: "Failed to logout",
@@ -192,7 +193,7 @@ export class AzureAdController {
       const session = await sessionRepository.findById(token);
 
       if (!session) {
-        console.log('[Azure AD] Invalid session - clearing cookie');
+        logger.warn('[Azure AD] Invalid session - clearing cookie');
         clearSessionCookie(res); // ← ADDED THIS LINE
         res.status(401).json({ error: "Invalid session" });
         return;
@@ -201,7 +202,7 @@ export class AzureAdController {
       //check if session is expired
       const nowSec = Math.floor(Date.now() / 1000);
       if (session.expiresAt < nowSec) {
-        console.log('[Azure AD] Session expired - clearing cookie');
+        logger.warn('[Azure AD] Session expired - clearing cookie');
         await sessionRepository.deleteById(token);
         clearSessionCookie(res); 
         res.status(401).json({ error: "Session expired" });
@@ -212,7 +213,7 @@ export class AzureAdController {
       const user = await userRepository.findById(session.userId);
 
       if (!user) {
-        console.log('[Azure AD] User not found - cleaning up session');
+        logger.warn('[Azure AD] User not found - cleaning up session');
         await sessionRepository.deleteById(token);
         clearSessionCookie(res); // ← ADDED THIS LINE
         res.status(404).json({ error: "User not found" });
@@ -247,7 +248,7 @@ export class AzureAdController {
 
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
-      console.error('[Azure AD] Failed to get profile:', message);
+      logger.error('[Azure AD] Failed to get profile:', message);
       
       res.status(500).json({ 
         error: "Failed to get profile",
