@@ -1,5 +1,15 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
+vi.mock('../../config/logger.config', () => ({
+  default: {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    http: vi.fn()
+  }
+}));
+
 const proxyState = vi.hoisted(() => ({
   capturedConfig: null as any,
 }));

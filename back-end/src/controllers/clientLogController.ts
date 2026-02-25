@@ -20,6 +20,46 @@ interface ClientLogPayload {
 
 export class ClientLogController {
   /**
+   * Process a single log entry by building context and logging to Winston
+   */
+  private processLog(payload: ClientLogPayload, userId?: number): void {
+    const logContext = {
+      source: 'client',
+      userId: userId || payload.metadata?.userId || 'anonymous',
+      url: payload.metadata?.url,
+      userAgent: payload.metadata?.userAgent,
+      clientTimestamp: payload.metadata?.timestamp,
+      context: payload.context,
+      ...(payload.error && {
+        error: {
+          message: payload.error.message,
+          name: payload.error.name,
+          stack: payload.error.stack
+        }
+      })
+    };
+
+    const message = `[CLIENT] ${payload.message}`;
+
+    switch (payload.level) {
+      case 'debug':
+        logger.debug(message, logContext);
+        break;
+      case 'info':
+        logger.info(message, logContext);
+        break;
+      case 'warn':
+        logger.warn(message, logContext);
+        break;
+      case 'error':
+        logger.error(message, logContext);
+        break;
+      default:
+        logger.info(message, logContext);
+    }
+  }
+
+  /**
    * Receive and log client-side logs to Winston (Loki/Grafana),
    * 
    */
@@ -39,40 +79,8 @@ export class ClientLogController {
       // Extract user ID from session if available
       const userId = req.session?.user?.id;
 
-      // Build structured log context
-      const logContext = {
-        source: 'client',
-        userId: userId || payload.metadata.userId || 'anonymous',
-        url: payload.metadata.url,
-        userAgent: payload.metadata.userAgent,
-        clientTimestamp: payload.metadata.timestamp,
-        context: payload.context,
-        ...(payload.error && {
-          error: {
-            message: payload.error.message,
-            name: payload.error.name,
-            stack: payload.error.stack
-          }
-        })
-      };
-
-      // Log to Winston with appropriate level
-      switch (payload.level) {
-        case 'debug':
-          logger.debug(`[CLIENT] ${payload.message}`, logContext);
-          break;
-        case 'info':
-          logger.info(`[CLIENT] ${payload.message}`, logContext);
-          break;
-        case 'warn':
-          logger.warn(`[CLIENT] ${payload.message}`, logContext);
-          break;
-        case 'error':
-          logger.error(`[CLIENT] ${payload.message}`, logContext);
-          break;
-        default:
-          logger.info(`[CLIENT] ${payload.message}`, logContext);
-      }
+      // Process and log the client message
+      this.processLog(payload, userId);
 
       res.status(200).json({
         success: true,
@@ -106,38 +114,7 @@ export class ClientLogController {
 
       // Process each log
       logs.forEach((payload) => {
-        const logContext = {
-          source: 'client',
-          userId: userId || payload.metadata?.userId || 'anonymous',
-          url: payload.metadata?.url,
-          userAgent: payload.metadata?.userAgent,
-          clientTimestamp: payload.metadata?.timestamp,
-          context: payload.context,
-          ...(payload.error && {
-            error: {
-              message: payload.error.message,
-              name: payload.error.name,
-              stack: payload.error.stack
-            }
-          })
-        };
-
-        switch (payload.level) {
-          case 'debug':
-            logger.debug(`[CLIENT] ${payload.message}`, logContext);
-            break;
-          case 'info':
-            logger.info(`[CLIENT] ${payload.message}`, logContext);
-            break;
-          case 'warn':
-            logger.warn(`[CLIENT] ${payload.message}`, logContext);
-            break;
-          case 'error':
-            logger.error(`[CLIENT] ${payload.message}`, logContext);
-            break;
-          default:
-            logger.info(`[CLIENT] ${payload.message}`, logContext);
-        }
+        this.processLog(payload, userId);
       });
 
       res.status(200).json({
