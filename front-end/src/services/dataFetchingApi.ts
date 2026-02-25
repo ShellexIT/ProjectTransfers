@@ -1,4 +1,5 @@
 import type { SourceDocument } from '../types/document';
+import logger from '../utils/logger';
 
 const DATA_FETCHING_BASE_URL = '/api/data-fetching';
 
@@ -52,7 +53,7 @@ class TemplateApiService {
    */
   async getAllTemplates(language?: string): Promise<SourceDocument[]> {
     try {
-      console.log('Fetching templates from backend...');
+      logger.debug('Fetching templates from backend...');
 
       const params = new URLSearchParams();
       if (language) params.append('language', language);
@@ -60,33 +61,33 @@ class TemplateApiService {
       const queryString = params.toString();
       const url = queryString ? `${this.baseUrl}/templates?${queryString}` : `${this.baseUrl}/templates`;
 
-      console.log('API URL:', url);
+      logger.debug('API URL:', url);
 
       const response = await fetch(url);
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('API Error Response:', errorText);
+        logger.error('API Error Response:', errorText);
         throw new Error(`Failed to fetch templates: ${response.status} ${response.statusText}`);
       }
 
       const data: TemplatesListResponse = await response.json();
-      console.log('API Response received:', data);
+      logger.debug('API Response received:', data);
 
       if (!data.templates || !Array.isArray(data.templates)) {
-        console.warn('No templates array in response, returning empty array');
+        logger.warn('No templates array in response, returning empty array');
         return [];
       }
 
-      console.log(`Found ${data.templates.length} templates`);
+      logger.debug(`Found ${data.templates.length} templates`);
 
       // Convert API response to frontend SourceDocument format
       const mappedTemplates = data.templates.map(apiTemplate => this.mapApiTemplateToSourceDocument(apiTemplate));
-      console.log('Mapped templates:', mappedTemplates);
+      logger.debug('Mapped templates:', mappedTemplates);
 
       return mappedTemplates;
     } catch (error) {
-      console.error('Error fetching templates from backend service:', error);
+      logger.error('Error fetching templates from backend service:', error);
       throw error;
     }
   }
@@ -113,7 +114,7 @@ class TemplateApiService {
       document.body.removeChild(link);
 
     } catch (error) {
-      console.error('Error downloading template:', error);
+      logger.error('Error downloading template:', error);
       throw error;
     }
   }
@@ -131,22 +132,22 @@ class TemplateApiService {
         ? `${this.baseUrl}/templates/${encodeURIComponent(templateName)}?${queryString}`
         : `${this.baseUrl}/templates/${encodeURIComponent(templateName)}`;
 
-      console.log('Fetching template file:', url);
+      logger.debug('Fetching template file:', url);
 
       const response = await fetch(url);
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Failed to fetch template file:', errorText);
+        logger.error('Failed to fetch template file:', errorText);
         throw new Error(`Failed to fetch template: ${response.status} ${response.statusText}`);
       }
 
       const blob = await response.blob();
-      console.log('Template file fetched:', { size: blob.size, type: blob.type });
+      logger.debug('Template file fetched:', { size: blob.size, type: blob.type });
       
       return blob;
     } catch (error) {
-      console.error('Error fetching template file:', error);
+      logger.error('Error fetching template file:', error);
       throw error;
     }
   }
@@ -159,7 +160,7 @@ class TemplateApiService {
       const formData = new FormData();
       formData.append('file', templateFile);
 
-      console.log('Extracting placeholders from:', templateFile.name);
+      logger.debug('Extracting placeholders from:', templateFile.name);
 
       const response = await fetch(`${this.baseUrl}/extract-placeholders`, {
         method: 'POST',
@@ -168,16 +169,16 @@ class TemplateApiService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Failed to extract placeholders:', errorText);
+        logger.error('Failed to extract placeholders:', errorText);
         throw new Error(`Failed to extract placeholders: ${response.status} ${response.statusText}`);
       }
 
       const data: PlaceholdersResponse = await response.json();
-      console.log('Placeholders extracted:', data);
+      logger.debug('Placeholders extracted:', data);
 
       return data;
     } catch (error) {
-      console.error('Error extracting placeholders:', error);
+      logger.error('Error extracting placeholders:', error);
       throw error;
     }
   }
@@ -188,7 +189,7 @@ class TemplateApiService {
    */
   async getPlaceholdersForTemplate(templateName: string, language?: string): Promise<PlaceholdersResponse> {
     try {
-      console.log('Getting placeholders for template:', templateName);
+      logger.debug('Getting placeholders for template:', templateName);
 
       // Step 1: Get template file
       const templateBlob = await this.getTemplateFile(templateName, language);
@@ -203,7 +204,7 @@ class TemplateApiService {
 
       return placeholdersResponse;
     } catch (error) {
-      console.error('Error getting placeholders for template:', error);
+      logger.error('Error getting placeholders for template:', error);
       throw error;
     }
   }
@@ -215,7 +216,7 @@ class TemplateApiService {
    */
   async downloadTemplateFromBackend(filename: string, relativePath?: string): Promise<void> {
     try {
-      console.log('Downloading template:', { filename, relativePath });
+      logger.debug('Downloading template:', { filename, relativePath });
 
       const params = new URLSearchParams();
       params.append('filename', filename);
@@ -224,7 +225,7 @@ class TemplateApiService {
       }
 
       const url = `/api/documents/templates/download?${params.toString()}`;
-      console.log('Download URL:', url);
+      logger.debug('Download URL:', url);
 
       const response = await fetch(url, {
         method: 'GET',
@@ -233,13 +234,13 @@ class TemplateApiService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Download failed:', errorText);
+        logger.error('Download failed:', errorText);
         throw new Error(`Failed to download template: ${response.status} ${response.statusText}`);
       }
 
       // Get the blob from response
       const blob = await response.blob();
-      console.log('Download successful, size:', blob.size);
+      logger.debug('Download successful, size:', blob.size);
 
       // Create a temporary link and trigger download
       const downloadUrl = window.URL.createObjectURL(blob);
@@ -254,7 +255,7 @@ class TemplateApiService {
       window.URL.revokeObjectURL(downloadUrl);
       
     } catch (error) {
-      console.error('Error downloading template:', error);
+      logger.error('Error downloading template:', error);
       throw error;
     }
   }
@@ -266,7 +267,7 @@ class TemplateApiService {
    */
   async deleteTemplateFromBackend(filename: string, relativePath?: string): Promise<void> {
     try {
-      console.log('Deleting template:', { filename, relativePath });
+      logger.debug('Deleting template:', { filename, relativePath });
 
       const params = new URLSearchParams();
       params.append('filename', filename);
@@ -275,7 +276,7 @@ class TemplateApiService {
       }
 
       const url = `/api/documents/templates/delete?${params.toString()}`;
-      console.log('Delete URL:', url);
+      logger.debug('Delete URL:', url);
 
       const response = await fetch(url, {
         method: 'DELETE',
@@ -284,15 +285,15 @@ class TemplateApiService {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Delete failed:', errorText);
+        logger.error('Delete failed:', errorText);
         throw new Error(`Failed to delete template: ${response.status} ${response.statusText}`);
       }
 
       const result = await response.json();
-      console.log('Delete successful:', result);
+      logger.debug('Delete successful:', result);
       
     } catch (error) {
-      console.error('Error deleting template:', error);
+      logger.error('Error deleting template:', error);
       throw error;
     }
   }
@@ -310,7 +311,7 @@ class TemplateApiService {
 
       return await response.json();
     } catch (error) {
-      console.error('Error in health check:', error);
+      logger.error('Error in health check:', error);
       throw error;
     }
   }
@@ -319,7 +320,7 @@ class TemplateApiService {
    * Map API template format to frontend SourceDocument format
    */
   private mapApiTemplateToSourceDocument(apiTemplate: ApiTemplate): SourceDocument {
-    console.log('Mapping API template:', apiTemplate);
+    logger.debug('Mapping API template:', apiTemplate);
 
     // Better folder extraction from path
     let folder = 'root';
@@ -359,7 +360,7 @@ class TemplateApiService {
       sizeFormatted: apiTemplate.size_formatted || this.formatSize(apiTemplate.size || 0)
     };
 
-    console.log('Mapped to:', mappedDocument);
+    logger.debug('Mapped to:', mappedDocument);
     return mappedDocument;
   }
 
@@ -380,10 +381,10 @@ class TemplateApiService {
   async testConnection(): Promise<boolean> {
     try {
       const health = await this.healthCheck();
-      console.log('Backend connection successful:', health);
+      logger.debug('Backend connection successful:', health);
       return true;
     } catch (error) {
-      console.error('Backend connection failed:', error);
+      logger.error('Backend connection failed:', error);
       return false;
     }
   }

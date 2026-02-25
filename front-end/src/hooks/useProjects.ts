@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import logger from '../utils/logger';
 import type { Project } from '../types/document';
 import { projectFolderApiService } from '../services/projectFolderApi';
 
@@ -18,7 +19,7 @@ export const useProjects = () => {
       setProjects(projects);
     } catch (err) {
       setError('Failed to load projects');
-      console.error('Error loading projects:', err);
+      logger.error('Error loading projects', { error: err });
     } finally {
       setIsLoading(false);
     }

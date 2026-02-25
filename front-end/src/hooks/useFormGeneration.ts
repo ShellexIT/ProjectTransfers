@@ -1,4 +1,5 @@
 import { useCallback } from "react";
+import logger from '../utils/logger';
 import { templateApiService, type PlaceholdersResponse } from "../services/dataFetchingApi";
 import type { DocumentProcessingState, SourceDocument, RepeatedField } from "../types/document";
 
@@ -72,7 +73,7 @@ export const useFormGeneration = ({
         hasError: false,
       });
     } catch (err) {
-      console.error("Failed to extract placeholders:", err);
+      logger.error('Failed to extract placeholders', { fileName: document.fileName, error: err });
       alert(`Failed to extract placeholders from template "${document.fileName}". Please try again.`);
       // Fix: Set showForm to true to prevent infinite retry loop
       updateDocumentState(document.id, { 
@@ -149,7 +150,7 @@ export const useFormGeneration = ({
 
       setIsCheckingRepeatedFields(false);
     } catch (err) {
-      console.error("Failed to extract placeholders:", err);
+      logger.error('Failed to extract placeholders for multiple documents', { count: selectedDocuments.length, error: err });
       alert("Failed to extract placeholders from some templates. Please try again.");
       
       // Fix: Mark all documents with showForm: true to prevent retry loops
@@ -281,7 +282,7 @@ export const useFormGeneration = ({
         });
       }
     } catch (error) {
-      console.error("Error processing completed documents:", error);
+      logger.error('Error processing completed documents', { error });
     } finally {
       setCurrentFormIndex(-1);
       setIsProcessingCompletion(false);

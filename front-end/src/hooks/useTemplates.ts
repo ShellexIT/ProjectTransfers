@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import logger from '../utils/logger';
 import { templateApiService } from '../services/dataFetchingApi';
 import type { SourceDocument } from '../types/document';
 
@@ -14,7 +15,7 @@ export const useTemplates = () => {
     setError(null);
     
     try {
-      console.log('🔄 Starting template fetch...');
+      logger.debug('Starting template fetch');
       
       // Test connection 
       const isConnected = await templateApiService.testConnection();
@@ -22,10 +23,10 @@ export const useTemplates = () => {
         throw new Error('Cannot connect to backend service');
       }
       
-      console.log('🌐 Backend connected, fetching templates...');
+      logger.debug('Backend connected, fetching templates');
       const templatesData = await templateApiService.getAllTemplates(language);
       
-      console.log('✅ Templates fetch completed:', templatesData);
+      logger.debug('Templates fetch completed', { count: templatesData.length });
       
       setTemplates(templatesData);
       
@@ -43,15 +44,14 @@ export const useTemplates = () => {
       ));
 
       
-      console.log('Unique folders found:', uniqueFolders);
-      console.log('Unique languages found:', uniqueLanguages);
+      logger.debug('Template metadata extracted', { folders: uniqueFolders.length, languages: uniqueLanguages.length });
       
       setFolders(uniqueFolders);
       setLanguages(uniqueLanguages);
       
     } catch (err) {
       const errorMessage = err instanceof Error ? err.message : 'Failed to fetch templates';
-      console.error('Error in fetchTemplates:', err);
+      logger.error('Error in fetchTemplates', { error: err });
       setError(errorMessage);
     } finally {
       setIsLoading(false);
@@ -59,7 +59,7 @@ export const useTemplates = () => {
   };
 
   useEffect(() => {
-    console.log('useTemplates hook mounted');
+    logger.debug('useTemplates hook mounted');
     fetchTemplates();
   }, []);
 
