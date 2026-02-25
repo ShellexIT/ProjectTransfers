@@ -28,7 +28,7 @@ class Logger {
     error: 3,
   };
   private logQueue: QueuedLog[] = [];
-  private flushTimer: NodeJS.Timeout | null = null;
+  private flushTimer: ReturnType<typeof setTimeout> | null = null;
   private readonly BATCH_SIZE = 10;
   private readonly FLUSH_INTERVAL = 5000; // 5 seconds
   private isSending = false;
