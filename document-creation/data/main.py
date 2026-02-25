@@ -1,3 +1,5 @@
+import datetime
+
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -31,6 +33,15 @@ async def global_exception_handler(request: Request, exc: Exception):
 @app.get("/hello")
 def read_hello():
     return {"Hello": "World"}
+
+
+@app.get("/health", response_model=dict)
+def health_check():
+    return {
+        "status": "healthy",
+        "service": "Document Creation Service",
+        "timestamp": datetime.datetime.now().isoformat()
+    }
 
 # Add OPTIONS handler for CORS preflight
 @app.options("/{full_path:path}")
