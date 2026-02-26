@@ -25,31 +25,35 @@ async def extract_placeholders_from_document(file_content: bytes, filename: str)
     """
     Extract unique placeholders in format ${placeholder_name} from a Word document.
     Searches in body paragraphs, headers, and footers.
-    
+    Preserves the order in which placeholders first appear in the document.
+
     Args:
         file_content: The binary content of the document file
         filename: The name of the file (for logging)
-        
+
     Returns:
-        List of unique placeholder names (without ${} wrapper)
-        
+        List of unique placeholder names (without ${} wrapper), in document order
+
     Raises:
         HTTPException: If document cannot be parsed
     """
-    placeholders_set = set()
+    placeholders_seen = set()
+    placeholders_list = []
 
-    # helper: find placeholders in arbitrary text
+    # helper: find placeholders in arbitrary text, preserving first-seen order
     def _add_from_text(text: str):
         if not text:
             return
         for match in re.findall(r'\$\{([^}]+)\}', text):
-            placeholders_set.add(match.strip())
+            key = match.strip()
+            if key not in placeholders_seen:
+                placeholders_seen.add(key)
+                placeholders_list.append(key)
 
-    # helper: scan a table object
-    def _scan_table(table):
-        for row in table.rows:
-            for cell in row.cells:
-                _add_from_text(cell.text)
+    # helper: get concatenated text from an XML element (handles split runs)
+    def _element_text(element) -> str:
+        from docx.oxml.ns import qn
+        return ''.join(t.text or '' for t in element.iter(qn('w:t')))
 
     tmp_path = None
     try:
@@ -64,13 +68,16 @@ async def extract_placeholders_from_document(file_content: bytes, filename: str)
         doc = Document(tmp_path)
         write_log("INFO", f"Document '{filename}' loaded successfully for placeholder extraction")
 
-        # Scan body paragraphs
-        for paragraph in doc.paragraphs:
-            _add_from_text(paragraph.text)
-
-        # Scan body tables
-        for table in doc.tables:
-            _scan_table(table)
+        # Scan body elements in document order (paragraphs and tables interleaved)
+        from docx.oxml.ns import qn
+        for element in doc.element.body:
+            tag = element.tag
+            if tag == qn('w:p'):
+                _add_from_text(_element_text(element))
+            elif tag == qn('w:tbl'):
+                for row in element.iter(qn('w:tr')):
+                    for cell in row.iter(qn('w:tc')):
+                        _add_from_text(_element_text(cell))
 
         # Scan headers and footers per section
         for section in doc.sections:
@@ -78,15 +85,18 @@ async def extract_placeholders_from_document(file_content: bytes, filename: str)
             for paragraph in header.paragraphs:
                 _add_from_text(paragraph.text)
             for table in header.tables:
-                _scan_table(table)
+                for row in table.rows:
+                    for cell in row.cells:
+                        _add_from_text(cell.text)
 
             footer = section.footer
             for paragraph in footer.paragraphs:
                 _add_from_text(paragraph.text)
             for table in footer.tables:
-                _scan_table(table)
+                for row in table.rows:
+                    for cell in row.cells:
+                        _add_from_text(cell.text)
 
-        placeholders_list = sorted(placeholders_set)
         write_log("INFO", f"Extracted {len(placeholders_list)} unique placeholders from '{filename}': {placeholders_list}")
         return placeholders_list
 
