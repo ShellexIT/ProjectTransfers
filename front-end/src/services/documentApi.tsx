@@ -5,6 +5,7 @@ export interface CreateDocumentRequest {
   userId: number;
   projectId?: string;
   parentId?: string;
+  previewOnly?: boolean;
 }
 
 class DocumentApiService {
@@ -21,6 +22,9 @@ class DocumentApiService {
     }
     if (request.parentId) {
       formData.append('parentId', request.parentId);
+    }
+    if(request.previewOnly) {
+      formData.append('previewOnly', 'true');
     }
 
     console.log('Sending document creation request to:', `${this.baseUrl}/document/create`);
