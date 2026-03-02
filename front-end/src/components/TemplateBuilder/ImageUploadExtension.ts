@@ -48,7 +48,7 @@ async function handleImageUpload(
     const result = await uploadTemplateImage(file);
 
     // Build the full URL (relative → absolute for the editor)
-    const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+    const baseUrl = "";
     const fullUrl = result.url.startsWith("http") ? result.url : `${baseUrl}${result.url}`;
 
     // Replace the placeholder with the real URL
