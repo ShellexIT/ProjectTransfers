@@ -10,6 +10,8 @@ interface DynamicPlaceholderFormProps {
   onCancel: () => void;
   templateName: string;
   isSubmitting?: boolean;
+  isPreviewing?: boolean;
+  onPreview?: (data: Record<string, string>) => void;
   currentUserName?: string;
   language?: string;
   initialData?: Record<string, string>;
@@ -207,6 +209,8 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   onCancel,
   templateName,
   isSubmitting = false,
+  isPreviewing = false,
+  onPreview,
   currentUserName,
   language,
   initialData,
@@ -606,6 +610,24 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
             className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {t('DocumentsPage.placeholder_form.cancel_button')}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onPreview?.(formData)}
+            disabled={isSubmitting || isPreviewing || !onPreview}
+            className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+
+          >
+            {isPreviewing ? (
+              <>
+              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-foreground" />
+              {t("DocumentsPage.preview_modal.loading")}
+              </>
+            ) : (
+              t("DocumentsPage.table.preview")
+            )}
+
           </button>
 
           <button
