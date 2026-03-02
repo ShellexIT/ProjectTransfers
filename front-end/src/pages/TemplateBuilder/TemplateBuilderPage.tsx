@@ -561,7 +561,7 @@ export default function TemplateBuilderPage() {
     if (!file || !targetEditor) return;
 
     import("../../api/templateImageApi").then(({ uploadTemplateImage }) => {
-      const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+      const baseUrl = "";
       uploadTemplateImage(file).then((result) => {
         const fullUrl = result.url.startsWith("http") ? result.url : `${baseUrl}${result.url}`;
         targetEditor.chain().focus().setImage({ src: fullUrl }).run();
