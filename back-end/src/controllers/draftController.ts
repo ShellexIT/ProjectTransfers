@@ -1,7 +1,6 @@
 
 import { Request, Response } from 'express';
-import { container } from '../container';
-
+import { container } from '../container';import logger from "../config/logger.config";
 export class DraftController {
 
     async createDraft(req: Request, res: Response) {
@@ -26,7 +25,7 @@ export class DraftController {
                 data: draft
             });
         } catch (error: any) {
-            console.error('Create draft error:', error);
+            logger.error('Create draft error:', error);
             return res.status(500).json({
                 success: false,
                 message: 'Failed to create draft',
@@ -50,7 +49,7 @@ export class DraftController {
                 data: drafts
             });
         } catch (error: any) {
-            console.error('Get drafts error:', error);
+            logger.error('Get drafts error:', error);
             return res.status(500).json({
                 success: false,
                 message: 'Failed to retrieve drafts',
@@ -83,7 +82,7 @@ export class DraftController {
                 data: draft
             });
         } catch (error: any) {
-            console.error('Get draft error:', error);
+            logger.error('Get draft error:', error);
             return res.status(500).json({
                 success: false,
                 message: 'Failed to retrieve draft',
@@ -121,7 +120,7 @@ export class DraftController {
                 data: updatedDraft
             });
         } catch (error: any) {
-            console.error('Update draft error:', error);
+            logger.error('Update draft error:', error);
             return res.status(500).json({
                 success: false,
                 message: 'Failed to update draft',
@@ -154,7 +153,7 @@ export class DraftController {
                 message: 'Draft deleted successfully'
             });
         } catch (error: any) {
-            console.error('Delete draft error:', error);
+            logger.error('Delete draft error:', error);
             return res.status(500).json({
                 success: false,
                 message: 'Failed to delete draft',

@@ -1,32 +1,5 @@
-// container.ts — ADDITIONS FOR TEMPLATE BUILDER
-// 
-// Add these imports and initializations to your existing container.ts
-// ===================================================================
-
-// ─── ADD THESE IMPORTS ───────────────────────────────────────────────
-// import { TemplateRepository } from "./repositories/templateRepository";
-// import { TemplateService } from "./services/templateService";
-// import { TemplateController } from "./controllers/templateController";
-
-// ─── ADD TO REPOSITORIES SECTION ─────────────────────────────────────
-// const templateRepository = new TemplateRepository(pool);
-
-// ─── ADD TO SERVICES SECTION ─────────────────────────────────────────
-// const templateService = new TemplateService(templateRepository);
-
-// ─── ADD TO CONTROLLERS SECTION ──────────────────────────────────────
-// const templateController = new TemplateController();
-
-// ─── ADD TO CONTAINER EXPORT ─────────────────────────────────────────
-// templateRepository,
-// templateService,
-// templateController,
-
-// =====================================================================
-// FULL UPDATED FILE BELOW (copy-paste ready)
-// =====================================================================
-
 import pool from "./config/db";
+import logger from "./config/logger.config";
 import { UserRepository } from "./repositories/userRepository";
 import { SessionRepository } from "./repositories/sessionRepository";
 import { EmailVerificationRepository } from "./repositories/emailVerificationRepository";
@@ -90,10 +63,10 @@ try {
     userRepository,
     sessionRepository
   );
-  console.log('[Container] Azure AD Service initialized successfully');
+  logger.info('[Container] Azure AD Service initialized successfully');
 } catch (error) {
-  console.warn('[Container] Azure AD Service initialization failed:', error instanceof Error ? error.message : error);
-  console.warn('[Container] Azure AD authentication will be unavailable');
+  logger.warn('[Container] Azure AD Service initialization failed:', error instanceof Error ? error.message : error);
+  logger.warn('[Container] Azure AD authentication will be unavailable');
   azureAdService = null as any;
 }
 
@@ -111,7 +84,7 @@ const adminController = new AdminController();
 let azureAdController: AzureAdController;
 if (azureAdService) {
   azureAdController = new AzureAdController(azureAdService);
-  console.log('[Container] Azure AD Controller initialized successfully');
+  logger.info('[Container] Azure AD Controller initialized successfully');
 } else {
   azureAdController = {
     login: async (req: any, res: any) => {
@@ -178,8 +151,8 @@ export const container = {
 
 // Log container initialization status
 if (process.env.NODE_ENV !== 'test') {
-  console.log('[Container] Dependency injection container initialized');
-  console.log('[Container] Services:', {
+  logger.info('[Container] Dependency injection container initialized');
+  logger.info('[Container] Services:', {
     authService: 'initialized',
     azureAdService: azureAdService ? 'initialized' : 'disabled',
     templateFavoriteService: 'initialized',

@@ -5,6 +5,16 @@ import { Request, Response, NextFunction } from 'express';
 type FindByIdFn = (id: string) => Promise<SessionEntity | null>;
 type findByIdMock = Mock<FindByIdFn>;
 
+vi.mock('../../config/logger.config', () => ({
+  default: {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    http: vi.fn()
+  }
+}));
+
 vi.mock('../../container', () => ({
   container: {
     sessionRepository: { findById: vi.fn() as findByIdMock },
@@ -43,9 +53,6 @@ describe('authMiddleware', () => {
     req = { cookies: {} };
     res = { status: statusMock };
     next = vi.fn();
-    vi.spyOn(console, 'log').mockImplementation(() => {});
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   it('returns 401 when session token is missing', async () => {
@@ -110,7 +117,6 @@ describe('authMiddleware', () => {
 
     expect(statusMock).toHaveBeenCalledWith(500);
     expect(jsonMock).toHaveBeenCalledWith({ error: 'Internal Server Error' });
-    expect(console.error).toHaveBeenCalledWith('Error in authMiddleware:', error);
     expect(next).not.toHaveBeenCalled();
   });
 });

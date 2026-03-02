@@ -17,6 +17,7 @@ import profileRoutes from "./profileRoutes";
 import projectFolderRoutes from "./projectFolderRoutes";
 import templateRoutes from "./templateRoutes";  // ← NEW
 import adminRoutes from "./adminRoutes";
+import clientLogRoutes from "./clientLogRoutes";
 
 const router: ExpressRouter = Router();
 
@@ -34,6 +35,8 @@ router.use("/project-folders", authMiddleware, projectFolderRoutes)
 router.use("/profile", authMiddleware, profileRoutes)
 router.use("/templates", authMiddleware, templateRoutes);
 router.use("/admin", authMiddleware, adminRoutes);
+// Client logging endpoint - open to capture all errors including auth failures
+router.use("/client-logs", clientLogRoutes);
 
 router.use("/health", (_req, res) => {
   res.status(200).send("OK");

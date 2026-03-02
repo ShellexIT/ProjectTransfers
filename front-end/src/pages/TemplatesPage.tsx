@@ -70,8 +70,8 @@ export default function TemplatePage() {
         setIsLoadingFavorites(false);
       }
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     loadFavoriteStatus();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [templates.length, favoritesLoaded]);
 
   /**

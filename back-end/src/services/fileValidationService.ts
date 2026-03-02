@@ -2,6 +2,7 @@ import path from 'path';
 import fs from 'fs/promises';
 import { v4 as uuidv4 } from 'uuid';
 import type { MulterFile } from '../types/express-multer';
+import logger from '../config/logger.config';
 
 interface ValidationResult {
   isValid: boolean;
@@ -88,7 +89,7 @@ export class FileValidationService {
       // Write file to shared volume
       await fs.writeFile(filePath, file.buffer);
 
-      console.log(`File saved to shared volume: ${filePath}`);
+      logger.info(`File saved to shared volume: ${filePath}`);
 
       return {
         success: true,
@@ -97,7 +98,7 @@ export class FileValidationService {
       };
 
     } catch (error: any) {
-      console.error('Error saving file to shared volume:', error);
+      logger.error('Error saving file to shared volume:', error);
       
       return {
         success: false,
