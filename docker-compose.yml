@@ -33,6 +33,12 @@ services:
       - ./back-end/tsconfig.json:/app/tsconfig.json
       - ./monitoring/logs/back-end:/app/logs/back-end  # Mount log directory
       - ./sharedFiles:/sharedFiles 
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3000/health',res=>{process.exit(res.statusCode===200?0:1)}).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
 
     profiles:
       - back-end-dev
@@ -57,6 +63,12 @@ services:
        - ./sharedFiles:/sharedFiles
        - ./monitoring/logs/data-fetching:/monitoring/logs # Mount log directory (since the default is /monitoring/logs in the actual service)
     working_dir: /app
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:5000/health', timeout=2).status == 200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     profiles:
       - data-fetching
       - dev
@@ -80,6 +92,12 @@ services:
       - ./document-creation/data:/app
       - ./monitoring/logs/document-creation:/monitoring/logs/document-creation
     working_dir: /app
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import sys,urllib.request; sys.exit(0 if urllib.request.urlopen('http://localhost:6000/health', timeout=2).status == 200 else 1)\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     profiles:
       - document-creation
       - dev
@@ -102,6 +120,12 @@ services:
     volumes:
       - ./front-end:/app
       - ./sharedFiles:/app/public/sharedFiles
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:7000/healthz',res=>{process.exit(res.statusCode===200?0:1)}).on('error',()=>process.exit(1))\""]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
     profiles:
       - front-end
       - dev
