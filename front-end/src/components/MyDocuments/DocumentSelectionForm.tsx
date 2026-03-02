@@ -13,6 +13,9 @@ import { useFormGeneration } from "../../hooks/useFormGeneration";
 import { useAuthContext } from "../../context/authContext";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { ChevronLeft } from "lucide-react";
+import { renderAsync } from "docx-preview";
+import DocumentPreviewModal from "./DocumentPreviewModal";
+import { documentApiService } from "../../services/documentApi";
 import {
   Table,
   TableHeader,
@@ -35,6 +38,8 @@ import type {
   RepeatedFieldsState,
   DocumentProcessingState,
 } from "../../types/document";
+import { title } from "process";
+import { get } from "http";
 
 interface DocumentSelectionFormPropsExtended extends DocumentSelectionFormProps {
   projects: Project[];
@@ -87,6 +92,40 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     commonData: {},
     userChoice: null,
   });
+  const [previewState, setPreviewState] = useState({
+    isOpen: false,
+    isLoading: false,
+    error: null as string | null,
+    title: "",
+    html: "",
+  })
+
+  const closePreview = () => {
+    setPreviewState((prev) => ({...prev, isOpen: false}));
+  }
+
+  const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
+    const response = await fetch(
+      `/api/data-fetching/templates/${encodeURIComponent(sourceDocument.fileName)}`, {
+        method: 'GET',
+        headers: {
+           Accept: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        },
+        credentials: 'include',
+      }
+    );
+
+    if (!response.ok) throw new Error(`Failed to fetch document for preview: ${response.status}`);
+    const blob = await response.blob();
+
+    return new File([blob], sourceDocument.fileName, { 
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+  };
+
+  
+
+  
 
   // Refs to prevent infinite loops
   const isExtractingRef = useRef(false);
@@ -524,6 +563,48 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     total: getSelectedDocuments().length,
   };
 
+  const handlePreview = useCallback(
+    async( placeholderData: Record<string, string>) => {
+      if (!currentDocument) return;
+      if(!user?.id){
+        alert("User not authenticated");
+        return;
+      }
+
+      const container = window.document.createElement("div");
+      setPreviewState({
+        isOpen: true,
+        isLoading: true,
+        error: null,
+        title: currentDocument.document.fileName,
+        html: "",
+      });
+
+      try {
+        const sourceFile =  await getSourceDocument(currentDocument.document);
+
+        const blob = await documentApiService.createDocument({
+          document_name: `${currentDocument.formData.fileName || currentDocument.document.fileName}-preview`,
+          file: sourceFile,
+          data: placeholderData || {},
+          userId: user.id,
+          projectId: currentDocument.formData.projectId,
+          parentId: currentDocument.formData.parentId,
+          previewOnly: true,
+        });
+
+        await renderAsync(blob, container, undefined, { inWrapper: false});
+        setPreviewState((prev) => ({...prev, html: container.innerHTML}));
+      } catch (err) {
+        const message = err instanceof Error ? err.message : t("DocumentsPage.preview_modal.error");
+        setPreviewState((prev) => ({...prev, error: message}));
+      } finally {
+        setPreviewState((prev) => ({...prev, isLoading: false}));
+      }
+
+    }, [currentDocument, user?.id, t]
+  );
+
   // Loading state
   if (isLoading) {
     return (
@@ -739,6 +820,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               placeholders={currentDocument.placeholders}
               onSubmit={(data) => handleDynamicFormSubmit(currentDocument.document.id, data)}
               onCancel={() => handleDynamicFormCancel(currentDocument.document.id)}
+              onPreview= {handlePreview}
+              isPreviewing={previewState.isOpen && previewState.isLoading}
               templateName={currentDocument.document.fileName}
               isSubmitting={isLoading}
               currentUserName={user?.username || ""}
@@ -1142,6 +1225,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             </div>
           </>
         )}
+        <DocumentPreviewModal
+            isOpen={previewState.isOpen}
+            title={previewState.title}
+            html={previewState.html}
+            isLoading={previewState.isLoading}
+            error={previewState.error}
+            onClose={closePreview}
+                />
     </div>
   );
 };
