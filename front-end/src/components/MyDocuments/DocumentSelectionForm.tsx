@@ -65,6 +65,17 @@ type FolderNode = {
   files: SourceDocument[];
 };
 
+type PreviewRequest = {
+  sourceDocument: SourceDocument;
+  outputName: string;
+  placeholderData: Record<string, string>;
+  projectId?: string;
+  parentId?: string;
+  title: string;
+  loadingDocumentId?: string | null;
+  alertOnMissingUser?: boolean;
+};
+
 const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   onNext,
   onNextMultiple,
@@ -565,89 +576,102 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     total: getSelectedDocuments().length,
   };
 
-  const handleConsolidatedPreview = useCallback(
-    async(documentId: string, data: Record<string, string>) => {
-      const selected = getSelectedDocuments().find(doc => doc.document.id === documentId);
-      if(!selected || !user?.id) return;
+  const previewDocument = useCallback(
+  async ({
+    sourceDocument,
+    outputName,
+    placeholderData,
+    projectId,
+    parentId,
+    title,
+    loadingDocumentId = null,
+    alertOnMissingUser = false,
+  }: PreviewRequest) => {
+    if (!user?.id) {
+      if (alertOnMissingUser) {
+        alert(t("DocumentsPage.errors.user_not_authenticated"));
+      }
+      return;
+    }
 
-      const container = window.document.createElement("div");
-      setPreviewingDocumentId(documentId);
-      setPreviewState({
-        isOpen: true,
-        isLoading: true,
-        error: null,
-        title: selected.document.fileName,
-        html: "",
+    const container = window.document.createElement("div");
+
+    if (loadingDocumentId) {
+      setPreviewingDocumentId(loadingDocumentId);
+    }
+
+    setPreviewState({
+      isOpen: true,
+      isLoading: true,
+      error: null,
+      title,
+      html: "",
+    });
+
+    try {
+      const sourceFile = await getSourceDocument(sourceDocument);
+
+      const blob = await documentApiService.createDocument({
+        document_name: `${outputName}-preview`,
+        file: sourceFile,
+        data: placeholderData || {},
+        userId: user.id,
+        projectId,
+        parentId,
+        previewOnly: true,
       });
 
-      try {
-        const sourceFile =  await getSourceDocument(selected.document);
-        const blob = await documentApiService.createDocument({
-          document_name: `${selected.formData.fileName || selected.document.fileName}-preview`,
-          file: sourceFile,
-          data: data || {},
-          userId: user.id,
-          projectId: selected.formData.projectId,
-          parentId: selected.formData.parentId,
-          previewOnly: true,
-        });
-
-        await renderAsync(blob, container, undefined, { inWrapper: false});
-        setPreviewState((prev) => ({...prev, html: container.innerHTML}));
-
-      }catch (err) {
-        const message = err instanceof Error ? err.message : t("DocumentsPage.preview_modal.error_generic");
-        setPreviewState((prev) => ({...prev, error: message}));
-      } finally {
-        setPreviewState((prev) => ({...prev, isLoading: false}));
+      await renderAsync(blob, container, undefined, { inWrapper: false });
+      setPreviewState((prev) => ({ ...prev, html: container.innerHTML }));
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : t("DocumentsPage.preview_modal.error_generic");
+      setPreviewState((prev) => ({ ...prev, error: message }));
+    } finally {
+      setPreviewState((prev) => ({ ...prev, isLoading: false }));
+      if (loadingDocumentId) {
         setPreviewingDocumentId(null);
       }
+    }
+  },
+  [user?.id, t]
+);
 
-    }, [ getSelectedDocuments, user?.id]
-  )
+const handleConsolidatedPreview = useCallback(
+  async (documentId: string, data: Record<string, string>) => {
+    const selected = getSelectedDocuments().find((d) => d.document.id === documentId);
+    if (!selected) return;
 
-  const handlePreview = useCallback(
-    async( placeholderData: Record<string, string>) => {
-      if (!currentDocument) return;
-      if(!user?.id){
-        alert(t("DocumentsPage.errors.user_not_authenticated"));
-        return;
-      }
+    await previewDocument({
+      sourceDocument: selected.document,
+      outputName: selected.formData.fileName || selected.document.fileName,
+      placeholderData: data,
+      projectId: selected.formData.projectId,
+      parentId: selected.formData.parentId,
+      title: selected.document.fileName,
+      loadingDocumentId: documentId,
+      alertOnMissingUser: false,
+    });
+  },
+  [getSelectedDocuments, previewDocument]
+);
 
-      const container = window.document.createElement("div");
-      setPreviewState({
-        isOpen: true,
-        isLoading: true,
-        error: null,
-        title: currentDocument.document.fileName,
-        html: "",
-      });
+const handlePreview = useCallback(
+  async (placeholderData: Record<string, string>) => {
+    if (!currentDocument) return;
 
-      try {
-        const sourceFile =  await getSourceDocument(currentDocument.document);
-
-        const blob = await documentApiService.createDocument({
-          document_name: `${currentDocument.formData.fileName || currentDocument.document.fileName}-preview`,
-          file: sourceFile,
-          data: placeholderData || {},
-          userId: user.id,
-          projectId: currentDocument.formData.projectId,
-          parentId: currentDocument.formData.parentId,
-          previewOnly: true,
-        });
-
-        await renderAsync(blob, container, undefined, { inWrapper: false});
-        setPreviewState((prev) => ({...prev, html: container.innerHTML}));
-      } catch (err) {
-        const message = err instanceof Error ? err.message : t("DocumentsPage.preview_modal.error");
-        setPreviewState((prev) => ({...prev, error: message}));
-      } finally {
-        setPreviewState((prev) => ({...prev, isLoading: false}));
-      }
-
-    }, [currentDocument, user?.id, t]
-  );
-
+    await previewDocument({
+      sourceDocument: currentDocument.document,
+      outputName: currentDocument.formData.fileName || currentDocument.document.fileName,
+      placeholderData,
+      projectId: currentDocument.formData.projectId,
+      parentId: currentDocument.formData.parentId,
+      title: currentDocument.document.fileName,
+      alertOnMissingUser: true,
+    });
+  },
+  [currentDocument, previewDocument]
+);
   // Loading state
   if (isLoading) {
     return (
