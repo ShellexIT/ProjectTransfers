@@ -11,6 +11,7 @@ interface DynamicPlaceholderFormProps {
   templateName: string;
   isSubmitting?: boolean;
   isPreviewing?: boolean;
+  // eslint-disable-next-line no-unused-vars
   onPreview?: (data: Record<string, string>) => void;
   currentUserName?: string;
   language?: string;

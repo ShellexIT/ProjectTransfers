@@ -460,7 +460,7 @@ async def test_create_document_os_error_wrapped(mock_request):
             assert "Internal server error" in excinfo.value.detail
             assert "Permission denied" in excinfo.value.detail
 
-# Test document is not sent to backend when preview_only is True
+# Test document is not sent to backend when previewOnly is True
 @pytest.mark.asyncio
 async def test_create_document_preview_only_skips_backend_storage(mock_request):
     good_json = json.dumps({"date": "2026-03-03"})
@@ -486,7 +486,7 @@ async def test_create_document_preview_only_skips_backend_storage(mock_request):
                         file=file,
                         data=good_json,
                         userId=123,
-                        preview_only=True  
+                        previewOnly=True  
                     )
 
                     assert isinstance(response, FileResponse)

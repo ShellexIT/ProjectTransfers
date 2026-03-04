@@ -19,6 +19,7 @@ interface ConsolidatedPlaceholderFormProps {
   // eslint-disable-next-line no-unused-vars
   onSubmit: (allData: Record<string, Record<string, string>>) => void;
   onCancel: () => void;
+  // eslint-disable-next-line no-unused-vars
   onPreviewDocument?: (documentId: string, data: Record<string, string>) => void | Promise<void>;
   isPreviewingDocumentId?: string | null;
   currentUserName?: string;
