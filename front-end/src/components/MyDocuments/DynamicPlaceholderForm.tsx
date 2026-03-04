@@ -2,6 +2,7 @@ import React, { useState, useMemo, useCallback } from "react";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { CheckCircle2, Eye } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
+import type { DocumentFormData } from "../../types/document";
 
 interface DynamicPlaceholderFormProps {
   placeholders: string[];
@@ -16,10 +17,10 @@ interface DynamicPlaceholderFormProps {
   currentUserName?: string;
   language?: string;
   initialData?: Record<string, string>;
-  selectedDocumentFormData?: any;
+  selectedDocumentFormData?: DocumentFormData;
   initialDraftId?: number | null;
   batchContext?: {
-    templates: Array<{ id: string; name: string; formData: any }>;
+    templates: Array<{ id: string; name: string; formData: DocumentFormData }>;
     currentIndex: number;
     allData?: Record<number, Record<string, string>>;
   };

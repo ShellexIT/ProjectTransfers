@@ -38,7 +38,7 @@ import type {
   RepeatedFieldsState,
   DocumentProcessingState,
 } from "../../types/document";
-//import { get } from "http";
+
 
 
 
@@ -74,6 +74,18 @@ type PreviewRequest = {
   title: string;
   loadingDocumentId?: string | null;
   alertOnMissingUser?: boolean;
+};
+
+type SelectedDocumentSubmission = {
+  sourceDocument: SourceDocument;
+  formData: DocumentFormData;
+  placeholderData: Record<string, string>;
+};
+
+type DraftTemplate = {
+  id: string;
+  name: string;
+  formData?: DocumentFormData;
 };
 
 const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
@@ -181,7 +193,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     }
   }, [onNext]);
 
-  const wrappedOnNextMultiple = useCallback(async (docs: any[]) => {
+  const wrappedOnNextMultiple = useCallback(async (docs: SelectedDocumentSubmission[]) => {
     if (onNextMultiple) {
       await onNextMultiple(docs);
     }
@@ -243,7 +255,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
         setCurrentFormIndex(0);
       }
     } else if (type === 'consolidated' || type === 'batch-separate') {
-      const templates = draftData.templates as { id: string, name: string, formData?: any }[];
+      const templates = draftData.templates as DraftTemplate[];
       if (templates && templates.length > 0) {
         const templateDataMap = new Map(templates.map(t => [t.name, t]));
         const templateNames = new Set(templates.map(t => t.name));

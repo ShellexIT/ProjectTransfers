@@ -1,15 +1,15 @@
 import React, { useState } from "react";
-import type { RepeatedField } from "../../types/document";
+import type { RepeatedField, DocumentFormData } from "../../types/document";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { useLanguageContext } from "../../context/LanguageContext";
-//import { all } from "axios";
+
 
 interface DocumentPlaceholders {
   documentId: string;
   documentName: string;
   placeholders: string[];
   uniquePlaceholders: string[]; // Placeholders NOT in common fields
-  formData: any;
+  formData: DocumentFormData;
   language?: string;
 }
 
@@ -541,13 +541,6 @@ const ConsolidatedPlaceholderForm: React.FC<
     // Combine common and document-specific data
     // const allData: Record<string, Record<string, string>> = {};
     const allData = buildAllData();
-    documents.forEach((doc) => {
-      allData[doc.documentId] = {
-        ...commonFormData, // Apply common fields to all documents
-        ...documentFormData[doc.documentId], // Add document-specific fields
-      };
-    });
-    
     onSubmit(allData);
   };
 
