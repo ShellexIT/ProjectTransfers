@@ -101,7 +101,7 @@ export class DocumentController {
     }
   }
 
- async downloadDocument(req: Request, res: Response) {
+  async downloadDocument(req: Request, res: Response) {
     try {
       const userId = (req as any).userId;
       const documentId = Number.parseInt(req.params.id);
@@ -123,8 +123,8 @@ export class DocumentController {
       }
 
       // Fix: Check if documentName already ends with .docx
-      const filename = document.documentName.endsWith('.docx') 
-        ? document.documentName 
+      const filename = document.documentName.endsWith('.docx')
+        ? document.documentName
         : `${document.documentName}.docx`;
 
       res.setHeader('Content-Type', document.mimeType);
@@ -453,16 +453,16 @@ export class DocumentController {
 
       // Stream file back to client
       const buffer = Buffer.from(await response.arrayBuffer());
-      
+
       // Set appropriate headers for Word document download
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Content-Length', buffer.length.toString());
-      
+
       return res.send(buffer);
     } catch (error: any) {
       console.error('[Download Template] Error:', error);
-      
+
       // Handle network errors (service unreachable)
       if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
         return res.status(502).json({
@@ -470,7 +470,7 @@ export class DocumentController {
           message: 'Data-fetching service is unavailable'
         });
       }
-      
+
       return res.status(500).json({
         success: false,
         message: 'Failed to download template',
@@ -526,7 +526,7 @@ export class DocumentController {
       // Return success response
       const deleteData = await response.json() as DataFetchingDeleteResponse;
       console.info(`[Delete Template] Success: ${deleteData.filename}`);
-      
+
       return res.status(200).json({
         success: true,
         message: 'Template deleted successfully',
@@ -537,7 +537,7 @@ export class DocumentController {
       });
     } catch (error: any) {
       console.error('[Delete Template] Error:', error);
-      
+
       // Handle network errors (service unreachable)
       if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
         return res.status(502).json({
@@ -545,10 +545,69 @@ export class DocumentController {
           message: 'Data-fetching service is unavailable'
         });
       }
-      
+
       return res.status(500).json({
         success: false,
         message: 'Failed to delete template',
+        error: error.message
+      });
+    }
+  }
+
+  /**
+ * Move a document to a different folder
+ * PATCH /api/documents/:id/move
+ */
+  async moveDocument(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+      const documentId = Number.parseInt(req.params.id);
+      const { projectId } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      if (!documentId || Number.isNaN(documentId) || documentId <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid document ID'
+        });
+      }
+
+      // Parse projectId (can be null for root/General folder)
+      const newProjectId = projectId ? Number.parseInt(projectId) : null;
+
+
+      const movedDocument = await container.documentService.moveDocument(
+        documentId,
+        userId,
+        newProjectId
+      );
+
+      if (!movedDocument) {
+        return res.status(404).json({
+          success: false,
+          message: 'Document not found or you do not have permission'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Document moved successfully',
+        data: {
+          id: movedDocument.id,
+          documentName: movedDocument.documentName,
+          projectId: movedDocument.projectId
+        }
+      });
+    } catch (error: any) {
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to move document',
         error: error.message
       });
     }

@@ -182,4 +182,10 @@ router.get(
   asyncHandler((req, res) => container.documentController.getSharedDocuments(req, res))
 );
 
+// Move document to different folder
+router.patch(
+  "/:id/move",
+  asyncHandler((req, res) => container.documentController.moveDocument(req, res))
+);
+
 export default router;

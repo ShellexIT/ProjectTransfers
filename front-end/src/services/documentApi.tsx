@@ -9,6 +9,12 @@ export interface CreateDocumentRequest {
   parentId?: string;
 }
 
+// interface for move document request
+export interface MoveDocumentRequest {
+  documentId: number;
+  projectId: number | null;
+}
+
 class DocumentApiService {
   // private baseUrl = 'http://localhost:6001';
   private baseUrl = '/api/document-creation'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to document-creation
@@ -208,6 +214,44 @@ class DocumentApiService {
       logger.info('Document deleted successfully', { documentId, data: result.data });
     } catch (error) {
       logger.error('Error deleting document', { documentId, error });
+      throw error;
+    }
+  }
+
+  // Move document to different folder
+  async moveDocument(documentId: number, projectId: number | null): Promise<any> {
+    try {
+      logger.info('Moving document', { documentId, projectId });
+
+      const response = await fetch(`/api/documents/${documentId}/move`, {
+        method: 'PATCH',
+        credentials: 'include',
+        headers: {
+          'Accept': 'application/json',
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({ projectId })
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.message || 'Failed to move document');
+      }
+
+      const result = await response.json();
+      if (!result.success) {
+        throw new Error(result.message || 'Failed to move document');
+      }
+
+      logger.info('Document moved successfully', {
+        documentId,
+        newProjectId: projectId,
+        data: result.data
+      });
+
+      return result.data;
+    } catch (error) {
+      logger.error('Error moving document', { documentId, projectId, error });
       throw error;
     }
   }
