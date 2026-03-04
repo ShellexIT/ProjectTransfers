@@ -9,7 +9,6 @@ const formatSettingKey = (key: string): string => {
         MAINTENANCE_MODE: "Maintenance Mode",
         MAX_UPLOAD_SIZE_MB: "Max Upload Size (MB)",
         MAX_DOCUMENTS_PER_USER: "Max Documents per User",
-        DEFAULT_USER_ROLE: "Default User Role",
     };
     if (labels[key]) return labels[key];
     // Auto-format any unknown keys
@@ -46,7 +45,6 @@ export default function SystemSettings() {
                 MAINTENANCE_MODE: 1,
                 MAX_DOCUMENTS_PER_USER: 2,
                 MAX_UPLOAD_SIZE_MB: 3,
-                DEFAULT_USER_ROLE: 4,
             };
             data.sort((a, b) => {
                 const orderA = sortOrder[a.setting_key] || 99;

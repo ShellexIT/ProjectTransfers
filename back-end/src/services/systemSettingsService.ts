@@ -56,11 +56,6 @@ export class SystemSettingsService {
                 value: 0,
                 desc: 'Maximum file size (in megabytes) that users are allowed to upload for document generation. Set to 0 for unlimited.'
             },
-            {
-                key: 'DEFAULT_USER_ROLE',
-                value: 'Viewer',
-                desc: 'The default role assigned to any new user who signs up or is invited without a specific role.'
-            },
         ];
 
         for (let attempt = 1; attempt <= retries; attempt++) {
