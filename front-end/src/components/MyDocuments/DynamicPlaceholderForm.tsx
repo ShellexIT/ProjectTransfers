@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { useAutoSave } from "../../hooks/useAutoSave";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Eye } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
 
 interface DynamicPlaceholderFormProps {
@@ -616,16 +616,18 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
             type="button"
             onClick={() => onPreview?.(formData)}
             disabled={isSubmitting || isPreviewing || !onPreview}
-            className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-
-          >
+            className="w-full sm:w-48 h-10 border border-[#9B9A30]/50 text-[#9B9A30] bg-card rounded-lg font-medium hover:bg-[#9B9A30]/10 hover:border-[#9B9A30] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+            >
             {isPreviewing ? (
               <>
               <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-foreground" />
               {t("DocumentsPage.preview_modal.loading")}
               </>
             ) : (
-              t("DocumentsPage.table.preview")
+              <>
+              <Eye className="w-4 h-4" />
+              {t("DocumentsPage.table.preview")}
+              </>
             )}
 
           </button>
