@@ -129,7 +129,6 @@
             "unarchiving": "Désarchivage...",
             "delete_selected": "Supprimer la Sélection",
             "deleting": "Suppression..."
-
         },
         "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {
@@ -911,6 +910,33 @@
                 "unsupported": "L'aperçu est uniquement disponible pour les fichiers .docx.",
                 "error": "Échec du chargement de l'aperçu."
             }
+        },
+        "settings": {
+            "title": "Paramètres Système",
+            "subtitle": "Gérez la configuration et le comportement de l'application",
+            "viewAudit": "Voir l'Historique des Modifications",
+            "hideAudit": "Masquer l'Historique",
+            "errorTitle": "Erreur",
+            "auditLoadError": "Échec du chargement de l'historique",
+            "loadError": "Échec du chargement des paramètres système",
+            "noSettings": "Aucun paramètre trouvé.",
+            "allSaved": "Toutes les modifications sont enregistrées",
+            "unsavedChanges": "Vous avez des modifications non enregistrées",
+            "reset": "Annuler les Modifications",
+            "save": "Enregistrer",
+            "saveError": "Échec de l'enregistrement des paramètres. Veuillez réessayer.",
+            "saveSuccess": "Paramètres enregistrés avec succès.",
+            "auditTitle": "Historique des Modifications",
+            "closeAudit": "Fermer",
+            "setting": "Paramètre",
+            "oldValue": "Ancienne Valeur",
+            "newValue": "Nouvelle Valeur",
+            "changedBy": "Modifié Par",
+            "date": "Date",
+            "noLogs": "Aucun changement enregistré.",
+            "lastUpdated": "Dernière mise à jour",
+            "enabled": "Activé",
+            "disabled": "Désactivé"
         }
     }
 }

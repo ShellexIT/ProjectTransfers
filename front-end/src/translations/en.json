@@ -914,6 +914,33 @@
                 "unsupported": "Preview is only available for .docx files.",
                 "error": "Failed to load preview."
             }
+        },
+        "settings": {
+            "title": "System Settings",
+            "subtitle": "Manage application configuration and behavior",
+            "viewAudit": "View Change History",
+            "hideAudit": "Hide Change History",
+            "errorTitle": "Error",
+            "auditLoadError": "Failed to load change history",
+            "loadError": "Failed to load system settings",
+            "noSettings": "No settings found.",
+            "allSaved": "All changes saved",
+            "unsavedChanges": "You have unsaved changes",
+            "reset": "Discard Changes",
+            "save": "Save Changes",
+            "saveError": "Failed to save settings. Please try again.",
+            "saveSuccess": "Settings saved successfully.",
+            "auditTitle": "Change History",
+            "closeAudit": "Close",
+            "setting": "Setting",
+            "oldValue": "Old Value",
+            "newValue": "New Value",
+            "changedBy": "Changed By",
+            "date": "Date",
+            "noLogs": "No changes recorded yet.",
+            "lastUpdated": "Last updated",
+            "enabled": "Enabled",
+            "disabled": "Disabled"
         }
     }
 }

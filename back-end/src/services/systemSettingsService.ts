@@ -34,29 +34,79 @@ export class SystemSettingsService {
 
     /**
      * Initializes default settings if they don't exist in the database.
+     * Also ensures the tables actually exist.
      */
-    private async initializeDefaults(): Promise<void> {
-        const defaults = [
-            { key: 'PUBLIC_REGISTRATION', value: 'true', desc: 'Allow users to register new accounts without an invite' },
-            { key: 'SESSION_TIMEOUT_MINUTES', value: '60', desc: 'Default session timeout for users in minutes' },
-            { key: 'PASSWORD_COMPLEXITY_REGEX', value: '"^(?=.*[A-Za-z])(?=.*\\d)[A-Za-z\\d]{8,}$"', desc: 'Regex pattern for password validation. Default: Minimum eight characters, at least one letter and one number' }
+    private async initializeDefaults(retries = 3): Promise<void> {
+        // Wait a brief moment on startup to ensure DB is fully ready and connections are available
+        await new Promise(resolve => setTimeout(resolve, 3000));
+
+        const defaults: { key: string; value: any; desc: string }[] = [
+            {
+                key: 'MAINTENANCE_MODE',
+                value: false,
+                desc: 'Put the application into maintenance mode. Only administrators will be able to log in.'
+            },
+            {
+                key: 'MAX_DOCUMENTS_PER_USER',
+                value: 0,
+                desc: 'Maximum number of documents a single user can store. Set to 0 for unlimited.'
+            },
+            {
+                key: 'MAX_UPLOAD_SIZE_MB',
+                value: 0,
+                desc: 'Maximum file size (in megabytes) that users are allowed to upload for document generation. Set to 0 for unlimited.'
+            },
+            {
+                key: 'DEFAULT_USER_ROLE',
+                value: 'Viewer',
+                desc: 'The default role assigned to any new user who signs up or is invited without a specific role.'
+            },
         ];
 
-        try {
-            for (const def of defaults) {
-                // Using DO NOTHING allows us to safely run this on every startup
-                await this.db.query(
-                    `INSERT INTO "system_settings" (setting_key, setting_value, description) 
-                     VALUES ($1, $2, $3) 
-                     ON CONFLICT (setting_key) DO NOTHING`,
-                    [def.key, def.value, def.desc]
-                );
+        for (let attempt = 1; attempt <= retries; attempt++) {
+            try {
+                // 1. Ensure tables exist before trying to use them
+                await this.db.query(`
+                    CREATE TABLE IF NOT EXISTS "system_settings" (
+                        setting_key TEXT PRIMARY KEY,
+                        setting_value JSONB NOT NULL,
+                        description TEXT,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                        updated_by INTEGER REFERENCES "user"(id) ON DELETE SET NULL
+                    );
+
+                    CREATE TABLE IF NOT EXISTS "system_settings_audit" (
+                        id SERIAL PRIMARY KEY,
+                        setting_key TEXT NOT NULL,
+                        old_value JSONB,
+                        new_value JSONB NOT NULL,
+                        changed_by INTEGER REFERENCES "user"(id) ON DELETE SET NULL,
+                        changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    );
+
+                    CREATE INDEX IF NOT EXISTS system_settings_audit_key_idx ON "system_settings_audit"(setting_key);
+                `);
+
+                // 2. Insert default settings using JSON.stringify to ensure valid JSONB
+                for (const def of defaults) {
+                    await this.db.query(
+                        `INSERT INTO "system_settings" (setting_key, setting_value, description) 
+                         VALUES ($1, $2::jsonb, $3) 
+                         ON CONFLICT (setting_key) DO NOTHING`,
+                        [def.key, JSON.stringify(def.value), def.desc]
+                    );
+                }
+                console.log("[SystemSettingsService] Default settings initialized successfully on attempt " + attempt);
+                // Warm the cache
+                await this.refreshCache();
+                return; // Success, exit the retry loop
+            } catch (error) {
+                console.error(`[SystemSettingsService] Error initializing default settings (Attempt ${attempt}/${retries}):`, error);
+                if (attempt < retries) {
+                    // Wait before retrying
+                    await new Promise(resolve => setTimeout(resolve, 5000));
+                }
             }
-            console.log("[SystemSettingsService] Default settings initialized successfully");
-            // Warm the cache
-            await this.refreshCache();
-        } catch (error) {
-            console.error("[SystemSettingsService] Error initializing default settings:", error);
         }
     }
 
@@ -66,11 +116,11 @@ export class SystemSettingsService {
     private async refreshCache(): Promise<void> {
         const result = await this.db.query('SELECT setting_key, setting_value FROM "system_settings"');
         const newCache = new Map<string, any>();
-        
+
         for (const row of result.rows) {
             newCache.set(row.setting_key, row.setting_value);
         }
-        
+
         this.cache = newCache;
         this.lastCacheUpdate = Date.now();
     }
@@ -105,7 +155,7 @@ export class SystemSettingsService {
      */
     async updateSettings(updates: { key: string; value: any }[], userId: number): Promise<void> {
         const client = await this.db.connect();
-        
+
         try {
             await client.query('BEGIN');
 
@@ -115,12 +165,12 @@ export class SystemSettingsService {
                     'SELECT setting_value FROM "system_settings" WHERE setting_key = $1',
                     [update.key]
                 );
-                
+
                 const oldValue = currentRes.rows.length > 0 ? currentRes.rows[0].setting_value : null;
 
                 // Skip if value hasn't actually changed
                 if (JSON.stringify(oldValue) === JSON.stringify(update.value)) {
-                    continue; 
+                    continue;
                 }
 
                 // 2. Update the setting
@@ -140,10 +190,10 @@ export class SystemSettingsService {
             }
 
             await client.query('COMMIT');
-            
+
             // Force cache refresh on next read
             this.lastCacheUpdate = 0;
-            
+
         } catch (error) {
             await client.query('ROLLBACK');
             throw error;
@@ -165,7 +215,7 @@ export class SystemSettingsService {
             ORDER BY a.changed_at DESC
             LIMIT $1 OFFSET $2
         `, [limit, offset]);
-        
+
         return result.rows;
     }
 }

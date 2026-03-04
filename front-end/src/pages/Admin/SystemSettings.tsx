@@ -1,7 +1,20 @@
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { Save, AlertCircle, History, RotateCcw } from "lucide-react";
 import { getSystemSettings, updateSystemSettings, getSystemSettingsAuditLogs, SystemSetting, SystemSettingAuditLog } from "../../api/adminApi";
 import { useLanguageContext } from "../../context/LanguageContext";
+
+// Converts a DB key like MAINTENANCE_MODE to "Maintenance Mode"
+const formatSettingKey = (key: string): string => {
+    const labels: Record<string, string> = {
+        MAINTENANCE_MODE: "Maintenance Mode",
+        MAX_UPLOAD_SIZE_MB: "Max Upload Size (MB)",
+        MAX_DOCUMENTS_PER_USER: "Max Documents per User",
+        DEFAULT_USER_ROLE: "Default User Role",
+    };
+    if (labels[key]) return labels[key];
+    // Auto-format any unknown keys
+    return key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
+};
 
 export default function SystemSettings() {
     const { t } = useLanguageContext();
@@ -27,11 +40,28 @@ export default function SystemSettings() {
         setError(null);
         try {
             const data = await getSystemSettings();
+
+            // Reorder settings according to the requested specific order
+            const sortOrder: Record<string, number> = {
+                MAINTENANCE_MODE: 1,
+                MAX_DOCUMENTS_PER_USER: 2,
+                MAX_UPLOAD_SIZE_MB: 3,
+                DEFAULT_USER_ROLE: 4,
+            };
+            data.sort((a, b) => {
+                const orderA = sortOrder[a.setting_key] || 99;
+                const orderB = sortOrder[b.setting_key] || 99;
+                return orderA - orderB;
+            });
+
             setSettings(data);
 
             const initialValues: Record<string, any> = {};
             data.forEach(s => {
-                initialValues[s.setting_key] = s.setting_value;
+                // Normalise JSONB values: Postgres may return numbers, booleans, or strings.
+                // We convert everything to a plain JS primitive for the form.
+                const v = s.setting_value;
+                initialValues[s.setting_key] = (v === null || v === undefined) ? "" : v;
             });
 
             setFormValues(initialValues);
@@ -151,8 +181,8 @@ export default function SystemSettings() {
                             onClick={fetchAuditLogs}
                             disabled={isLoadingLogs}
                             className={`flex items-center gap-2 px-4 py-2 border rounded-md transition-colors ${showAuditLogs
-                                    ? "bg-secondary text-secondary-foreground border-border hover:bg-secondary/80"
-                                    : "bg-transparent text-foreground border-border hover:bg-secondary/50"
+                                ? "bg-secondary text-secondary-foreground border-border hover:bg-secondary/80"
+                                : "bg-transparent text-foreground border-border hover:bg-secondary/50"
                                 }`}
                         >
                             {isLoadingLogs ? (
@@ -187,14 +217,14 @@ export default function SystemSettings() {
                     <div className={`space-y-6 ${showAuditLogs ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
                         {settings.length === 0 ? (
                             <div className="text-center p-12 bg-card border border-border rounded-lg text-muted-foreground">
-                                No settings found in the database.
+                                {t("Admin.settings.noSettings") || "No settings found."}
                             </div>
                         ) : (
                             settings.map((setting) => (
                                 <div key={setting.setting_key} className="bg-card border border-border rounded-lg p-6 shadow-sm">
                                     <div className="mb-4">
                                         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                                            {setting.setting_key}
+                                            {formatSettingKey(setting.setting_key)}
                                         </h3>
                                         <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
                                             {setting.description}
@@ -202,8 +232,16 @@ export default function SystemSettings() {
                                     </div>
 
                                     <div className="mt-4">
-                                        {/* Boolean Type Render */}
-                                        {typeof formValues[setting.setting_key] === "boolean" || formValues[setting.setting_key] === "true" || formValues[setting.setting_key] === "false" ? (
+                                        {setting.setting_key === 'DEFAULT_USER_ROLE' ? (
+                                            <select
+                                                value={String(formValues[setting.setting_key] || "user")}
+                                                onChange={(e) => handleInputChange(setting.setting_key, e.target.value)}
+                                                className="w-full lg:w-1/2 px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                                            >
+                                                <option value="user">{t("Admin.users.table.role_user") || "User"}</option>
+                                                <option value="admin">{t("Admin.users.table.role_admin") || "Admin"}</option>
+                                            </select>
+                                        ) : typeof formValues[setting.setting_key] === "boolean" || formValues[setting.setting_key] === "true" || formValues[setting.setting_key] === "false" ? (
                                             <label className="relative inline-flex items-center cursor-pointer">
                                                 <input
                                                     type="checkbox"
@@ -213,23 +251,29 @@ export default function SystemSettings() {
                                                 />
                                                 <div className="w-11 h-6 bg-secondary peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-primary/20 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-primary"></div>
                                                 <span className="ml-3 text-sm font-medium text-foreground">
-                                                    {(formValues[setting.setting_key] === true || formValues[setting.setting_key] === "true") ? 'Enabled' : 'Disabled'}
+                                                    {(formValues[setting.setting_key] === true || formValues[setting.setting_key] === "true") ? (t("Admin.settings.enabled") || 'Enabled') : (t("Admin.settings.disabled") || 'Disabled')}
                                                 </span>
                                             </label>
                                         ) : (
                                             /* Text / Number Type Render */
-                                            <input
-                                                type={!isNaN(Number(formValues[setting.setting_key])) && formValues[setting.setting_key].trim() !== "" ? "number" : "text"}
-                                                value={formValues[setting.setting_key] || ""}
-                                                onChange={(e) => handleInputChange(setting.setting_key, e.target.value)}
-                                                className="w-full lg:w-1/2 px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
-                                            />
+                                            (() => {
+                                                const rawVal = formValues[setting.setting_key];
+                                                const strVal = rawVal === null || rawVal === undefined ? "" : String(rawVal);
+                                                return (
+                                                    <input
+                                                        type={!isNaN(Number(strVal)) && strVal.trim() !== "" ? "number" : "text"}
+                                                        value={strVal}
+                                                        onChange={(e) => handleInputChange(setting.setting_key, e.target.value)}
+                                                        className="w-full lg:w-1/2 px-3 py-2 bg-background border border-border rounded-md text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50 focus:border-primary transition-colors"
+                                                    />
+                                                );
+                                            })()
                                         )}
                                     </div>
 
                                     <div className="mt-4 flex flex-col justify-end items-end border-t border-border pt-3">
                                         <span className="text-xs text-muted-foreground">
-                                            Last updated: {formatDate(setting.updated_at)}
+                                            {t("Admin.settings.lastUpdated") || "Last updated"}: {formatDate(setting.updated_at)}
                                         </span>
                                     </div>
                                 </div>
