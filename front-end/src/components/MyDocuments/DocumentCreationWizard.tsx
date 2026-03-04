@@ -186,15 +186,16 @@ const DocumentCreationWizard: React.FC = () => {
   }, [fetchUserDocuments]);
 
   useEffect(() => {
-    const handleDocumentMoved = (event: CustomEvent) => {
-      console.log('Document moved, refreshing list...', event.detail);
+    const handleDocumentMoved = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log('Document moved, refreshing list...', customEvent.detail);
       fetchUserDocuments();
     };
 
-    window.addEventListener('document-moved', handleDocumentMoved as EventListener);
+    window.addEventListener('document-moved', handleDocumentMoved);
 
     return () => {
-      window.removeEventListener('document-moved', handleDocumentMoved as EventListener);
+      window.removeEventListener('document-moved', handleDocumentMoved);
     };
   }, [fetchUserDocuments]);
 

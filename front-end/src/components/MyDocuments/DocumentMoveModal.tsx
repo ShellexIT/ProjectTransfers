@@ -6,6 +6,7 @@ import { X, Folder, Home } from 'lucide-react';
 interface DocumentMoveModalProps {
     isOpen: boolean;
     onClose: () => void;
+    // eslint-disable-next-line no-unused-vars
     onMove: (documentId: string, newProjectId: string | null) => Promise<void>;
     document: GeneratedDocument | null;
     projects: Project[];
