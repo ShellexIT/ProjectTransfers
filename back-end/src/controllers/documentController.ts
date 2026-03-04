@@ -605,6 +605,7 @@ export class DocumentController {
         }
       });
     } catch (error: any) {
+      console.error('Move document error:', error); // ← this was the missing line
       return res.status(500).json({
         success: false,
         message: 'Failed to move document',

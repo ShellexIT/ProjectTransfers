@@ -15,6 +15,7 @@ describe("DocumentService", () => {
       getDocument: vi.fn(),
       getDashboardStats: vi.fn(),
        deleteDocument: vi.fn(),
+       moveDocument: vi.fn(),
     };
     documentService = new DocumentService(mockDocumentRepository);
     vi.clearAllMocks();
@@ -478,4 +479,118 @@ describe("DocumentService", () => {
       ]);
     });
   });
+
+  describe("moveDocument", () => {
+  it("should move a document to a different project successfully", async () => {
+    const documentId = 1;
+    const userId = 1;
+    const newProjectId = 456;
+
+    const mockMovedDocument = {
+      id: documentId,
+      userId: userId,
+      projectId: newProjectId,
+      documentName: "Test Document",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      fileSize: 1024,
+      createdAt: new Date(),
+    };
+
+    mockDocumentRepository.moveDocument.mockResolvedValueOnce(mockMovedDocument);
+
+    const result = await documentService.moveDocument(
+      documentId,
+      userId,
+      newProjectId
+    );
+
+    expect(mockDocumentRepository.moveDocument).toHaveBeenCalledWith(
+      documentId,
+      userId,
+      newProjectId
+    );
+    expect(result).toEqual(mockMovedDocument);
+    expect(result?.projectId).toBe(newProjectId);
+  });
+
+  it("should move a document to root (null projectId)", async () => {
+    const documentId = 1;
+    const userId = 1;
+
+    const mockMovedDocument = {
+      id: documentId,
+      userId: userId,
+      projectId: null,
+      documentName: "Test Document",
+      mimeType: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      fileSize: 1024,
+      createdAt: new Date(),
+    };
+
+    mockDocumentRepository.moveDocument.mockResolvedValueOnce(mockMovedDocument);
+
+    const result = await documentService.moveDocument(
+      documentId,
+      userId,
+      null
+    );
+
+    expect(mockDocumentRepository.moveDocument).toHaveBeenCalledWith(
+      documentId,
+      userId,
+      null
+    );
+    expect(result?.projectId).toBeNull();
+  });
+
+  it("should return null when document not found", async () => {
+    const documentId = 999;
+    const userId = 1;
+    const newProjectId = 456;
+
+    mockDocumentRepository.moveDocument.mockResolvedValueOnce(null);
+
+    const result = await documentService.moveDocument(
+      documentId,
+      userId,
+      newProjectId
+    );
+
+    expect(mockDocumentRepository.moveDocument).toHaveBeenCalledWith(
+      documentId,
+      userId,
+      newProjectId
+    );
+    expect(result).toBeNull();
+  });
+
+  it("should return null when user does not own the document", async () => {
+    const documentId = 1;
+    const userId = 2; // Different user
+    const newProjectId = 456;
+
+    mockDocumentRepository.moveDocument.mockResolvedValueOnce(null);
+
+    const result = await documentService.moveDocument(
+      documentId,
+      userId,
+      newProjectId
+    );
+
+    expect(result).toBeNull();
+  });
+
+  it("should propagate repository errors", async () => {
+    const documentId = 1;
+    const userId = 1;
+    const newProjectId = 456;
+
+    const error = new Error("Database error");
+    mockDocumentRepository.moveDocument.mockRejectedValueOnce(error);
+
+    await expect(
+      documentService.moveDocument(documentId, userId, newProjectId)
+    ).rejects.toThrow("Database error");
+  });
+});
 });
