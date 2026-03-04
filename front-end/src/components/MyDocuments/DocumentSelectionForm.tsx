@@ -38,6 +38,7 @@ import type {
   RepeatedFieldsState,
   DocumentProcessingState,
 } from "../../types/document";
+//import { get } from "http";
 
 
 
@@ -85,6 +86,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   const [isProcessingCompletion, setIsProcessingCompletion] = useState(false);
   const [isCheckingRepeatedFields, setIsCheckingRepeatedFields] = useState(false);
   const [bulkDestinationFolder, setBulkDestinationFolder] = useState("");
+  const [previewingDocumentId, setPreviewingDocumentId] = useState<string | null>(null);
   const [repeatedFieldsState, setRepeatedFieldsState] = useState<RepeatedFieldsState>({
     hasRepeatedFields: false,
     fields: [],
@@ -563,6 +565,47 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     total: getSelectedDocuments().length,
   };
 
+  const handleConsolidatedPreview = useCallback(
+    async(documentId: string, data: Record<string, string>) => {
+      const selected = getSelectedDocuments().find(doc => doc.document.id === documentId);
+      if(!selected || !user?.id) return;
+
+      const container = window.document.createElement("div");
+      setPreviewingDocumentId(documentId);
+      setPreviewState({
+        isOpen: true,
+        isLoading: true,
+        error: null,
+        title: selected.document.fileName,
+        html: "",
+      });
+
+      try {
+        const sourceFile =  await getSourceDocument(selected.document);
+        const blob = await documentApiService.createDocument({
+          document_name: `${selected.formData.fileName || selected.document.fileName}-preview`,
+          file: sourceFile,
+          data: data || {},
+          userId: user.id,
+          projectId: selected.formData.projectId,
+          parentId: selected.formData.parentId,
+          previewOnly: true,
+        });
+
+        await renderAsync(blob, container, undefined, { inWrapper: false});
+        setPreviewState((prev) => ({...prev, html: container.innerHTML}));
+
+      }catch (err) {
+        const message = err instanceof Error ? err.message : "Failed to preview document";
+        setPreviewState((prev) => ({...prev, error: message}));
+      } finally {
+        setPreviewState((prev) => ({...prev, isLoading: false}));
+        setPreviewingDocumentId(null);
+      }
+
+    }, [ getSelectedDocuments, user?.id]
+  )
+
   const handlePreview = useCallback(
     async( placeholderData: Record<string, string>) => {
       if (!currentDocument) return;
@@ -712,6 +755,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             draftId={resumeDraft?.id}
             enableAutoSave={true}
             onDraftChange={handleDraftChange}
+            onPreviewDocument={handleConsolidatedPreview}
+            isPreviewingDocumentId={previewingDocumentId}
           />
         </div>
       )}

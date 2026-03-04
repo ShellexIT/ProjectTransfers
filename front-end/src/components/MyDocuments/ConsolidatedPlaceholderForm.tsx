@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import type { RepeatedField } from "../../types/document";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { useLanguageContext } from "../../context/LanguageContext";
+//import { all } from "axios";
 
 interface DocumentPlaceholders {
   documentId: string;
@@ -18,6 +19,8 @@ interface ConsolidatedPlaceholderFormProps {
   // eslint-disable-next-line no-unused-vars
   onSubmit: (allData: Record<string, Record<string, string>>) => void;
   onCancel: () => void;
+  onPreviewDocument?: (documentId: string, data: Record<string, string>) => void | Promise<void>;
+  isPreviewingDocumentId?: string | null;
   currentUserName?: string;
   initialData?: {
     common: Record<string, string>;
@@ -130,7 +133,7 @@ const formatPlaceholderLabel = (placeholder: string): string => {
 
 const ConsolidatedPlaceholderForm: React.FC<
   ConsolidatedPlaceholderFormProps
-> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData, draftId, enableAutoSave, onDraftChange }) => {
+> = ({ commonFields, documents, onSubmit, onCancel, onPreviewDocument, isPreviewingDocumentId, currentUserName, initialData, draftId, enableAutoSave, onDraftChange }) => {
   const { t } = useLanguageContext();
   console.log("[ConsolidatedPlaceholderForm] Rendered");
 
@@ -535,15 +538,15 @@ const ConsolidatedPlaceholderForm: React.FC<
     }
 
     // Combine common and document-specific data
-    const allData: Record<string, Record<string, string>> = {};
-
+    // const allData: Record<string, Record<string, string>> = {};
+    const allData = buildAllData();
     documents.forEach((doc) => {
       allData[doc.documentId] = {
         ...commonFormData, // Apply common fields to all documents
         ...documentFormData[doc.documentId], // Add document-specific fields
       };
     });
-
+    
     onSubmit(allData);
   };
 
@@ -551,6 +554,18 @@ const ConsolidatedPlaceholderForm: React.FC<
   const { dateFields: commonDateFields, otherFields: commonOtherFields } =
     groupPlaceholders(commonPlaceholders);
   const hasCommonDateFields = Object.keys(commonDateFields).length > 0;
+
+  const buildAllData = () => {
+    const allData: Record<string, Record<string, string>> = {};
+    documents.forEach((doc) => {
+      allData[doc.documentId] = {
+        ...commonFormData,
+        ...documentFormData[doc.documentId],
+      }
+    });
+
+    return allData;
+  }
 
   return (
     <div
@@ -722,6 +737,25 @@ const ConsolidatedPlaceholderForm: React.FC<
           </div>
         )}
 
+        <div className="flex flex-wrap gap-2">
+          {documents.map((doc) => (
+            <button
+              key={doc.documentId}
+              type="button"
+              onClick={() => {
+                const allData = buildAllData();
+                onPreviewDocument?.(doc.documentId, allData[doc.documentId] || {});
+              }}
+              disabled={!onPreviewDocument || isPreviewingDocumentId === doc.documentId}
+              className="h-9 px-3 border border-[#9B9A30]/50 text-[#9B9A30] rounded-md hover:bg-[#9B9A30]/10 disabled:opacity-50"
+            >
+              {isPreviewingDocumentId === doc.documentId
+                ? `Loading ${doc.documentName}...`
+                : `Preview ${doc.documentName}`}
+            </button>
+          ))}
+        </div>
+
         {/* DOCUMENT-SPECIFIC FIELDS SECTION */}
         {documents.map((doc, docIndex) => {
           if (doc.uniquePlaceholders.length === 0) return null;
@@ -742,13 +776,8 @@ const ConsolidatedPlaceholderForm: React.FC<
                 </span>
                 {doc.documentName}
               </h3>
-
-              <p className="text-sm text-gray-600 dark:text-foreground/60 mb-4">
-                {t("DocumentsPage.placeholder_form.consolidated.additional_fields", {
-                  count: doc.uniquePlaceholders.length.toString(),
-                  plural: doc.uniquePlaceholders.length !== 1 ? "s" : ""
-                })}
-              </p>
+              
+        
 
               <div className="space-y-4">
                 {/* Document Date Fields */}
