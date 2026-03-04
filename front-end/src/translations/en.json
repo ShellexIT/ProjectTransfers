@@ -105,13 +105,23 @@
             "document_creation_failed": "Failed to create document. Please try again.",
             "multiple_document_creation_failed": "Failed to create some documents. Please try again.",
             "download_failed": "Failed to download document. Please try again.",
-            "no_valid_documents_for_delete": "No valid documents selected for deletion."
+            "no_valid_documents_for_delete": "No valid documents selected for deletion.",
+            "user_not_authenticated": "User not authenticated"
         },
         "search_placeholder": "Search through your projects...",
         "filters": {
             "all": "All Types",
             "documents": "Documents",
             "folders": "Folders"
+        },
+        "preview_modal": {
+           "title": "Document Preview",
+            "loading": "Loading preview...",
+            "unsupported": "Preview is only available for .docx files.",
+            "error": "Failed to load preview.",
+            "error_generic": "Failed to preview document.",
+            "loading_for_document": "Loading {{documentName}}...",
+            "preview_document": "Preview {{documentName}}" 
         },
         "document_list": {
             "previous": "Previous",
@@ -174,6 +184,7 @@
             "deleting": "Deleting..."
         },
         "loading_archived_documents": "Loading archived documents...",
+        
         "table": {
             "name": "Document Name",
             "type": "File Type",

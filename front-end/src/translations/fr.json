@@ -105,7 +105,8 @@
             "document_creation_failed": "Échec de la création du document. Veuillez réessayer.",
             "multiple_document_creation_failed": "Échec de la création de certains documents. Veuillez réessayer.",
             "download_failed": "Échec du téléchargement du document. Veuillez réessayer.",
-            "no_valid_documents_for_delete": "Aucun document valide sélectionné pour la suppression."
+            "no_valid_documents_for_delete": "Aucun document valide sélectionné pour la suppression.",
+            "user_not_authenticated": "Utilisateur non authentifié"
         },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
@@ -199,6 +200,15 @@
         "keyboard_shortcuts": {
             "select_all": "pour tout sélectionner",
             "clear_selection": "pour effacer la sélection"
+        },
+        "preview_modal": {
+           "title": "Aperçu du document",
+            "loading": "Chargement de l’aperçu...",
+            "unsupported": "L’aperçu est disponible uniquement pour les fichiers .docx.",
+            "error": "Échec du chargement de l’aperçu.",
+            "error_generic": "Impossible d’afficher l’aperçu du document.",
+            "loading_for_document": "Chargement de {{documentName}}...",
+            "preview_document": "Aperçu de {{documentName}}" 
         },
         "table": {
             "name": "Nom du Document",

@@ -750,8 +750,8 @@ const ConsolidatedPlaceholderForm: React.FC<
               className="h-9 px-3 border border-[#9B9A30]/50 text-[#9B9A30] rounded-md hover:bg-[#9B9A30]/10 disabled:opacity-50"
             >
               {isPreviewingDocumentId === doc.documentId
-                ? `Loading ${doc.documentName}...`
-                : `Preview ${doc.documentName}`}
+                ? t("DocumentsPage.preview_modal.loading_for_document", { documentName: doc.documentName })
+                : t("DocumentsPage.preview_modal.preview_document", { documentName: doc.documentName })}
             </button>
           ))}
         </div>

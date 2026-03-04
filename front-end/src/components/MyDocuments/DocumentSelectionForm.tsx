@@ -596,7 +596,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
         setPreviewState((prev) => ({...prev, html: container.innerHTML}));
 
       }catch (err) {
-        const message = err instanceof Error ? err.message : "Failed to preview document";
+        const message = err instanceof Error ? err.message : t("DocumentsPage.preview_modal.error_generic");
         setPreviewState((prev) => ({...prev, error: message}));
       } finally {
         setPreviewState((prev) => ({...prev, isLoading: false}));
@@ -610,7 +610,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     async( placeholderData: Record<string, string>) => {
       if (!currentDocument) return;
       if(!user?.id){
-        alert("User not authenticated");
+        alert(t("DocumentsPage.errors.user_not_authenticated"));
         return;
       }
 
