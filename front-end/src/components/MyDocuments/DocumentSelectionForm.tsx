@@ -88,6 +88,14 @@ type DraftTemplate = {
   formData?: DocumentFormData;
 };
 
+const mergeFormData = (
+  fallback: DocumentFormData,
+  incoming?: Partial<DocumentFormData>
+): DocumentFormData => ({
+  ...fallback,
+  ...(incoming || {}),
+});
+
 const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   onNext,
   onNextMultiple,
@@ -245,11 +253,16 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
       const templateName = draftData.templateName;
       if (!templateName) return;
 
-      const matchingDoc = documents.find(d => d.fileName === templateName);
-      if (matchingDoc) {
+      const matchingDoc = documents.find((d) => d.fileName === templateName);
+      if (!matchingDoc) return;
+      const existing = getDocumentState(matchingDoc.id);
+      if (existing) {
         updateDocumentState(matchingDoc.id, {
           isSelected: true,
-          formData: draftData.selectedDocumentFormData || {},
+          formData: mergeFormData(
+            existing.formData,
+            draftData.selectedDocumentFormData as Partial<DocumentFormData> | undefined
+          ),
           initialData: draftData.data,
         });
         setCurrentFormIndex(0);
@@ -262,10 +275,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
 
         documents.forEach(doc => {
           const draftTemplate = templateDataMap.get(doc.fileName);
-          if (draftTemplate) {
+          const docState = getDocumentState(doc.id);
+          if (draftTemplate && docState) {
             updateDocumentState(doc.id, {
               isSelected: true,
-              formData: draftTemplate.formData || {},
+              formData: mergeFormData(
+                docState.formData,
+                draftTemplate.formData as Partial<DocumentFormData> | undefined
+              )
             });
           }
         });

@@ -8,6 +8,8 @@ import httpx
 from typing import Optional
 from log.monitoring import write_log
 import aiofiles
+from typing import Annotated
+from fastapi import Form
 
 
 router = APIRouter(prefix="/document")
@@ -70,7 +72,7 @@ async def send_document_to_backend(
 
 @router.post("/create")
 async def create_document(request: Request, document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...), userId: int = Form(...), projectId: Optional[str] = Form(None), parentId: Optional[str] = Form(None), 
-previewOnly: bool = Form(False)):
+previewOnly: Annotated[bool, Form()] = False):
     """
     This endpoint accepts:
     - A document name (string) 
