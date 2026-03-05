@@ -39,6 +39,25 @@ export class DocumentController {
         });
       }
 
+      // Check MAX_DOCUMENTS_PER_USER limit (0 = unlimited, admin bypass)
+      if (!isInternalService) {
+        const maxDocsSetting = await container.systemSettingsService.getSetting('MAX_DOCUMENTS_PER_USER');
+        const maxDocs = Number(maxDocsSetting);
+        if (maxDocs > 0) {
+          const userRole = (req as any).userRole;
+          if (userRole !== 'admin') {
+            const currentCount = await container.documentRepository.countUserDocuments(userId);
+            if (currentCount >= maxDocs) {
+              return res.status(507).json({
+                success: false,
+                errorCode: 'DOCUMENT_LIMIT_REACHED',
+                message: `You have reached the maximum of ${maxDocs} document${maxDocs === 1 ? '' : 's'} allowed per user. Please delete some documents before creating new ones.`
+              });
+            }
+          }
+        }
+      }
+
       console.info(`Storing document for user ${userId}: ${documentName}`);
 
       const parsedProjectId = projectId ? Number.parseInt(projectId) : null;
@@ -101,7 +120,7 @@ export class DocumentController {
     }
   }
 
- async downloadDocument(req: Request, res: Response) {
+  async downloadDocument(req: Request, res: Response) {
     try {
       const userId = (req as any).userId;
       const documentId = Number.parseInt(req.params.id);
@@ -123,8 +142,8 @@ export class DocumentController {
       }
 
       // Fix: Check if documentName already ends with .docx
-      const filename = document.documentName.endsWith('.docx') 
-        ? document.documentName 
+      const filename = document.documentName.endsWith('.docx')
+        ? document.documentName
         : `${document.documentName}.docx`;
 
       res.setHeader('Content-Type', document.mimeType);
@@ -453,16 +472,16 @@ export class DocumentController {
 
       // Stream file back to client
       const buffer = Buffer.from(await response.arrayBuffer());
-      
+
       // Set appropriate headers for Word document download
       res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.setHeader('Content-Length', buffer.length.toString());
-      
+
       return res.send(buffer);
     } catch (error: any) {
       console.error('[Download Template] Error:', error);
-      
+
       // Handle network errors (service unreachable)
       if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
         return res.status(502).json({
@@ -470,7 +489,7 @@ export class DocumentController {
           message: 'Data-fetching service is unavailable'
         });
       }
-      
+
       return res.status(500).json({
         success: false,
         message: 'Failed to download template',
@@ -526,7 +545,7 @@ export class DocumentController {
       // Return success response
       const deleteData = await response.json() as DataFetchingDeleteResponse;
       console.info(`[Delete Template] Success: ${deleteData.filename}`);
-      
+
       return res.status(200).json({
         success: true,
         message: 'Template deleted successfully',
@@ -537,7 +556,7 @@ export class DocumentController {
       });
     } catch (error: any) {
       console.error('[Delete Template] Error:', error);
-      
+
       // Handle network errors (service unreachable)
       if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
         return res.status(502).json({
@@ -545,7 +564,7 @@ export class DocumentController {
           message: 'Data-fetching service is unavailable'
         });
       }
-      
+
       return res.status(500).json({
         success: false,
         message: 'Failed to delete template',

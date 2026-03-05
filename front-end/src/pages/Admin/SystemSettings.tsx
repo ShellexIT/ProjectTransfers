@@ -7,7 +7,7 @@ import { useLanguageContext } from "../../context/LanguageContext";
 const formatSettingKey = (key: string): string => {
     const labels: Record<string, string> = {
         MAINTENANCE_MODE: "Maintenance Mode",
-        MAX_UPLOAD_SIZE_MB: "Max Upload Size (MB)",
+        MAX_UPLOAD_SIZE_MB: "Max Template Upload Size (MB)",
         MAX_DOCUMENTS_PER_USER: "Max Documents per User",
     };
     if (labels[key]) return labels[key];

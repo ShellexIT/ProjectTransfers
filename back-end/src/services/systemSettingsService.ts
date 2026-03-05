@@ -54,7 +54,7 @@ export class SystemSettingsService {
             {
                 key: 'MAX_UPLOAD_SIZE_MB',
                 value: 0,
-                desc: 'Maximum file size (in megabytes) that users are allowed to upload for document generation. Set to 0 for unlimited.'
+                desc: 'Maximum file size (in megabytes) that users can upload when adding a new template. Set to 0 for unlimited.'
             },
         ];
 
