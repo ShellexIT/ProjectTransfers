@@ -1030,4 +1030,191 @@ describe("DocumentRepository", () => {
       ).rejects.toThrow("Database error");
     });
   });
+
+  describe("moveDocument", () => {
+    it("should move a document to a different project successfully", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const newProjectId = 456;
+
+      // Mock ownership verification
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ id: documentId }],
+      });
+
+      const mockRow = {
+        id: documentId,
+        user_id: userId,
+        project_id: newProjectId,
+        document_name: "Test Document",
+        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        file_size: 1024,
+        created_at: new Date(),
+      };
+
+      // Mock update query
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.moveDocument(
+        documentId,
+        userId,
+        newProjectId
+      );
+
+      expect(result).toEqual({
+        id: mockRow.id,
+        userId: mockRow.user_id,
+        projectId: mockRow.project_id,
+        documentName: mockRow.document_name,
+        mimeType: mockRow.mime_type,
+        fileSize: mockRow.file_size,
+        createdAt: mockRow.created_at,
+      });
+
+      // Verify ownership check
+      expect(pool.query).toHaveBeenNthCalledWith(
+        1,
+        expect.stringContaining("SELECT id FROM \"document\" WHERE id = $1 AND user_id = $2"),
+        [documentId, userId]
+      );
+
+      // Verify update query
+      expect(pool.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("SET project_id = $1"),
+        [newProjectId, documentId, userId]
+      );
+    });
+
+    it("should move a document to root (null projectId)", async () => {
+      const documentId = 1;
+      const userId = 1;
+
+      // Mock ownership verification
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ id: documentId }],
+      });
+
+      const mockRow = {
+        id: documentId,
+        user_id: userId,
+        project_id: null,
+        document_name: "Test Document",
+        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        file_size: 1024,
+        created_at: new Date(),
+      };
+
+      // Mock update query
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.moveDocument(
+        documentId,
+        userId,
+        null
+      );
+
+      expect(result?.projectId).toBeNull();
+      expect(pool.query).toHaveBeenNthCalledWith(
+        2,
+        expect.stringContaining("SET project_id = $1"),
+        [null, documentId, userId]
+      );
+    });
+
+    it("should return null when user does not own the document", async () => {
+      const documentId = 1;
+      const userId = 2; // Different user
+      const newProjectId = 456;
+
+      // Mock ownership verification fails
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.moveDocument(
+        documentId,
+        userId,
+        newProjectId
+      );
+
+      expect(result).toBeNull();
+      expect(pool.query).toHaveBeenCalledTimes(1); // No update query
+    });
+
+    it("should return null when document does not exist", async () => {
+      const documentId = 999;
+      const userId = 1;
+      const newProjectId = 456;
+
+      // Mock ownership verification fails
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [],
+      });
+
+      const result = await documentRepository.moveDocument(
+        documentId,
+        userId,
+        newProjectId
+      );
+
+      expect(result).toBeNull();
+    });
+
+    it("should handle database errors during move", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const newProjectId = 456;
+
+      // Mock ownership verification succeeds
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ id: documentId }],
+      });
+
+      // Mock update query fails
+      (pool.query as any).mockRejectedValueOnce(new Error("Database error"));
+
+      await expect(
+        documentRepository.moveDocument(documentId, userId, newProjectId)
+      ).rejects.toThrow("Database error");
+    });
+
+    it("should allow moving to the same project (no change)", async () => {
+      const documentId = 1;
+      const userId = 1;
+      const newProjectId = 456;
+
+      // Mock ownership verification
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [{ id: documentId }],
+      });
+
+      const mockRow = {
+        id: documentId,
+        user_id: userId,
+        project_id: newProjectId,
+        document_name: "Test Document",
+        mime_type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        file_size: 1024,
+        created_at: new Date(),
+      };
+
+      // Mock update query
+      (pool.query as any).mockResolvedValueOnce({
+        rows: [mockRow],
+      });
+
+      const result = await documentRepository.moveDocument(
+        documentId,
+        userId,
+        newProjectId
+      );
+
+      expect(result?.projectId).toBe(newProjectId);
+    });
+  });
 });

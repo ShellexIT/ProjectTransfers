@@ -7,6 +7,7 @@ export interface Document {
     mimeType: string;
     fileSize: number;
     createdAt: string;
+    projectId?: number | null; 
 }
 
 export async function getUserDocuments(limit?: number) {
@@ -85,3 +86,52 @@ export async function markSharesAsSeen(): Promise<void> {
     }
 }
 
+
+
+
+// Move a document to a different folder
+export async function moveDocument(documentId: number, projectId: number | null): Promise<any> {
+    try {
+        console.log(`Moving document ${documentId} to project:`, projectId);
+        
+        const response = await api.patch(`/api/documents/${documentId}/move`, {
+            projectId: projectId
+        });
+        
+        return response.data;
+    } catch (error: unknown) {
+        const message = extractErrorMessage(error, "Failed to move document.");
+        console.error('Move document error:', error);
+        throw new Error(message);
+    }
+}
+
+// Move multiple documents to a different folder/project (batch operation)
+export async function moveMultipleDocuments(documentIds: number[], projectId: number | null): Promise<any> {
+    try {
+        console.log(`Moving ${documentIds.length} documents to project:`, projectId);
+        
+        const response = await api.post("/api/documents/move-batch", {
+            documentIds,
+            projectId
+        });
+        
+        return response.data;
+    } catch (error: unknown) {
+        const message = extractErrorMessage(error, "Failed to move documents.");
+        console.error('Batch move documents error:', error);
+        throw new Error(message);
+    }
+}
+
+//Get available projects/folders for moving documents
+export async function getMoveDestinations(): Promise<any[]> {
+    try {
+        const response = await api.get("/api/projects");
+        return response.data.data || [];
+    } catch (error: unknown) {
+        const message = extractErrorMessage(error, "Failed to fetch move destinations.");
+        console.error('Get move destinations error:', error);
+        throw new Error(message);
+    }
+}
