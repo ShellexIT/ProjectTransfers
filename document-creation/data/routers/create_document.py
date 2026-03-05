@@ -71,7 +71,7 @@ async def send_document_to_backend(
         return False
 
 @router.post("/create")
-async def create_document(request: Request, document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...), userId: int = Form(...), projectId: Optional[str] = Form(None), parentId: Optional[str] = Form(None), 
+async def create_document(request: Request, document_name: Annotated[str, Form(...)], file:  Annotated[UploadFile, File(...)], data: Annotated[str, Form(...)], userId: Annotated[int, Form(...)], projectId: Annotated[Optional[str], Form()] = None, parentId: Annotated[Optional[str], Form()] = None, 
 previewOnly: Annotated[bool, Form()] = False):
     """
     This endpoint accepts:
