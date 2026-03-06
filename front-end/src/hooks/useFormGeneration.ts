@@ -67,6 +67,7 @@ export const useFormGeneration = ({
 
       updateDocumentState(document.id, {
         placeholders: result.placeholders,
+        placeholderMeta: result.placeholderMeta || null,
         showForm: true,
         isExtracting: false,
         isCompleted: false,
@@ -75,7 +76,6 @@ export const useFormGeneration = ({
     } catch (err) {
       logger.error('Failed to extract placeholders', { fileName: document.fileName, error: err });
       alert(`Failed to extract placeholders from template "${document.fileName}". Please try again.`);
-      // Fix: Set showForm to true to prevent infinite retry loop
       updateDocumentState(document.id, { 
         isExtracting: false,
         showForm: true,
@@ -94,6 +94,7 @@ export const useFormGeneration = ({
     selectedDocuments.forEach((doc: DocumentProcessingState) => {
       updateDocumentState(doc.document.id, {
         placeholders: [],
+        placeholderMeta: null,
         placeholderData: {},
         showForm: false,
         isExtracting: false,
@@ -123,6 +124,7 @@ export const useFormGeneration = ({
       selectedDocuments.forEach((docState: DocumentProcessingState, index: number) => {
         updateDocumentState(docState.document.id, {
           placeholders: results[index].placeholders,
+          placeholderMeta: results[index].placeholderMeta || null,
           isExtracting: false,
           hasError: false,
         });
@@ -153,7 +155,6 @@ export const useFormGeneration = ({
       logger.error('Failed to extract placeholders for multiple documents', { count: selectedDocuments.length, error: err });
       alert("Failed to extract placeholders from some templates. Please try again.");
       
-      // Fix: Mark all documents with showForm: true to prevent retry loops
       selectedDocuments.forEach((doc: DocumentProcessingState) => {
         updateDocumentState(doc.document.id, {
           showForm: true,
@@ -213,6 +214,7 @@ export const useFormGeneration = ({
       updateDocumentState(doc.document.id, {
         isSelected: false,
         placeholders: [],
+        placeholderMeta: null,
         placeholderData: {},
         showForm: false,
         isExtracting: false,
@@ -240,6 +242,7 @@ export const useFormGeneration = ({
     updateDocumentState(documentId, {
       showForm: false,
       placeholders: [],
+      placeholderMeta: null,
       isCompleted: false,
     });
     setCurrentFormIndex(-1);
@@ -275,6 +278,7 @@ export const useFormGeneration = ({
         updateDocumentState(doc.document.id, {
           isSelected: false,
           placeholders: [],
+          placeholderMeta: null,
           placeholderData: {},
           showForm: false,
           isExtracting: false,

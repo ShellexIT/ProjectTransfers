@@ -1,10 +1,15 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { useAutoSave } from "../../hooks/useAutoSave";
-import { CheckCircle2 } from "lucide-react";
+import {
+  CheckCircle2, Info, Wand2,
+  Type, Hash, Calendar, ChevronDown, ToggleLeft, AlignLeft,
+} from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
+import type { PlaceholderFieldMeta } from "../../types/document";
 
 interface DynamicPlaceholderFormProps {
   placeholders: string[];
+  placeholderMeta?: PlaceholderFieldMeta[] | null;
   // eslint-disable-next-line no-unused-vars
   onSubmit: (data: Record<string, string>) => void;
   onCancel: () => void;
@@ -25,10 +30,44 @@ interface DynamicPlaceholderFormProps {
   onDraftChange?: (id: number) => void;
 }
 
-// Helper functions defined OUTSIDE the component
-const getDateFieldType = (
-  placeholder: string
-): "year" | "month" | "day" | null => {
+
+const FIELD_ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
+  text: Type, number: Hash, date: Calendar,
+  dropdown: ChevronDown, checkbox: ToggleLeft, textarea: AlignLeft,
+};
+
+const FIELD_TYPE_COLORS: Record<string, string> = {
+  text: "hsl(217, 91%, 60%)", number: "hsl(160, 84%, 39%)",
+  date: "hsl(38, 92%, 50%)", dropdown: "hsl(271, 76%, 53%)",
+  checkbox: "hsl(347, 77%, 50%)", textarea: "hsl(189, 94%, 43%)",
+};
+
+
+const buildMetaMap = (meta: PlaceholderFieldMeta[] | null | undefined): Map<string, PlaceholderFieldMeta> => {
+  const map = new Map<string, PlaceholderFieldMeta>();
+  if (meta) meta.forEach((m) => map.set(m.key, m));
+  return map;
+};
+
+const resolveFieldType = (placeholder: string, metaMap: Map<string, PlaceholderFieldMeta>): PlaceholderFieldMeta["fieldType"] => {
+  const meta = metaMap.get(placeholder);
+  if (meta) return meta.fieldType;
+  const lower = placeholder.toLowerCase();
+  if (lower.includes("date")) return "date";
+  if (lower.includes("description") || lower.includes("address") || lower.includes("notes") || lower.includes("comments")) return "textarea";
+  if ((lower.includes("number") || lower.includes("amount") || lower.includes("price")) && !lower.includes("project")) return "number";
+  return "text";
+};
+
+const getLegacyInputType = (placeholder: string): string => {
+  const lower = placeholder.toLowerCase();
+  if (lower.includes("email")) return "email";
+  if (lower.includes("phone") || lower.includes("tel")) return "tel";
+  if (lower.includes("url") || lower.includes("website")) return "url";
+  return "text";
+};
+
+const getDateFieldType = (placeholder: string): "year" | "month" | "day" | null => {
   const lower = placeholder.toLowerCase();
   if (lower.includes("year")) return "year";
   if (lower.includes("month")) return "month";
@@ -36,394 +75,262 @@ const getDateFieldType = (
   return null;
 };
 
-const getMonthName = (
-  month: number,
-  language?: string,
-  format: "long" | "short" = "long"
-): string => {
+const getMonthName = (month: number, language?: string, format: "long" | "short" = "long"): string => {
   try {
-    // Default to en-US if language is not provided or invalid
-    const locale = (language || "").toLowerCase().startsWith("fr")
-      ? "fr-FR"
-      : "en-US";
-    const date = new Date(2000, month - 1);
-    return date.toLocaleString(locale, { month: format });
-  } catch {
-    return month.toString().padStart(2, "0");
-  }
+    const locale = (language || "").toLowerCase().startsWith("fr") ? "fr-FR" : "en-US";
+    return new Date(2000, month - 1).toLocaleString(locale, { month: format });
+  } catch { return month.toString().padStart(2, "0"); }
 };
 
-const groupPlaceholders = (placeholders: string[]) => {
+const groupPlaceholders = (placeholders: string[], metaMap: Map<string, PlaceholderFieldMeta>) => {
   const dateFields: { year?: string; month?: string; day?: string } = {};
   const otherFields: string[] = [];
-
-  placeholders.forEach((placeholder) => {
-    const dateType = getDateFieldType(placeholder);
-    if (dateType) {
-      if (!dateFields[dateType]) {
-        dateFields[dateType] = placeholder;
-      } else {
-        otherFields.push(placeholder);
-      }
-    } else {
-      otherFields.push(placeholder);
-    }
+  placeholders.forEach((p) => {
+    if (metaMap.has(p)) { otherFields.push(p); return; }
+    const dt = getDateFieldType(p);
+    if (dt && !dateFields[dt]) { dateFields[dt] = p; } else { otherFields.push(p); }
   });
-
-  // If we don't have a year, we can't show a valid date picker in this UI.
-  // Move any identified month/day fields back to otherFields so they are rendered as text inputs.
   if (!dateFields.year) {
-    if (dateFields.month) {
-      otherFields.push(dateFields.month);
-      delete dateFields.month;
-    }
-    if (dateFields.day) {
-      otherFields.push(dateFields.day);
-      delete dateFields.day;
-    }
+    if (dateFields.month) { otherFields.push(dateFields.month); delete dateFields.month; }
+    if (dateFields.day) { otherFields.push(dateFields.day); delete dateFields.day; }
   }
-
   return { dateFields, otherFields };
 };
 
-const getInitialDateValue = (
-  placeholders: string[],
-  initialData?: Record<string, string>
-): string => {
-  const { dateFields } = groupPlaceholders(placeholders);
-
-  // If we have initial data, try to reconstruct the date from it first
+const getInitialDateValue = (placeholders: string[], metaMap: Map<string, PlaceholderFieldMeta>, initialData?: Record<string, string>): string => {
+  const { dateFields } = groupPlaceholders(placeholders, metaMap);
   if (initialData) {
     if (dateFields.year && dateFields.month && dateFields.day) {
-      const year = initialData[dateFields.year];
-      const month = initialData[dateFields.month];
-      const day = initialData[dateFields.day];
-      if (year && month && day) {
-        return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-      }
+      const y = initialData[dateFields.year], m = initialData[dateFields.month], d = initialData[dateFields.day];
+      if (y && m && d) return `${y}-${m.padStart(2, "0")}-${d.padStart(2, "0")}`;
     } else if (dateFields.year && dateFields.month) {
-      const year = initialData[dateFields.year];
-      const month = initialData[dateFields.month];
-      if (year && month) {
-        return `${year}-${month.padStart(2, "0")}`;
-      }
-    } else if (dateFields.year) {
-      const year = initialData[dateFields.year];
-      if (year) {
-        return year;
-      }
-    }
+      const y = initialData[dateFields.year], m = initialData[dateFields.month];
+      if (y && m) return `${y}-${m.padStart(2, "0")}`;
+    } else if (dateFields.year && initialData[dateFields.year]) return initialData[dateFields.year];
   }
-
-  // Fallback to today's date (auto-population feature)
   const today = new Date();
-
-  // If we have all three date fields, return full date (YYYY-MM-DD)
-  if (dateFields.year && dateFields.month && dateFields.day) {
-    const year = today.getFullYear();
-    const month = (today.getMonth() + 1).toString().padStart(2, "0");
-    const day = today.getDate().toString().padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  }
-  // If only year and month, return YYYY-MM
-  else if (dateFields.year && dateFields.month) {
-    const year = today.getFullYear();
-    const month = (today.getMonth() + 1).toString().padStart(2, "0");
-    return `${year}-${month}`;
-  }
-  // If only year, return YYYY
-  else if (dateFields.year) {
-    return today.getFullYear().toString();
-  }
-
+  if (dateFields.year && dateFields.month && dateFields.day) return `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}-${today.getDate().toString().padStart(2,"0")}`;
+  if (dateFields.year && dateFields.month) return `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}`;
+  if (dateFields.year) return today.getFullYear().toString();
   return "";
 };
 
-const getInitialFormData = (
-  placeholders: string[],
-  userName?: string,
-  language?: string
-): Record<string, string> => {
-  const initialData: Record<string, string> = {};
-  placeholders.forEach((placeholder) => {
-    initialData[placeholder] = "";
-  });
-
-  // Auto-populate date fields with today's date
-  const { dateFields } = groupPlaceholders(placeholders);
+const getInitialFormData = (placeholders: string[], metaMap: Map<string, PlaceholderFieldMeta>, userName?: string, language?: string): Record<string, string> => {
+  const data: Record<string, string> = {};
   const today = new Date();
-
-  if (dateFields.year) {
-    initialData[dateFields.year] = today.getFullYear().toString();
-  }
-  if (dateFields.month) {
+  placeholders.forEach((p) => {
+    const meta = metaMap.get(p);
+    if (meta?.defaultValue) { data[p] = meta.fieldType === "checkbox" ? (meta.defaultValue === "true" || meta.defaultValue === "Yes" ? "Yes" : "No") : meta.defaultValue; return; }
+    if (meta?.fieldType === "checkbox") { data[p] = "No"; return; }
+    if (meta?.fieldType === "date") { data[p] = `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}-${today.getDate().toString().padStart(2,"0")}`; return; }
+    data[p] = "";
+  });
+  const { dateFields } = groupPlaceholders(placeholders, metaMap);
+  if (dateFields.year && !metaMap.has(dateFields.year)) data[dateFields.year] = today.getFullYear().toString();
+  if (dateFields.month && !metaMap.has(dateFields.month)) {
     const lower = dateFields.month.toLowerCase();
-    if (lower.includes("full") || lower.includes("name")) {
-      initialData[dateFields.month] = getMonthName(
-        today.getMonth() + 1,
-        language,
-        "long"
-      );
-    } else if (lower.includes("short")) {
-      initialData[dateFields.month] = getMonthName(
-        today.getMonth() + 1,
-        language,
-        "short"
-      );
-    } else {
-      initialData[dateFields.month] = (today.getMonth() + 1)
-        .toString()
-        .padStart(2, "0");
-    }
+    data[dateFields.month] = lower.includes("full") || lower.includes("name") ? getMonthName(today.getMonth()+1,language,"long") : lower.includes("short") ? getMonthName(today.getMonth()+1,language,"short") : (today.getMonth()+1).toString().padStart(2,"0");
   }
-  if (dateFields.day) {
-    initialData[dateFields.day] = today.getDate().toString().padStart(2, "0");
-  }
-
-  // Auto-populate creator/user name fields
-  if (userName) {
-    placeholders.forEach((placeholder) => {
-      const lower = placeholder.toLowerCase();
-      if (lower.includes("creator") && lower.includes("name")) {
-        initialData[placeholder] = userName;
-      }
-      // Also handle other common variations
-      if (
-        lower === "author" ||
-        lower === "created_by" ||
-        lower === "user_name"
-      ) {
-        initialData[placeholder] = userName;
-      }
-    });
-  }
-
-  return initialData;
+  if (dateFields.day && !metaMap.has(dateFields.day)) data[dateFields.day] = today.getDate().toString().padStart(2,"0");
+  if (userName) placeholders.forEach((p) => { const l = p.toLowerCase(); if ((l.includes("creator") && l.includes("name")) || l === "author" || l === "created_by" || l === "user_name") data[p] = userName; });
+  return data;
 };
 
+const formatLabel = (placeholder: string, metaMap: Map<string, PlaceholderFieldMeta>): string => {
+  const meta = metaMap.get(placeholder);
+  if (meta?.label) return meta.label;
+  return placeholder.replace(/_/g, " ").replace(/([A-Z])/g, " $1").split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ").trim();
+};
+
+// ─── Hover Tooltip ──────────────────────────────────────────────────────
+
+function HelpTooltip({ text }: { text: string }) {
+  return (
+    <span className="relative inline-flex ml-1 group/tooltip">
+      <Info className="w-3.5 h-3.5 text-muted-foreground cursor-help" />
+      <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 text-xs text-popover-foreground bg-popover border border-border rounded-lg shadow-lg whitespace-normal max-w-[220px] w-max opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible transition-all duration-150 z-50 pointer-events-none">
+        {text}
+        <span className="absolute top-full left-1/2 -translate-x-1/2 -mt-px border-4 border-transparent border-t-border" />
+      </span>
+    </span>
+  );
+}
+
+// ─── Component ──────────────────────────────────────────────────────────
+
 const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
-  placeholders,
-  onSubmit,
-  onCancel,
-  templateName,
-  isSubmitting = false,
-  currentUserName,
-  language,
-  initialData,
-  selectedDocumentFormData,
-  batchContext,
-  initialDraftId,
-  enableAutoSave = true,
-  onDraftChange,
+  placeholders, placeholderMeta, onSubmit, onCancel, templateName,
+  isSubmitting = false, currentUserName, language, initialData,
+  selectedDocumentFormData, batchContext, initialDraftId,
+  enableAutoSave = true, onDraftChange,
 }) => {
   const { t } = useLanguageContext();
-  // Initialize form data with date fields pre-populated
-  const [formData, setFormData] = useState<Record<string, string>>(() => {
-    if (initialData) return initialData;
-    return getInitialFormData(placeholders, currentUserName, language);
-  });
+  const metaMap = useMemo(() => buildMetaMap(placeholderMeta), [placeholderMeta]);
+  const isBuilderTemplate = metaMap.size > 0;
 
-  // Initialize date value with draft data or today's date
-  const [dateValue, setDateValue] = useState<string>(() =>
-    getInitialDateValue(placeholders, initialData)
+  const [formData, setFormData] = useState<Record<string, string>>(() =>
+    initialData || getInitialFormData(placeholders, metaMap, currentUserName, language)
   );
-
-  // Draft ID state for auto-save
+  const [dateValue, setDateValue] = useState<string>(() =>
+    getInitialDateValue(placeholders, metaMap, initialData)
+  );
   const [draftId, setDraftId] = useState<number | null>(initialDraftId || null);
 
-  // Memoize form data for auto-save to prevent unnecessary re-renders
   const currentFormDataForSave = useMemo(() => {
     if (batchContext) {
-      // Get existing draft data if resuming - preserve all previously saved data
-      const existingData = batchContext.allData || {};
-
-      return {
-        type: 'batch-separate',
-        templates: batchContext.templates,
-        currentIndex: batchContext.currentIndex,
-        data: {
-          ...existingData,  // Preserve all previously saved data from other templates
-          [batchContext.currentIndex]: formData  // Update current template data
-        },
-        lastModified: new Date().toISOString()
-      };
+      return { type: 'batch-separate', templates: batchContext.templates, currentIndex: batchContext.currentIndex,
+        data: { ...(batchContext.allData || {}), [batchContext.currentIndex]: formData }, lastModified: new Date().toISOString() };
     }
-    return {
-      type: 'single',
-      templateName,
-      data: formData,
-      selectedDocumentFormData,
-      lastModified: new Date().toISOString()
-    };
+    return { type: 'single', templateName, data: formData, selectedDocumentFormData, lastModified: new Date().toISOString() };
   }, [formData, templateName, selectedDocumentFormData, batchContext]);
 
-  // Callback for when draft is created
-  const handleDraftCreated = useCallback((id: number) => {
-    console.log("[DynamicPlaceholderForm] Draft created with ID:", id);
-    setDraftId(id);
-    if (onDraftChange) {
-      onDraftChange(id);
-    }
-  }, [onDraftChange]);
+  const handleDraftCreated = useCallback((id: number) => { setDraftId(id); onDraftChange?.(id); }, [onDraftChange]);
+  const { status: saveStatus, lastSaved } = useAutoSave({ formData: currentFormDataForSave, enabled: enableAutoSave, draftId, onDraftCreated: handleDraftCreated });
 
-  // Auto-save hook integration
-  const { status: saveStatus, lastSaved } = useAutoSave({
-    formData: currentFormDataForSave,
-    enabled: enableAutoSave,
-    draftId: draftId,
-    onDraftCreated: handleDraftCreated,
-  });
+  const handleChange = (p: string, v: string) => setFormData((prev) => ({ ...prev, [p]: v }));
 
-  const handleChange = (placeholder: string, value: string) => {
-    setFormData((prev) => ({
-      ...prev,
-      [placeholder]: value,
-    }));
-  };
-
-  // Handle date change
-  const handleDateChange = (
-    value: string,
-    dateFields: { year?: string; month?: string; day?: string }
-  ) => {
+  const handleDateChange = (value: string, dateFields: { year?: string; month?: string; day?: string }) => {
     setDateValue(value);
-
-    if (value) {
-      const updates: Record<string, string> = {};
-
-      // Check if we have full date (YYYY-MM-DD)
-      if (
-        dateFields.year &&
-        dateFields.month &&
-        dateFields.day &&
-        value.includes("-")
-      ) {
-        const dateObj = new Date(value);
-        updates[dateFields.year] = dateObj.getFullYear().toString();
-        updates[dateFields.month] = (dateObj.getMonth() + 1)
-          .toString()
-          .padStart(2, "0");
-        updates[dateFields.day] = dateObj.getDate().toString().padStart(2, "0");
-      }
-      // Check if we have month only (YYYY-MM)
-      else if (
-        dateFields.year &&
-        dateFields.month &&
-        !dateFields.day &&
-        value.includes("-")
-      ) {
-        const [year, month] = value.split("-");
-        updates[dateFields.year] = year;
-        updates[dateFields.month] = month;
-      }
-      // Check if we have year only
-      else if (dateFields.year && !dateFields.month && !dateFields.day) {
-        updates[dateFields.year] = value;
-      }
-
-      setFormData((prev) => ({ ...prev, ...updates }));
-    }
+    if (!value) return;
+    const updates: Record<string, string> = {};
+    if (dateFields.year && dateFields.month && dateFields.day && value.includes("-")) {
+      const d = new Date(value); updates[dateFields.year] = d.getFullYear().toString(); updates[dateFields.month] = (d.getMonth()+1).toString().padStart(2,"0"); updates[dateFields.day] = d.getDate().toString().padStart(2,"0");
+    } else if (dateFields.year && dateFields.month && !dateFields.day && value.includes("-")) {
+      const [y, m] = value.split("-"); updates[dateFields.year] = y; updates[dateFields.month] = m;
+    } else if (dateFields.year) { updates[dateFields.year] = value; }
+    setFormData((prev) => ({ ...prev, ...updates }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validate that all fields are filled
-    const emptyFields = placeholders.filter(
-      (placeholder) => !formData[placeholder]?.trim()
-    );
-
-    if (emptyFields.length > 0) {
-      alert(t('DocumentsPage.placeholder_form.validation_doc.required_fields', {
-        fields: emptyFields.join(", ")
-      }));
+    const empty = placeholders.filter((p) => {
+      const meta = metaMap.get(p);
+      if (meta?.fieldType === "checkbox") return false;
+      if (meta && !meta.required) return false;
+      return !formData[p]?.trim();
+    });
+    if (empty.length > 0) {
+      alert(t('DocumentsPage.placeholder_form.validation_doc.required_fields', { fields: empty.map(f => formatLabel(f, metaMap)).join(", ") }));
       return;
     }
-
     onSubmit(formData);
   };
 
-  // Helper function to format placeholder name for display
-  const formatPlaceholderLabel = (placeholder: string): string => {
-    // Convert snake_case or camelCase to Title Case
-    return placeholder
-      .replace(/_/g, " ")
-      .replace(/([A-Z])/g, " $1")
-      .split(" ")
-      .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-      .join(" ")
-      .trim();
-  };
+  const { dateFields, otherFields } = useMemo(() => groupPlaceholders(placeholders, metaMap), [placeholders, metaMap]);
+  const hasLegacyDateFields = !isBuilderTemplate && Object.keys(dateFields).length > 0;
 
-  // Helper function to determine input type based on placeholder name
-  const getInputType = (placeholder: string): string => {
-    const lowerPlaceholder = placeholder.toLowerCase();
+  // ─── Render field ─────────────────────────────────────────────────────
 
-    if (lowerPlaceholder.includes("email")) return "email";
-    if (lowerPlaceholder.includes("phone") || lowerPlaceholder.includes("tel"))
-      return "tel";
-    if (lowerPlaceholder.includes("date")) return "date";
-    if (
-      (lowerPlaceholder.includes("number") ||
-        lowerPlaceholder.includes("amount") ||
-        lowerPlaceholder.includes("price")) &&
-      !lowerPlaceholder.includes("project")
-    )
-      return "number";
-    if (
-      lowerPlaceholder.includes("url") ||
-      lowerPlaceholder.includes("website")
-    )
-      return "url";
+  const renderField = (placeholder: string) => {
+    const meta = metaMap.get(placeholder);
+    const fieldType = resolveFieldType(placeholder, metaMap);
+    const label = formatLabel(placeholder, metaMap);
+    const isRequired = meta ? meta.required : true;
+    const helpText = meta?.helpText || "";
+    const accentColor = FIELD_TYPE_COLORS[fieldType] || FIELD_TYPE_COLORS.text;
+    const FieldIcon = FIELD_ICON_MAP[fieldType] || Type;
 
-    return "text";
-  };
-
-  // Helper function to determine if field should be textarea
-  const shouldUseTextarea = (placeholder: string): boolean => {
-    const lowerPlaceholder = placeholder.toLowerCase();
     return (
-      lowerPlaceholder.includes("description") ||
-      lowerPlaceholder.includes("address") ||
-      lowerPlaceholder.includes("notes") ||
-      lowerPlaceholder.includes("comments")
+      <div key={placeholder} className="form-group">
+        <label htmlFor={`field-${placeholder}`} className="flex items-center gap-2 text-sm font-medium text-foreground mb-1.5">
+          {meta && (
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style={{ backgroundColor: accentColor }}>
+              <FieldIcon className="w-3 h-3" />
+              <span className="capitalize">{fieldType}</span>
+            </span>
+          )}
+          <span>{label}</span>
+          {isRequired && <span className="text-destructive">*</span>}
+          {helpText && <HelpTooltip text={helpText} />}
+        </label>
+
+        {/* Dropdown */}
+        {fieldType === "dropdown" && meta?.options && meta.options.length > 0 ? (
+          <select id={`field-${placeholder}`} value={formData[placeholder] || ""}
+            onChange={(e) => handleChange(placeholder, e.target.value)}
+            className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
+            required={isRequired}>
+            <option value="">{t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })}</option>
+            {meta.options.map((opt) => <option key={opt} value={opt}>{opt}</option>)}
+          </select>
+        ) : /* Checkbox */
+        fieldType === "checkbox" ? (
+          <label htmlFor={`field-${placeholder}`}
+            className="inline-flex items-center gap-3 h-10 px-3 py-2 rounded-md border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors select-none">
+            <button id={`field-${placeholder}`} type="button"
+              onClick={() => handleChange(placeholder, formData[placeholder] === "Yes" ? "No" : "Yes")}
+              className={`relative w-10 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${
+                formData[placeholder] === "Yes" ? "bg-green-500" : "bg-muted"
+              }`}>
+              <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 ${
+                formData[placeholder] === "Yes" ? "translate-x-[18px]" : "translate-x-0.5"
+              }`} />
+            </button>
+            <span className="text-sm text-foreground font-medium min-w-[24px]">
+              {formData[placeholder] === "Yes" ? "Yes" : "No"}
+            </span>
+          </label>
+        ) : /* Date */
+        fieldType === "date" && meta ? (
+          <input id={`field-${placeholder}`} type="date" value={formData[placeholder] || ""}
+            onChange={(e) => handleChange(placeholder, e.target.value)}
+            className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
+            required={isRequired} />
+        ) : /* Number */
+        fieldType === "number" && meta ? (
+          <input id={`field-${placeholder}`} type="number" value={formData[placeholder] || ""}
+            onChange={(e) => handleChange(placeholder, e.target.value)}
+            className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
+            placeholder={t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })}
+            required={isRequired} />
+        ) : /* Textarea */
+        fieldType === "textarea" ? (
+          <textarea id={`field-${placeholder}`} value={formData[placeholder] || ""}
+            onChange={(e) => handleChange(placeholder, e.target.value)}
+            className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground resize-y min-h-[80px] placeholder:text-muted-foreground"
+            placeholder={t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })}
+            required={isRequired} />
+        ) : /* Text */
+        (
+          <input id={`field-${placeholder}`} type={meta ? "text" : getLegacyInputType(placeholder)}
+            value={formData[placeholder] || ""}
+            onChange={(e) => handleChange(placeholder, e.target.value)}
+            className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground placeholder:text-muted-foreground"
+            placeholder={t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })}
+            required={isRequired} />
+        )}
+
+        <p className="text-xs text-muted-foreground mt-1">
+          {t('DocumentsPage.placeholder_form.placeholder_label')}{" "}
+          <code className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded">${"{" + placeholder + "}"}</code>
+        </p>
+      </div>
     );
   };
 
+  // ─── Main ─────────────────────────────────────────────────────────────
+
   return (
-    <div
-      className="w-full bg-card rounded-lg shadow-lg border border-border p-6"
-      style={{ fontFamily: "Inter, sans-serif" }}
-    >
-      {/* Header */}
+    <div className="w-full bg-card rounded-lg shadow-lg border border-border p-6" style={{ fontFamily: "Inter, sans-serif" }}>
       <div className="mb-6">
         <div className="flex items-center justify-between mb-2">
           <h2 className="text-2xl font-bold text-foreground">
-            {placeholders.length === 0
-              ? t("DocumentsPage.placeholder_form.no_placeholders.title")
-              : t("DocumentsPage.placeholder_form.title")}
+            {placeholders.length === 0 ? t("DocumentsPage.placeholder_form.no_placeholders.title") : t("DocumentsPage.placeholder_form.title")}
           </h2>
-          {/* Auto-save status indicator */}
           {enableAutoSave && (
             <div className="text-sm text-muted-foreground">
               {saveStatus === "saving" && (
                 <span className="flex items-center gap-2">
-                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#9B9A30]"></div>
+                  <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-[#9B9A30]" />
                   {t('DocumentsPage.placeholder_form.auto_save_doc.saving')}
                 </span>
               )}
               {saveStatus === "saved" && lastSaved && (
                 <span className="text-green-600">
-                  ✓ {t('DocumentsPage.placeholder_form.auto_save_doc.saved', {
-                    time: new Date(lastSaved).toLocaleTimeString()
-                  })}
+                  {t('DocumentsPage.placeholder_form.auto_save_doc.saved', { time: new Date(lastSaved).toLocaleTimeString() })}
                 </span>
               )}
-              {saveStatus === "error" && (
-                <span className="text-destructive">
-                  {t('DocumentsPage.placeholder_form.auto_save_doc.error')}
-                </span>
-              )}
+              {saveStatus === "error" && <span className="text-destructive">{t('DocumentsPage.placeholder_form.auto_save_doc.error')}</span>}
             </div>
           )}
         </div>
@@ -433,16 +340,19 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
         </p>
         {placeholders.length > 0 && (
           <p className="text-sm text-muted-foreground mt-1">
-            {t('DocumentsPage.placeholder_form.instructions', {
-              count: placeholders.length.toString(),
-              plural: placeholders.length !== 1 ? 's' : ''
-            })}
+            {t('DocumentsPage.placeholder_form.instructions', { count: placeholders.length.toString(), plural: placeholders.length !== 1 ? 's' : '' })}
           </p>
+        )}
+        {isBuilderTemplate && (
+          <div className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 bg-primary/5 border border-primary/20 rounded-lg">
+            <Wand2 className="w-3.5 h-3.5 text-primary" />
+            <span className="text-xs font-semibold text-primary">Template Builder</span>
+            <span className="text-xs text-primary/70">Rich field types enabled</span>
+          </div>
         )}
       </div>
 
       <form onSubmit={handleSubmit}>
-        {/* Dynamic Form Fields */}
         {placeholders.length === 0 ? (
           <div className="flex flex-col text-xl text-center items-center text-muted-foreground py-10">
             <CheckCircle2 className="w-12 h-12 text-green-600" />
@@ -451,180 +361,52 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
           </div>
         ) : (
           <div className="space-y-4 mb-6">
-            {/* Calculate grouped fields */}
-            {(() => {
-              const { dateFields, otherFields } = groupPlaceholders(placeholders);
-              const hasDateFields = Object.keys(dateFields).length > 0;
-
-              return (
-                <>
-                  {/* Render date picker if we have date fields */}
-                  {hasDateFields && (
-                    <div className="form-group">
-                      <label
-                        htmlFor="date-picker"
-                        className="block text-sm font-medium text-foreground mb-1"
-                      >
-                        {t('DocumentsPage.placeholder_form.date_label')}
-                        <span className="text-destructive ml-1">*</span>
-                      </label>
-
-                      {/* If we have all three date fields, use full date picker */}
-                      {dateFields.year && dateFields.month && dateFields.day ? (
-                        <input
-                          id="date-picker"
-                          type="date"
-                          value={dateValue}
-                          onChange={(e) =>
-                            handleDateChange(e.target.value, dateFields)
-                          }
-                          className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
-                          required
-                        />
-                      ) : dateFields.year && dateFields.month ? (
-                        /* If only year and month, use month picker */
-                        <input
-                          id="date-picker"
-                          type="month"
-                          value={dateValue}
-                          onChange={(e) =>
-                            handleDateChange(e.target.value, dateFields)
-                          }
-                          className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
-                          required
-                        />
-                      ) : dateFields.year ? (
-                        /* If only year, use year picker */
-                        <input
-                          id="date-picker"
-                          type="number"
-                          min="1900"
-                          max="2100"
-                          value={dateValue}
-                          onChange={(e) =>
-                            handleDateChange(e.target.value, dateFields)
-                          }
-                          className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground"
-                          placeholder="YYYY"
-                          required
-                        />
-                      ) : null}
-
-                      <p className="text-xs text-foreground/70 mt-1">
-                        {t('DocumentsPage.placeholder_form.placeholders_label')}{" "}
-                        {[
-                          dateFields.year && (
-                            <code
-                              key="year"
-                              className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded"
-                            >
-                              ${"{" + dateFields.year + "}"}
-                            </code>
-                          ),
-                          dateFields.month && (
-                            <code
-                              key="month"
-                              className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded"
-                            >
-                              ${"{" + dateFields.month + "}"}
-                            </code>
-                          ),
-                          dateFields.day && (
-                            <code
-                              key="day"
-                              className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded"
-                            >
-                              ${"{" + dateFields.day + "}"}
-                            </code>
-                          ),
-                        ].filter(Boolean)}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Render other fields */}
-                  {otherFields.map((placeholder) => (
-                    <div key={placeholder} className="form-group ">
-                      <label
-                        htmlFor={`field-${placeholder}`}
-                        className="block text-sm font-medium text-foreground mb-1"
-                      >
-                        {formatPlaceholderLabel(placeholder)}
-                        <span className="text-destructive ml-1">*</span>
-                      </label>
-
-                      {shouldUseTextarea(placeholder) ? (
-                        <textarea
-                          id={`field-${placeholder}`}
-                          value={formData[placeholder]}
-                          onChange={(e) =>
-                            handleChange(placeholder, e.target.value)
-                          }
-                          className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground resize-y min-h-[80px] placeholder:text-muted-foreground"
-                          placeholder={t('DocumentsPage.placeholder_form.placeholder_text', {
-                            field: formatPlaceholderLabel(placeholder).toLowerCase()
-                          })}
-                          required
-                        />
-                      ) : (
-                        <input
-                          id={`field-${placeholder}`}
-                          type={getInputType(placeholder)}
-                          value={formData[placeholder]}
-                          onChange={(e) =>
-                            handleChange(placeholder, e.target.value)
-                          }
-                          className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground placeholder:text-muted-foreground"
-                          placeholder={t('DocumentsPage.placeholder_form.placeholder_text', {
-                            field: formatPlaceholderLabel(placeholder).toLowerCase()
-                          })}
-                          required
-                        />
-                      )}
-
-                      {/* Show placeholder name as helper text */}
-                      <p className="text-xs text-foreground/70 mt-1">
-                        {t('DocumentsPage.placeholder_form.placeholder_label')}{" "}
-                        <code className=" bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded">
-                          ${"{" + placeholder + "}"}
-                        </code>
-                      </p>
-                    </div>
-                  ))}
-                </>
-              );
-            })()}
+            {isBuilderTemplate ? (
+              <>{placeholders.map((p) => renderField(p))}</>
+            ) : (
+              <>
+                {hasLegacyDateFields && (
+                  <div className="form-group">
+                    <label htmlFor="date-picker" className="block text-sm font-medium text-foreground mb-1">
+                      {t('DocumentsPage.placeholder_form.date_label')}<span className="text-destructive ml-1">*</span>
+                    </label>
+                    {dateFields.year && dateFields.month && dateFields.day ? (
+                      <input id="date-picker" type="date" value={dateValue} onChange={(e) => handleDateChange(e.target.value, dateFields)}
+                        className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required />
+                    ) : dateFields.year && dateFields.month ? (
+                      <input id="date-picker" type="month" value={dateValue} onChange={(e) => handleDateChange(e.target.value, dateFields)}
+                        className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required />
+                    ) : dateFields.year ? (
+                      <input id="date-picker" type="number" min="1900" max="2100" value={dateValue} onChange={(e) => handleDateChange(e.target.value, dateFields)}
+                        className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" placeholder="YYYY" required />
+                    ) : null}
+                    <p className="text-xs text-muted-foreground mt-1">
+                      {t('DocumentsPage.placeholder_form.placeholders_label')}{" "}
+                      {[dateFields.year, dateFields.month, dateFields.day].filter(Boolean).map((k) => (
+                        <code key={k} className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded mr-1">${"{" + k + "}"}</code>
+                      ))}
+                    </p>
+                  </div>
+                )}
+                {otherFields.map((p) => renderField(p))}
+              </>
+            )}
           </div>
         )}
 
-        {/* Action Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-border pt-6">
-          <button
-            type="button"
-            onClick={onCancel}
-            disabled={isSubmitting}
-            className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <button type="button" onClick={onCancel} disabled={isSubmitting}
+            className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             {t('DocumentsPage.placeholder_form.cancel_button')}
           </button>
-
-          <button
-            type="submit"
-            disabled={isSubmitting}
-            className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-          >
+          <button type="submit" disabled={isSubmitting}
+            className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
             {isSubmitting ? (
-              <>
-                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white"></div>
-                {t('DocumentsPage.placeholder_form.generating_button')}
-              </>
-            ) : (
-              t('DocumentsPage.placeholder_form.generate_button')
-            )}
+              <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white" />{t('DocumentsPage.placeholder_form.generating_button')}</>
+            ) : t('DocumentsPage.placeholder_form.generate_button')}
           </button>
         </div>
       </form>
-
     </div>
   );
 };

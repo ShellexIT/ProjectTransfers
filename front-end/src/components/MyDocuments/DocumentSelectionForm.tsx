@@ -620,6 +620,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                 documentId: docState.document.id,
                 documentName: docState.document.fileName,
                 placeholders: docState.placeholders,
+                placeholderMeta: docState.placeholderMeta || null,
                 uniquePlaceholders,
                 formData: docState.formData,
               };
@@ -737,6 +738,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
           {currentDocument.showForm ? (
             <DynamicPlaceholderForm
               placeholders={currentDocument.placeholders}
+              placeholderMeta={currentDocument.placeholderMeta || null}
               onSubmit={(data) => handleDynamicFormSubmit(currentDocument.document.id, data)}
               onCancel={() => handleDynamicFormCancel(currentDocument.document.id)}
               templateName={currentDocument.document.fileName}

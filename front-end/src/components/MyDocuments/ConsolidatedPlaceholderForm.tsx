@@ -1,5 +1,9 @@
 import React, { useState } from "react";
-import type { RepeatedField } from "../../types/document";
+import {
+  Info, Wand2,
+  Type, Hash, Calendar, ChevronDown, ToggleLeft, AlignLeft,
+} from "lucide-react";
+import type { RepeatedField, PlaceholderFieldMeta } from "../../types/document";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { useLanguageContext } from "../../context/LanguageContext";
 
@@ -7,7 +11,8 @@ interface DocumentPlaceholders {
   documentId: string;
   documentName: string;
   placeholders: string[];
-  uniquePlaceholders: string[]; // Placeholders NOT in common fields
+  placeholderMeta?: PlaceholderFieldMeta[] | null;
+  uniquePlaceholders: string[];
   formData: any;
   language?: string;
 }
@@ -19,885 +24,368 @@ interface ConsolidatedPlaceholderFormProps {
   onSubmit: (allData: Record<string, Record<string, string>>) => void;
   onCancel: () => void;
   currentUserName?: string;
-  initialData?: {
-    common: Record<string, string>;
-    documents: Record<string, Record<string, string>>;
-  };
+  initialData?: { common: Record<string, string>; documents: Record<string, Record<string, string>> };
   draftId?: number;
   enableAutoSave?: boolean;
   // eslint-disable-next-line no-unused-vars
   onDraftChange?: (id: number) => void;
 }
 
-// Helper functions (same as DynamicPlaceholderForm)
-const getDateFieldType = (
-  placeholder: string
-): "year" | "month" | "day" | null => {
-  const lower = placeholder.toLowerCase();
-  if (lower.includes("year")) return "year";
-  if (lower.includes("month")) return "month";
-  if (lower.includes("day")) return "day";
+
+const FIELD_ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
+  text: Type, number: Hash, date: Calendar,
+  dropdown: ChevronDown, checkbox: ToggleLeft, textarea: AlignLeft,
+};
+
+const FIELD_TYPE_COLORS: Record<string, string> = {
+  text: "hsl(217, 91%, 60%)", number: "hsl(160, 84%, 39%)",
+  date: "hsl(38, 92%, 50%)", dropdown: "hsl(271, 76%, 53%)",
+  checkbox: "hsl(347, 77%, 50%)", textarea: "hsl(189, 94%, 43%)",
+};
+
+
+const buildCombinedMetaMap = (documents: DocumentPlaceholders[]): Map<string, PlaceholderFieldMeta> => {
+  const map = new Map<string, PlaceholderFieldMeta>();
+  documents.forEach((doc) => { if (doc.placeholderMeta) doc.placeholderMeta.forEach((m) => { if (!map.has(m.key)) map.set(m.key, m); }); });
+  return map;
+};
+
+const getDateFieldType = (p: string): "year" | "month" | "day" | null => {
+  const l = p.toLowerCase();
+  if (l.includes("year")) return "year"; if (l.includes("month")) return "month"; if (l.includes("day")) return "day";
   return null;
 };
 
-const getMonthName = (
-  month: number,
-  language?: string,
-  format: "long" | "short" = "long"
-): string => {
-  try {
-    const locale = (language || "").toLowerCase().startsWith("fr")
-      ? "fr-FR"
-      : "en-US";
-    const date = new Date(2000, month - 1);
-    return date.toLocaleString(locale, { month: format });
-  } catch {
-    return month.toString().padStart(2, "0");
-  }
+const getMonthName = (month: number, language?: string, format: "long" | "short" = "long"): string => {
+  try { return new Date(2000, month - 1).toLocaleString((language || "").toLowerCase().startsWith("fr") ? "fr-FR" : "en-US", { month: format }); }
+  catch { return month.toString().padStart(2, "0"); }
 };
 
-const groupPlaceholders = (placeholders: string[]) => {
+const groupPlaceholders = (placeholders: string[], metaMap: Map<string, PlaceholderFieldMeta>) => {
   const dateFields: { year?: string; month?: string; day?: string } = {};
   const otherFields: string[] = [];
-
-  placeholders.forEach((placeholder) => {
-    const dateType = getDateFieldType(placeholder);
-    if (dateType) {
-      if (!dateFields[dateType]) {
-        dateFields[dateType] = placeholder;
-      } else {
-        otherFields.push(placeholder);
-      }
-    } else {
-      otherFields.push(placeholder);
-    }
-  });
-
-  // If we don't have a year, move month/day to otherFields so they are rendered
-  if (!dateFields.year) {
-    if (dateFields.month) {
-      otherFields.push(dateFields.month);
-      delete dateFields.month;
-    }
-    if (dateFields.day) {
-      otherFields.push(dateFields.day);
-      delete dateFields.day;
-    }
-  }
-
+  placeholders.forEach((p) => { if (metaMap.has(p)) { otherFields.push(p); return; } const dt = getDateFieldType(p); if (dt && !dateFields[dt]) dateFields[dt] = p; else otherFields.push(p); });
+  if (!dateFields.year) { if (dateFields.month) { otherFields.push(dateFields.month); delete dateFields.month; } if (dateFields.day) { otherFields.push(dateFields.day); delete dateFields.day; } }
   return { dateFields, otherFields };
 };
 
-const getInputType = (placeholder: string): string => {
-  const lowerPlaceholder = placeholder.toLowerCase();
-
-  if (lowerPlaceholder.includes("email")) return "email";
-  if (lowerPlaceholder.includes("phone") || lowerPlaceholder.includes("tel"))
-    return "tel";
-  if (lowerPlaceholder.includes("date")) return "date";
-  if (
-    (lowerPlaceholder.includes("number") ||
-      lowerPlaceholder.includes("amount") ||
-      lowerPlaceholder.includes("price")) &&
-    !lowerPlaceholder.includes("project")
-  )
-    return "number";
-  if (lowerPlaceholder.includes("url") || lowerPlaceholder.includes("website"))
-    return "url";
-
+const getLegacyInputType = (p: string): string => {
+  const l = p.toLowerCase();
+  if (l.includes("email")) return "email"; if (l.includes("phone") || l.includes("tel")) return "tel";
+  if (l.includes("url") || l.includes("website")) return "url";
+  if ((l.includes("number") || l.includes("amount") || l.includes("price")) && !l.includes("project")) return "number";
   return "text";
 };
 
-const shouldUseTextarea = (placeholder: string): boolean => {
-  const lowerPlaceholder = placeholder.toLowerCase();
+const shouldUseLegacyTextarea = (p: string): boolean => {
+  const l = p.toLowerCase();
+  return l.includes("description") || l.includes("address") || l.includes("notes") || l.includes("comments");
+};
+
+const formatLabel = (p: string, m: Map<string, PlaceholderFieldMeta>): string => {
+  const meta = m.get(p); if (meta?.label) return meta.label;
+  return p.replace(/_/g, " ").replace(/([A-Z])/g, " $1").split(" ").map((w) => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ").trim();
+};
+
+function HelpTooltip({ text }: { text: string }) {
   return (
-    lowerPlaceholder.includes("description") ||
-    lowerPlaceholder.includes("address") ||
-    lowerPlaceholder.includes("notes") ||
-    lowerPlaceholder.includes("comments")
+    <span className="relative inline-flex ml-1 group/tooltip">
+      <Info className="w-3.5 h-3.5 text-muted-foreground cursor-help" />
+      <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 text-xs text-popover-foreground bg-popover border border-border rounded-lg shadow-lg whitespace-normal max-w-[220px] w-max opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible transition-all duration-150 z-50 pointer-events-none">
+        {text}
+        <span className="absolute top-full left-1/2 -translate-x-1/2 -mt-px border-4 border-transparent border-t-border" />
+      </span>
+    </span>
   );
-};
+}
 
-const formatPlaceholderLabel = (placeholder: string): string => {
-  return placeholder
-    .replace(/_/g, " ")
-    .replace(/([A-Z])/g, " $1")
-    .split(" ")
-    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(" ")
-    .trim();
-};
 
-const ConsolidatedPlaceholderForm: React.FC<
-  ConsolidatedPlaceholderFormProps
-> = ({ commonFields, documents, onSubmit, onCancel, currentUserName, initialData, draftId, enableAutoSave, onDraftChange }) => {
+const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = ({
+  commonFields, documents, onSubmit, onCancel, currentUserName,
+  initialData, draftId, enableAutoSave, onDraftChange
+}) => {
   const { t } = useLanguageContext();
-  console.log("[ConsolidatedPlaceholderForm] Rendered");
+  const metaMap = React.useMemo(() => buildCombinedMetaMap(documents), [documents]);
+  const hasAnyBuilderMeta = metaMap.size > 0;
 
-  // Initialize form data for common fields
-  const [commonFormData, setCommonFormData] = useState<Record<string, string>>(
-    () => {
-      // Always start with auto-filled data
-      const initialDataMap: Record<string, string> = {};
-      const today = new Date();
+  // ── State init ────────────────────────────────────────────────────────
 
-      commonFields.forEach((field) => {
-        const placeholder = field.placeholder;
-        const lowerField = placeholder.toLowerCase();
-
-        if (
-          currentUserName &&
-          (lowerField.includes("creator") || lowerField.includes("author"))
-        ) {
-          initialDataMap[placeholder] = currentUserName;
-        } else if (lowerField.includes("year")) {
-          initialDataMap[placeholder] = today.getFullYear().toString();
-        } else if (lowerField.includes("month")) {
-          if (lowerField.includes("full") || lowerField.includes("name")) {
-            initialDataMap[placeholder] = getMonthName(
-              today.getMonth() + 1,
-              undefined,
-              "long"
-            );
-          } else if (lowerField.includes("short")) {
-            initialDataMap[placeholder] = getMonthName(
-              today.getMonth() + 1,
-              undefined,
-              "short"
-            );
-          } else {
-            initialDataMap[placeholder] = (today.getMonth() + 1)
-              .toString()
-              .padStart(2, "0");
-          }
-        } else if (lowerField.includes("day")) {
-          initialDataMap[placeholder] = today.getDate().toString().padStart(2, "0");
-        } else {
-          initialDataMap[placeholder] = "";
-        }
-      });
-
-      // Overlay initialData if present
-      if (initialData?.common) {
-        Object.entries(initialData.common).forEach(([key, value]) => {
-          if (value) initialDataMap[key] = value;
-        });
-      }
-      return initialDataMap;
-    }
-  );
-
-
-  // Initialize form data for document-specific fields
-  const [documentFormData, setDocumentFormData] = useState<
-    Record<string, Record<string, string>>
-  >(() => {
-    const initialDataMap: Record<string, Record<string, string>> = {};
+  const [commonFormData, setCommonFormData] = useState<Record<string, string>>(() => {
+    const data: Record<string, string> = {};
     const today = new Date();
-
-    documents.forEach((doc) => {
-      initialDataMap[doc.documentId] = {};
-      doc.uniquePlaceholders.forEach((placeholder) => {
-        const lowerField = placeholder.toLowerCase();
-
-        // Auto-populate similar to common fields
-        if (
-          currentUserName &&
-          (lowerField.includes("creator") || lowerField.includes("author"))
-        ) {
-          initialDataMap[doc.documentId][placeholder] = currentUserName;
-        } else if (lowerField.includes("year")) {
-          initialDataMap[doc.documentId][placeholder] = today
-            .getFullYear()
-            .toString();
-        } else if (lowerField.includes("month")) {
-          if (lowerField.includes("full") || lowerField.includes("name")) {
-            initialDataMap[doc.documentId][placeholder] = getMonthName(
-              today.getMonth() + 1,
-              doc.language,
-              "long"
-            );
-          } else if (lowerField.includes("short")) {
-            initialDataMap[doc.documentId][placeholder] = getMonthName(
-              today.getMonth() + 1,
-              doc.language,
-              "short"
-            );
-          } else {
-            initialDataMap[doc.documentId][placeholder] = (today.getMonth() + 1)
-              .toString()
-              .padStart(2, "0");
-          }
-        } else if (lowerField.includes("day")) {
-          initialDataMap[doc.documentId][placeholder] = today
-            .getDate()
-            .toString()
-            .padStart(2, "0");
-        } else {
-          initialDataMap[doc.documentId][placeholder] = "";
-        }
-      });
-
-      // Overlay initialData if present for this document
-      if (initialData?.documents?.[doc.documentId]) {
-        Object.entries(initialData.documents[doc.documentId]).forEach(([key, value]) => {
-          if (value) initialDataMap[doc.documentId][key] = value;
-        });
-      }
+    commonFields.forEach(({ placeholder }) => {
+      const meta = metaMap.get(placeholder); const l = placeholder.toLowerCase();
+      if (meta?.defaultValue) { data[placeholder] = meta.fieldType === "checkbox" ? (meta.defaultValue === "true" || meta.defaultValue === "Yes" ? "Yes" : "No") : meta.defaultValue; return; }
+      if (meta?.fieldType === "checkbox") { data[placeholder] = "No"; return; }
+      if (meta?.fieldType === "date") { data[placeholder] = `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}-${today.getDate().toString().padStart(2,"0")}`; return; }
+      if (currentUserName && (l.includes("creator") || l.includes("author"))) { data[placeholder] = currentUserName; return; }
+      if (l.includes("year")) { data[placeholder] = today.getFullYear().toString(); return; }
+      if (l.includes("month")) { data[placeholder] = (today.getMonth()+1).toString().padStart(2,"0"); return; }
+      if (l.includes("day")) { data[placeholder] = today.getDate().toString().padStart(2,"0"); return; }
+      data[placeholder] = "";
     });
-
-    return initialDataMap;
+    if (initialData?.common) Object.entries(initialData.common).forEach(([k,v]) => { if (v) data[k] = v; });
+    return data;
   });
 
-
-
-  // Date picker states for common fields
-  const [commonDateValue, setCommonDateValue] = useState<string>(() => {
-    const commonPlaceholders = commonFields.map((f) => f.placeholder);
-    const { dateFields } = groupPlaceholders(commonPlaceholders);
-
-    // Reconstruct from initialData common if available
-    if (initialData?.common) {
-      if (dateFields.year && dateFields.month && dateFields.day) {
-        const year = initialData.common[dateFields.year];
-        const month = initialData.common[dateFields.month];
-        const day = initialData.common[dateFields.day];
-        if (year && month && day) {
-          return `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-        }
-      } else if (dateFields.year && dateFields.month) {
-        const year = initialData.common[dateFields.year];
-        const month = initialData.common[dateFields.month];
-        if (year && month) {
-          return `${year}-${month.padStart(2, "0")}`;
-        }
-      } else if (dateFields.year) {
-        const year = initialData.common[dateFields.year];
-        if (year) return year;
-      }
-    }
-
+  const [documentFormData, setDocumentFormData] = useState<Record<string, Record<string, string>>>(() => {
+    const data: Record<string, Record<string, string>> = {};
     const today = new Date();
-    if (dateFields.year && dateFields.month && dateFields.day) {
-      const year = today.getFullYear();
-      const month = (today.getMonth() + 1).toString().padStart(2, "0");
-      const day = today.getDate().toString().padStart(2, "0");
-      return `${year}-${month}-${day}`;
-    } else if (dateFields.year && dateFields.month) {
-      const year = today.getFullYear();
-      const month = (today.getMonth() + 1).toString().padStart(2, "0");
-      return `${year}-${month}`;
-    } else if (dateFields.year) {
-      return today.getFullYear().toString();
-    }
+    documents.forEach((doc) => {
+      data[doc.documentId] = {};
+      doc.uniquePlaceholders.forEach((p) => {
+        const meta = metaMap.get(p); const l = p.toLowerCase();
+        if (meta?.defaultValue) { data[doc.documentId][p] = meta.fieldType === "checkbox" ? (meta.defaultValue === "Yes" ? "Yes" : "No") : meta.defaultValue; return; }
+        if (meta?.fieldType === "checkbox") { data[doc.documentId][p] = "No"; return; }
+        if (meta?.fieldType === "date") { data[doc.documentId][p] = `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}-${today.getDate().toString().padStart(2,"0")}`; return; }
+        if (currentUserName && (l.includes("creator") || l.includes("author"))) { data[doc.documentId][p] = currentUserName; return; }
+        data[doc.documentId][p] = "";
+      });
+      if (initialData?.documents?.[doc.documentId]) Object.entries(initialData.documents[doc.documentId]).forEach(([k,v]) => { if (v) data[doc.documentId][k] = v; });
+    });
+    return data;
+  });
 
+  // Legacy date values
+  const [commonDateValue, setCommonDateValue] = useState<string>(() => {
+    const { dateFields } = groupPlaceholders(commonFields.map(f => f.placeholder), metaMap);
+    const today = new Date();
+    if (dateFields.year && dateFields.month && dateFields.day) return `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}-${today.getDate().toString().padStart(2,"0")}`;
+    if (dateFields.year && dateFields.month) return `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}`;
+    if (dateFields.year) return today.getFullYear().toString();
     return "";
   });
 
-  // Date picker states for document-specific fields
-  const [documentDateValues, setDocumentDateValues] = useState<
-    Record<string, string>
-  >(() => {
-    const initialDates: Record<string, string> = {};
-
+  const [documentDateValues, setDocumentDateValues] = useState<Record<string, string>>(() => {
+    const dates: Record<string, string> = {};
+    const today = new Date();
     documents.forEach((doc) => {
-      const { dateFields } = groupPlaceholders(doc.uniquePlaceholders);
-
-      // Reconstruct from initialData documents if available
-      if (initialData?.documents?.[doc.documentId]) {
-        const docData = initialData.documents[doc.documentId];
-        if (dateFields.year && dateFields.month && dateFields.day) {
-          const year = docData[dateFields.year];
-          const month = docData[dateFields.month];
-          const day = docData[dateFields.day];
-          if (year && month && day) {
-            initialDates[doc.documentId] = `${year}-${month.padStart(
-              2,
-              "0"
-            )}-${day.padStart(2, "0")}`;
-            return;
-          }
-        } else if (dateFields.year && dateFields.month) {
-          const year = docData[dateFields.year];
-          const month = docData[dateFields.month];
-          if (year && month) {
-            initialDates[doc.documentId] = `${year}-${month.padStart(2, "0")}`;
-            return;
-          }
-        } else if (dateFields.year) {
-          const year = docData[dateFields.year];
-          if (year) {
-            initialDates[doc.documentId] = year;
-            return;
-          }
-        }
-      }
-
-      const today = new Date();
-      if (dateFields.year && dateFields.month && dateFields.day) {
-        const year = today.getFullYear();
-        const month = (today.getMonth() + 1).toString().padStart(2, "0");
-        const day = today.getDate().toString().padStart(2, "0");
-        initialDates[doc.documentId] = `${year}-${month}-${day}`;
-      } else if (dateFields.year && dateFields.month) {
-        const year = today.getFullYear();
-        const month = (today.getMonth() + 1).toString().padStart(2, "0");
-        initialDates[doc.documentId] = `${year}-${month}`;
-      } else if (dateFields.year) {
-        initialDates[doc.documentId] = today.getFullYear().toString();
-      }
+      const { dateFields } = groupPlaceholders(doc.uniquePlaceholders, metaMap);
+      if (dateFields.year && dateFields.month && dateFields.day) dates[doc.documentId] = `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}-${today.getDate().toString().padStart(2,"0")}`;
+      else if (dateFields.year && dateFields.month) dates[doc.documentId] = `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}`;
+      else if (dateFields.year) dates[doc.documentId] = today.getFullYear().toString();
     });
-
-    return initialDates;
+    return dates;
   });
 
-
-
-  // Draft ID state for auto-save
+  // Auto-save
   const [localDraftId, setLocalDraftId] = useState<number | null>(draftId || null);
+  const currentFormDataForSave = React.useMemo(() => ({ type: 'consolidated', templates: documents.map(d => ({ id: d.documentId, name: d.documentName, formData: d.formData })), data: { common: commonFormData, documents: documentFormData }, lastModified: new Date().toISOString() }), [commonFormData, documentFormData, documents]);
+  const handleDraftCreated = React.useCallback((id: number) => { setLocalDraftId(id); onDraftChange?.(id); }, [onDraftChange]);
+  const { status: saveStatus, lastSaved } = useAutoSave({ draftId: localDraftId, formData: currentFormDataForSave, enabled: enableAutoSave, onDraftCreated: handleDraftCreated });
 
-  // Prepare data for auto-save
-  const currentFormDataForSave = React.useMemo(() => {
-    return {
-      type: 'consolidated',
-      templates: documents.map(d => ({
-        id: d.documentId,
-        name: d.documentName,
-        formData: d.formData, // Save formData (options) so we can restore filename etc.
-      })),
-      data: {
-        common: commonFormData,
-        documents: documentFormData
-      },
-      lastModified: new Date().toISOString()
-    };
-  }, [commonFormData, documentFormData, documents]);
-
-  // Callback for when draft is created
-  const handleDraftCreated = React.useCallback((id: number) => {
-    console.log("[ConsolidatedPlaceholderForm] Draft created with ID:", id);
-    setLocalDraftId(id);
-    if (onDraftChange) {
-      onDraftChange(id);
-    }
-  }, [onDraftChange]);
-
-  // Enable auto-save
-  const { status: saveStatus, lastSaved } = useAutoSave({
-    draftId: localDraftId,
-    formData: currentFormDataForSave,
-    enabled: enableAutoSave,
-    onDraftCreated: handleDraftCreated
-  });
-
-  const handleCommonFieldChange = (placeholder: string, value: string) => {
-    setCommonFormData((prev) => ({
-      ...prev,
-      [placeholder]: value,
-    }));
-  };
-
-  const handleDocumentFieldChange = (
-    documentId: string,
-    placeholder: string,
-    value: string
-  ) => {
-    setDocumentFormData((prev) => ({
-      ...prev,
-      [documentId]: {
-        ...prev[documentId],
-        [placeholder]: value,
-      },
-    }));
-  };
+  // Handlers
+  const handleCommonFieldChange = (p: string, v: string) => setCommonFormData((prev) => ({ ...prev, [p]: v }));
+  const handleDocumentFieldChange = (docId: string, p: string, v: string) => setDocumentFormData((prev) => ({ ...prev, [docId]: { ...prev[docId], [p]: v } }));
 
   const handleCommonDateChange = (value: string) => {
-    const commonPlaceholders = commonFields.map((f) => f.placeholder);
-    const { dateFields } = groupPlaceholders(commonPlaceholders);
-
+    const { dateFields } = groupPlaceholders(commonFields.map(f => f.placeholder), metaMap);
     setCommonDateValue(value);
-
-    if (value) {
-      const updates: Record<string, string> = {};
-
-      if (
-        dateFields.year &&
-        dateFields.month &&
-        dateFields.day &&
-        value.includes("-")
-      ) {
-        const dateObj = new Date(value);
-        updates[dateFields.year] = dateObj.getFullYear().toString();
-        updates[dateFields.month] = (dateObj.getMonth() + 1)
-          .toString()
-          .padStart(2, "0");
-        updates[dateFields.day] = dateObj.getDate().toString().padStart(2, "0");
-      } else if (
-        dateFields.year &&
-        dateFields.month &&
-        !dateFields.day &&
-        value.includes("-")
-      ) {
-        const [year, month] = value.split("-");
-        updates[dateFields.year] = year;
-        updates[dateFields.month] = month;
-      } else if (dateFields.year && !dateFields.month && !dateFields.day) {
-        updates[dateFields.year] = value;
-      }
-
-      setCommonFormData((prev) => ({ ...prev, ...updates }));
-    }
+    if (!value) return;
+    const updates: Record<string, string> = {};
+    if (dateFields.year && dateFields.month && dateFields.day && value.includes("-")) { const d = new Date(value); updates[dateFields.year] = d.getFullYear().toString(); updates[dateFields.month] = (d.getMonth()+1).toString().padStart(2,"0"); updates[dateFields.day] = d.getDate().toString().padStart(2,"0"); }
+    else if (dateFields.year && dateFields.month && value.includes("-")) { const [y,m] = value.split("-"); updates[dateFields.year] = y; updates[dateFields.month] = m; }
+    else if (dateFields.year) updates[dateFields.year] = value;
+    setCommonFormData((prev) => ({ ...prev, ...updates }));
   };
 
-  const handleDocumentDateChange = (documentId: string, value: string) => {
-    const doc = documents.find((d) => d.documentId === documentId);
-    if (!doc) return;
-
-    const { dateFields } = groupPlaceholders(doc.uniquePlaceholders);
-
-    setDocumentDateValues((prev) => ({
-      ...prev,
-      [documentId]: value,
-    }));
-
-    if (value) {
-      const updates: Record<string, string> = {};
-
-      if (
-        dateFields.year &&
-        dateFields.month &&
-        dateFields.day &&
-        value.includes("-")
-      ) {
-        const dateObj = new Date(value);
-        updates[dateFields.year] = dateObj.getFullYear().toString();
-        updates[dateFields.month] = (dateObj.getMonth() + 1)
-          .toString()
-          .padStart(2, "0");
-        updates[dateFields.day] = dateObj.getDate().toString().padStart(2, "0");
-      } else if (
-        dateFields.year &&
-        dateFields.month &&
-        !dateFields.day &&
-        value.includes("-")
-      ) {
-        const [year, month] = value.split("-");
-        updates[dateFields.year] = year;
-        updates[dateFields.month] = month;
-      } else if (dateFields.year && !dateFields.month && !dateFields.day) {
-        updates[dateFields.year] = value;
-      }
-
-      setDocumentFormData((prev) => ({
-        ...prev,
-        [documentId]: {
-          ...prev[documentId],
-          ...updates,
-        },
-      }));
-    }
+  const handleDocumentDateChange = (docId: string, value: string) => {
+    const doc = documents.find(d => d.documentId === docId); if (!doc) return;
+    const { dateFields } = groupPlaceholders(doc.uniquePlaceholders, metaMap);
+    setDocumentDateValues((prev) => ({ ...prev, [docId]: value }));
+    if (!value) return;
+    const updates: Record<string, string> = {};
+    if (dateFields.year && dateFields.month && dateFields.day && value.includes("-")) { const d = new Date(value); updates[dateFields.year] = d.getFullYear().toString(); updates[dateFields.month] = (d.getMonth()+1).toString().padStart(2,"0"); updates[dateFields.day] = d.getDate().toString().padStart(2,"0"); }
+    else if (dateFields.year && dateFields.month && value.includes("-")) { const [y,m] = value.split("-"); updates[dateFields.year] = y; updates[dateFields.month] = m; }
+    else if (dateFields.year) updates[dateFields.year] = value;
+    setDocumentFormData((prev) => ({ ...prev, [docId]: { ...prev[docId], ...updates } }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validate common fields
-    const emptyCommonFields = commonFields.filter(
-      (field) => !commonFormData[field.placeholder]?.trim()
-    );
-    if (emptyCommonFields.length > 0) {
-      alert(
-        t("DocumentsPage.placeholder_form.validation.empty_common_fields", {
-          fields: emptyCommonFields
-            .map((f) => f.placeholder)
-            .join(", ")
-        })
-      );
-      return;
-    }
-
-    // Validate document-specific fields
+    const emptyCommon = commonFields.filter(f => { const m = metaMap.get(f.placeholder); if (m?.fieldType === "checkbox") return false; if (m && !m.required) return false; return !commonFormData[f.placeholder]?.trim(); });
+    if (emptyCommon.length > 0) { alert(t("DocumentsPage.placeholder_form.validation.empty_common_fields", { fields: emptyCommon.map(f => f.placeholder).join(", ") })); return; }
     for (const doc of documents) {
-      const emptyFields = doc.uniquePlaceholders.filter(
-        (placeholder) =>
-          !documentFormData[doc.documentId]?.[placeholder]?.trim()
-      );
-
-      if (emptyFields.length > 0) {
-        alert(
-          t("DocumentsPage.placeholder_form.validation.empty_document_fields", {
-            documentName: doc.documentName,
-            fields: emptyFields.join(", ")
-          })
-        );
-        return;
-      }
+      const empty = doc.uniquePlaceholders.filter(p => { const m = metaMap.get(p); if (m?.fieldType === "checkbox") return false; if (m && !m.required) return false; return !documentFormData[doc.documentId]?.[p]?.trim(); });
+      if (empty.length > 0) { alert(t("DocumentsPage.placeholder_form.validation.empty_document_fields", { documentName: doc.documentName, fields: empty.join(", ") })); return; }
     }
-
-    // Combine common and document-specific data
     const allData: Record<string, Record<string, string>> = {};
-
-    documents.forEach((doc) => {
-      allData[doc.documentId] = {
-        ...commonFormData, // Apply common fields to all documents
-        ...documentFormData[doc.documentId], // Add document-specific fields
-      };
-    });
-
+    documents.forEach(doc => { allData[doc.documentId] = { ...commonFormData, ...documentFormData[doc.documentId] }; });
     onSubmit(allData);
   };
 
-  const commonPlaceholders = commonFields.map((f) => f.placeholder);
-  const { dateFields: commonDateFields, otherFields: commonOtherFields } =
-    groupPlaceholders(commonPlaceholders);
-  const hasCommonDateFields = Object.keys(commonDateFields).length > 0;
+  // ─── Render a rich field ──────────────────────────────────────────────
+
+  const renderRichField = (placeholder: string, value: string, onChange: (v: string) => void, fieldMetaMap: Map<string, PlaceholderFieldMeta>) => {
+    const meta = fieldMetaMap.get(placeholder);
+    const label = formatLabel(placeholder, fieldMetaMap);
+    const isRequired = meta ? meta.required : true;
+    const helpText = meta?.helpText || "";
+
+    if (meta) {
+      const accentColor = FIELD_TYPE_COLORS[meta.fieldType] || FIELD_TYPE_COLORS.text;
+      const FieldIcon = FIELD_ICON_MAP[meta.fieldType] || Type;
+      return (
+        <div key={placeholder} className="form-group">
+          <label htmlFor={`field-${placeholder}`} className="flex items-center gap-2 text-sm font-medium text-foreground mb-1.5">
+            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style={{ backgroundColor: accentColor }}>
+              <FieldIcon className="w-3 h-3" /><span className="capitalize">{meta.fieldType}</span>
+            </span>
+            <span>{label}</span>
+            {isRequired && <span className="text-destructive">*</span>}
+            {helpText && <HelpTooltip text={helpText} />}
+          </label>
+          {meta.fieldType === "dropdown" && meta.options.length > 0 ? (
+            <select id={`field-${placeholder}`} value={value} onChange={(e) => onChange(e.target.value)}
+              className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required={isRequired}>
+              <option value="">{t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })}</option>
+              {meta.options.map(o => <option key={o} value={o}>{o}</option>)}
+            </select>
+          ) : meta.fieldType === "checkbox" ? (
+            <label className="inline-flex items-center gap-3 h-10 px-3 py-2 rounded-md border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors select-none">
+              <button type="button" onClick={() => onChange(value === "Yes" ? "No" : "Yes")}
+                className={`relative w-10 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${value === "Yes" ? "bg-green-500" : "bg-muted"}`}>
+                <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 ${value === "Yes" ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+              </button>
+              <span className="text-sm text-foreground font-medium min-w-[24px]">{value === "Yes" ? "Yes" : "No"}</span>
+            </label>
+          ) : meta.fieldType === "date" ? (
+            <input id={`field-${placeholder}`} type="date" value={value} onChange={(e) => onChange(e.target.value)}
+              className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required={isRequired} />
+          ) : meta.fieldType === "number" ? (
+            <input id={`field-${placeholder}`} type="number" value={value} onChange={(e) => onChange(e.target.value)}
+              className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground"
+              placeholder={t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })} required={isRequired} />
+          ) : meta.fieldType === "textarea" ? (
+            <textarea id={`field-${placeholder}`} value={value} onChange={(e) => onChange(e.target.value)}
+              className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground resize-y min-h-[80px]"
+              placeholder={t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })} required={isRequired} />
+          ) : (
+            <input id={`field-${placeholder}`} type="text" value={value} onChange={(e) => onChange(e.target.value)}
+              className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground"
+              placeholder={t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })} required={isRequired} />
+          )}
+          <p className="text-xs text-muted-foreground mt-1"><code className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded">${"{" + placeholder + "}"}</code></p>
+        </div>
+      );
+    }
+
+    // Legacy
+    return (
+      <div key={placeholder} className="form-group">
+        <label htmlFor={`field-${placeholder}`} className="block text-sm font-medium text-foreground mb-1">{label}<span className="text-destructive ml-1">*</span></label>
+        {shouldUseLegacyTextarea(placeholder) ? (
+          <textarea id={`field-${placeholder}`} value={value} onChange={(e) => onChange(e.target.value)}
+            className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground resize-y min-h-[80px]"
+            placeholder={t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })} required />
+        ) : (
+          <input id={`field-${placeholder}`} type={getLegacyInputType(placeholder)} value={value} onChange={(e) => onChange(e.target.value)}
+            className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground"
+            placeholder={t('DocumentsPage.placeholder_form.placeholder_text', { field: label.toLowerCase() })} required />
+        )}
+        <p className="text-xs text-muted-foreground mt-1"><code className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded">${"{" + placeholder + "}"}</code></p>
+      </div>
+    );
+  };
+
+  // ─── Layout ───────────────────────────────────────────────────────────
+
+  const commonPlaceholders = commonFields.map(f => f.placeholder);
+  const { dateFields: commonDateFields, otherFields: commonOtherFields } = groupPlaceholders(commonPlaceholders, metaMap);
+  const hasCommonLegacyDateFields = !hasAnyBuilderMeta && Object.keys(commonDateFields).length > 0;
 
   return (
-    <div
-      className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6 dark:bg-muted/40 dark:border-border"
-      style={{ fontFamily: "Inter, sans-serif" }}
-    >
-      {/* Header */}
+    <div className="w-full bg-card rounded-lg shadow-lg border border-border p-6" style={{ fontFamily: "Inter, sans-serif" }}>
       <div className="mb-6 flex justify-between items-start">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900 mb-2 dark:text-foreground">
-            {t("DocumentsPage.placeholder_form.consolidated.title")}
-          </h2>
-          <p className="text-gray-600 dark:text-gray-300">
-            {t("DocumentsPage.placeholder_form.consolidated.description")}
-          </p>
-          <p className="text-xs text-gray-500  dark:text-gray-50 mt-2">
-            {t("DocumentsPage.placeholder_form.note_labels")}
-          </p>
+          <h2 className="text-2xl font-bold text-foreground mb-2">{t("DocumentsPage.placeholder_form.consolidated.title")}</h2>
+          <p className="text-muted-foreground">{t("DocumentsPage.placeholder_form.consolidated.description")}</p>
+          {hasAnyBuilderMeta && (
+            <div className="mt-2 inline-flex items-center gap-2 px-3 py-1.5 bg-primary/5 border border-primary/20 rounded-lg">
+              <Wand2 className="w-3.5 h-3.5 text-primary" />
+              <span className="text-xs font-semibold text-primary">Template Builder</span>
+              <span className="text-xs text-primary/70">Rich field types enabled</span>
+            </div>
+          )}
         </div>
         {enableAutoSave && (
-          <div className="text-sm text-gray-500 dark:text-gray-50 italic mt-1">
+          <div className="text-sm text-muted-foreground italic mt-1">
             {saveStatus === 'saving' && t("DocumentsPage.placeholder_form.auto_save.saving")}
-            {saveStatus === 'saved' && lastSaved && (<span className="text-green-600">({t("DocumentsPage.placeholder_form.auto_save.saved", {
-              time: lastSaved.toLocaleTimeString()})})</span>)}
-            {saveStatus === 'error' && <span className="text-red-500">{t("DocumentsPage.placeholder_form.auto_save.error")}</span>}
+            {saveStatus === 'saved' && lastSaved && <span className="text-green-600">({t("DocumentsPage.placeholder_form.auto_save.saved", { time: lastSaved.toLocaleTimeString() })})</span>}
+            {saveStatus === 'error' && <span className="text-destructive">{t("DocumentsPage.placeholder_form.auto_save.error")}</span>}
           </div>
         )}
       </div>
 
-
-      {/* Auto-Save Indicator */}
-      {/* Auto-Save Indicator Removed */}
-
       <form onSubmit={handleSubmit} className="space-y-8">
-        {/* COMMON FIELDS SECTION */}
+        {/* Common fields */}
         {commonFields.length > 0 && (
-          <div className="border border-blue-200 rounded-lg p-5 bg-blue-100/30  dark:bg-blue-300/10 dark:border-border">
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-foreground mb-3 flex items-center gap-2">
-              <svg
-                className="w-5 h-5 text-blue-600"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={2}
-                  d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
+          <div className="border border-primary/20 rounded-lg p-5 bg-primary/5">
+            <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
+              <svg className="w-5 h-5 text-primary" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
               {t("DocumentsPage.placeholder_form.consolidated.common_fields_title")}
             </h3>
-
             <div className="space-y-4">
-              {/* Common Date Fields */}
-              {hasCommonDateFields && (
+              {hasCommonLegacyDateFields && (
                 <div className="form-group">
-                  <label
-                    htmlFor="common-date-picker"
-                    className="block text-sm font-medium text-foreground mb-1"
-                  >
-                    {t("DocumentsPage.placeholder_form.consolidated.date_label")}
-                    <span className="text-red-500 ml-1">*</span>
-                  </label>
-
-                  {commonDateFields.year &&
-                    commonDateFields.month &&
-                    commonDateFields.day ? (
-                    <input
-                      id="common-date-picker"
-                      type="date"
-                      value={commonDateValue}
-                      onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted  dark:[color-scheme:dark]"
-                      required
-                    />
+                  <label className="block text-sm font-medium text-foreground mb-1">{t("DocumentsPage.placeholder_form.consolidated.date_label")}<span className="text-destructive ml-1">*</span></label>
+                  {commonDateFields.year && commonDateFields.month && commonDateFields.day ? (
+                    <input type="date" value={commonDateValue} onChange={(e) => handleCommonDateChange(e.target.value)} className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required />
                   ) : commonDateFields.year && commonDateFields.month ? (
-                    <input
-                      id="common-date-picker"
-                      type="month"
-                      value={commonDateValue}
-                      onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300  dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted dark:[color-scheme:dark]"
-                      required
-                    />
+                    <input type="month" value={commonDateValue} onChange={(e) => handleCommonDateChange(e.target.value)} className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required />
                   ) : commonDateFields.year ? (
-                    <input
-                      id="common-date-picker"
-                      type="number"
-                      min="1900"
-                      max="2100"
-                      value={commonDateValue}
-                      onChange={(e) => handleCommonDateChange(e.target.value)}
-                      className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background  dark:bg-muted  dark:[color-scheme:dark]"
-                      placeholder="YYYY"
-                      required
-                    />
+                    <input type="number" min="1900" max="2100" value={commonDateValue} onChange={(e) => handleCommonDateChange(e.target.value)} className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" placeholder="YYYY" required />
                   ) : null}
-
-                  <p className="text-xs text-gray-500 dark:text-foreground/60 mt-1">
-                    {t("DocumentsPage.placeholder_form.consolidated.applied_to_all_templates")}
-                  </p>
+                  <p className="text-xs text-muted-foreground mt-1">{t("DocumentsPage.placeholder_form.consolidated.applied_to_all_templates")}</p>
                 </div>
               )}
-
-              {/* Other Common Fields */}
-              {commonOtherFields.map((placeholder) => {
-                const field = commonFields.find(
-                  (f) => f.placeholder === placeholder
-                );
-                if (!field) return null;
-
-                return (
-                  <div key={placeholder} className="form-group">
-                    <label
-                      htmlFor={`common-field-${placeholder}`}
-                      className="block text-sm font-medium text-foreground mb-1"
-                    >
-                      {formatPlaceholderLabel(placeholder)}
-                      <span className="text-red-500 ml-1">*</span>
-                    </label>
-
-                    {shouldUseTextarea(placeholder) ? (
-                      <textarea
-                        id={`common-field-${placeholder}`}
-                        value={commonFormData[placeholder]}
-                        onChange={(e) =>
-                          handleCommonFieldChange(placeholder, e.target.value)
-                        }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted  resize-y min-h-[80px]"
-                        placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
-                          field: formatPlaceholderLabel(placeholder).toLowerCase()
-                        })}
-                        required
-                      />
-                    ) : (
-                      <input
-                        id={`common-field-${placeholder}`}
-                        type={getInputType(placeholder)}
-                        value={commonFormData[placeholder]}
-                        onChange={(e) =>
-                          handleCommonFieldChange(placeholder, e.target.value)
-                        }
-                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted "
-                        placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
-                          field: formatPlaceholderLabel(placeholder).toLowerCase()
-                        })}
-                        required
-                      />
-                    )}
-
-                    <p className="text-xs text-gray-500 dark:text-foreground/60 mt-1">
-                      {t("DocumentsPage.placeholder_form.consolidated.used_in")}:{" "}
-                      {field.templates.slice(0, 2).join(", ")}
-                      {field.templates.length > 2 && (
-                        <>
-                          {" "}
-                          {t("DocumentsPage.placeholder_form.consolidated.and_more", {
-                            extraCount: (field.templates.length - 2).toString()
-                          })}
-                        </>
-                      )}
-                    </p>
-                  </div>
-                );
+              {commonOtherFields.map((p) => { const field = commonFields.find(f => f.placeholder === p); if (!field) return null;
+                return renderRichField(p, commonFormData[p] || "", (v) => handleCommonFieldChange(p, v), metaMap);
               })}
             </div>
           </div>
         )}
 
-        {/* DOCUMENT-SPECIFIC FIELDS SECTION */}
-        {documents.map((doc, docIndex) => {
+        {/* Document-specific fields */}
+        {documents.map((doc, i) => {
           if (doc.uniquePlaceholders.length === 0) return null;
-
-          const { dateFields, otherFields } = groupPlaceholders(
-            doc.uniquePlaceholders
-          );
-          const hasDateFields = Object.keys(dateFields).length > 0;
+          const docMetaMap = new Map([...metaMap]); if (doc.placeholderMeta) doc.placeholderMeta.forEach(m => docMetaMap.set(m.key, m));
+          const hasDocMeta = docMetaMap.size > 0;
+          const { dateFields, otherFields } = groupPlaceholders(doc.uniquePlaceholders, docMetaMap);
+          const hasLegacyDate = !hasDocMeta && Object.keys(dateFields).length > 0;
 
           return (
-            <div
-              key={doc.documentId}
-              className="border border-gray-200 rounded-lg p-5 bg-muted/20  dark:bg-white/5 dark:border-border"
-            >
+            <div key={doc.documentId} className="border border-border rounded-lg p-5 bg-muted/20">
               <h3 className="text-lg font-semibold text-foreground mb-3 flex items-center gap-2">
-                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-gray-200 text-gray-700 text-sm font-bold dark:border dark:border-background dark:bg-background dark:text-gray-300">
-                  {docIndex + 1}
-                </span>
+                <span className="flex items-center justify-center w-6 h-6 rounded-full bg-muted text-foreground text-sm font-bold">{i + 1}</span>
                 {doc.documentName}
               </h3>
-
-              <p className="text-sm text-gray-600 dark:text-foreground/60 mb-4">
-                {t("DocumentsPage.placeholder_form.consolidated.additional_fields", {
-                  count: doc.uniquePlaceholders.length.toString(),
-                  plural: doc.uniquePlaceholders.length !== 1 ? "s" : ""
-                })}
-              </p>
-
+              <p className="text-sm text-muted-foreground mb-4">{t("DocumentsPage.placeholder_form.consolidated.additional_fields", { count: doc.uniquePlaceholders.length.toString(), plural: doc.uniquePlaceholders.length !== 1 ? "s" : "" })}</p>
               <div className="space-y-4">
-                {/* Document Date Fields */}
-                {hasDateFields && (
+                {hasLegacyDate && (
                   <div className="form-group">
-                    <label
-                      htmlFor={`date-picker-${doc.documentId}`}
-                      className="block text-sm font-medium text-foreground  mb-1"
-                    >
-                      {t("DocumentsPage.placeholder_form.consolidated.date_label")}
-                      <span className="text-red-500 ml-1">*</span>
-                    </label>
-
+                    <label className="block text-sm font-medium text-foreground mb-1">{t("DocumentsPage.placeholder_form.consolidated.date_label")}<span className="text-destructive ml-1">*</span></label>
                     {dateFields.year && dateFields.month && dateFields.day ? (
-                      <input
-                        id={`date-picker-${doc.documentId}`}
-                        type="date"
-                        value={documentDateValues[doc.documentId] || ""}
-                        onChange={(e) =>
-                          handleDocumentDateChange(
-                            doc.documentId,
-                            e.target.value
-                          )
-                        }
-                        className="w-full h-10 px-3 border border-gray-300 text-foreground bg-white dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 dark:bg-white/5 dark:[color-scheme:dark]"
-                        required
-                      />
+                      <input type="date" value={documentDateValues[doc.documentId] || ""} onChange={(e) => handleDocumentDateChange(doc.documentId, e.target.value)} className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required />
                     ) : dateFields.year && dateFields.month ? (
-                      <input
-                        id={`date-picker-${doc.documentId}`}
-                        type="month"
-                        value={documentDateValues[doc.documentId] || ""}
-                        onChange={(e) =>
-                          handleDocumentDateChange(
-                            doc.documentId,
-                            e.target.value
-                          )
-                        }
-                        className="w-full h-10 px-3 border border-gray-300 text-foreground bg-white dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500  dark:[color-scheme:dark]"
-                        required
-                      />
+                      <input type="month" value={documentDateValues[doc.documentId] || ""} onChange={(e) => handleDocumentDateChange(doc.documentId, e.target.value)} className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required />
                     ) : dateFields.year ? (
-                      <input
-                        id={`date-picker-${doc.documentId}`}
-                        type="number"
-                        min="1900"
-                        max="2100"
-                        value={documentDateValues[doc.documentId] || ""}
-                        onChange={(e) =>
-                          handleDocumentDateChange(
-                            doc.documentId,
-                            e.target.value
-                          )
-                        }
-                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 5 dark:[color-scheme:dark]"
-                        placeholder="YYYY"
-                        required
-                      />
+                      <input type="number" min="1900" max="2100" value={documentDateValues[doc.documentId] || ""} onChange={(e) => handleDocumentDateChange(doc.documentId, e.target.value)} className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" placeholder="YYYY" required />
                     ) : null}
                   </div>
                 )}
-
-                {/* Other Document Fields */}
-                {otherFields.map((placeholder) => (
-                  <div key={placeholder} className="form-group">
-                    <label
-                      htmlFor={`field-${doc.documentId}-${placeholder}`}
-                      className="block text-sm font-medium text-foreground mb-1"
-                    >
-                      {formatPlaceholderLabel(placeholder)}
-                      <span className="text-red-500 ml-1">*</span>
-                    </label>
-
-                    {shouldUseTextarea(placeholder) ? (
-                      <textarea
-                        id={`field-${doc.documentId}-${placeholder}`}
-                        value={
-                          documentFormData[doc.documentId]?.[placeholder] || ""
-                        }
-                        onChange={(e) =>
-                          handleDocumentFieldChange(
-                            doc.documentId,
-                            placeholder,
-                            e.target.value
-                          )
-                        }
-                        
-                        className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500  resize-y min-h-[80px] bg-background dark:bg-muted "
-                        placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
-                          field: formatPlaceholderLabel(placeholder).toLowerCase()
-                        })}
-                        required
-                      />
-                    ) : (
-                      <input
-                        id={`field-${doc.documentId}-${placeholder}`}
-                        type={getInputType(placeholder)}
-                        value={
-                          documentFormData[doc.documentId]?.[placeholder] || ""
-                        }
-                        onChange={(e) =>
-                          handleDocumentFieldChange(
-                            doc.documentId,
-                            placeholder,
-                            e.target.value
-                          )
-                        }
-                        className="w-full h-10 px-3 border border-gray-300 dark:border-gray-600 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 bg-background dark:bg-muted "
-                        placeholder={t("DocumentsPage.placeholder_form.placeholder_text", {
-                          field: formatPlaceholderLabel(placeholder).toLowerCase()
-                        })}
-                        required
-                      />
-                    )}
-
-                    <p className="text-xs text-gray-500 dark:text-foreground/60  mt-1">
-                      {t("DocumentsPage.placeholder_form.consolidated.placeholder")}{" "}
-                      <code className="bg-gray-100 px-1 py-0.5 rounded dark:bg-white/10">
-                        ${"{" + placeholder + "}"}
-                      </code>
-                    </p>
-                  </div>
-                ))}
+                {otherFields.map(p => renderRichField(p, documentFormData[doc.documentId]?.[p] || "", (v) => handleDocumentFieldChange(doc.documentId, p, v), docMetaMap))}
               </div>
             </div>
           );
         })}
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-gray-200 pt-6 mt-6">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-          >
-            {t("DocumentsPage.placeholder_form.consolidated.cancel_button")}
-          </button>
-
-          <button
-            type="submit"
-            className="w-full sm:w-auto px-6 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors"
-          >
-            {t("DocumentsPage.placeholder_form.consolidated.generate_button", {
-              count: documents.length.toString()
-            })}
-          </button>
+        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-border pt-6 mt-6">
+          <button type="button" onClick={onCancel} className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors">{t("DocumentsPage.placeholder_form.consolidated.cancel_button")}</button>
+          <button type="submit" className="w-full sm:w-auto px-6 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors">{t("DocumentsPage.placeholder_form.consolidated.generate_button", { count: documents.length.toString() })}</button>
         </div>
       </form>
-    </div >
+    </div>
   );
 };
 
