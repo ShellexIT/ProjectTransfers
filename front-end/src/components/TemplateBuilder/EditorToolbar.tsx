@@ -97,7 +97,7 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
     const file = event.target.files?.[0];
     if (!file || !editor) return;
     import("../../api/templateImageApi").then(({ uploadTemplateImage }) => {
-      const baseUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
+      const baseUrl = "";
       uploadTemplateImage(file).then((result) => {
         const fullUrl = result.url.startsWith("http") ? result.url : `${baseUrl}${result.url}`;
         editor.chain().focus().setImage({ src: fullUrl }).run();

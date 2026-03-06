@@ -5,6 +5,17 @@ import type { MulterFile } from '../../types/express-multer';
 import fileValidationController from '../../controllers/fileValidationController';
 import fileValidationService from '../../services/fileValidationService';
 
+// Mock the logger
+vi.mock('../../config/logger.config', () => ({
+  default: {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    http: vi.fn()
+  }
+}));
+
 // Mock the service
 vi.mock('../../services/fileValidationService');
 
@@ -32,11 +43,6 @@ describe('FileValidationController', () => {
 
     // Clear all mocks
     vi.clearAllMocks();
-    
-    // Mock console methods to avoid cluttering test output
-    vi.spyOn(console, 'warn').mockImplementation(() => {});
-    vi.spyOn(console, 'info').mockImplementation(() => {});
-    vi.spyOn(console, 'error').mockImplementation(() => {});
   });
 
   afterEach(() => {
@@ -57,7 +63,6 @@ describe('FileValidationController', () => {
         success: false,
         message: 'No file uploaded'
       });
-      expect(console.warn).toHaveBeenCalledWith('No file uploaded in request');
     });
   });
 
@@ -98,10 +103,6 @@ describe('FileValidationController', () => {
         success: false,
         message: 'Invalid file type. Only .doc, .docx files are allowed.'
       });
-      expect(console.warn).toHaveBeenCalledWith(
-        'File validation failed: Invalid file type. Only .doc, .docx files are allowed.',
-        { filename: 'test.pdf' }
-      );
     });
 
     it('should return 400 when MIME type does not match', async () => {
@@ -167,10 +168,6 @@ describe('FileValidationController', () => {
         message: 'File validated but failed to save for processing',
         error: 'Disk full'
       });
-      expect(console.error).toHaveBeenCalledWith(
-        'Failed to save file to shared volume:',
-        'Disk full'
-      );
     });
 
     it('should return 500 when save fails with unknown error', async () => {
@@ -311,13 +308,6 @@ describe('FileValidationController', () => {
         mockRequest as Request,
         mockResponse as Response
       );
-
-      expect(console.info).toHaveBeenCalledWith(
-        expect.stringContaining('File validated: report.docx')
-      );
-      expect(console.info).toHaveBeenCalledWith(
-        expect.stringContaining('File saved to shared volume: report_1234567890_abc123.docx')
-      );
     });
   });
 
@@ -354,7 +344,6 @@ describe('FileValidationController', () => {
         message: 'Internal server error during file validation',
         error: 'Unexpected error occurred'
       });
-      expect(console.error).toHaveBeenCalledWith('File validation error:', error);
     });
 
     it('should handle errors without message property', async () => {

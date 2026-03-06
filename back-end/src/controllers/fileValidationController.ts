@@ -1,12 +1,13 @@
 import { Request, Response } from 'express';
 import fileValidationService from '../services/fileValidationService';
+import logger from '../config/logger.config';
 
 export class FileValidationController {
   async validateAndProcess(req: Request, res: Response) {
     try {
       // Check if file exists
       if (!req.file) {
-        console.warn('No file uploaded in request');
+        logger.warn('No file uploaded in request');
         return res.status(400).json({
           success: false,
           message: 'No file uploaded'
@@ -22,7 +23,7 @@ export class FileValidationController {
       );
 
       if (!validationResult.isValid) {
-        console.warn(`File validation failed: ${validationResult.message}`, {
+        logger.warn(`File validation failed: ${validationResult.message}`, {
           filename: originalname
         });
         
@@ -32,13 +33,13 @@ export class FileValidationController {
         });
       }
 
-      console.info(`✓ File validated: ${originalname}`);
+      logger.info(`✓ File validated: ${originalname}`);
 
       // Step 2: Save to shared volume for Python container
       const saveResult = await fileValidationService.saveToSharedVolume(req.file);
 
       if (!saveResult.success) {
-        console.error('Failed to save file to shared volume:', saveResult.error);
+        logger.error('Failed to save file to shared volume:', saveResult.error);
         
         return res.status(500).json({
           success: false,
@@ -47,7 +48,7 @@ export class FileValidationController {
         });
       }
 
-      console.info(`✓ File saved to shared volume: ${saveResult.filename}`);
+      logger.info(`✓ File saved to shared volume: ${saveResult.filename}`);
 
       return res.status(200).json({
         success: true,
@@ -61,7 +62,7 @@ export class FileValidationController {
       });
 
     } catch (error: any) {
-      console.error('File validation error:', error);
+      logger.error('File validation error:', error);
       
       return res.status(500).json({
         success: false,

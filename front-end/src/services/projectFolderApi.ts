@@ -1,3 +1,4 @@
+import logger from '../utils/logger';
 import type { Project } from "../types/document";
 
 class ProjectFolderApiService {
@@ -12,7 +13,7 @@ class ProjectFolderApiService {
       });
 
       if (!response.ok) {
-        console.error("Failed to fetch projects:", response.status);
+        logger.error('Failed to fetch projects', { status: response.status });
         return [];
       }
 
@@ -29,7 +30,7 @@ class ProjectFolderApiService {
         documentCount: Number(p.documentCount ?? p.document_count ?? 0)
       })) as Project[];
     } catch (error) {
-      console.error("Error fetching projects:", error);
+      logger.error('Error fetching projects', { error });
       return [];
     }
   }
@@ -65,7 +66,7 @@ class ProjectFolderApiService {
         documentCount: Number(p.documentCount ?? p.document_count ?? 0)
       };
     } catch (error) {
-      console.error("Error creating project:", error);
+      logger.error('Error creating project', { name, error });
       throw error;
     }
   }
@@ -104,7 +105,7 @@ class ProjectFolderApiService {
         documentCount: Number(p.documentCount ?? p.document_count ?? 0)
       };
     } catch (error) {
-      console.error("Error updating project:", error);
+      logger.error('Error updating project', { projectId, error });
       throw error;
     }
   }
@@ -124,7 +125,7 @@ class ProjectFolderApiService {
         throw new Error(errorData.message || "Failed to delete project");
       }
     } catch (error) {
-      console.error("Error deleting project:", error);
+      logger.error('Error deleting project', { projectId, error });
       throw error;
     }
   }

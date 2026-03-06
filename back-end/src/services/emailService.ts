@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import { getVerificationEmailHtml, getPasswordResetEmailHtml } from "./emailTemplate";
+import logger from "../config/logger.config";
 
 const resend = new Resend(process.env.RESEND_API_KEY);
 
@@ -12,9 +13,9 @@ export async function sendVerificationEmail(email: string, code: string, usernam
       subject: "Verify Your Email - Shellex",
       html: htmlContent,
     });
-    console.log(`Verification email sent to ${email}`);
+    logger.info(`Verification email sent to ${email}`);
   } catch (error) {
-    console.error("Failed to send verification email:", error);
+    logger.error("Failed to send verification email:", error);
     throw new Error("Failed to send verification email.");
   }
 }
@@ -28,9 +29,9 @@ export async function sendPasswordResetEmail(email: string, code: string, userna
       subject: "Reset Your Password - Shellex",
       html: htmlContent,
     });
-    console.log(`Password reset email sent to ${email}`);
+    logger.info(`Password reset email sent to ${email}`);
   } catch (error) {
-    console.error("Failed to send password reset email:", error);
+    logger.error("Failed to send password reset email:", error);
     throw new Error("Failed to send password reset email.");
   }
 }

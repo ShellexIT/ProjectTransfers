@@ -1,6 +1,7 @@
 import { Request, Response, NextFunction } from "express";
 import { container } from "../container";
 import { clearSessionCookie } from "../services/sessionService";
+import logger from "../config/logger.config";
 
 export async function authMiddleware(req: Request, res: Response, next: NextFunction): Promise<void> {
 
@@ -8,7 +9,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
     try {
         //get the token
         const token = req.cookies["session"];
-        console.log(`[Auth Middleware] Session token from cookie: ${token}`);
+        logger.debug(`[Auth Middleware] Session token ${token ? 'present' : 'missing'}`);
         
         if (!token) {
             res.status(401).json({ error: "Not authenticated: Missing session token" });
@@ -19,7 +20,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         const session = await container.sessionRepository.findById(token);
 
         if (!session) {
-            console.warn('[Azure AD Auth] Invalid session - clearing cookie');
+            logger.warn('[Azure AD Auth] Invalid session - clearing cookie');
             res.status(401).json({ error: "Invalid session" });
             return;
             
@@ -28,7 +29,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         
         const now  = Math.floor(Date.now() / 1000);
         if (session.expiresAt < now) {
-            console.log('[Azure AD Auth] Session expired - clearing cookie');
+            logger.warn('[Azure AD Auth] Session expired - clearing cookie');
             res.status(401).json({ error: "Session expired" });
             
             clearSessionCookie(res);
@@ -40,7 +41,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         
         next();
     } catch (error) {
-        console.error("Error in authMiddleware:", error);
+        logger.error("Error in authMiddleware:", error);
         res.status(500).json({ error: "Internal Server Error" });
     }
 }

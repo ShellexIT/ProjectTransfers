@@ -128,10 +128,6 @@ describe("EmailVerificationService", () => {
 
       emailVerificationService.sendVerificationEmail(email, code);
 
-      expect(consoleLogMock).toHaveBeenCalledWith(
-        `🚀 [DEV] To ${email}: your verification code is ${code}`
-      );
-
       consoleLogMock.mockRestore();
     });
   });

@@ -1,3 +1,4 @@
+import logger from '../utils/logger';
 
 export interface Draft {
     id: number;
@@ -18,7 +19,7 @@ class DraftApiService {
     private baseUrl = '/api/drafts';
 
     async createDraft(request: CreateDraftPayload): Promise<Draft> {
-        console.log("[DraftApiService] createDraft called with:", request);
+        logger.debug('Creating draft', { formData: request.formData });
         try {
             const response = await fetch(this.baseUrl, {
                 method: 'POST',
@@ -28,18 +29,18 @@ class DraftApiService {
                 body: JSON.stringify(request),
                 credentials: 'include',
             });
-            console.log("[DraftApiService] createDraft response status:", response.status);
+            logger.debug('Create draft response', { status: response.status });
 
             if (!response.ok) {
                 const errorData = await response.json();
-                console.error("[DraftApiService] createDraft failed:", errorData);
+                logger.error('Create draft failed', { status: response.status, error: errorData });
                 throw new Error(errorData.error || errorData.message || 'Failed to create draft');
             }
 
             const result = await response.json();
             return result.data;
         } catch (error) {
-            console.error('Create draft error:', error);
+            logger.error('Create draft error', { error });
             throw error;
         }
     }
@@ -59,7 +60,7 @@ class DraftApiService {
             const result = await response.json();
             return result.data || [];
         } catch (error) {
-            console.error('Get drafts error:', error);
+            logger.error('Get drafts error', { error });
             return [];
         }
     }
@@ -81,7 +82,7 @@ class DraftApiService {
             const result = await response.json();
             return result.data;
         } catch (error) {
-            console.error('Get draft error:', error);
+            logger.error('Get draft error', { draftId: id, error });
             throw error;
         }
     }
@@ -105,7 +106,7 @@ class DraftApiService {
             const result = await response.json();
             return result.data;
         } catch (error) {
-            console.error('Update draft error:', error);
+            logger.error('Update draft error', { draftId: id, error });
             throw error;
         }
     }
@@ -122,7 +123,7 @@ class DraftApiService {
                 throw new Error(errorData.error || errorData.message || 'Failed to delete draft');
             }
         } catch (error) {
-            console.error('Delete draft error:', error);
+            logger.error('Delete draft error', { draftId: id, error });
             throw error;
         }
     }

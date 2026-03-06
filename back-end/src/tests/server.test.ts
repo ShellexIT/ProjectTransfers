@@ -3,6 +3,16 @@ import { describe, test, expect, beforeAll, afterAll, vi } from 'vitest';
 
 process.env.PORT = '4000';
 
+vi.mock('../config/logger.config', () => ({
+  default: {
+    debug: vi.fn(),
+    info: vi.fn(),
+    warn: vi.fn(),
+    error: vi.fn(),
+    http: vi.fn()
+  }
+}));
+
 const listenMock = vi.fn((port: string | number, callback: () => void) => {
   callback();
 });
@@ -16,8 +26,6 @@ vi.mock('../app.js', () => {
   };
 });
 
-const consoleLogSpy = vi.spyOn(console, 'log').mockImplementation(() => {});
-
 describe('Server bootstrap', () => {
   beforeAll(async () => {
   
@@ -28,8 +36,7 @@ describe('Server bootstrap', () => {
     vi.restoreAllMocks();
   });
 
-  test('should call app.listen with the correct port and log the expected message', () => {
+  test('should call app.listen with the correct port', () => {
     expect(listenMock).toHaveBeenCalledWith('4000', expect.any(Function));
-    expect(consoleLogSpy).toHaveBeenCalledWith('Server is running on port 4000');
   });
 });

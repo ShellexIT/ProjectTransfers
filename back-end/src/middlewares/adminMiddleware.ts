@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from "express";
 import { container } from "../container";
+import logger from "../config/logger.config";
 
 /**
  * Middleware to check if the authenticated user has admin role
@@ -42,7 +43,7 @@ export async function adminMiddleware(
 
         next();
     } catch (error) {
-        console.error("Error in adminMiddleware:", error);
+        logger.error("Error in adminMiddleware:", error);
         res.status(500).json({ error: "Internal Server Error" });
     }
 }

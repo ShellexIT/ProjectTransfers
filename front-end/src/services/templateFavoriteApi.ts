@@ -1,6 +1,8 @@
 // services/templateFavoriteApi.ts
 // Frontend API service for template favorites
 
+import logger from '../utils/logger';
+
 const FAVORITES_BASE_URL = '/api/documents/templates/favorites';
 
 export interface TemplateFavorite {
@@ -50,14 +52,14 @@ class TemplateFavoriteApiService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Toggle favorite failed:', errorData);
+        logger.error('Toggle favorite failed', { templateName, status: response.status, error: errorData });
         throw new Error(errorData.message || `Failed to toggle favorite: ${response.status}`);
       }
 
       const result: FavoriteToggleResponse = await response.json();
       return result.data;
     } catch (error) {
-      console.error('Error toggling favorite:', error);
+      logger.error('Error toggling favorite', { templateName, error });
       throw error;
     }
   }
@@ -83,11 +85,11 @@ class TemplateFavoriteApiService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Add favorite failed:', errorData);
+        logger.error('Add favorite failed', { templateName, status: response.status, error: errorData });
         throw new Error(errorData.message || `Failed to add favorite: ${response.status}`);
       }
     } catch (error) {
-      console.error('Error adding favorite:', error);
+      logger.error('Error adding favorite', { templateName, error });
       throw error;
     }
   }
@@ -113,11 +115,11 @@ class TemplateFavoriteApiService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Remove favorite failed:', errorData);
+        logger.error('Remove favorite failed', { templateName, status: response.status, error: errorData });
         throw new Error(errorData.message || `Failed to remove favorite: ${response.status}`);
       }
     } catch (error) {
-      console.error('Error removing favorite:', error);
+      logger.error('Error removing favorite', { templateName, error });
       throw error;
     }
   }
@@ -131,14 +133,14 @@ class TemplateFavoriteApiService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Get favorites failed:', errorData);
+        logger.error('Get favorites failed', { status: response.status, error: errorData });
         throw new Error(errorData.message || `Failed to get favorites: ${response.status}`);
       }
 
       const result = await response.json();
       return result.data;
     } catch (error) {
-      console.error('Error getting favorites:', error);
+      logger.error('Error getting favorites', { error });
       throw error;
     }
   }
@@ -152,14 +154,14 @@ class TemplateFavoriteApiService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Get favorite count failed:', errorData);
+        logger.error('Get favorite count failed', { status: response.status, error: errorData });
         throw new Error(errorData.message || `Failed to get favorite count: ${response.status}`);
       }
 
       const result = await response.json();
       return result.data.count;
     } catch (error) {
-      console.error('Error getting favorite count:', error);
+      logger.error('Error getting favorite count', { error });
       throw error;
     }
   }
@@ -181,14 +183,14 @@ class TemplateFavoriteApiService {
 
       if (!response.ok) {
         const errorData = await response.json();
-        console.error('Get favorite status failed:', errorData);
+        logger.error('Get favorite status failed', { templates: templates.length, status: response.status, error: errorData });
         throw new Error(errorData.message || `Failed to get favorite status: ${response.status}`);
       }
 
       const result: FavoriteStatusResponse = await response.json();
       return result.data.favorites;
     } catch (error) {
-      console.error('Error getting favorite status:', error);
+      logger.error('Error getting favorite status', { templates: templates.length, error });
       throw error;
     }
   }

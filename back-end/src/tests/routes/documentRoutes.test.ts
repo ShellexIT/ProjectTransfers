@@ -18,6 +18,7 @@ vi.mock("../../container", () => {
     deleteTemplate: vi.fn(),
     getUnseenShares: vi.fn(),
     markSharesAsSeen: vi.fn(),
+     moveDocument: vi.fn(),
   };
 
   const archiveController = {
@@ -886,4 +887,168 @@ describe("Document Routes", () => {
       }
     });
   });
+
+  describe("PATCH /api/documents/:id/move", () => {
+  it("should call moveDocument controller method", async () => {
+    const documentId = 123;
+    const newProjectId = 456;
+
+    (container.documentController.moveDocument as any).mockImplementationOnce(
+      (req: Request, res: Response) => {
+        res.status(200).json({
+          success: true,
+          message: "Document moved successfully",
+          data: {
+            id: documentId,
+            documentName: "Test Document",
+            projectId: newProjectId,
+          },
+        });
+      }
+    );
+
+    const response = await request(app)
+      .patch(`/api/documents/${documentId}/move`)
+      .send({ projectId: newProjectId })
+      .expect(200);
+
+    expect(response.body).toEqual({
+      success: true,
+      message: "Document moved successfully",
+      data: {
+        id: documentId,
+        documentName: "Test Document",
+        projectId: newProjectId,
+      },
+    });
+    expect(container.documentController.moveDocument).toHaveBeenCalled();
+  });
+
+  it("should handle moving document to root (null projectId)", async () => {
+    const documentId = 123;
+
+    (container.documentController.moveDocument as any).mockImplementationOnce(
+      (req: Request, res: Response) => {
+        res.status(200).json({
+          success: true,
+          message: "Document moved successfully",
+          data: {
+            id: documentId,
+            documentName: "Test Document",
+            projectId: null,
+          },
+        });
+      }
+    );
+
+    const response = await request(app)
+      .patch(`/api/documents/${documentId}/move`)
+      .send({ projectId: null })
+      .expect(200);
+
+    expect(response.body).toEqual({
+      success: true,
+      message: "Document moved successfully",
+      data: {
+        id: documentId,
+        documentName: "Test Document",
+        projectId: null,
+      },
+    });
+  });
+
+  it("should handle document not found", async () => {
+    const documentId = 999;
+
+    (container.documentController.moveDocument as any).mockImplementationOnce(
+      (req: Request, res: Response) => {
+        res.status(404).json({
+          success: false,
+          message: "Document not found or you do not have permission",
+        });
+      }
+    );
+
+    const response = await request(app)
+      .patch(`/api/documents/${documentId}/move`)
+      .send({ projectId: 456 })
+      .expect(404);
+
+    expect(response.body).toEqual({
+      success: false,
+      message: "Document not found or you do not have permission",
+    });
+  });
+
+  it("should handle unauthorized access", async () => {
+    const documentId = 123;
+
+    (container.documentController.moveDocument as any).mockImplementationOnce(
+      (req: Request, res: Response) => {
+        res.status(401).json({
+          success: false,
+          message: "Unauthorized",
+        });
+      }
+    );
+
+    const response = await request(app)
+      .patch(`/api/documents/${documentId}/move`)
+      .send({ projectId: 456 })
+      .expect(401);
+
+    expect(response.body).toEqual({
+      success: false,
+      message: "Unauthorized",
+    });
+  });
+
+  it("should handle invalid document ID", async () => {
+    const invalidId = "invalid";
+
+    (container.documentController.moveDocument as any).mockImplementationOnce(
+      (req: Request, res: Response) => {
+        res.status(400).json({
+          success: false,
+          message: "Invalid document ID",
+        });
+      }
+    );
+
+    const response = await request(app)
+      .patch(`/api/documents/${invalidId}/move`)
+      .send({ projectId: 456 })
+      .expect(400);
+
+    expect(response.body).toEqual({
+      success: false,
+      message: "Invalid document ID",
+    });
+  });
+
+  it("should handle controller errors", async () => {
+    const documentId = 123;
+
+    (container.documentController.moveDocument as any).mockImplementationOnce(
+      (req: Request, res: Response) => {
+        res.status(500).json({
+          success: false,
+          message: "Failed to move document",
+          error: "Database error",
+        });
+      }
+    );
+
+    const response = await request(app)
+      .patch(`/api/documents/${documentId}/move`)
+      .send({ projectId: 456 })
+      .expect(500);
+
+    expect(response.body).toEqual({
+      success: false,
+      message: "Failed to move document",
+      error: "Database error",
+    });
+  });
+});
 });

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import logger from '../utils/logger';
 import { documentApiService } from '../services/documentApi';
 import type { DocumentFormData, SourceDocument, GeneratedDocument } from '../types/document';
 import { useAuthContext } from '../context/authContext';
@@ -10,7 +11,7 @@ export const useDocumentCreation = () => {
 
   const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
     try {
-      console.log('Downloading source document:', sourceDocument.fileName);
+      logger.debug('Downloading source document', { fileName: sourceDocument.fileName });
 
 
       const response = await fetch(
@@ -25,14 +26,14 @@ export const useDocumentCreation = () => {
 
       if (!response.ok) {
         const errorText = await response.text();
-        console.error('Failed to download template:', errorText);
+        logger.error('Failed to download template', { status: response.status, error: errorText });
         throw new Error(`Failed to download template: ${response.status}`);
       }
 
       const contentLength = response.headers.get('content-length');
       const contentType = response.headers.get('content-type');
 
-      console.log('Download response:', {
+      logger.debug('Download response', {
         status: response.status,
         contentLength,
         contentType
@@ -40,19 +41,19 @@ export const useDocumentCreation = () => {
 
       const blob = await response.blob();
 
-      console.log('Downloaded blob:', {
+      logger.debug('Downloaded blob', {
         size: blob.size,
         type: blob.type
       });
       if (blob.size < 1024) {
-        console.warn('File size is suspiciously small for a Word document:', blob.size);
+        logger.warn('File size is suspiciously small for a Word document', { size: blob.size });
         const text = await blob.text();
-        console.warn('File content (first 200 chars):', text.substring(0, 200));
+        logger.warn('File content preview', { preview: text.substring(0, 200) });
         throw new Error('Downloaded file appears to be an error message, not a Word document');
       }
 
       if (contentType && !contentType.includes('wordprocessingml')) {
-        console.warn('Unexpected content type:', contentType);
+        logger.warn('Unexpected content type', { contentType });
         throw new Error(`Unexpected content type: ${contentType}`);
       }
 
@@ -61,7 +62,7 @@ export const useDocumentCreation = () => {
       });
 
     } catch (error) {
-      console.error('Error downloading source document:', error);
+      logger.error('Error downloading source document', { fileName: sourceDocument.fileName, error });
       throw error;
     }
   };
@@ -78,10 +79,11 @@ export const useDocumentCreation = () => {
         throw new Error('User not authenticated');
       }
 
-      console.log('Starting document generation process...');
-      console.log('Form Data:', formData);
-      console.log('Source Document:', sourceDocument);
-      console.log('User ID:', user.id);
+      logger.debug('Starting document generation process', {
+        fileName: formData.fileName,
+        sourceDocument: sourceDocument.fileName,
+        userId: user.id
+      });
 
       // Get the actual source document based on user selection
       const sourceFile = await getSourceDocument(sourceDocument);
@@ -96,24 +98,26 @@ export const useDocumentCreation = () => {
         parentId: formData.parentId
       };
 
-      console.log('Sending document generation request...');
-      console.log('Placeholder data being sent:', formData.placeholderData);
+      logger.debug('Sending document generation request', {
+        fileName: formData.fileName,
+        placeholderDataKeys: Object.keys(formData.placeholderData || {})
+      });
 
       // Call document generation API
       const blob = await documentApiService.createDocument(requestData);
 
-      console.log('Document generated successfully:', {
+      logger.debug('Document generated successfully', {
         fileName: formData.fileName,
         blobSize: blob.size,
         blobType: blob.type
       });
 
       // Wait a moment for the document to be saved to database
-      console.log('Waiting for document to be saved to database...');
+      logger.debug('Waiting for document to be saved to database');
       await new Promise(resolve => setTimeout(resolve, 2000));
 
       // Fetch the latest document list to get the backend ID
-      console.log('Fetching latest documents to get backend ID...');
+      logger.debug('Fetching latest documents to get backend ID');
       const latestDocuments = await documentApiService.getUserDocuments();
 
       // Find the document we just created
@@ -121,7 +125,7 @@ export const useDocumentCreation = () => {
         doc.documentName === formData.fileName
       );
 
-      console.log('Found matching document in backend:', foundDoc);
+      logger.debug('Found matching document in backend', { foundDoc: foundDoc?.id });
 
       // Create the document object with backendId if found
       const createdDocument: GeneratedDocument = {
@@ -141,12 +145,12 @@ export const useDocumentCreation = () => {
         permission: 'owner'
       };
 
-      console.log(' FINAL CREATED DOCUMENT:', createdDocument);
+      logger.debug('Document creation complete', { id: createdDocument.id, fileName: createdDocument.fileName });
 
       return createdDocument;
 
     } catch (err) {
-      console.error('Document generation failed:', err);
+      logger.error('Document generation failed', { error: err });
       setError(err instanceof Error ? err.message : 'Failed to generate document');
       throw err;
     } finally {

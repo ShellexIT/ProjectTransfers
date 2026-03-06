@@ -2,6 +2,7 @@
 import { gzip, gunzip } from 'node:zlib';
 import { promisify } from 'node:util';
 import { DocumentRepository } from '../repositories/documentRepository';
+import logger from '../config/logger.config';
 
 const gzipAsync = promisify(gzip);
 const gunzipAsync = promisify(gunzip);
@@ -56,7 +57,7 @@ export class ArchiveService {
 
       // Compress if requested
       if (options.compress) {
-        console.info(`Compressing document ${documentId} for user ${userId}...`);
+        logger.info(`Compressing document ${documentId} for user ${userId}...`);
         
         const compressedBuffer = await gzipAsync(document.fileContent, {
           level: options.compressionLevel || 6
@@ -67,7 +68,7 @@ export class ArchiveService {
         compressedSize = compressedBuffer.length;
         
         const ratio = ((1 - (compressedSize / originalSize)) * 100).toFixed(2);
-        console.info(`Compression completed: ${originalSize} bytes -> ${compressedSize} bytes (${ratio}% reduction)`);
+        logger.info(`Compression completed: ${originalSize} bytes -> ${compressedSize} bytes (${ratio}% reduction)`);
       }
 
       // Update document with archived status and potentially compressed content
@@ -80,7 +81,7 @@ export class ArchiveService {
         compressionRatio: options.compress ? Number.parseFloat(((1 - (compressedSize / originalSize)) * 100).toFixed(2)) : undefined
       };
     } catch (error: any) {
-      console.error(`Error archiving document ${documentId}:`, error);
+      logger.error(`Error archiving document ${documentId}:`, error);
       throw new Error(`Failed to archive document: ${error.message}`);
     }
   }
@@ -145,16 +146,16 @@ export class ArchiveService {
       const isCompressed = await this.documentRepository.isDocumentCompressed(documentId, userId);
       
       if (isCompressed) {
-        console.info(`Decompressing document ${documentId} for user ${userId}...`);
+        logger.info(`Decompressing document ${documentId} for user ${userId}...`);
         
         try {
           const decompressedBuffer = await gunzipAsync(document.fileContent);
           fileContent = decompressedBuffer;
           wasCompressed = true;
           
-          console.info(`Decompression completed: ${document.fileContent.length} bytes -> ${decompressedBuffer.length} bytes`);
+          logger.info(`Decompression completed: ${document.fileContent.length} bytes -> ${decompressedBuffer.length} bytes`);
         } catch (decompressError) {
-          console.error(`Error decompressing document ${documentId}:`, decompressError);
+          logger.error(`Error decompressing document ${documentId}:`, decompressError);
           throw new Error('Failed to decompress document. File may be corrupted.');
         }
       }
@@ -167,7 +168,7 @@ export class ArchiveService {
         decompressed: wasCompressed
       };
     } catch (error: any) {
-      console.error(`Error unarchiving document ${documentId}:`, error);
+      logger.error(`Error unarchiving document ${documentId}:`, error);
       throw new Error(`Failed to unarchive document: ${error.message}`);
     }
   }
@@ -245,7 +246,7 @@ export class ArchiveService {
     
     let content = document.fileContent;
     if (isCompressed) {
-      console.info(`Decompressing archived document ${documentId} for download...`);
+      logger.info(`Decompressing archived document ${documentId} for download...`);
       content = await gunzipAsync(document.fileContent);
     }
 

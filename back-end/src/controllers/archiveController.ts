@@ -1,6 +1,7 @@
 // controllers/archiveController.ts
 import { Request, Response } from 'express';
 import { container } from '../container';
+import logger from '../config/logger.config';
 
 export class ArchiveController {
   /**
@@ -30,7 +31,7 @@ export class ArchiveController {
       const compress = req.body.compress !== false; // Default to true
       const compressionLevel = req.body.compressionLevel || 6; // Default: 6
 
-      console.info(`Archiving document ${documentId} for user ${userId} (compress: ${compress})`);
+      logger.info(`Archiving document ${documentId} for user ${userId} (compress: ${compress})`);
 
       const result = await container.archiveService.archiveDocument(
         documentId,
@@ -44,7 +45,7 @@ export class ArchiveController {
         data: result
       });
     } catch (error: any) {
-      console.error('Archive document error:', error);
+      logger.error('Archive document error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to archive document',
@@ -76,7 +77,7 @@ export class ArchiveController {
         });
       }
 
-      console.info(`Archiving ${documentIds.length} documents for user ${userId}`);
+      logger.info(`Archiving ${documentIds.length} documents for user ${userId}`);
 
       const result = await container.archiveService.archiveMultipleDocuments(
         documentIds,
@@ -90,7 +91,7 @@ export class ArchiveController {
         data: result
       });
     } catch (error: any) {
-      console.error('Archive multiple documents error:', error);
+      logger.error('Archive multiple documents error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to archive documents',
@@ -122,7 +123,7 @@ export class ArchiveController {
         });
       }
 
-      console.info(`Unarchiving document ${documentId} for user ${userId}`);
+      logger.info(`Unarchiving document ${documentId} for user ${userId}`);
 
       const result = await container.archiveService.unarchiveDocument(documentId, userId);
 
@@ -132,7 +133,7 @@ export class ArchiveController {
         data: result
       });
     } catch (error: any) {
-      console.error('Unarchive document error:', error);
+      logger.error('Unarchive document error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to unarchive document',
@@ -164,7 +165,7 @@ export class ArchiveController {
         });
       }
 
-      console.info(`Unarchiving ${documentIds.length} documents for user ${userId}`);
+      logger.info(`Unarchiving ${documentIds.length} documents for user ${userId}`);
 
       const result = await container.archiveService.unarchiveMultipleDocuments(
         documentIds,
@@ -177,7 +178,7 @@ export class ArchiveController {
         data: result
       });
     } catch (error: any) {
-      console.error('Unarchive multiple documents error:', error);
+      logger.error('Unarchive multiple documents error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to unarchive documents',
@@ -210,7 +211,7 @@ export class ArchiveController {
         data: documents
       });
     } catch (error: any) {
-      console.error('Get archived documents error:', error);
+      logger.error('Get archived documents error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to retrieve archived documents',
@@ -241,7 +242,7 @@ export class ArchiveController {
         data: stats
       });
     } catch (error: any) {
-      console.error('Get archive stats error:', error);
+      logger.error('Get archive stats error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to retrieve archive statistics',
@@ -282,7 +283,7 @@ export class ArchiveController {
       res.setHeader('Content-Disposition', `attachment; filename="${document.documentName}.docx"`);
       res.send(content);
     } catch (error: any) {
-      console.error('Download archived document error:', error);
+      logger.error('Download archived document error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to download archived document',
@@ -314,7 +315,7 @@ export class ArchiveController {
         });
       }
 
-      console.info(`Archiving documents older than ${olderThanDays} days for user ${userId}`);
+      logger.info(`Archiving documents older than ${olderThanDays} days for user ${userId}`);
 
       const result = await container.archiveService.archiveOldDocuments(
         userId,
@@ -328,7 +329,7 @@ export class ArchiveController {
         data: result
       });
     } catch (error: any) {
-      console.error('Archive old documents error:', error);
+      logger.error('Archive old documents error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to archive old documents',
