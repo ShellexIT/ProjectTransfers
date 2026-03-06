@@ -147,20 +147,144 @@ def test_extract_placeholders_rejects_temporary_files_starting_with_tilde():
     # Try to upload a temporary file starting with ~ (Microsoft Office temporary file pattern)
     files = {"file": ("~$template.docx", doc_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
     response = client.post("/extract-placeholders", files=files)
-    
+
     # Should return 400 Bad Request
     assert response.status_code == 400
     data = response.json()
     # The app.py HTTPException handler returns error in "error" field, not "detail"
     error_message = data.get("error", data.get("detail", ""))
     assert "temporary file" in error_message.lower() or "~" in error_message
-    
+
     # Try another pattern - file starting with ~
     files2 = {"file": ("~temp.docx", doc_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
     response2 = client.post("/extract-placeholders", files=files2)
-    
+
     # Should also return 400 Bad Request
     assert response2.status_code == 400
     data2 = response2.json()
     error_message2 = data2.get("error", data2.get("detail", ""))
     assert "temporary file" in error_message2.lower() or "~" in error_message2
+
+
+def test_extract_placeholders_preserves_document_order():
+    """Placeholders must be returned in first-appearance order, not alphabetically."""
+    client = TestClient(app)
+
+    # z_last comes before a_first in the document
+    doc_bytes = _build_docx_bytes(paragraphs=["${z_last} then ${a_first}", "${middle}"])
+    files = {"file": ("order.docx", doc_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+    response = client.post("/extract-placeholders", files=files)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["placeholders"] == ["z_last", "a_first", "middle"]
+
+
+def test_extract_placeholders_deduplicates_preserving_first_position():
+    """A placeholder appearing more than once should only be returned once, at its first position."""
+    client = TestClient(app)
+
+    doc_bytes = _build_docx_bytes(paragraphs=["${alpha}", "${beta}", "${alpha} again"])
+    files = {"file": ("dedup.docx", doc_bytes, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+    response = client.post("/extract-placeholders", files=files)
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["placeholders"] == ["alpha", "beta"]
+    assert data["count"] == 2
+
+
+def test_extract_placeholders_table_before_paragraph_order():
+    """When a table precedes a paragraph, table placeholders should come first."""
+    client = TestClient(app)
+
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".docx") as tmp:
+        tmp_path = tmp.name
+
+    try:
+        doc = Document()
+        table = doc.add_table(rows=1, cols=1)
+        table.cell(0, 0).text = "${from_table}"
+        doc.add_paragraph("${from_paragraph}")
+        doc.save(tmp_path)
+
+        with open(tmp_path, "rb") as f:
+            data = f.read()
+
+        files = {"file": ("tbl_first.docx", data, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+        response = client.post("/extract-placeholders", files=files)
+
+        assert response.status_code == 200
+        resp = response.json()
+        assert resp["placeholders"] == ["from_table", "from_paragraph"]
+    finally:
+        try:
+            os.remove(tmp_path)
+        except Exception:
+            pass
+
+
+def test_extract_placeholders_in_header_table():
+    """Placeholders inside a table that lives in a section header must be extracted."""
+    client = TestClient(app)
+
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".docx") as tmp:
+        tmp_path = tmp.name
+
+    try:
+        doc = Document()
+        doc.add_paragraph("Body ${body_ph}")
+        section = doc.sections[0]
+        header = section.header
+        tbl = header.add_table(rows=1, cols=1)
+        tbl.cell(0, 0).text = "${header_table_ph}"
+        doc.save(tmp_path)
+
+        with open(tmp_path, "rb") as f:
+            data = f.read()
+
+        files = {"file": ("hdr_table.docx", data, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+        response = client.post("/extract-placeholders", files=files)
+
+        assert response.status_code == 200
+        resp = response.json()
+        assert "body_ph" in resp["placeholders"]
+        assert "header_table_ph" in resp["placeholders"]
+    finally:
+        try:
+            os.remove(tmp_path)
+        except Exception:
+            pass
+
+
+def test_extract_placeholders_in_footer_table():
+    """Placeholders inside a table that lives in a section footer must be extracted."""
+    client = TestClient(app)
+
+    with tempfile.NamedTemporaryFile(delete=False, suffix=".docx") as tmp:
+        tmp_path = tmp.name
+
+    try:
+        doc = Document()
+        doc.add_paragraph("Body ${body_ph}")
+        section = doc.sections[0]
+        footer = section.footer
+        tbl = footer.add_table(rows=1, cols=1)
+        tbl.cell(0, 0).text = "${footer_table_ph}"
+        doc.save(tmp_path)
+
+        with open(tmp_path, "rb") as f:
+            data = f.read()
+
+        files = {"file": ("ftr_table.docx", data, "application/vnd.openxmlformats-officedocument.wordprocessingml.document")}
+        response = client.post("/extract-placeholders", files=files)
+
+        assert response.status_code == 200
+        resp = response.json()
+        assert "body_ph" in resp["placeholders"]
+        assert "footer_table_ph" in resp["placeholders"]
+    finally:
+        try:
+            os.remove(tmp_path)
+        except Exception:
+            pass
