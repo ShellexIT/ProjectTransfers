@@ -236,7 +236,7 @@ def test_extract_placeholders_in_header_table():
         doc.add_paragraph("Body ${body_ph}")
         section = doc.sections[0]
         header = section.header
-        tbl = header.add_table(rows=1, cols=1)
+        tbl = header.add_table(rows=1, cols=1, width=doc.sections[0].page_width)
         tbl.cell(0, 0).text = "${header_table_ph}"
         doc.save(tmp_path)
 
@@ -269,7 +269,7 @@ def test_extract_placeholders_in_footer_table():
         doc.add_paragraph("Body ${body_ph}")
         section = doc.sections[0]
         footer = section.footer
-        tbl = footer.add_table(rows=1, cols=1)
+        tbl = footer.add_table(rows=1, cols=1, width=doc.sections[0].page_width)
         tbl.cell(0, 0).text = "${footer_table_ph}"
         doc.save(tmp_path)
 
