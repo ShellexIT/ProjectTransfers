@@ -29,7 +29,7 @@ describe("SystemSettingsService", () => {
     });
 
     it("should initiate defaults async without blocking construction", async () => {
-      const logSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, "error").mockImplementation(() => { });
 
       // Constructor should complete immediately
       const service = new SystemSettingsService(mockPool as unknown as Pool);
@@ -56,7 +56,7 @@ describe("SystemSettingsService", () => {
     it("should handle initialization errors without throwing", () => {
       const consoleErrorSpy = vi
         .spyOn(console, "error")
-        .mockImplementation(() => {});
+        .mockImplementation(() => { });
       const poolMock = {
         query: vi.fn().mockRejectedValue(new Error("DB error")),
         connect: vi.fn(),
@@ -68,6 +68,61 @@ describe("SystemSettingsService", () => {
 
       // Cleanup
       consoleErrorSpy.mockRestore();
+    });
+
+    it("should create tables and insert default settings", async () => {
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => { });
+      const queryMock = vi.fn().mockResolvedValue({ rows: [] });
+      const poolMock = { query: queryMock, connect: vi.fn() };
+
+      // Instantiate without constructor to test method directly
+      const service = Object.create(SystemSettingsService.prototype);
+      service.db = poolMock;
+      service.cache = new Map();
+      service.lastCacheUpdate = 0;
+      service.CACHE_TTL_MS = 60000;
+
+      const initPromise = service["initializeDefaults"](1);
+      await vi.advanceTimersByTimeAsync(3000);
+      await initPromise;
+
+      expect(queryMock).toHaveBeenCalledTimes(5); // 1 schema, 3 inserts, 1 refresh cache
+      expect(queryMock.mock.calls[0][0]).toContain("CREATE TABLE IF NOT EXISTS \"system_settings\"");
+      expect(queryMock.mock.calls[1][0]).toContain("INSERT INTO \"system_settings\"");
+
+      logSpy.mockRestore();
+    });
+
+    it("should retry on failure", async () => {
+      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
+      const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => { });
+      const queryMock = vi.fn()
+        .mockRejectedValueOnce(new Error("DB error 1")) // first attempt fails
+        .mockResolvedValue({ rows: [] }); // succeeding attempts
+
+      const poolMock = { query: queryMock, connect: vi.fn() };
+
+      const service = Object.create(SystemSettingsService.prototype);
+      service.db = poolMock;
+      service.cache = new Map();
+      service.lastCacheUpdate = 0;
+      service.CACHE_TTL_MS = 60000;
+
+      const initPromise = service["initializeDefaults"](2);
+
+      // Delay before first attempt
+      await vi.advanceTimersByTimeAsync(3000);
+      // Wait for error handling and retry delay
+      await vi.advanceTimersByTimeAsync(5000);
+
+      await initPromise;
+
+      expect(consoleErrorSpy).toHaveBeenCalled();
+      // 1 failed + (1 schema + 3 inserts + 1 refresh) = 6 calls
+      expect(queryMock).toHaveBeenCalledTimes(6);
+
+      consoleErrorSpy.mockRestore();
+      consoleLogSpy.mockRestore();
     });
   });
 

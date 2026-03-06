@@ -96,6 +96,42 @@ describe("AuthController", () => {
     expect((res as any).sessionToken).toBe(sessionToken);
   });
 
+  test("login should respond with 503 if maintenance mode is enabled for non-admin user", async () => {
+    const req = createRequest({
+      body: { email: "test@example.com", password: "secret" },
+    });
+    const res = createResponse();
+
+    const dummyUser = { id: "1", email: "test@example.com", role: "user" };
+    const sessionToken = "dummy-token";
+    (<any>container.authService).login.mockResolvedValue({ user: dummyUser, sessionToken });
+    (<any>container.systemSettingsService).getSetting.mockResolvedValueOnce(true);
+
+    await authController.login(req, res);
+    expect(res.statusCode).toBe(503);
+    expect((<any>container.sessionRepository).deleteById).toHaveBeenCalledWith(sessionToken);
+    const data = res._getJSONData();
+    expect(data).toHaveProperty("error", "System is in maintenance mode. Only administrators can log in right now.");
+  });
+
+  test("login should respond with 200 if maintenance mode is enabled for admin user", async () => {
+    const req = createRequest({
+      body: { email: "admin@example.com", password: "secret" },
+    });
+    const res = createResponse();
+
+    const dummyUser = { id: "1", email: "admin@example.com", role: "admin" };
+    const sessionToken = "admin-token";
+    (<any>container.authService).login.mockResolvedValue({ user: dummyUser, sessionToken });
+    (<any>container.systemSettingsService).getSetting.mockResolvedValueOnce(true);
+
+    await authController.login(req, res);
+    expect(res.statusCode).toBe(200);
+    const data = res._getJSONData();
+    expect(data).toHaveProperty("message", "Login successful");
+    expect(data).toHaveProperty("user", dummyUser);
+  });
+
   test("logout should respond with 200 and message on success", async () => {
     const req = createRequest({
       cookies: { session: "dummy-token" },
@@ -285,6 +321,49 @@ describe("AuthController", () => {
 
       const dummyUser = { id: "1", email: "test@example.com" };
       (<any>container.userRepository).findById.mockResolvedValue(dummyUser);
+
+      await authController.me(req, res);
+      expect(res.statusCode).toBe(200);
+      const data = res._getJSONData();
+      expect(data).toHaveProperty("user", dummyUser);
+    });
+    test("should respond with 503 if maintenance mode enabled and user is not admin", async () => {
+      const req = createRequest({
+        cookies: { session: "dummy" },
+      });
+      const res = createResponse();
+
+      const dummySession = {
+        expiresAt: Math.floor(Date.now() / 1000) + 1000,
+        userId: "1",
+      };
+      (<any>container.sessionRepository).findById.mockResolvedValue(dummySession);
+
+      const dummyUser = { id: "1", email: "test@example.com", role: "user" };
+      (<any>container.userRepository).findById.mockResolvedValue(dummyUser);
+      (<any>container.systemSettingsService).getSetting.mockResolvedValueOnce(true);
+
+      await authController.me(req, res);
+      expect(res.statusCode).toBe(503);
+      const data = res._getJSONData();
+      expect(data).toHaveProperty("error", "System is in maintenance mode. Please try again later.");
+    });
+
+    test("should respond with 200 if maintenance mode enabled but user is admin", async () => {
+      const req = createRequest({
+        cookies: { session: "dummy" },
+      });
+      const res = createResponse();
+
+      const dummySession = {
+        expiresAt: Math.floor(Date.now() / 1000) + 1000,
+        userId: "1",
+      };
+      (<any>container.sessionRepository).findById.mockResolvedValue(dummySession);
+
+      const dummyUser = { id: "1", email: "admin@example.com", role: "admin" };
+      (<any>container.userRepository).findById.mockResolvedValue(dummyUser);
+      (<any>container.systemSettingsService).getSetting.mockResolvedValueOnce(true);
 
       await authController.me(req, res);
       expect(res.statusCode).toBe(200);

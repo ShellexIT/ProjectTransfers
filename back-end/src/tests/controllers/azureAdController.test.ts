@@ -262,6 +262,45 @@ describe("AzureAdController", () => {
       expect(redirectUrl).toContain("/dashboard");
     });
 
+    test("should redirect to login with error and clear session if maintenance mode is enabled for non-admin", async () => {
+      req.query = { code: "auth-code-123" };
+
+      mockAzureAdService.handleCallback.mockResolvedValue({
+        user: { ...mockUser, role: "user" },
+        sessionToken: "session-token-123",
+        isNewUser: false,
+      });
+
+      (container.systemSettingsService.getSetting as any).mockResolvedValueOnce(true);
+
+      await controller.callback(req, res);
+
+      expect(container.sessionRepository.deleteById).toHaveBeenCalledWith("session-token-123");
+      const redirectUrl = res._getRedirectUrl();
+      expect(redirectUrl).toContain("/login");
+      expect(redirectUrl).toContain("error=");
+      expect(redirectUrl).toContain(encodeURIComponent("System is in maintenance mode"));
+    });
+
+    test("should allow login if maintenance mode is enabled but user is admin", async () => {
+      req.query = { code: "auth-code-123" };
+
+      mockAzureAdService.handleCallback.mockResolvedValue({
+        user: { ...mockUser, role: "admin" },
+        sessionToken: "session-token-456",
+        isNewUser: false,
+      });
+
+      (container.systemSettingsService.getSetting as any).mockResolvedValueOnce(true);
+
+      await controller.callback(req, res);
+
+      expect(container.sessionRepository.deleteById).not.toHaveBeenCalledWith("session-token-456");
+      const redirectUrl = res._getRedirectUrl();
+      expect(redirectUrl).toContain("/dashboard");
+      expect(redirectUrl).toContain("login=success");
+    });
+
     test("should return 400 when code is missing", async () => {
       req.query = {};
 
@@ -401,6 +440,48 @@ describe("AzureAdController", () => {
       expect(res.statusCode).toBe(401);
       const data = res._getJSONData();
       expect(data.error).toBe("Not authenticated");
+    });
+
+    test("should return 503 if maintenance mode is enabled and user is not admin", async () => {
+      req.cookies = { session: "session-123" };
+
+      const dummySession = {
+        expiresAt: Math.floor(Date.now() / 1000) + 1000,
+        userId: "1",
+      };
+      (container.sessionRepository.findById as any).mockResolvedValue(dummySession);
+
+      const dummyUser = { id: "1", email: "test@example.com", role: "user", authProvider: "azure_ad" };
+      (container.userRepository.findById as any).mockResolvedValue(dummyUser);
+
+      (container.systemSettingsService.getSetting as any).mockResolvedValueOnce(true);
+
+      await controller.getProfile(req, res);
+
+      expect(res.statusCode).toBe(503);
+      const data = res._getJSONData();
+      expect(data.error).toBe("System is in maintenance mode. Please try again later.");
+    });
+
+    test("should return 200 if maintenance mode is enabled but user is admin", async () => {
+      req.cookies = { session: "session-123" };
+
+      const dummySession = {
+        expiresAt: Math.floor(Date.now() / 1000) + 1000,
+        userId: "1",
+      };
+      (container.sessionRepository.findById as any).mockResolvedValue(dummySession);
+
+      const dummyUser = { id: "1", email: "admin@example.com", role: "admin", authProvider: "azure_ad" };
+      (container.userRepository.findById as any).mockResolvedValue(dummyUser);
+
+      (container.systemSettingsService.getSetting as any).mockResolvedValueOnce(true);
+
+      await controller.getProfile(req, res);
+
+      expect(res.statusCode).toBe(200);
+      const data = res._getJSONData();
+      expect(data.user.email).toBe("admin@example.com");
     });
   });
 
