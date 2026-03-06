@@ -235,4 +235,43 @@ export class TemplateController {
       res.status(500).json({ error: message });
     }
   }
+
+
+  public async getPlaceholdersByFilename(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = (req as any).userId;
+      if (!userId) {
+        res.status(401).json({ error: "Unauthorized" });
+        return;
+      }
+
+      const filename = decodeURIComponent(req.params.filename);
+      if (!filename) {
+        res.status(400).json({ error: "Filename is required" });
+        return;
+      }
+
+      const placeholders = await container.templateService.getPlaceholdersByDocxFilename(
+        userId,
+        filename
+      );
+
+      if (placeholders) {
+        res.status(200).json({
+          found: true,
+          isBuilderTemplate: true,
+          placeholders,
+        });
+      } else {
+        res.status(200).json({
+          found: false,
+          isBuilderTemplate: false,
+          placeholders: [],
+        });
+      }
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      res.status(500).json({ error: message });
+    }
+  }
 }
