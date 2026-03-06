@@ -1,4 +1,4 @@
-import type { SourceDocument } from '../types/document';
+import type { SourceDocument, PlaceholderFieldMeta } from '../types/document';
 import logger from '../utils/logger';
 
 const DATA_FETCHING_BASE_URL = '/api/data-fetching';
@@ -43,6 +43,22 @@ export interface PlaceholdersResponse {
   placeholders: string[];
   count: number;
   message: string;
+  placeholderMeta: PlaceholderFieldMeta[] | null;
+  isBuilderTemplate: boolean;
+}
+
+interface BuilderPlaceholderLookupResponse {
+  found: boolean;
+  isBuilderTemplate: boolean;
+  placeholders: Array<{
+    key: string;
+    label: string;
+    type: string;
+    required: boolean;
+    defaultValue: string;
+    options: string[];
+    helpText?: string;
+  }>;
 }
 
 class TemplateApiService {
@@ -173,25 +189,68 @@ class TemplateApiService {
         throw new Error(`Failed to extract placeholders: ${response.status} ${response.statusText}`);
       }
 
-      const data: PlaceholdersResponse = await response.json();
+      const data = await response.json();
       logger.debug('Placeholders extracted:', data);
 
-      return data;
+      
+      return {
+        ...data,
+        placeholderMeta: null,
+        isBuilderTemplate: false,
+      };
     } catch (error) {
       logger.error('Error extracting placeholders:', error);
       throw error;
     }
   }
 
-  /**
-   * Get placeholders for a template (combines getTemplateFile + extractPlaceholders)
-   * Use this method when user clicks "Generate Form"
-   */
+
+  async fetchBuilderPlaceholders(templateFilename: string): Promise<PlaceholderFieldMeta[] | null> {
+    try {
+      logger.debug('Checking if template has builder metadata:', templateFilename);
+
+      const response = await fetch(
+        `/api/templates/placeholders-by-filename/${encodeURIComponent(templateFilename)}`,
+        { credentials: 'include' }
+      );
+
+      if (!response.ok) {
+        logger.debug('Builder placeholder lookup failed (non-200), treating as legacy template');
+        return null;
+      }
+
+      const data: BuilderPlaceholderLookupResponse = await response.json();
+
+      if (data.found && data.isBuilderTemplate && data.placeholders.length > 0) {
+        logger.info(`Template "${templateFilename}" is a Builder template with ${data.placeholders.length} rich fields`);
+
+        
+        return data.placeholders.map(p => ({
+          key: p.key,
+          label: p.label || p.key,
+          fieldType: (p.type as PlaceholderFieldMeta['fieldType']) || 'text',
+          required: p.required ?? true,
+          defaultValue: p.defaultValue || '',
+          options: p.options || [],
+          helpText: p.helpText || '',
+        }));
+      }
+
+      logger.debug(`Template "${templateFilename}" is not a Builder template`);
+      return null;
+    } catch (error) {
+      logger.warn('Error fetching builder placeholders (falling back to standard):', error);
+      return null;
+    }
+  }
+
+ 
   async getPlaceholdersForTemplate(templateName: string, language?: string): Promise<PlaceholdersResponse> {
     try {
       logger.debug('Getting placeholders for template:', templateName);
 
-      // Step 1: Get template file
+      const builderMeta = await this.fetchBuilderPlaceholders(templateName);
+
       const templateBlob = await this.getTemplateFile(templateName, language);
       
       // Convert blob to File
@@ -199,21 +258,37 @@ class TemplateApiService {
         type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
       });
 
-      // Step 2: Extract placeholders
       const placeholdersResponse = await this.extractPlaceholders(templateFile);
 
-      return placeholdersResponse;
+      if (builderMeta && builderMeta.length > 0) {
+        
+        const builderKeys = builderMeta.map(m => m.key);
+        
+        const builderKeySet = new Set(builderKeys);
+        const extraKeys = placeholdersResponse.placeholders.filter(k => !builderKeySet.has(k));
+        
+        const allKeys = [...builderKeys, ...extraKeys];
+
+        return {
+          placeholders: allKeys,
+          count: allKeys.length,
+          message: `Found ${allKeys.length} placeholders (Builder template)`,
+          placeholderMeta: builderMeta,
+          isBuilderTemplate: true,
+        };
+      }
+
+      return {
+        ...placeholdersResponse,
+        placeholderMeta: null,
+        isBuilderTemplate: false,
+      };
     } catch (error) {
       logger.error('Error getting placeholders for template:', error);
       throw error;
     }
   }
 
-  /**
-   * Download template file from back-end service
-   * @param filename - The template filename (e.g., "template.docx")
-   * @param relativePath - Optional relative path to the template (e.g., "Invoices")
-   */
   async downloadTemplateFromBackend(filename: string, relativePath?: string): Promise<void> {
     try {
       logger.debug('Downloading template:', { filename, relativePath });
@@ -229,7 +304,7 @@ class TemplateApiService {
 
       const response = await fetch(url, {
         method: 'GET',
-        credentials: 'include', // Include session cookie
+        credentials: 'include',
       });
 
       if (!response.ok) {
@@ -238,11 +313,9 @@ class TemplateApiService {
         throw new Error(`Failed to download template: ${response.status} ${response.statusText}`);
       }
 
-      // Get the blob from response
       const blob = await response.blob();
       logger.debug('Download successful, size:', blob.size);
 
-      // Create a temporary link and trigger download
       const downloadUrl = window.URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = downloadUrl;
@@ -251,7 +324,6 @@ class TemplateApiService {
       link.click();
       document.body.removeChild(link);
       
-      // Clean up the blob URL
       window.URL.revokeObjectURL(downloadUrl);
       
     } catch (error) {
@@ -262,8 +334,6 @@ class TemplateApiService {
 
   /**
    * Delete template file via back-end service
-   * @param filename - The template filename to delete
-   * @param relativePath - Optional relative path to the template
    */
   async deleteTemplateFromBackend(filename: string, relativePath?: string): Promise<void> {
     try {
@@ -280,7 +350,7 @@ class TemplateApiService {
 
       const response = await fetch(url, {
         method: 'DELETE',
-        credentials: 'include', // Include session cookie
+        credentials: 'include',
       });
 
       if (!response.ok) {
@@ -322,19 +392,15 @@ class TemplateApiService {
   private mapApiTemplateToSourceDocument(apiTemplate: ApiTemplate): SourceDocument {
     logger.debug('Mapping API template:', apiTemplate);
 
-    // Better folder extraction from path
     let folder = 'root';
     if (apiTemplate.path && apiTemplate.path.includes('\\')) {
-      // Extract the first folder from the path
       const pathParts = apiTemplate.path.split('\\');
       folder = pathParts[0] || 'root';
     } else if (apiTemplate.path && apiTemplate.path.includes('/')) {
-      // Handle forward slashes too
       const pathParts = apiTemplate.path.split('/');
       folder = pathParts[0] || 'root';
     }
 
-    // Handle potential date parsing issues
     let lastModified: Date;
     try {
       lastModified = new Date(apiTemplate.last_modified);
@@ -364,9 +430,6 @@ class TemplateApiService {
     return mappedDocument;
   }
 
-  /**
-   * Format file size
-   */
   private formatSize(bytes: number): string {
     if (bytes === 0) return '0 B';
     const k = 1024;
@@ -375,9 +438,6 @@ class TemplateApiService {
     return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
   }
 
-  /**
-   * Test backend connection
-   */
   async testConnection(): Promise<boolean> {
     try {
       const health = await this.healthCheck();
