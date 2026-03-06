@@ -35,14 +35,14 @@ describe("SystemSettingsController", () => {
       params: {},
       body: {},
       query: {},
-      userId: 1,
     };
+    (req as any).userId = 1;
     res = {
       status: statusMock as any,
       json: jsonMock as any,
     };
 
-    vi.spyOn(console, "error").mockImplementation(() => {});
+    vi.spyOn(console, "error").mockImplementation(() => { });
   });
 
   afterEach(() => {
