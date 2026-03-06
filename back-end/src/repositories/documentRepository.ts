@@ -282,6 +282,16 @@ export class DocumentRepository {
     };
   }
 
+  public async countUserDocuments(userId: number): Promise<number> {
+    const query = `
+      SELECT COUNT(*) as count
+      FROM "document"
+      WHERE user_id = $1 AND archived = FALSE
+    `;
+    const result = await this.pool.query(query, [userId]);
+    return Number.parseInt(result.rows[0].count, 10);
+  }
+
   public async getOldDocuments(userId: number, olderThanDays: number): Promise<Document[]> {
     const query = `
       SELECT id, user_id, document_name, mime_type, file_size, created_at

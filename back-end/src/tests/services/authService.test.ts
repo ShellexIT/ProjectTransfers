@@ -105,6 +105,7 @@ describe("AuthService.register", () => {
       email: createdUser.email,
       username: createdUser.username,
       emailVerified: false,
+      role: 'user',
     });
   });
 
@@ -155,7 +156,7 @@ describe("AuthService.login", () => {
     mockUserRepo.getUserPasswordHash.mockResolvedValue("hashedpassword");
     (verifyPassword as any).mockResolvedValue(true);
 
-    
+
     mockSessionRepo.createSession.mockResolvedValue(undefined);
 
     const { user: userResponse, sessionToken } = await authService.login(dto);
@@ -169,6 +170,7 @@ describe("AuthService.login", () => {
       email: user.email,
       username: user.username,
       emailVerified: true,
+      role: 'user',
     });
     expect(typeof sessionToken).toBe("string");
   });
@@ -289,7 +291,7 @@ describe("AuthService.resetPassword", () => {
     const resetRequest = {
       id: "reset1",
       userId: 1,
-      expiresAt: Math.floor(Date.now() / 1000) + 60, 
+      expiresAt: Math.floor(Date.now() / 1000) + 60,
     };
     mockPasswordResetRepo.findByCode.mockResolvedValue(resetRequest);
 
@@ -319,7 +321,7 @@ describe("AuthService.resetPassword", () => {
     const resetRequest = {
       id: "reset_expired",
       userId: 1,
-      expiresAt: Math.floor(Date.now() / 1000) - 10, 
+      expiresAt: Math.floor(Date.now() / 1000) - 10,
     };
     mockPasswordResetRepo.findByCode.mockResolvedValue(resetRequest);
 

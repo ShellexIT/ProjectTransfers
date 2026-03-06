@@ -55,9 +55,18 @@ class DocumentApiService {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        logger.error('Document creation API error', { status: response.status, error: errorText });
-        throw new Error(`Failed to create document: ${response.status} ${response.statusText}`);
+        // Try to parse structured error from our backend (e.g. DOCUMENT_LIMIT_REACHED)
+        let errorData: any = {};
+        try {
+          errorData = await response.json();
+        } catch {
+          errorData = { message: `${response.status} ${response.statusText}` };
+        }
+        logger.error('Document creation API error', { status: response.status, errorData });
+        // Throw an axios-like shaped error so extractApiError in the wizard can handle it
+        const err: any = new Error(errorData.message || `Failed to create document: ${response.status}`);
+        err.response = { status: response.status, data: errorData };
+        throw err;
       }
 
       const blob = await response.blob();

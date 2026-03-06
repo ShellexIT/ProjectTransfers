@@ -39,6 +39,25 @@ export class DocumentController {
         });
       }
 
+      // Check MAX_DOCUMENTS_PER_USER limit (0 = unlimited, admin bypass)
+      if (!isInternalService) {
+        const maxDocsSetting = await container.systemSettingsService.getSetting('MAX_DOCUMENTS_PER_USER');
+        const maxDocs = Number(maxDocsSetting);
+        if (maxDocs > 0) {
+          const userRole = (req as any).userRole;
+          if (userRole !== 'admin') {
+            const currentCount = await container.documentRepository.countUserDocuments(userId);
+            if (currentCount >= maxDocs) {
+              return res.status(507).json({
+                success: false,
+                errorCode: 'DOCUMENT_LIMIT_REACHED',
+                message: `You have reached the maximum of ${maxDocs} document${maxDocs === 1 ? '' : 's'} allowed per user. Please delete some documents before creating new ones.`
+              });
+            }
+          }
+        }
+      }
+
       console.info(`Storing document for user ${userId}: ${documentName}`);
 
       const parsedProjectId = projectId ? Number.parseInt(projectId) : null;
