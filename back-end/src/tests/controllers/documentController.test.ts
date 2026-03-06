@@ -18,6 +18,10 @@ vi.mock("../../container", () => ({
       getSharedDocuments: vi.fn(),
       getUnseenSharedDocuments: vi.fn(),
       markSharedDocumentsAsSeen: vi.fn(),
+      countUserDocuments: vi.fn(),
+    },
+    systemSettingsService: {
+      getSetting: vi.fn(),
     },
   },
 }));
@@ -977,7 +981,7 @@ describe("DocumentController", () => {
     });
   });
 
-    describe("shareDocument", () => {
+  describe("shareDocument", () => {
     it("should successfully share a document with a single user", async () => {
       const userId = 1;
       const documentId = 1;

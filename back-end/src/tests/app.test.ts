@@ -19,15 +19,15 @@ vi.mock('../config/logger.config', () => ({
 
 // ─── Hoisted mocks (must be before vi.mock calls) ─────────────────────────────
 const mockTemplateController = vi.hoisted(() => ({
-  create:    vi.fn((req: any, res: any) => res.status(201).json({})),
-  getAll:    vi.fn((req: any, res: any) => res.status(200).json({ templates: [] })),
-  getById:   vi.fn((req: any, res: any) => res.status(200).json({})),
-  update:    vi.fn((req: any, res: any) => res.status(200).json({})),
-  delete:    vi.fn((req: any, res: any) => res.status(200).json({})),
+  create: vi.fn((req: any, res: any) => res.status(201).json({})),
+  getAll: vi.fn((req: any, res: any) => res.status(200).json({ templates: [] })),
+  getById: vi.fn((req: any, res: any) => res.status(200).json({})),
+  update: vi.fn((req: any, res: any) => res.status(200).json({})),
+  delete: vi.fn((req: any, res: any) => res.status(200).json({})),
   duplicate: vi.fn((req: any, res: any) => res.status(201).json({})),
-  publish:   vi.fn((req: any, res: any) => res.status(200).json({})),
+  publish: vi.fn((req: any, res: any) => res.status(200).json({})),
   unpublish: vi.fn((req: any, res: any) => res.status(200).json({})),
-  getStats:  vi.fn((req: any, res: any) => res.status(200).json({})),
+  getStats: vi.fn((req: any, res: any) => res.status(200).json({})),
 }));
 
 const mockAuthController = vi.hoisted(() => ({
@@ -100,6 +100,12 @@ vi.mock('../container', () => ({
     sessionRepository: {
       deleteExpiredSessions: vi.fn().mockResolvedValue(0),
     },
+    userRepository: {
+      findById: vi.fn(),
+    },
+    systemSettingsService: {
+      getSetting: vi.fn().mockResolvedValue(null),
+    },
     authController: mockAuthController,
     azureAdController: mockAzureAdController,
     documentController: mockDocumentController,
@@ -107,6 +113,11 @@ vi.mock('../container', () => ({
     projectFolderController: mockProjectFolderController,
     templateController: mockTemplateController,
     adminController: mockAdminController,
+    systemSettingsController: {
+      getAllSettings: vi.fn((req: any, res: any) => res.status(200).send([])),
+      updateSettings: vi.fn((req: any, res: any) => res.status(200).send({ success: true })),
+      getAuditLogs: vi.fn((req: any, res: any) => res.status(200).send([])),
+    },
     resolve: vi.fn((service: string) => {
       if (service === "SessionService") {
         return {
@@ -125,11 +136,11 @@ let app: any;
 
 beforeAll(async () => {
   vi.spyOn(pool, "connect").mockImplementation((callback: (err: any, client: any, release: () => void) => void) => {
-    callback(null, {}, () => {});
+    callback(null, {}, () => { });
   });
 
-  vi.spyOn(console, 'log').mockImplementation(() => {});
-  vi.spyOn(console, 'error').mockImplementation(() => {});
+  vi.spyOn(console, 'log').mockImplementation(() => { });
+  vi.spyOn(console, 'error').mockImplementation(() => { });
 
   const appModule = await import('../app');
   app = appModule.default;
@@ -191,7 +202,7 @@ describe('Database Connection', () => {
     testError.stack = 'Stack trace';
 
     vi.spyOn(pool, "connect").mockImplementation((callback: (err: any, client: any, release: () => void) => void) => {
-      callback(testError, null, () => {});
+      callback(testError, null, () => { });
     });
 
     function simulateAppDbConnection() {

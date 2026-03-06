@@ -15,13 +15,16 @@ vi.mock("../../container.js", () => ({
     authService: {},
     sessionRepository: {},
     userRepository: {},
+    systemSettingsService: {
+      getSetting: vi.fn().mockResolvedValue(null),
+    },
   },
 }));
 
 
 import { createRequest, createResponse } from "node-mocks-http";
 import { describe, expect, test, beforeEach } from "vitest";
-import { AuthController } from "../../controllers/authController.js"; 
+import { AuthController } from "../../controllers/authController.js";
 import { container } from "../../container.js";
 import * as sessionService from "../../services/sessionService.js";
 
@@ -48,7 +51,7 @@ beforeEach(() => {
   vi.spyOn(sessionService, "setSessionCookie").mockImplementation((res, token) => {
     (res as any).sessionToken = token;
   });
-  vi.spyOn(sessionService, "clearSessionCookie").mockImplementation((res) => {});
+  vi.spyOn(sessionService, "clearSessionCookie").mockImplementation((res) => { });
 });
 
 describe("AuthController", () => {
@@ -121,7 +124,7 @@ describe("AuthController", () => {
 
   test("verifyEmail should respond with 400 if userId or code missing", async () => {
     const req = createRequest({
-      body: { userId: "1" }, 
+      body: { userId: "1" },
     });
     const res = createResponse();
 

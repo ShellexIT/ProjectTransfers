@@ -79,7 +79,8 @@ export class AzureAdController {
       );
 
       // Check for maintenance mode
-      const { systemSettingsService, sessionRepository } = require('../container').container;
+      const containerModule = await import('../container');
+      const { systemSettingsService, sessionRepository } = containerModule.container;
       const maintenanceMode = await systemSettingsService.getSetting('MAINTENANCE_MODE');
       if (maintenanceMode && result.user.role !== 'admin') {
         logger.warn(`[Azure AD] Blocked login for user ${result.user.email} due to Maintenance Mode`);
@@ -147,7 +148,8 @@ export class AzureAdController {
       // Delete session from database if exists
       if (token) {
         try {
-          const { sessionRepository } = require('../container');
+          const logoutContainerModule = await import('../container');
+          const { sessionRepository } = logoutContainerModule.container;
           await sessionRepository.deleteById(token);
           logger.info('[Azure AD] Session deleted successfully');
         } catch (error) {
@@ -201,7 +203,8 @@ export class AzureAdController {
       }
 
       // Get user from session
-      const { sessionRepository, userRepository } = require('../container');
+      const getProfileContainerModule = await import('../container');
+      const { sessionRepository, userRepository } = getProfileContainerModule.container;
       const session = await sessionRepository.findById(token);
 
       if (!session) {
@@ -241,7 +244,8 @@ export class AzureAdController {
         return;
       }
 
-      const { systemSettingsService } = require('../container').container;
+      const getProfileBaseContainerModule = await import('../container');
+      const { systemSettingsService } = getProfileBaseContainerModule.container;
       const maintenanceMode = await systemSettingsService.getSetting('MAINTENANCE_MODE');
       if (maintenanceMode && user.role !== 'admin') {
         logger.warn(`[Azure AD - getProfile] Blocked user ${user.email} due to Maintenance Mode. Access denied.`);
