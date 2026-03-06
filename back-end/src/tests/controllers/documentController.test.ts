@@ -12,6 +12,7 @@ vi.mock("../../container", () => ({
       getDashboardStats: vi.fn(),
       deleteDocument: vi.fn(),
       deleteMultipleDocuments: vi.fn(),
+      moveDocument: vi.fn(),
     },
     documentRepository: {
       shareDocument: vi.fn(),
@@ -2010,4 +2011,161 @@ describe("DocumentController", () => {
       });
     });
   });
+  
+  describe("moveDocument", () => {
+  it("should move a document successfully", async () => {
+    const userId = 1;
+    const documentId = 123;
+    const newProjectId = 456;
+
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: documentId.toString() };
+    mockRequest.body = { projectId: newProjectId };
+
+    const mockMovedDocument = {
+      id: documentId,
+      documentName: "Test Document",
+      projectId: newProjectId,
+    };
+
+    (container.documentService.moveDocument as any).mockResolvedValueOnce(
+      mockMovedDocument
+    );
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(container.documentService.moveDocument).toHaveBeenCalledWith(
+      documentId,
+      userId,
+      newProjectId
+    );
+    expect(mockResponse.status).toHaveBeenCalledWith(200);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: true,
+      message: "Document moved successfully",
+      data: {
+        id: mockMovedDocument.id,
+        documentName: mockMovedDocument.documentName,
+        projectId: mockMovedDocument.projectId,
+      },
+    });
+  });
+
+  it("should move a document to root (null projectId)", async () => {
+    const userId = 1;
+    const documentId = 123;
+
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: documentId.toString() };
+    mockRequest.body = { projectId: null };
+
+    const mockMovedDocument = {
+      id: documentId,
+      documentName: "Test Document",
+      projectId: null,
+    };
+
+    (container.documentService.moveDocument as any).mockResolvedValueOnce(
+      mockMovedDocument
+    );
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(container.documentService.moveDocument).toHaveBeenCalledWith(
+      documentId,
+      userId,
+      null
+    );
+    expect(mockResponse.status).toHaveBeenCalledWith(200);
+  });
+
+  it("should return 401 when user is not authenticated", async () => {
+    (mockRequest as any).userId = undefined;
+    mockRequest.params = { id: "123" };
+    mockRequest.body = { projectId: 456 };
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(mockResponse.status).toHaveBeenCalledWith(401);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: false,
+      message: "Unauthorized",
+    });
+    expect(container.documentService.moveDocument).not.toHaveBeenCalled();
+  });
+
+  it("should return 400 when documentId is invalid", async () => {
+    const userId = 1;
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: "invalid" };
+    mockRequest.body = { projectId: 456 };
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(mockResponse.status).toHaveBeenCalledWith(400);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: false,
+      message: "Invalid document ID",
+    });
+  });
+
+  it("should return 404 when document not found or no permission", async () => {
+    const userId = 1;
+    const documentId = 999;
+
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: documentId.toString() };
+    mockRequest.body = { projectId: 456 };
+
+    (container.documentService.moveDocument as any).mockResolvedValueOnce(null);
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(mockResponse.status).toHaveBeenCalledWith(404);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: false,
+      message: "Document not found or you do not have permission",
+    });
+  });
+
+  it("should handle service errors", async () => {
+    const userId = 1;
+    const documentId = 123;
+
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: documentId.toString() };
+    mockRequest.body = { projectId: 456 };
+
+    const error = new Error("Database error");
+    (container.documentService.moveDocument as any).mockRejectedValueOnce(error);
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith("Move document error:", error);
+    expect(mockResponse.status).toHaveBeenCalledWith(500);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: false,
+      message: "Failed to move document",
+      error: "Database error",
+    });
+  });
+});
 });

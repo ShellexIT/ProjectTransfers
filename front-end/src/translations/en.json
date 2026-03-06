@@ -105,7 +105,9 @@
             "document_creation_failed": "Failed to create document. Please try again.",
             "multiple_document_creation_failed": "Failed to create some documents. Please try again.",
             "download_failed": "Failed to download document. Please try again.",
-            "no_valid_documents_for_delete": "No valid documents selected for deletion."
+            "no_valid_documents_for_delete": "No valid documents selected for deletion.",
+            "move_failed": "Failed to move document. Please try again.",
+            "no_backend_id": "Cannot move document: missing backend ID"
         },
         "search_placeholder": "Search through your projects...",
         "filters": {
@@ -153,6 +155,16 @@
             "confirmation_checkbox": "I understand this cannot be undone",
             "bulk_confirm_button": "Delete Documents",
             "bulk_cancel_button": "Cancel"
+        },
+        "move_modal": {
+            "title": "Move Document",
+            "description": "Select a new folder for \"{{fileName}}\"",
+            "select_folder": "Select destination folder",
+            "current_location": "Current location",
+            "cancel": "Cancel",
+            "move": "Move",
+            "moving": "Moving...",
+            "success": "Document moved successfully"
         },
         "empty_folder_state": {
             "title": "{{folderName}} is empty",
@@ -261,7 +273,8 @@
                 "delete_folder": "Delete folder",
                 "delete_document": "Delete document",
                 "disabled_share_document": "Disabled share document",
-                "share_document": "Share document"
+                "share_document": "Share document",
+                "move_document": "Move to another folder"
             },
             "file_type_folder": "Folder",
             "archiving_text": "Archiving..."

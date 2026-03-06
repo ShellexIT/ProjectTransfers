@@ -573,6 +573,66 @@ export class DocumentController {
     }
   }
 
+  /**
+ * Move a document to a different folder
+ * PATCH /api/documents/:id/move
+ */
+  async moveDocument(req: Request, res: Response) {
+    try {
+      const userId = (req as any).userId;
+      const documentId = Number.parseInt(req.params.id);
+      const { projectId } = req.body;
+
+      if (!userId) {
+        return res.status(401).json({
+          success: false,
+          message: 'Unauthorized'
+        });
+      }
+
+      if (!documentId || Number.isNaN(documentId) || documentId <= 0) {
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid document ID'
+        });
+      }
+
+      // Parse projectId (can be null for root/General folder)
+      const newProjectId = projectId ? Number.parseInt(projectId) : null;
+
+
+      const movedDocument = await container.documentService.moveDocument(
+        documentId,
+        userId,
+        newProjectId
+      );
+
+      if (!movedDocument) {
+        return res.status(404).json({
+          success: false,
+          message: 'Document not found or you do not have permission'
+        });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: 'Document moved successfully',
+        data: {
+          id: movedDocument.id,
+          documentName: movedDocument.documentName,
+          projectId: movedDocument.projectId
+        }
+      });
+    } catch (error: any) {
+      console.error('Move document error:', error); // ← this was the missing line
+      return res.status(500).json({
+        success: false,
+        message: 'Failed to move document',
+        error: error.message
+      });
+    }
+  }
+
 }
 
 export default new DocumentController();

@@ -7,6 +7,7 @@ import EmptyDocumentState from './EmptyDocumentState';
 import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import DeleteDocumentModal from './DeleteDocumentModal';
 import BulkDeleteModal from './BulkDeleteModal';
+import DocumentMoveModal from './DocumentMoveModal';
 import type { DocumentListProps, GeneratedDocument } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
 import {
@@ -16,6 +17,7 @@ import {
   deleteMultipleDocuments,
   type ArchivedDocument
 } from '../../api/archiveApi';
+import { moveDocument } from '../../api/documentApi';
 import { useLoaderData } from 'react-router-dom';
 import type { User } from '../../context/authContext';
 import { Users } from 'lucide-react';
@@ -37,7 +39,8 @@ const DocumentList: React.FC<DocumentListProps> = ({
   onBreadcrumbClick,
   onDeleteFolder,
   onDeleteDocument,
-  projectById
+  projectById,
+  projects = []
 }) => {
   const activeTab = activeTabProp as 'all' | 'active' | 'archived' | 'shared';
   const userData = useLoaderData() as User;
@@ -58,6 +61,9 @@ const DocumentList: React.FC<DocumentListProps> = ({
   const documentsPerPage = 10;
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [documentToDelete, setDocumentToDelete] = useState<GeneratedDocument | null>(null);
+  const [showMoveModal, setShowMoveModal] = useState(false);
+  const [documentToMove, setDocumentToMove] = useState<GeneratedDocument | null>(null);
+
   const newMenuRef = useRef<HTMLDivElement>(null);
 
   const formatBytes = (bytes: number): string => {
@@ -452,6 +458,57 @@ const DocumentList: React.FC<DocumentListProps> = ({
     window.dispatchEvent(new CustomEvent('document-unarchived', { detail: { documentId } }));
   };
 
+  // Handle move document
+  const handleMoveDocument = (document: GeneratedDocument) => {
+    setDocumentToMove(document);
+    setShowMoveModal(true);
+  };
+
+  // Handle confirm move
+  const handleConfirmMove = async (documentId: string, newProjectId: string | null) => {
+    const document = documentToMove;
+
+    if (!document) {
+      console.error('No document to move');
+      throw new Error('No document selected for moving');
+    }
+
+    try {
+      const backendId = (document as any).backendId;
+      if (!backendId) {
+        throw new Error('Cannot move document without backend ID');
+      }
+
+      console.log(`Moving document ${backendId} (${document.fileName}) to project:`, newProjectId);
+
+      const result = await moveDocument(
+        backendId,
+        newProjectId === null ? null : parseInt(newProjectId)
+      );
+
+      console.log('Move successful:', result);
+
+      // Clear selection if this document was selected
+      setSelectedDocIds(prev => {
+        const newSet = new Set(prev);
+        newSet.delete(documentId);
+        return newSet;
+      });
+
+      // Dispatch event so parent can refresh its document list
+      window.dispatchEvent(new CustomEvent('document-moved', {
+        detail: { documentId, newProjectId }
+      }));
+
+      alert(t('DocumentsPage.move_modal.success'));
+
+    } catch (error) {
+      console.error('Move failed:', error);
+      alert(error instanceof Error ? error.message : t('DocumentsPage.errors.move_failed'));
+      throw error;
+    }
+  };
+
   // Batch archive selected documents
   const handleBatchArchive = async () => {
     if (selectedDocIds.size === 0) return;
@@ -513,7 +570,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
     }
   };
 
-// Batch unarchive selected documents
+  // Batch unarchive selected documents
   const handleBatchUnarchive = async () => {
     if (selectedDocIds.size === 0) return;
 
@@ -544,12 +601,12 @@ const DocumentList: React.FC<DocumentListProps> = ({
         });
 
         // Remove from archived documents list
-        setArchivedDocuments(prev => 
+        setArchivedDocuments(prev =>
           prev.filter(doc => !backendIds.includes((doc as any).backendId))
         );
 
         setSelectedDocIds(new Set());
-        
+
         // Force refresh archived list
         setHasLoadedArchived(false);
 
@@ -629,12 +686,12 @@ const DocumentList: React.FC<DocumentListProps> = ({
         });
 
         // Remove from archived documents list
-        setArchivedDocuments(prev => 
+        setArchivedDocuments(prev =>
           prev.filter(doc => !backendIds.includes((doc as any).backendId))
         );
 
         setSelectedDocIds(new Set());
-        
+
         // Force refresh archived list
         setHasLoadedArchived(false);
 
@@ -814,7 +871,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       />
 
       {/* Selection Action Bar */}
-      {selectedDocIds.size > 0  && (
+      {selectedDocIds.size > 0 && (
         <div className="mb-4 p-3 bg-muted rounded-lg flex items-center justify-between">
           <div className="flex items-center gap-3">
             <span className="text-sm font-medium text-foreground">
@@ -830,7 +887,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
               {t('DocumentsPage.selection_bar.clear_selection')}
             </button>
           </div>
-           <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
             {/* Show Archive button if any non-archived documents are selected */}
             {currentDocuments.some(doc => selectedDocIds.has(doc.id) && !isDocumentArchived(doc)) && (
               <button
@@ -851,7 +908,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                 )}
               </button>
             )}
-            
+
             {/* Show Unarchive button if any archived documents are selected */}
             {currentDocuments.some(doc => selectedDocIds.has(doc.id) && isDocumentArchived(doc)) && (
               <button
@@ -872,7 +929,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                 )}
               </button>
             )}
-            
+
             {/* Show Delete button only on archived tab when archived documents are selected */}
             {activeTab === 'archived' && currentDocuments.some(doc => selectedDocIds.has(doc.id) && isDocumentArchived(doc)) && (
               <button
@@ -956,10 +1013,10 @@ const DocumentList: React.FC<DocumentListProps> = ({
                 currentDocuments.filter(doc => doc.type !== 'folder').length === 0
                   ? false
                   : selectedDocIds.size === 0
-                  ? false
-                  : selectedDocIds.size === currentDocuments.filter(doc => doc.type !== 'folder').length
-                  ? true
-                  : 'indeterminate'
+                    ? false
+                    : selectedDocIds.size === currentDocuments.filter(doc => doc.type !== 'folder').length
+                      ? true
+                      : 'indeterminate'
               }
               onSelectAll={selectAllDocuments}
             />
@@ -986,6 +1043,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
                     onDeleteDocument={handleDeleteDocument}
                     onArchiveSuccess={handleArchiveSuccess}
                     onUnarchiveSuccess={handleUnarchiveSuccess}
+                    onMove={handleMoveDocument}
                     isArchived={isDocumentArchived(doc)}
                     isSelected={selectedDocIds.has(doc.id)}
                     onSelectionChange={(documentId) => {
@@ -1130,6 +1188,18 @@ const DocumentList: React.FC<DocumentListProps> = ({
           .filter(doc => selectedDocIds.has(doc.id))
           .map(doc => doc.fileName)
         }
+      />
+
+      {/* Move Modal */}
+      <DocumentMoveModal
+        isOpen={showMoveModal}
+        onClose={() => {
+          setShowMoveModal(false);
+          setDocumentToMove(null);
+        }}
+        onMove={handleConfirmMove}
+        document={documentToMove}
+        projects={projects}
       />
     </div>
   );

@@ -533,6 +533,52 @@ export class DocumentRepository {
     return parseInt(result.rows[0].count, 10);
   }
 
+  // change documents folder
+  public async moveDocument(
+    documentId: number,
+    userId: number,
+    newProjectId: number | null
+  ): Promise<Document | null> {
+    // Verify ownership
+    const ownerCheck = await this.pool.query(
+      'SELECT id FROM "document" WHERE id = $1 AND user_id = $2',
+      [documentId, userId]
+    );
+
+    if (ownerCheck.rows.length === 0) {
+      return null;
+    }
+
+    const query = `
+    UPDATE "document"
+    SET project_id = $1
+    WHERE id = $2 AND user_id = $3
+    RETURNING id, user_id, project_id, document_name, mime_type, file_size, created_at
+  `;
+
+    const result = await this.pool.query(query, [
+      newProjectId,
+      documentId,
+      userId
+    ]);
+
+    if (result.rows.length === 0) {
+      return null;
+    }
+
+    const row = result.rows[0];
+    return {
+      id: row.id,
+      userId: row.user_id,
+      projectId: row.project_id,
+      documentName: row.document_name,
+      mimeType: row.mime_type,
+      fileSize: row.file_size,
+      createdAt: row.created_at
+      // Remove updatedAt
+    };
+  }
+
   /**
    * Map database row to TemplateFavorite object
    */

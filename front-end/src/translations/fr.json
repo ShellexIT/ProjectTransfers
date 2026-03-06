@@ -105,7 +105,9 @@
             "document_creation_failed": "Échec de la création du document. Veuillez réessayer.",
             "multiple_document_creation_failed": "Échec de la création de certains documents. Veuillez réessayer.",
             "download_failed": "Échec du téléchargement du document. Veuillez réessayer.",
-            "no_valid_documents_for_delete": "Aucun document valide sélectionné pour la suppression."
+            "no_valid_documents_for_delete": "Aucun document valide sélectionné pour la suppression.",
+            "move_failed": "Échec du déplacement du document. Veuillez réessayer.",
+            "no_backend_id": "Impossible de déplacer le document : ID backend manquant"
         },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
@@ -158,10 +160,21 @@
                 "delete_folder": "Supprimer le dossier",
                 "delete_document": "Supprimer le document",
                 "disabled_share_document": "Partage désactivé",
-                "share_document": "Partager le document"
+                "share_document": "Partager le document",
+                "move_document": "Déplacer vers un autre dossier"
             },
             "file_type_folder": "Dossier",
             "archiving_text": "Archivage..."
+        },
+        "move_modal": {
+            "title": "Déplacer le Document",
+            "description": "Sélectionnez un nouveau dossier pour \"{{fileName}}\"",
+            "select_folder": "Sélectionner le dossier de destination",
+            "current_location": "Emplacement actuel",
+            "cancel": "Annuler",
+            "move": "Déplacer",
+            "moving": "Déplacement...",
+            "success": "Document déplacé avec succès"
         },
         "delete_project_modal": {
             "title": "Supprimer le Dossier du Projet",
