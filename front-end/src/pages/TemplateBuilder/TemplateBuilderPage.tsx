@@ -1,5 +1,5 @@
 // pages/TemplateBuilder/TemplateBuilderPage.tsx
-import { useState, useEffect, useMemo, useCallback, useRef, type ChangeEvent } from "react";
+import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { useLanguageContext } from "../../context/LanguageContext";
@@ -43,7 +43,7 @@ import type { PlaceholderField } from "../../api/templateBuilderApi";
 
 import {
   Save, Upload, ArrowLeft, FileText, Settings, ChevronRight, ChevronLeft, Loader2,
-  ZoomIn, ZoomOut, Image as ImageIcon,
+  ZoomIn, ZoomOut,
 } from "lucide-react";
 
 import "../../styles/template-builder.css";
@@ -187,37 +187,7 @@ function createMiniEditorExtensions(getDefaultTextColor: () => string) {
   ];
 }
 
-// ─── Mini toolbar for header/footer editors ──────────────────────────
-function MiniEditorToolbar({ editor, label, onInsertImage }: {
-  editor: any;
-  label: string;
-  // eslint-disable-next-line no-unused-vars
-  onInsertImage: (editor: any) => void;
-}) {
-  if (!editor) return null;
-
-  return (
-    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 bg-card border border-border rounded-md shadow-sm px-1 py-0.5 z-10">
-      <button type="button" onClick={() => editor.chain().focus().setTextAlign("left").run()}
-        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "left" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align left">
-        L
-      </button>
-      <button type="button" onClick={() => editor.chain().focus().setTextAlign("center").run()}
-        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "center" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align center">
-        C
-      </button>
-      <button type="button" onClick={() => editor.chain().focus().setTextAlign("right").run()}
-        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "right" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align right">
-        R
-      </button>
-      <div className="w-px h-3 bg-border mx-0.5" />
-      <button type="button" onClick={() => onInsertImage(editor)}
-        className="p-0.5 rounded hover:bg-muted text-muted-foreground" title={`Insert image in ${label}`}>
-        <ImageIcon className="w-3 h-3" />
-      </button>
-    </div>
-  );
-}
+// MiniEditorToolbar removed — toolbar now switches target via activeZone state
 
 export default function TemplateBuilderPage() {
   const navigate = useNavigate();
@@ -279,10 +249,10 @@ export default function TemplateBuilderPage() {
   const [wordCount, setWordCount] = useState({ words: 0, characters: 0 });
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
   const [pageCount, setPageCount] = useState(1);
+  // Which header/footer zone is currently open for editing (null = body editor active)
+  const [activeZone, setActiveZone] = useState<"header" | "footer" | null>(null);
 
-  // Image upload ref for header/footer
-  const headerFooterImageRef = useRef<HTMLInputElement>(null);
-  const imageTargetEditorRef = useRef<any>(null);
+  // (header/footer image upload via mini toolbar removed — use body editor or zone toolbar)
 
   // ─── Main Editor ───────────────────────────────────────────────────
   const editor = useEditor({
@@ -549,37 +519,16 @@ export default function TemplateBuilderPage() {
     setZoom((prev) => Math.min(200, Math.max(50, prev + delta)));
   }, []);
 
-  // Handle image upload for header/footer mini-editors
-  const handleHeaderFooterImageUpload = useCallback((targetEditor: any) => {
-    imageTargetEditorRef.current = targetEditor;
-    headerFooterImageRef.current?.click();
-  }, []);
-
-  const onHeaderFooterImageSelected = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    const targetEditor = imageTargetEditorRef.current;
-    if (!file || !targetEditor) return;
-
-    import("../../api/templateImageApi").then(({ uploadTemplateImage }) => {
-      const baseUrl = "";
-      uploadTemplateImage(file).then((result) => {
-        const fullUrl = result.url.startsWith("http") ? result.url : `${baseUrl}${result.url}`;
-        targetEditor.chain().focus().setImage({ src: fullUrl }).run();
-      });
-    });
-    event.target.value = "";
-  }, []);
-
-  // Render mini toolbar for header/footer (passed to PaginatedCanvas)
-  const renderMiniToolbar = useCallback((hfEditor: any, label: string) => {
-    return (
-      <MiniEditorToolbar
-        editor={hfEditor}
-        label={label}
-        onInsertImage={handleHeaderFooterImageUpload}
-      />
-    );
-  }, [handleHeaderFooterImageUpload]);
+  // Active editor for the toolbar — switches to header/footer editor when a zone is open
+  const activeEditor = useMemo(() => {
+    if (activeZone === "header") {
+      return firstPageDifferent ? firstPageHeaderEditor : headerEditor;
+    }
+    if (activeZone === "footer") {
+      return firstPageDifferent ? firstPageFooterEditor : footerEditor;
+    }
+    return editor;
+  }, [activeZone, firstPageDifferent, headerEditor, footerEditor, firstPageHeaderEditor, firstPageFooterEditor, editor]);
 
   if (loadingTemplate || !editorsReady) {
     return (
@@ -596,9 +545,6 @@ export default function TemplateBuilderPage() {
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
-
-        {/* Hidden file input for header/footer image uploads */}
-        <input ref={headerFooterImageRef} type="file" accept="image/*" onChange={onHeaderFooterImageSelected} className="hidden" />
 
         {/* ── Top Bar ──────────────────────────────────────────── */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card">
@@ -737,9 +683,30 @@ export default function TemplateBuilderPage() {
               </div>
             )}
 
-            {/* ── Sticky Toolbar ── */}
+            {/* ── Sticky Toolbar — targets body or active header/footer editor ── */}
             <div className="sticky top-0 z-10">
-              {editor?.view && <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />}
+              {activeEditor?.view && (
+                <EditorToolbar
+                  editor={activeEditor}
+                  onInsertPlaceholder={handleInsertPlaceholder}
+                />
+              )}
+              {/* Zone indicator banner — shown when editing header or footer */}
+              {activeZone && (
+                <div className={`hf-toolbar-banner ${activeZone === "header" ? "hf-toolbar-banner--header" : "hf-toolbar-banner--footer"}`}>
+                  <span className="hf-toolbar-banner__dot" />
+                  <span className="hf-toolbar-banner__text">
+                    Editing <strong>{activeZone === "header" ? "Header" : "Footer"}</strong> — scroll down to see it on the page
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveZone(null)}
+                    className="hf-toolbar-banner__close"
+                  >
+                    ✕ Back to document
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* ── Paginated Editor Canvas ── */}
@@ -747,8 +714,8 @@ export default function TemplateBuilderPage() {
               {editor?.view ? (
                 <PaginatedCanvas
                   editor={editor}
-                  headerEditor={firstPageDifferent ? headerEditor : headerEditor}
-                  footerEditor={firstPageDifferent ? footerEditor : footerEditor}
+                  headerEditor={headerEditor}
+                  footerEditor={footerEditor}
                   firstPageHeaderEditor={firstPageHeaderEditor}
                   firstPageFooterEditor={firstPageFooterEditor}
                   firstPageDifferent={firstPageDifferent}
@@ -756,7 +723,10 @@ export default function TemplateBuilderPage() {
                   zoom={zoom}
                   canvasStyle={canvasStyle}
                   onPageCountChange={setPageCount}
-                  renderMiniToolbar={renderMiniToolbar}
+                  activeZone={activeZone}
+                  onHeaderClick={() => { setActiveZone("header"); }}
+                  onFooterClick={() => { setActiveZone("footer"); }}
+                  onZoneClose={() => { setActiveZone(null); editor?.commands.focus(); }}
                 />
               ) : (
                 <div className="flex items-center justify-center min-h-[400px]">
