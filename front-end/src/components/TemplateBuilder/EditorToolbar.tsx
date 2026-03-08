@@ -55,7 +55,9 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   const [showColorMenu, setShowColorMenu] = useState(false);
   const [showHighlightMenu, setShowHighlightMenu] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
+  const [tableHover, setTableHover] = useState<[number, number]>([0, 0]);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const TABLE_GRID_SIZE = 8; // max grid dimensions for the picker
 
   const activeFontFamily = useMemo(() => {
     if (!editor?.view) return "Arial";
@@ -305,29 +307,59 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
       </ToolbarButton>
       <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
 
-      {/* Table Menu */}
       <div className="relative">
         <button type="button" onClick={() => toggleMenu("table")} className="p-1.5 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground" title="Table">
           <Table className="w-4 h-4" />
         </button>
-        <DropdownMenu show={showTableMenu} onClose={() => setShowTableMenu(false)} width="w-48">
-          <div className="py-1">
-            <button onClick={() => { editor.chain().focus().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(); setShowTableMenu(false); }}
-              className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-muted transition-colors">
-              <Plus className="w-4 h-4" /> Insert 3×3 Table
-            </button>
+        <DropdownMenu show={showTableMenu} onClose={() => { setShowTableMenu(false); setTableHover([0, 0]); }} width="w-64">
+          <div className="p-3">
+            {/* Grid picker */}
+            <p className="text-xs font-medium text-muted-foreground mb-2">
+              {tableHover[0] > 0 && tableHover[1] > 0
+                ? `Insert ${tableHover[0]} × ${tableHover[1]} table`
+                : "Insert table — hover to choose size"}
+            </p>
+            <div
+              className="grid gap-0.5 mb-3"
+              style={{ gridTemplateColumns: `repeat(${TABLE_GRID_SIZE}, 1fr)` }}
+            >
+              {Array.from({ length: TABLE_GRID_SIZE * TABLE_GRID_SIZE }).map((_, idx) => {
+                const col = (idx % TABLE_GRID_SIZE) + 1;
+                const row = Math.floor(idx / TABLE_GRID_SIZE) + 1;
+                const isActive = col <= tableHover[0] && row <= tableHover[1];
+                return (
+                  <div
+                    key={idx}
+                    onMouseEnter={() => setTableHover([col, row])}
+                    onMouseLeave={() => setTableHover([0, 0])}
+                    onClick={() => {
+                      editor.chain().focus().insertTable({ rows: row, cols: col, withHeaderRow: true }).run();
+                      setShowTableMenu(false);
+                      setTableHover([0, 0]);
+                    }}
+                    className={`w-5 h-5 border rounded-sm cursor-pointer transition-colors ${
+                      isActive ? "bg-primary/30 border-primary/60" : "bg-muted/30 border-border hover:border-muted-foreground/40"
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Table controls when inside a table */}
             {editor.isActive("table") && (
               <>
-                <div className="h-px bg-border my-1" />
-                <button onClick={() => { editor.chain().focus().addRowBefore().run(); setShowTableMenu(false); }} className="w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors">Add Row Above</button>
-                <button onClick={() => { editor.chain().focus().addRowAfter().run(); setShowTableMenu(false); }} className="w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors">Add Row Below</button>
-                <button onClick={() => { editor.chain().focus().addColumnBefore().run(); setShowTableMenu(false); }} className="w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors">Add Column Left</button>
-                <button onClick={() => { editor.chain().focus().addColumnAfter().run(); setShowTableMenu(false); }} className="w-full px-3 py-2 text-left text-sm hover:bg-muted transition-colors">Add Column Right</button>
-                <div className="h-px bg-border my-1" />
-                <button onClick={() => { editor.chain().focus().deleteRow().run(); setShowTableMenu(false); }} className="w-full px-3 py-2 text-left text-sm hover:bg-destructive/10 text-destructive transition-colors">Delete Row</button>
-                <button onClick={() => { editor.chain().focus().deleteColumn().run(); setShowTableMenu(false); }} className="w-full px-3 py-2 text-left text-sm hover:bg-destructive/10 text-destructive transition-colors">Delete Column</button>
-                <button onClick={() => { editor.chain().focus().deleteTable().run(); setShowTableMenu(false); }} className="flex items-center gap-2 w-full px-3 py-2 text-sm hover:bg-destructive/10 text-destructive transition-colors">
-                  <Trash2 className="w-4 h-4" /> Delete Table
+                <div className="h-px bg-border my-2" />
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Table Controls</p>
+                <div className="grid grid-cols-2 gap-1">
+                  <button onClick={() => { editor.chain().focus().addRowBefore().run(); setShowTableMenu(false); }} className="px-2 py-1.5 text-left text-xs hover:bg-muted rounded transition-colors">↑ Add Row Above</button>
+                  <button onClick={() => { editor.chain().focus().addRowAfter().run(); setShowTableMenu(false); }} className="px-2 py-1.5 text-left text-xs hover:bg-muted rounded transition-colors">↓ Add Row Below</button>
+                  <button onClick={() => { editor.chain().focus().addColumnBefore().run(); setShowTableMenu(false); }} className="px-2 py-1.5 text-left text-xs hover:bg-muted rounded transition-colors">← Add Column Left</button>
+                  <button onClick={() => { editor.chain().focus().addColumnAfter().run(); setShowTableMenu(false); }} className="px-2 py-1.5 text-left text-xs hover:bg-muted rounded transition-colors">→ Add Column Right</button>
+                  <button onClick={() => { editor.chain().focus().deleteRow().run(); setShowTableMenu(false); }} className="px-2 py-1.5 text-left text-xs hover:bg-destructive/10 text-destructive rounded transition-colors">✕ Delete Row</button>
+                  <button onClick={() => { editor.chain().focus().deleteColumn().run(); setShowTableMenu(false); }} className="px-2 py-1.5 text-left text-xs hover:bg-destructive/10 text-destructive rounded transition-colors">✕ Delete Column</button>
+                </div>
+                <button onClick={() => { editor.chain().focus().deleteTable().run(); setShowTableMenu(false); }} className="flex items-center gap-2 w-full px-2 py-1.5 mt-1 text-xs hover:bg-destructive/10 text-destructive rounded transition-colors">
+                  <Trash2 className="w-3.5 h-3.5" /> Delete Entire Table
                 </button>
               </>
             )}
