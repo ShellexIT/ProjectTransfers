@@ -1,8 +1,8 @@
 // components/TemplateBuilder/PlaceholderExtension.ts
 //
-// Custom TipTap Node extension that renders placeholder fields as inline chips.
-// When exported to JSON, these become { type: "placeholder", attrs: { key, label, fieldType, ... } }
-// which the backend converts to ${key} in the generated .docx
+// Fix 4: Added `chipColor` attribute so users can customise the chip
+// background colour per placeholder field. Falls back to the default
+// fieldType colour when not set.
 
 import { Node, mergeAttributes } from "@tiptap/core";
 import { ReactNodeViewRenderer } from "@tiptap/react";
@@ -16,6 +16,7 @@ export interface PlaceholderAttributes {
   defaultValue: string;
   options: string[];
   helpText: string;
+  chipColor: string; // Fix 4: custom chip background colour (hex / hsl / empty)
 }
 
 declare module "@tiptap/core" {
@@ -32,17 +33,18 @@ const PlaceholderExtension = Node.create({
   name: "placeholder",
   group: "inline",
   inline: true,
-  atom: true, // Cannot be edited directly — treated as a single unit
+  atom: true,
 
   addAttributes() {
     return {
-      key: { default: "" },
-      label: { default: "" },
-      fieldType: { default: "text" },
-      required: { default: true },
+      key:          { default: "" },
+      label:        { default: "" },
+      fieldType:    { default: "text" },
+      required:     { default: true },
       defaultValue: { default: "" },
-      options: { default: [] },
-      helpText: { default: "" },
+      options:      { default: [] },
+      helpText:     { default: "" },
+      chipColor:    { default: "" }, // Fix 4: empty = use fieldType default colour
     };
   },
 
@@ -67,10 +69,7 @@ const PlaceholderExtension = Node.create({
       insertPlaceholder:
         (attrs) =>
         ({ commands }) => {
-          return commands.insertContent({
-            type: this.name,
-            attrs,
-          });
+          return commands.insertContent({ type: this.name, attrs });
         },
     };
   },
