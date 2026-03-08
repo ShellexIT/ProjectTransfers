@@ -1,40 +1,44 @@
 /* eslint-disable no-undef */
+// components/TemplateBuilder/PaginatedCanvas.tsx
+//
+// Header/footer zones redesigned to work like Microsoft Word:
+//  - Collapsed: clean read-only strip with label, always shows content preview
+//  - Active:    full editor panel open, parent toolbar switches to target it
+//  - Pages 2+:  always read-only HTML mirror, no interaction
+//
+// Removed: renderMiniToolbar (replaced by onHeaderClick / onFooterClick callbacks)
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./pageSettings";
 import { getEffectiveDimensions } from "./pageSettings";
 
 interface PaginatedCanvasProps {
-  /** Main body editor */
   editor: Editor | null;
-  /** Header editor to display at top of each page */
   headerEditor: Editor | null;
-  /** Footer editor to display at bottom of each page */
   footerEditor: Editor | null;
-  /** First page header (if firstPageDifferent) */
   firstPageHeaderEditor?: Editor | null;
-  /** First page footer (if firstPageDifferent) */
   firstPageFooterEditor?: Editor | null;
-  /** Whether first page has a different header/footer */
   firstPageDifferent: boolean;
-  /** Current page settings */
   pageSettings: PageSettings;
-  /** Zoom level (50-200) */
   zoom: number;
-  /** Canvas style from getEditorCanvasStyle */
   canvasStyle: React.CSSProperties;
-  /** Callback when page count changes */
   // eslint-disable-next-line no-unused-vars
   onPageCountChange?: (count: number) => void;
-  /** Mini toolbar renderer for header/footer zones */
-  // eslint-disable-next-line no-unused-vars
-  renderMiniToolbar?: (editor: Editor | null, label: string) => React.ReactNode;
+  /** Which zone is currently being edited — controlled by parent */
+  activeZone: "header" | "footer" | null;
+  /** Called when user clicks a header zone on page 1 */
+  onHeaderClick: () => void;
+  /** Called when user clicks a footer zone on page 1 */
+  onFooterClick: () => void;
+  /** Called when user clicks Close inside an active zone */
+  onZoneClose: () => void;
 }
 
-/** Pixels-per-inch for our editor canvas (matches 96dpi screen basis) */
 const PPI = 96;
+const ZONE_COLLAPSED_PX = 38;
+const ZONE_ACTIVE_PX = 96;
 
 export default function PaginatedCanvas({
   editor,
@@ -47,66 +51,48 @@ export default function PaginatedCanvas({
   zoom,
   canvasStyle,
   onPageCountChange,
-  renderMiniToolbar,
+  activeZone,
+  onHeaderClick,
+  onFooterClick,
+  onZoneClose,
 }: PaginatedCanvasProps) {
   const [pageCount, setPageCount] = useState(1);
-  const editorMeasureRef = useRef<HTMLDivElement>(null);
   const observerRef = useRef<ResizeObserver | null>(null);
   const rafRef = useRef<number>(0);
 
-  // Calculate the usable content height per page in pixels
+  const headerZonePx = activeZone === "header" ? ZONE_ACTIVE_PX : ZONE_COLLAPSED_PX;
+  const footerZonePx = activeZone === "footer" ? ZONE_ACTIVE_PX : ZONE_COLLAPSED_PX;
+
   const pageMetrics = useMemo(() => {
     const dims = getEffectiveDimensions(pageSettings);
     const pageHeightPx = dims.heightIn * PPI;
     const marginTopPx = pageSettings.margins.top * PPI;
     const marginBottomPx = pageSettings.margins.bottom * PPI;
-    // Header/footer zones take ~40px each in the editor
-    const headerZoneHeight = 40;
-    const footerZoneHeight = 40;
-    // Usable content area per page
-    const contentHeightPx = pageHeightPx - marginTopPx - marginBottomPx - headerZoneHeight - footerZoneHeight;
-    // Page width from canvas style
-    const pageWidthPx = parseInt(String(canvasStyle.width) || "816", 10);
+    const contentHeightPx =
+      pageHeightPx - marginTopPx - marginBottomPx - headerZonePx - footerZonePx;
     return {
       pageHeightPx,
-      contentHeightPx: Math.max(contentHeightPx, 200), // minimum safety
-      headerZoneHeight,
-      footerZoneHeight,
-      marginTopPx,
-      marginBottomPx,
-      pageWidthPx,
+      contentHeightPx: Math.max(contentHeightPx, 200),
     };
-  }, [pageSettings, canvasStyle.width]);
-
-  // Observe editor content height and recalculate page count
+  }, [pageSettings, canvasStyle.width, headerZonePx, footerZonePx]);
 
   useEffect(() => {
     if (!editor?.view?.dom) return;
+    const dom = editor.view.dom;
 
-    const editorDom = editor.view.dom;
-
-    // We need a wrapper to measure; the editor DOM itself is the best source
-    // Store reference for measurement
     const measure = () => {
       cancelAnimationFrame(rafRef.current);
       rafRef.current = requestAnimationFrame(() => {
-        if (!editorDom) return;
-        const contentHeight = editorDom.scrollHeight;
-        const pages = Math.max(1, Math.ceil(contentHeight / pageMetrics.contentHeightPx));
+        const pages = Math.max(1, Math.ceil(dom.scrollHeight / pageMetrics.contentHeightPx));
         setPageCount((prev) => {
-          if (prev !== pages) {
-            onPageCountChange?.(pages);
-            return pages;
-          }
+          if (prev !== pages) { onPageCountChange?.(pages); return pages; }
           return prev;
         });
       });
     };
 
     observerRef.current = new ResizeObserver(measure);
-    observerRef.current.observe(editorDom);
-
-    // Also listen to editor updates for content changes that don't resize
+    observerRef.current.observe(dom);
     editor.on("update", measure);
     measure();
 
@@ -117,26 +103,21 @@ export default function PaginatedCanvas({
     };
   }, [editor, pageMetrics.contentHeightPx, onPageCountChange]);
 
-  // Build page array
   const pages = useMemo(() => Array.from({ length: pageCount }, (_, i) => i), [pageCount]);
 
-  // Determine which header/footer to use per page
-  const getHeaderEditor = (pageIndex: number) => {
-    if (firstPageDifferent && pageIndex === 0) return firstPageHeaderEditor || null;
-    return headerEditor;
-  };
-  const getFooterEditor = (pageIndex: number) => {
-    if (firstPageDifferent && pageIndex === 0) return firstPageFooterEditor || null;
-    return footerEditor;
-  };
-  const getHeaderLabel = (pageIndex: number) => {
-    if (firstPageDifferent && pageIndex === 0) return "First Page Header";
-    return "Header";
-  };
-  const getFooterLabel = (pageIndex: number) => {
-    if (firstPageDifferent && pageIndex === 0) return "First Page Footer";
-    return "Footer";
-  };
+  const getHeaderEditor = useCallback(
+    (idx: number) => firstPageDifferent && idx === 0 ? (firstPageHeaderEditor || null) : headerEditor,
+    [firstPageDifferent, firstPageHeaderEditor, headerEditor]
+  );
+  const getFooterEditor = useCallback(
+    (idx: number) => firstPageDifferent && idx === 0 ? (firstPageFooterEditor || null) : footerEditor,
+    [firstPageDifferent, firstPageFooterEditor, footerEditor]
+  );
+
+  const getHeaderLabel = (idx: number) =>
+    firstPageDifferent && idx === 0 ? "First Page Header" : "Header";
+  const getFooterLabel = (idx: number) =>
+    firstPageDifferent && idx === 0 ? "First Page Footer" : "Footer";
 
   return (
     <div className="paginated-canvas-container">
@@ -157,67 +138,47 @@ export default function PaginatedCanvas({
               transformOrigin: "top center",
             }}
           >
-            {/* Page number indicator */}
-            <div className="paginated-page-number">
-              {pageIndex + 1}
-            </div>
+            <div className="paginated-page-number">{pageIndex + 1}</div>
 
-            {/* Header zone */}
-            <div
-              className="paginated-header-zone group relative"
-              title={getHeaderLabel(pageIndex)}
-            >
-              <div className="paginated-zone-label">
-                {getHeaderLabel(pageIndex)}
-              </div>
-              {isFirstPage && renderMiniToolbar?.(hEditor, getHeaderLabel(pageIndex))}
-              {isFirstPage ? (
-                hEditor?.view ? <EditorContent editor={hEditor} /> : null
-              ) : (
-                <HeaderFooterMirror editor={hEditor} />
-              )}
-            </div>
+            {/* ── Header ── */}
+            <HeaderFooterZone
+              zone="header"
+              label={getHeaderLabel(pageIndex)}
+              editor={hEditor}
+              isFirstPage={isFirstPage}
+              isActive={isFirstPage && activeZone === "header"}
+              onClick={onHeaderClick}
+              onClose={onZoneClose}
+            />
 
-            {/* Content viewport — clips into the continuous editor */}
+            {/* ── Body ── */}
             <div
               className="paginated-content-viewport"
               style={{ height: `${pageMetrics.contentHeightPx}px` }}
             >
               {isFirstPage ? (
-                // Page 1: the real editor lives here
-                <div ref={editorMeasureRef} className="paginated-editor-host">
+                <div className="paginated-editor-host">
                   <EditorContent editor={editor} />
                 </div>
               ) : (
-                // Pages 2+: show a clipped mirror of the same content
-                <div
-                  className="paginated-content-mirror"
-                  style={{
-                    marginTop: `-${contentOffset}px`,
-                    height: `${contentOffset + pageMetrics.contentHeightPx}px`,
-                    pointerEvents: "none",
-                  }}
-                >
-                  <ContentMirror editor={editor} offset={contentOffset} viewportHeight={pageMetrics.contentHeightPx} />
-                </div>
+                <ContentMirror
+                  editor={editor}
+                  offset={contentOffset}
+                  viewportHeight={pageMetrics.contentHeightPx}
+                />
               )}
             </div>
 
-            {/* Footer zone */}
-            <div
-              className="paginated-footer-zone group relative"
-              title={getFooterLabel(pageIndex)}
-            >
-              <div className="paginated-zone-label">
-                {getFooterLabel(pageIndex)}
-              </div>
-              {isFirstPage && renderMiniToolbar?.(fEditor, getFooterLabel(pageIndex))}
-              {isFirstPage ? (
-                fEditor?.view ? <EditorContent editor={fEditor} /> : null
-              ) : (
-                <HeaderFooterMirror editor={fEditor} />
-              )}
-            </div>
+            {/* ── Footer ── */}
+            <HeaderFooterZone
+              zone="footer"
+              label={getFooterLabel(pageIndex)}
+              editor={fEditor}
+              isFirstPage={isFirstPage}
+              isActive={isFirstPage && activeZone === "footer"}
+              onClick={onFooterClick}
+              onClose={onZoneClose}
+            />
           </div>
         );
       })}
@@ -225,44 +186,129 @@ export default function PaginatedCanvas({
   );
 }
 
-/**
- * Renders a read-only HTML mirror of a header/footer editor for pages 2+.
- * This avoids mounting multiple TipTap instances for the same content.
- */
-function HeaderFooterMirror({ editor }: { editor: Editor | null }) {
+// ─── HeaderFooterZone ─────────────────────────────────────────────────────────
+
+interface ZoneProps {
+  zone: "header" | "footer";
+  label: string;
+  editor: Editor | null;
+  isFirstPage: boolean;
+  isActive: boolean;
+  onClick: () => void;
+  onClose: () => void;
+}
+
+function HeaderFooterZone({ zone, label, editor, isFirstPage, isActive, onClick, onClose }: ZoneProps) {
+  const isHeader = zone === "header";
+  const borderClass = isHeader ? "hf-zone--header" : "hf-zone--footer";
+
+  // Pages 2+: always read-only mirror, never interactive
+  if (!isFirstPage) {
+    return (
+      <div className={`hf-zone hf-zone--mirror ${borderClass}`}>
+        <span className="hf-zone__label hf-zone__label--mirror">{label}</span>
+        <StaticMirror editor={editor} />
+      </div>
+    );
+  }
+
+  // Page 1 — collapsed: click-to-edit strip
+  if (!isActive) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        className={`hf-zone hf-zone--collapsed ${borderClass}`}
+        title={`Click to edit ${label}`}
+      >
+        <span className="hf-zone__label">{label}</span>
+        <div className="hf-zone__preview">
+          <ZonePreview editor={editor} />
+        </div>
+        <span className="hf-zone__click-hint">Click to edit</span>
+      </button>
+    );
+  }
+
+  // Page 1 — active: full editor with info bar
+  return (
+    <div className={`hf-zone hf-zone--active ${borderClass}`}>
+      {/* Info bar */}
+      <div className="hf-zone__bar">
+        <div className="hf-zone__bar-left">
+          <span className={`hf-zone__indicator ${isHeader ? "hf-zone__indicator--header" : "hf-zone__indicator--footer"}`} />
+          <span className="hf-zone__bar-label">{label}</span>
+          <span className="hf-zone__bar-hint">Use the toolbar above to format</span>
+        </div>
+        <button
+          type="button"
+          onClick={(e) => { e.stopPropagation(); onClose(); }}
+          className="hf-zone__close-btn"
+        >
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+          Close
+        </button>
+      </div>
+
+      {/* Editor area */}
+      <div className="hf-zone__editor">
+        {editor?.view
+          ? <EditorContent editor={editor} />
+          : <span className="hf-zone__empty">Empty — start typing</span>
+        }
+      </div>
+    </div>
+  );
+}
+
+// ─── ZonePreview — static snapshot for the collapsed strip ───────────────────
+
+function ZonePreview({ editor }: { editor: Editor | null }) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!editor || !ref.current) return;
-
-    const updateHTML = () => {
-      if (ref.current) {
-        ref.current.innerHTML = editor.getHTML();
-      }
+    const update = () => {
+      if (!ref.current) return;
+      const html = editor.getHTML();
+      const isEmpty = !html || html === "<p></p>" || html === "<p><br></p>";
+      ref.current.innerHTML = isEmpty
+        ? '<span style="opacity:0.35;font-style:italic">Empty</span>'
+        : html;
     };
-
-    updateHTML();
-    editor.on("update", updateHTML);
-    return () => { editor.off("update", updateHTML); };
+    update();
+    editor.on("update", update);
+    return () => { editor.off("update", update); };
   }, [editor]);
 
-  return (
-    <div
-      ref={ref}
-      className="text-xs text-muted-foreground px-2 py-1 min-h-[24px] pointer-events-none"
-      aria-hidden="true"
-    />
-  );
+  return <div ref={ref} className="hf-zone__preview-inner" aria-hidden="true" />;
 }
 
-/**
- * Renders a visual clone of the editor content for pages 2+.
- * Uses the editor's HTML output positioned with a negative offset
- * so only the relevant "slice" is visible through the viewport.
- */
+// ─── StaticMirror — read-only mirror for pages 2+ ────────────────────────────
+
+function StaticMirror({ editor }: { editor: Editor | null }) {
+  const ref = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!editor || !ref.current) return;
+    const update = () => { if (ref.current) ref.current.innerHTML = editor.getHTML(); };
+    update();
+    editor.on("update", update);
+    return () => { editor.off("update", update); };
+  }, [editor]);
+
+  return <div ref={ref} className="hf-zone__mirror-content" aria-hidden="true" />;
+}
+
+// ─── ContentMirror — body content for pages 2+ ───────────────────────────────
+// Uses transform (not marginTop) so nodes at page boundaries aren't clipped.
+
 function ContentMirror({
   editor,
   offset,
+  viewportHeight,
 }: {
   editor: Editor | null;
   offset: number;
@@ -272,27 +318,20 @@ function ContentMirror({
 
   useEffect(() => {
     if (!editor || !ref.current) return;
-
-    const updateHTML = () => {
-      if (ref.current) {
-        ref.current.innerHTML = editor.getHTML();
-      }
-    };
-
-    updateHTML();
-    editor.on("update", updateHTML);
-    return () => { editor.off("update", updateHTML); };
+    const update = () => { if (ref.current) ref.current.innerHTML = editor.getHTML(); };
+    update();
+    editor.on("update", update);
+    return () => { editor.off("update", update); };
   }, [editor]);
 
   return (
-    <div
-      ref={ref}
-      className="prose prose-sm dark:prose-invert max-w-none px-8 py-6 pointer-events-none select-none"
-      style={{
-        position: "relative",
-        top: `-${offset}px`,
-      }}
-      aria-hidden="true"
-    />
+    <div style={{ height: `${viewportHeight}px`, overflow: "hidden", position: "relative" }}>
+      <div
+        ref={ref}
+        className="prose prose-sm dark:prose-invert max-w-none px-8 py-6 pointer-events-none select-none"
+        style={{ position: "absolute", top: 0, left: 0, right: 0, transform: `translateY(-${offset}px)` }}
+        aria-hidden="true"
+      />
+    </div>
   );
 }
