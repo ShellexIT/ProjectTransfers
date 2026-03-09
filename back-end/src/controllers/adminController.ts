@@ -310,9 +310,18 @@ export class AdminController {
                 return;
             }
 
-            const filename = document.documentName.endsWith(".docx")
+            const mimeTypeMap: Record<string, string> = {
+                'text/csv': '.csv',
+                'application/vnd.ms-excel': '.xls',
+                'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+                'application/msword': '.doc',
+                'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+            };
+            
+            const ext = mimeTypeMap[document.mimeType] || '.docx';
+            const filename = document.documentName.toLowerCase().endsWith(ext)
                 ? document.documentName
-                : `${document.documentName}.docx`;
+                : `${document.documentName}${ext}`;
 
             res.setHeader("Content-Type", document.mimeType || "application/vnd.openxmlformats-officedocument.wordprocessingml.document");
             res.setHeader("Content-Disposition", `attachment; filename="${filename}"`);
