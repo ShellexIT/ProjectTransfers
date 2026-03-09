@@ -13,6 +13,9 @@ import { useFormGeneration } from "../../hooks/useFormGeneration";
 import { useAuthContext } from "../../context/authContext";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { ChevronLeft } from "lucide-react";
+import { renderAsync } from "docx-preview";
+import DocumentPreviewModal from "./DocumentPreviewModal";
+import { documentApiService } from "../../services/documentApi";
 import {
   Table,
   TableHeader,
@@ -35,6 +38,9 @@ import type {
   RepeatedFieldsState,
   DocumentProcessingState,
 } from "../../types/document";
+
+
+
 
 interface DocumentSelectionFormPropsExtended extends DocumentSelectionFormProps {
   projects: Project[];
@@ -59,6 +65,37 @@ type FolderNode = {
   files: SourceDocument[];
 };
 
+type PreviewRequest = {
+  sourceDocument: SourceDocument;
+  outputName: string;
+  placeholderData: Record<string, string>;
+  projectId?: string;
+  parentId?: string;
+  title: string;
+  loadingDocumentId?: string | null;
+  alertOnMissingUser?: boolean;
+};
+
+type SelectedDocumentSubmission = {
+  sourceDocument: SourceDocument;
+  formData: DocumentFormData;
+  placeholderData: Record<string, string>;
+};
+
+type DraftTemplate = {
+  id: string;
+  name: string;
+  formData?: DocumentFormData;
+};
+
+const mergeFormData = (
+  fallback: DocumentFormData,
+  incoming?: Partial<DocumentFormData>
+): DocumentFormData => ({
+  ...fallback,
+  ...(incoming || {}),
+});
+
 const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   onNext,
   onNextMultiple,
@@ -80,6 +117,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
   const [isProcessingCompletion, setIsProcessingCompletion] = useState(false);
   const [isCheckingRepeatedFields, setIsCheckingRepeatedFields] = useState(false);
   const [bulkDestinationFolder, setBulkDestinationFolder] = useState("");
+  const [previewingDocumentId, setPreviewingDocumentId] = useState<string | null>(null);
   const [repeatedFieldsState, setRepeatedFieldsState] = useState<RepeatedFieldsState>({
     hasRepeatedFields: false,
     fields: [],
@@ -87,6 +125,40 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     commonData: {},
     userChoice: null,
   });
+  const [previewState, setPreviewState] = useState({
+    isOpen: false,
+    isLoading: false,
+    error: null as string | null,
+    title: "",
+    html: "",
+  })
+
+  const closePreview = () => {
+    setPreviewState((prev) => ({...prev, isOpen: false}));
+  }
+
+  const getSourceDocument = async (sourceDocument: SourceDocument): Promise<File> => {
+    const response = await fetch(
+      `/api/data-fetching/templates/${encodeURIComponent(sourceDocument.fileName)}`, {
+        method: 'GET',
+        headers: {
+           Accept: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        },
+        credentials: 'include',
+      }
+    );
+
+    if (!response.ok) throw new Error(`Failed to fetch document for preview: ${response.status}`);
+    const blob = await response.blob();
+
+    return new File([blob], sourceDocument.fileName, { 
+      type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+  });
+  };
+
+  
+
+  
 
   // Refs to prevent infinite loops
   const isExtractingRef = useRef(false);
@@ -129,7 +201,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     }
   }, [onNext]);
 
-  const wrappedOnNextMultiple = useCallback(async (docs: any[]) => {
+  const wrappedOnNextMultiple = useCallback(async (docs: SelectedDocumentSubmission[]) => {
     if (onNextMultiple) {
       await onNextMultiple(docs);
     }
@@ -181,27 +253,36 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
       const templateName = draftData.templateName;
       if (!templateName) return;
 
-      const matchingDoc = documents.find(d => d.fileName === templateName);
-      if (matchingDoc) {
+      const matchingDoc = documents.find((d) => d.fileName === templateName);
+      if (!matchingDoc) return;
+      const existing = getDocumentState(matchingDoc.id);
+      if (existing) {
         updateDocumentState(matchingDoc.id, {
           isSelected: true,
-          formData: draftData.selectedDocumentFormData || {},
+          formData: mergeFormData(
+            existing.formData,
+            draftData.selectedDocumentFormData as Partial<DocumentFormData> | undefined
+          ),
           initialData: draftData.data,
         });
         setCurrentFormIndex(0);
       }
     } else if (type === 'consolidated' || type === 'batch-separate') {
-      const templates = draftData.templates as { id: string, name: string, formData?: any }[];
+      const templates = draftData.templates as DraftTemplate[];
       if (templates && templates.length > 0) {
         const templateDataMap = new Map(templates.map(t => [t.name, t]));
         const templateNames = new Set(templates.map(t => t.name));
 
         documents.forEach(doc => {
           const draftTemplate = templateDataMap.get(doc.fileName);
-          if (draftTemplate) {
+          const docState = getDocumentState(doc.id);
+          if (draftTemplate && docState) {
             updateDocumentState(doc.id, {
               isSelected: true,
-              formData: draftTemplate.formData || {},
+              formData: mergeFormData(
+                docState.formData,
+                draftTemplate.formData as Partial<DocumentFormData> | undefined
+              )
             });
           }
         });
@@ -524,6 +605,102 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     total: getSelectedDocuments().length,
   };
 
+  const previewDocument = useCallback(
+  async ({
+    sourceDocument,
+    outputName,
+    placeholderData,
+    projectId,
+    parentId,
+    title,
+    loadingDocumentId = null,
+    alertOnMissingUser = false,
+  }: PreviewRequest) => {
+    if (!user?.id) {
+      if (alertOnMissingUser) {
+        alert(t("DocumentsPage.errors.user_not_authenticated"));
+      }
+      return;
+    }
+
+    const container = window.document.createElement("div");
+
+    if (loadingDocumentId) {
+      setPreviewingDocumentId(loadingDocumentId);
+    }
+
+    setPreviewState({
+      isOpen: true,
+      isLoading: true,
+      error: null,
+      title,
+      html: "",
+    });
+
+    try {
+      const sourceFile = await getSourceDocument(sourceDocument);
+
+      const blob = await documentApiService.createDocument({
+        document_name: `${outputName}-preview`,
+        file: sourceFile,
+        data: placeholderData || {},
+        userId: user.id,
+        projectId,
+        parentId,
+        previewOnly: true,
+      });
+
+      await renderAsync(blob, container, undefined, { inWrapper: false });
+      setPreviewState((prev) => ({ ...prev, html: container.innerHTML }));
+    } catch (err) {
+      const message =
+        err instanceof Error ? err.message : t("DocumentsPage.preview_modal.error_generic");
+      setPreviewState((prev) => ({ ...prev, error: message }));
+    } finally {
+      setPreviewState((prev) => ({ ...prev, isLoading: false }));
+      if (loadingDocumentId) {
+        setPreviewingDocumentId(null);
+      }
+    }
+  },
+  [user?.id, t]
+);
+
+const handleConsolidatedPreview = useCallback(
+  async (documentId: string, data: Record<string, string>) => {
+    const selected = getSelectedDocuments().find((d) => d.document.id === documentId);
+    if (!selected) return;
+
+    await previewDocument({
+      sourceDocument: selected.document,
+      outputName: selected.formData.fileName || selected.document.fileName,
+      placeholderData: data,
+      projectId: selected.formData.projectId,
+      parentId: selected.formData.parentId,
+      title: selected.document.fileName,
+      loadingDocumentId: documentId,
+      alertOnMissingUser: false,
+    });
+  },
+  [getSelectedDocuments, previewDocument]
+);
+
+const handlePreview = useCallback(
+  async (placeholderData: Record<string, string>) => {
+    if (!currentDocument) return;
+
+    await previewDocument({
+      sourceDocument: currentDocument.document,
+      outputName: currentDocument.formData.fileName || currentDocument.document.fileName,
+      placeholderData,
+      projectId: currentDocument.formData.projectId,
+      parentId: currentDocument.formData.parentId,
+      title: currentDocument.document.fileName,
+      alertOnMissingUser: true,
+    });
+  },
+  [currentDocument, previewDocument]
+);
   // Loading state
   if (isLoading) {
     return (
@@ -632,6 +809,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             draftId={resumeDraft?.id}
             enableAutoSave={true}
             onDraftChange={handleDraftChange}
+            onPreviewDocument={handleConsolidatedPreview}
+            isPreviewingDocumentId={previewingDocumentId}
           />
         </div>
       )}
@@ -741,6 +920,8 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
               placeholderMeta={currentDocument.placeholderMeta || null}
               onSubmit={(data) => handleDynamicFormSubmit(currentDocument.document.id, data)}
               onCancel={() => handleDynamicFormCancel(currentDocument.document.id)}
+              onPreview= {handlePreview}
+              isPreviewing={previewState.isOpen && previewState.isLoading}
               templateName={currentDocument.document.fileName}
               isSubmitting={isLoading}
               currentUserName={user?.username || ""}
@@ -1144,6 +1325,14 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             </div>
           </>
         )}
+        <DocumentPreviewModal
+            isOpen={previewState.isOpen}
+            title={previewState.title}
+            html={previewState.html}
+            isLoading={previewState.isLoading}
+            error={previewState.error}
+            onClose={closePreview}
+                />
     </div>
   );
 };

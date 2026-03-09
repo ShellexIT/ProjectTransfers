@@ -115,6 +115,15 @@
             "documents": "Documents",
             "folders": "Folders"
         },
+        "preview_modal": {
+           "title": "Document Preview",
+            "loading": "Loading preview...",
+            "unsupported": "Preview is only available for .docx files.",
+            "error": "Failed to load preview.",
+            "error_generic": "Failed to preview document.",
+            "loading_for_document": "Loading {{documentName}}...",
+            "preview_document": "Preview {{documentName}}" 
+        },
         "document_list": {
             "previous": "Previous",
             "next": "Next",
@@ -186,6 +195,7 @@
             "deleting": "Deleting..."
         },
         "loading_archived_documents": "Loading archived documents...",
+        
         "table": {
             "name": "Document Name",
             "type": "File Type",

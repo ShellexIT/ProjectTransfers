@@ -7,6 +7,7 @@ import type { RepeatedField, PlaceholderFieldMeta } from "../../types/document";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import { useLanguageContext } from "../../context/LanguageContext";
 
+
 interface DocumentPlaceholders {
   documentId: string;
   documentName: string;
@@ -23,6 +24,9 @@ interface ConsolidatedPlaceholderFormProps {
   // eslint-disable-next-line no-unused-vars
   onSubmit: (allData: Record<string, Record<string, string>>) => void;
   onCancel: () => void;
+  // eslint-disable-next-line no-unused-vars
+  onPreviewDocument?: (documentId: string, data: Record<string, string>) => void | Promise<void>;
+  isPreviewingDocumentId?: string | null;
   currentUserName?: string;
   initialData?: { common: Record<string, string>; documents: Record<string, Record<string, string>> };
   draftId?: number;
@@ -101,8 +105,8 @@ function HelpTooltip({ text }: { text: string }) {
 
 
 const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = ({
-  commonFields, documents, onSubmit, onCancel, currentUserName,
-  initialData, draftId, enableAutoSave, onDraftChange
+  commonFields, documents, onSubmit, onCancel, onPreviewDocument, isPreviewingDocumentId,
+  currentUserName, initialData, draftId, enableAutoSave, onDraftChange,
 }) => {
   const { t } = useLanguageContext();
   const metaMap = React.useMemo(() => buildCombinedMetaMap(documents), [documents]);
@@ -201,6 +205,14 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
     setDocumentFormData((prev) => ({ ...prev, [docId]: { ...prev[docId], ...updates } }));
   };
 
+  const buildAllData = () => {
+    const allData: Record<string, Record<string, string>> = {};
+    documents.forEach((doc) => {
+      allData[doc.documentId] = { ...commonFormData, ...documentFormData[doc.documentId] };
+    });
+    return allData;
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     const emptyCommon = commonFields.filter(f => { const m = metaMap.get(f.placeholder); if (m?.fieldType === "checkbox") return false; if (m && !m.required) return false; return !commonFormData[f.placeholder]?.trim(); });
@@ -209,9 +221,7 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
       const empty = doc.uniquePlaceholders.filter(p => { const m = metaMap.get(p); if (m?.fieldType === "checkbox") return false; if (m && !m.required) return false; return !documentFormData[doc.documentId]?.[p]?.trim(); });
       if (empty.length > 0) { alert(t("DocumentsPage.placeholder_form.validation.empty_document_fields", { documentName: doc.documentName, fields: empty.join(", ") })); return; }
     }
-    const allData: Record<string, Record<string, string>> = {};
-    documents.forEach(doc => { allData[doc.documentId] = { ...commonFormData, ...documentFormData[doc.documentId] }; });
-    onSubmit(allData);
+    onSubmit(buildAllData());
   };
 
   // ─── Render a rich field ──────────────────────────────────────────────
@@ -339,17 +349,42 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
                   <p className="text-xs text-muted-foreground mt-1">{t("DocumentsPage.placeholder_form.consolidated.applied_to_all_templates")}</p>
                 </div>
               )}
-              {commonOtherFields.map((p) => { const field = commonFields.find(f => f.placeholder === p); if (!field) return null;
+              {commonOtherFields.map((p) => {
+                const field = commonFields.find(f => f.placeholder === p);
+                if (!field) return null;
                 return renderRichField(p, commonFormData[p] || "", (v) => handleCommonFieldChange(p, v), metaMap);
               })}
             </div>
           </div>
         )}
 
+        {/* Preview buttons */}
+        {onPreviewDocument && (
+          <div className="flex flex-wrap gap-2">
+            {documents.map((doc) => (
+              <button
+                key={doc.documentId}
+                type="button"
+                onClick={() => {
+                  const allData = buildAllData();
+                  onPreviewDocument(doc.documentId, allData[doc.documentId] || {});
+                }}
+                disabled={isPreviewingDocumentId === doc.documentId}
+                className="h-9 px-3 border border-[#9B9A30]/50 text-[#9B9A30] rounded-md hover:bg-[#9B9A30]/10 disabled:opacity-50"
+              >
+                {isPreviewingDocumentId === doc.documentId
+                  ? t("DocumentsPage.preview_modal.loading_for_document", { documentName: doc.documentName })
+                  : t("DocumentsPage.preview_modal.preview_document", { documentName: doc.documentName })}
+              </button>
+            ))}
+          </div>
+        )}
+
         {/* Document-specific fields */}
         {documents.map((doc, i) => {
           if (doc.uniquePlaceholders.length === 0) return null;
-          const docMetaMap = new Map([...metaMap]); if (doc.placeholderMeta) doc.placeholderMeta.forEach(m => docMetaMap.set(m.key, m));
+          const docMetaMap = new Map([...metaMap]);
+          if (doc.placeholderMeta) doc.placeholderMeta.forEach(m => docMetaMap.set(m.key, m));
           const hasDocMeta = docMetaMap.size > 0;
           const { dateFields, otherFields } = groupPlaceholders(doc.uniquePlaceholders, docMetaMap);
           const hasLegacyDate = !hasDocMeta && Object.keys(dateFields).length > 0;

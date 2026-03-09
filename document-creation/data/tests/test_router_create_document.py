@@ -459,3 +459,42 @@ async def test_create_document_os_error_wrapped(mock_request):
             assert excinfo.value.status_code == 500
             assert "Internal server error" in excinfo.value.detail
             assert "Permission denied" in excinfo.value.detail
+
+# Test document is not sent to backend when previewOnly is True
+@pytest.mark.asyncio
+async def test_create_document_preview_only_skips_backend_storage(mock_request):
+    good_json = json.dumps({"date": "2026-03-03"})
+    file = DummyUploadFile("template.docx", b"dummy docx content")
+
+    with tempfile.NamedTemporaryFile(mode='w', suffix='.docx', delete=False) as tmp:
+        tmp_path = tmp.name
+        tmp.write("test content")
+
+    try:
+        with patch("routers.create_document.populate_fields") as mock_populate:
+            mock_populate.return_value = tmp_path
+
+            with patch("routers.create_document.os.path.exists") as mock_exists:
+                mock_exists.return_value = True
+
+                with patch("routers.create_document.send_document_to_backend") as mock_send:
+                    mock_send.return_value = True
+
+                    response = await create_document(
+                        request=mock_request,
+                        document_name="test_doc",
+                        file=file,
+                        data=good_json,
+                        userId=123,
+                        previewOnly=True  
+                    )
+
+                    assert isinstance(response, FileResponse)
+                    assert response.path == tmp_path
+                    
+                    
+                    mock_send.assert_not_called()
+
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)

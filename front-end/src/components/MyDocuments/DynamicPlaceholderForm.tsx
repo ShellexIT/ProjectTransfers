@@ -1,7 +1,7 @@
 import React, { useState, useMemo, useCallback } from "react";
 import { useAutoSave } from "../../hooks/useAutoSave";
 import {
-  CheckCircle2, Info, Wand2,
+  CheckCircle2, Info, Wand2, Eye,
   Type, Hash, Calendar, ChevronDown, ToggleLeft, AlignLeft,
 } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
@@ -15,6 +15,9 @@ interface DynamicPlaceholderFormProps {
   onCancel: () => void;
   templateName: string;
   isSubmitting?: boolean;
+  isPreviewing?: boolean;
+  // eslint-disable-next-line no-unused-vars
+  onPreview?: (data: Record<string, string>) => void;
   currentUserName?: string;
   language?: string;
   initialData?: Record<string, string>;
@@ -160,7 +163,8 @@ function HelpTooltip({ text }: { text: string }) {
 
 const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
   placeholders, placeholderMeta, onSubmit, onCancel, templateName,
-  isSubmitting = false, currentUserName, language, initialData,
+  isSubmitting = false, isPreviewing = false, onPreview,
+  currentUserName, language, initialData,
   selectedDocumentFormData, batchContext, initialDraftId,
   enableAutoSave = true, onDraftChange,
 }) => {
@@ -399,6 +403,17 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
             className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed">
             {t('DocumentsPage.placeholder_form.cancel_button')}
           </button>
+
+          <button type="button" onClick={() => onPreview?.(formData)}
+            disabled={isSubmitting || isPreviewing || !onPreview}
+            className="w-full sm:w-48 h-10 border border-[#9B9A30]/50 text-[#9B9A30] bg-card rounded-lg font-medium hover:bg-[#9B9A30]/10 hover:border-[#9B9A30] transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
+            {isPreviewing ? (
+              <><div className="animate-spin rounded-full h-4 w-4 border-b-2 border-foreground" />{t("DocumentsPage.preview_modal.loading")}</>
+            ) : (
+              <><Eye className="w-4 h-4" />{t("DocumentsPage.table.preview")}</>
+            )}
+          </button>
+
           <button type="submit" disabled={isSubmitting}
             className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2">
             {isSubmitting ? (
