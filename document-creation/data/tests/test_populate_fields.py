@@ -8,6 +8,10 @@ from unittest.mock import patch
 from services.populate_fields import populate_fields, _replace_keep_formatting, _scan_table
 from fastapi import HTTPException
 from docx import Document
+import csv
+import openpyxl
+import xlrd
+import xlwt
 
 # This patches the write_log used in the service to avoid side effects during testing
 @pytest.fixture(autouse=True)
@@ -59,6 +63,63 @@ async def test_populate_fields_invalid_doc_raises_http_exception():
         await populate_fields(upload, {})
     # service wraps parsing errors as HTTPException with status 500
     assert excinfo.value.status_code == 500
+
+
+@pytest.mark.asyncio
+async def test_populate_fields_csv(tmp_path):
+    csv_content = "Name,${name}\nAge,${age}"
+    tmp_doc = tmp_path / "template.csv"
+    tmp_doc.write_text(csv_content, encoding="utf-8")
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "template.csv")
+    data = {"name": "Bob", "age": "30"}
+    
+    result = await populate_fields(upload, data)
+    tmp_file = next(iter(result))
+    
+    with open(tmp_file, "r", encoding="utf-8") as f:
+        content = f.read()
+    assert "Bob" in content
+    assert "30" in content
+    assert "${name}" not in content
+    assert "${age}" not in content
+    os.remove(tmp_file)
+
+@pytest.mark.asyncio
+async def test_populate_fields_xlsx(tmp_path):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws["A1"] = "Hello ${name}"
+    tmp_doc = tmp_path / "template.xlsx"
+    wb.save(tmp_doc)
+    
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "template.xlsx")
+    data = {"name": "Charlie"}
+    
+    result = await populate_fields(upload, data)
+    tmp_file = next(iter(result))
+    
+    wb2 = openpyxl.load_workbook(tmp_file)
+    assert wb2.active["A1"].value == "Hello Charlie"
+    os.remove(tmp_file)
+
+@pytest.mark.asyncio
+async def test_populate_fields_xls(tmp_path):
+    wb = xlwt.Workbook()
+    ws = wb.add_sheet("Sheet 1")
+    ws.write(0, 0, "Yo ${name}")
+    tmp_doc = tmp_path / "template.xls"
+    wb.save(tmp_doc)
+    
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "template.xls")
+    data = {"name": "Dave"}
+    
+    result = await populate_fields(upload, data)
+    tmp_file = next(iter(result))
+    
+    wb2 = xlrd.open_workbook(tmp_file)
+    ws2 = wb2.sheet_by_index(0)
+    assert ws2.cell_value(0, 0) == "Yo Dave"
+    os.remove(tmp_file)
 
 
 def test_replace_keep_formatting_simple():
