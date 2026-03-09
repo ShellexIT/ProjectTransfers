@@ -61,9 +61,9 @@ function createAutoColorExtension(getDefaultColor: () => string) {
       return [
         new Plugin({
           key: new PluginKey("autoTextColor"),
-          appendTransaction: (transactions, _oldState, newState) => {
+          appendTransaction: (transactions: any[], _oldState: any, newState: any) => {
             // Only process if there was a typing change
-            const hasTextChange = transactions.some((tr) => tr.docChanged && !tr.getMeta("preventAutoColor"));
+            const hasTextChange = transactions.some((tr: any) => tr.docChanged && !tr.getMeta("preventAutoColor"));
             if (!hasTextChange) return null;
 
             const tr = newState.tr;
@@ -71,11 +71,11 @@ function createAutoColorExtension(getDefaultColor: () => string) {
             const defaultColor = getDefaultColor();
 
             // Walk through the document and add color to text that doesn't have it
-            newState.doc.descendants((node, pos) => {
+            newState.doc.descendants((node: any, pos: number) => {
               if (node.isText) {
                 const marks = node.marks;
                 const hasColorMark = marks.some(
-                  (mark) => mark.type.name === "textStyle" && mark.attrs.color
+                  (mark: any) => mark.type.name === "textStyle" && mark.attrs.color
                 );
 
                 // If text doesn't have a color mark, add the default one
@@ -316,7 +316,7 @@ export default function TemplateBuilderPage() {
         class: "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px] px-8 py-6",
       },
     },
-    onUpdate: ({ editor }) => {
+    onUpdate: ({ editor }: { editor: any }) => {
       const storage = editor.storage.characterCount;
       setWordCount({
         words: storage?.words?.() ?? 0,
@@ -536,7 +536,7 @@ export default function TemplateBuilderPage() {
   const handleRemovePlaceholder = (key: string) => {
     if (!editor?.view) return;
     const { doc, tr } = editor.state;
-    doc.descendants((node, pos) => {
+    doc.descendants((node: any, pos: number) => {
       if (node.type.name === "placeholder" && node.attrs.key === key) {
         tr.delete(pos, pos + node.nodeSize);
         return false;
