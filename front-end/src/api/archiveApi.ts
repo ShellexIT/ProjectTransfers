@@ -182,7 +182,12 @@ export async function downloadArchivedDocument(documentId: number): Promise<void
     });
 
     const contentDisposition = response.headers["content-disposition"];
-    let filename = `archived_document_${documentId}.docx`;
+    const mimeType = response.headers["content-type"] || "application/octet-stream";
+    let extension = '.docx';
+    if (mimeType.includes('csv')) extension = '.csv';
+    else if (mimeType.includes('ms-excel')) extension = '.xls';
+    else if (mimeType.includes('spreadsheetml')) extension = '.xlsx';
+    let filename = `archived_document_${documentId}${extension}`;
 
     if (contentDisposition) {
       const match = contentDisposition.match(/filename="(.+)"/);
