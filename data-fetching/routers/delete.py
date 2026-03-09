@@ -13,7 +13,7 @@ async def delete_doc(
     filename: str = Query(..., description="Name of file to delete"),
     relative_path: Optional[str] = Query(None, description="Relative path within network drive")
 ):
-    """Delete a .doc or .docx file from the network drive.
+    """Delete a template file from the network drive.
 
     Environmental configuration:
     - NETWORK_DRIVE_PATH: path to delete files from (defaults to /sharedFiles)
