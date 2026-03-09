@@ -34,6 +34,14 @@
         },
         "drafts": {
             "title": "Continue where you left off"
+        },
+        "notifications": {
+            "shared_title": "New documents shared with you",
+            "shared_subtitle_one": "1 new document has been shared with you.",
+            "shared_subtitle_other": "{{count}} new documents have been shared with you.",
+            "shared_by": "Shared by {{email}}",
+            "dismiss": "Dismiss",
+            "view_documents": "View Documents"
         }
     },
     "TemplatesPage": {

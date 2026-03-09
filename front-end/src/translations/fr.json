@@ -34,6 +34,14 @@
         },
         "drafts": {
             "title": "Reprendre mon travail"
+        },
+        "notifications": {
+            "shared_title": "Nouveaux documents partagés avec vous",
+            "shared_subtitle_one": "1 nouveau document a été partagé avec vous.",
+            "shared_subtitle_other": "{{count}} nouveaux documents ont été partagés avec vous.",
+            "shared_by": "Partagé par {{email}}",
+            "dismiss": "Ignorer",
+            "view_documents": "Voir les Documents"
         }
     },
     "TemplatesPage": {
