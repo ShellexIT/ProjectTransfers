@@ -1038,14 +1038,15 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
                                               </label>
                                               <input
                                                 type="text"
-                                                value={docState.formData.fileName.replace(".docx", "")}
-                                                onChange={(e) =>
+                                                value={docState.formData.fileName.replace(/\.(docx?|csv|xlsx?)$/i, "")}
+                                                onChange={(e) => {
+                                                  const ext = row.fileName.match(/\.[^.]+$/)?.[0].toLowerCase() ?? '.docx';
                                                   handleDocumentSettingChange(
                                                     row.id,
                                                     "fileName",
-                                                    e.target.value + ".docx"
-                                                  )
-                                                }
+                                                    e.target.value + ext
+                                                  );
+                                                }}
                                                 className={`w-full h-9 px-3 border rounded-md focus:outline-none focus:ring-2  dark:bg-background/40 focus:ring-ring bg-card text-foreground text-sm ${namingConflicts[row.id]
                                                   ? "border-destructive focus:ring-destructive"
                                                   : "border-border"
