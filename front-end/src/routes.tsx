@@ -17,6 +17,7 @@ import { requireAdminLoader } from './loaders/adminLoader';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import UserManagement from './pages/Admin/UserManagement';
 import DocumentAccessControl from './pages/Admin/DocumentAccessControl';
+import SystemSettings from './pages/Admin/SystemSettings';
 
 // Layout
 import DashboardLayout from './components/layouts/DashboardLayout';
@@ -124,6 +125,12 @@ export const router = createBrowserRouter([
             path: "/admin/documents",
             loader: requireAdminLoader,
             element: <DocumentAccessControl />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/admin/settings",
+            loader: requireAdminLoader,
+            element: <SystemSettings />,
             errorElement: <RouteErrorBoundary />,
           },
         ],
