@@ -162,7 +162,11 @@ class DocumentApiService {
     const blob = await response.blob();
     const contentDisposition = response.headers.get('Content-Disposition');
     const mimeType = response.headers.get('Content-Type') || 'application/octet-stream';
-    let filename = `document_${documentId}.docx`;
+    let extension = '.docx';
+    if (mimeType.includes('csv')) extension = '.csv';
+    else if (mimeType.includes('ms-excel')) extension = '.xls';
+    else if (mimeType.includes('spreadsheetml')) extension = '.xlsx';
+    let filename = `document_${documentId}${extension}`;
 
     if (contentDisposition) {
       const match = contentDisposition.match(/filename="(.+)"/);
