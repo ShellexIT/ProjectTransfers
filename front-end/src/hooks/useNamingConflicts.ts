@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import type { DocumentProcessingState } from "../types/document";
 
 const normalizeFileName = (name: string) =>
-  name.replace(/\.docx$/i, "").trim().toLowerCase();
+  name.replace(/\.(docx?|csv|xlsx?)$/i, "").trim().toLowerCase();
 
 export const useNamingConflicts = (
   documentsProcessingState: DocumentProcessingState[],
@@ -26,7 +26,7 @@ export const useNamingConflicts = (
     Object.entries(seen).forEach(([name, ids]) => {
       if (ids.length > 1) {
         ids.forEach((id) => {
-          conflicts[id] = `A selected document is already using the name "${name}.docx"`;
+          conflicts[id] = `A selected document is already using the name "${name}"`;
         });
       }
     });
@@ -35,8 +35,8 @@ export const useNamingConflicts = (
     selected.forEach((s) => {
       const n = normalizeFileName(s.formData.fileName || "");
       if (!n) return;
-      if (existingFileNames.has(`${n}.docx`.toLowerCase()) || existingFileNames.has(n)) {
-        conflicts[s.document.id] = `A document named "${n}.docx" already exists. Please choose a different name.`;
+      if (existingFileNames.has(`${n}.docx`.toLowerCase()) || existingFileNames.has(`${n}.csv`.toLowerCase()) || existingFileNames.has(`${n}.xlsx`.toLowerCase()) || existingFileNames.has(`${n}.xls`.toLowerCase()) || existingFileNames.has(n)) {
+        conflicts[s.document.id] = `A document named "${n}" already exists. Please choose a different name.`;
       }
     });
 
