@@ -22,6 +22,12 @@ export interface MoveDocumentRequest {
   projectId: number | null;
 }
 
+// interface for move document request
+export interface MoveDocumentRequest {
+  documentId: number;
+  projectId: number | null;
+}
+
 class DocumentApiService {
   // private baseUrl = 'http://localhost:6001';
   private baseUrl = '/api/document-creation'; // Proxy path for frontend, this should later be sent to the back-end service instead of directly to document-creation

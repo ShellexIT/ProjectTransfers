@@ -4,7 +4,6 @@ import { setSessionCookie, clearSessionCookie } from "../services/sessionService
 import logger from "../config/logger.config";
 
 
-
 export class AzureAdController {
   constructor(private readonly azureAdService: AzureAdService) { }
 

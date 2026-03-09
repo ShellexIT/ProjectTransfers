@@ -5,7 +5,6 @@ import { LoginDTO } from "../dto/loginDTO";
 import { clearSessionCookie, setSessionCookie } from "../services/sessionService";
 import logger from "../config/logger.config";
 
-
 export class AuthController {
 
   public async register(req: Request, res: Response): Promise<void> {
@@ -132,7 +131,6 @@ export class AuthController {
       // No token provided - just return 401 (no cookie to clear)
       if (!token) {
         logger.debug("No session token provided");
-        logger.debug("No session token provided");
         res.status(401).json({ error: "No session token provided" });
         return;
       }
@@ -140,7 +138,7 @@ export class AuthController {
       // Look up session in database
       const session = await container.sessionRepository.findById(token);
 
-      if (!session) { 
+      if (!session) {
         logger.warn("Invalid session token - clearing cookie");
         clearSessionCookie(res);
         res.status(401).json({ error: "Invalid session token" });
