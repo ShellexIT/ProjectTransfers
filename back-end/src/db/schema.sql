@@ -9,27 +9,42 @@
 -- -------------------------------------------------------------
 -- Users
 -- -------------------------------------------------------------
-CREATE TABLE IF NOT EXISTS "user" (
-    id SERIAL PRIMARY KEY,
-    email TEXT NOT NULL,
-    username TEXT NOT NULL,
-    password_hash TEXT,                                 -- NULL for azure_ad users
-    email_verified BOOLEAN NOT NULL DEFAULT FALSE,
-    auth_provider TEXT NOT NULL DEFAULT 'local',
-    azure_ad_id TEXT,
-    display_name TEXT,
-    azure_groups JSONB DEFAULT '[]'::jsonb,
-    role TEXT DEFAULT 'user',
-    last_login_at TIMESTAMP DEFAULT NOW(),
-    created_at TIMESTAMP DEFAULT NOW(),
+DO $$
+DECLARE
+    AUTH_LOCAL    CONSTANT TEXT := 'local';
+    AUTH_AZURE_AD CONSTANT TEXT := 'azure_ad';
+BEGIN
+    EXECUTE format($sql$
+        CREATE TABLE IF NOT EXISTS "user" (
+            id SERIAL PRIMARY KEY,
+            email TEXT NOT NULL,
+            username TEXT NOT NULL,
+            password_hash TEXT,                                 -- NULL for azure_ad users
+            email_verified BOOLEAN NOT NULL DEFAULT FALSE,
+            auth_provider TEXT NOT NULL DEFAULT %L,
+            azure_ad_id TEXT,
+            display_name TEXT,
+            azure_groups JSONB DEFAULT '[]'::jsonb,
+            role TEXT DEFAULT 'user',
+            last_login_at TIMESTAMP DEFAULT NOW(),
+            created_at TIMESTAMP DEFAULT NOW(),
 
-    CONSTRAINT user_azure_ad_id_unique UNIQUE (azure_ad_id),
-    CONSTRAINT user_auth_provider_check CHECK (auth_provider IN ('local', 'azure_ad')),
-    CONSTRAINT user_auth_data_check CHECK (
-        (auth_provider = 'local'    AND password_hash IS NOT NULL AND password_hash <> '') OR
-        (auth_provider = 'azure_ad' AND azure_ad_id   IS NOT NULL AND azure_ad_id   <> '')
-    )
-);
+            CONSTRAINT user_azure_ad_id_unique UNIQUE (azure_ad_id),
+            CONSTRAINT user_auth_provider_check CHECK (auth_provider IN (%L, %L)),
+            CONSTRAINT user_auth_data_check CHECK (
+                (auth_provider = %L AND password_hash IS NOT NULL AND password_hash <> '') OR
+                (auth_provider = %L AND azure_ad_id   IS NOT NULL AND azure_ad_id   <> '')
+            )
+        )
+    $sql$,
+        AUTH_LOCAL,       -- DEFAULT %L
+        AUTH_LOCAL,       -- IN (%L, ...)
+        AUTH_AZURE_AD,    -- IN (..., %L)
+        AUTH_LOCAL,       -- auth_data_check local branch
+        AUTH_AZURE_AD     -- auth_data_check azure branch
+    );
+END;
+$$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS user_email_provider_unique ON "user"(email, auth_provider);
 CREATE INDEX IF NOT EXISTS user_email_idx          ON "user"(email);
