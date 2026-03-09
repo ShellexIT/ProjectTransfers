@@ -1,5 +1,5 @@
 // services/documentService.ts
-import { DocumentRepository } from "../repositories/documentRepository";
+import { DocumentRepository, Document } from "../repositories/documentRepository";
 
 export class DocumentService {
   constructor(private readonly documentRepository: DocumentRepository) { }
@@ -54,28 +54,28 @@ export class DocumentService {
     for (const documentId of documentIds) {
       try {
         const document = await this.documentRepository.deleteDocument(documentId, userId);
-        
+
         if (document) {
-          results.push({ 
-            documentId, 
+          results.push({
+            documentId,
             success: true,
             documentName: document.documentName,
             fileSize: document.fileSize
           });
           successCount++;
         } else {
-          results.push({ 
-            documentId, 
-            success: false, 
-            error: 'Document not found or no permission' 
+          results.push({
+            documentId,
+            success: false,
+            error: 'Document not found or no permission'
           });
           failedCount++;
         }
       } catch (error: any) {
-        results.push({ 
-          documentId, 
-          success: false, 
-          error: error.message 
+        results.push({
+          documentId,
+          success: false,
+          error: error.message
         });
         failedCount++;
       }
@@ -86,6 +86,21 @@ export class DocumentService {
       failed: failedCount,
       results
     };
+  }
+
+  /**
+ * Move a document to a different project/folder
+ */
+  public async moveDocument(
+    documentId: number,
+    userId: number,
+    newProjectId: number | null
+  ): Promise<Document | null> {
+    return await this.documentRepository.moveDocument(
+      documentId,
+      userId,
+      newProjectId
+    );
   }
 
 }

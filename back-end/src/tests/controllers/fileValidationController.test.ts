@@ -19,6 +19,14 @@ vi.mock('../../config/logger.config', () => ({
 // Mock the service
 vi.mock('../../services/fileValidationService');
 
+// Mock the container
+vi.mock('../../container', () => ({
+  container: {
+    systemSettingsService: {
+      getSetting: vi.fn().mockResolvedValue('10'), // Mock 10MB limit
+    }
+  }
+}));
 describe('FileValidationController', () => {
   let mockRequest: Partial<Request>;
   let mockResponse: Partial<Response>;
@@ -29,7 +37,7 @@ describe('FileValidationController', () => {
     // Setup mock response
     jsonMock = vi.fn();
     statusMock = vi.fn().mockReturnValue({ json: jsonMock });
-    
+
     mockResponse = {
       status: statusMock,
       json: jsonMock
@@ -67,7 +75,7 @@ describe('FileValidationController', () => {
   });
 
   describe('validateAndProcess - File validation failures', () => {
-  const mockFile: MulterFile = {
+    const mockFile: MulterFile = {
       fieldname: 'document',
       originalname: 'test.pdf',
       encoding: '7bit',
@@ -128,12 +136,12 @@ describe('FileValidationController', () => {
   });
 
   describe('validateAndProcess - File save failures', () => {
-  const mockDocxFile: MulterFile = {
+    const mockDocxFile: MulterFile = {
       fieldname: 'document',
       originalname: 'valid-document.docx',
       encoding: '7bit',
       mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  buffer: Buffer.from('mock docx content'),
+      buffer: Buffer.from('mock docx content'),
       size: 2048,
       stream: {} as any,
       destination: '',
@@ -200,12 +208,12 @@ describe('FileValidationController', () => {
   });
 
   describe('validateAndProcess - Successful validation and save', () => {
-  const mockDocxFile: MulterFile = {
+    const mockDocxFile: MulterFile = {
       fieldname: 'document',
       originalname: 'report.docx',
       encoding: '7bit',
       mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  buffer: Buffer.from('mock docx content'),
+      buffer: Buffer.from('mock docx content'),
       size: 3072,
       stream: {} as any,
       destination: '',
@@ -313,12 +321,12 @@ describe('FileValidationController', () => {
 
   describe('validateAndProcess - Unexpected errors', () => {
     it('should handle unexpected errors gracefully', async () => {
-  const mockFile: MulterFile = {
+      const mockFile: MulterFile = {
         fieldname: 'document',
         originalname: 'error-test.docx',
         encoding: '7bit',
         mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  buffer: Buffer.from('content'),
+        buffer: Buffer.from('content'),
         size: 1024,
         stream: {} as any,
         destination: '',
@@ -347,12 +355,12 @@ describe('FileValidationController', () => {
     });
 
     it('should handle errors without message property', async () => {
-  const mockFile: MulterFile = {
+      const mockFile: MulterFile = {
         fieldname: 'document',
         originalname: 'test.docx',
         encoding: '7bit',
         mimetype: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-  buffer: Buffer.from('content'),
+        buffer: Buffer.from('content'),
         size: 512,
         stream: {} as any,
         destination: '',
@@ -383,7 +391,7 @@ describe('FileValidationController', () => {
 
   describe('validateAndProcess - File metadata handling', () => {
     it('should extract file size from uploaded file', async () => {
-  const largeFile: MulterFile = {
+      const largeFile: MulterFile = {
         fieldname: 'document',
         originalname: 'large-file.docx',
         encoding: '7bit',
@@ -424,7 +432,7 @@ describe('FileValidationController', () => {
     });
 
     it('should handle files with special characters in filename', async () => {
-  const specialFile: MulterFile = {
+      const specialFile: MulterFile = {
         fieldname: 'document',
         originalname: 'special-chars_@#$%.docx',
         encoding: '7bit',

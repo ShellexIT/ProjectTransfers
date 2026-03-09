@@ -15,6 +15,7 @@ export interface UserResponse {
   email: string;
   username: string;
   emailVerified: boolean;
+  role: string;
 }
 
 export class AuthService {
@@ -24,16 +25,16 @@ export class AuthService {
     private readonly verificationRepo: EmailVerificationRepository,
     private readonly passwordResetRepo: PasswordResetRepository
 
-  ) {}
+  ) { }
 
-  
+
   public async register(dto: RegisterDTO): Promise<UserResponse> {
-    
+
     if (!verifyEmailInput(dto.email)) {
       throw new Error("Invalid email format");
     }
 
-   
+
     const safe = await verifyPasswordNotPwned(dto.password);
     if (!safe) {
       throw new Error("Password is compromised (pwned). Please choose another.");
@@ -44,7 +45,7 @@ export class AuthService {
     const user = await this.userRepo.createUser(dto, passwordHash);
 
     const verificationCode = this.generateVerificationCode();
-    const expiresAt = Math.floor((Date.now() + 1000 * 60 * 10) / 1000); 
+    const expiresAt = Math.floor((Date.now() + 1000 * 60 * 10) / 1000);
     await this.verificationRepo.createRequest({
       userId: user.id,
       email: user.email,
@@ -57,7 +58,7 @@ export class AuthService {
     return this.buildUserResponse(user);
   }
 
- 
+
   public async login(dto: LoginDTO): Promise<{ user: UserResponse; sessionToken: string }> {
     const user = await this.userRepo.findByEmail(dto.email);
     if (!user) {
@@ -83,7 +84,7 @@ export class AuthService {
     };
   }
 
-  
+
   public async verifyEmailByCode(userId: number, code: string): Promise<void> {
     const request = await this.verificationRepo.findByUserIdAndCode(userId, code);
     if (!request) {
@@ -100,11 +101,11 @@ export class AuthService {
       throw new Error("User not found");
     }
 
-  
-    const code = randomInt(100000, 999999).toString();     
+
+    const code = randomInt(100000, 999999).toString();
     await this.passwordResetRepo.deleteByUserId(user.id);
 
-    const expiresAt = Math.floor(Date.now() / 1000) + 15 * 60; 
+    const expiresAt = Math.floor(Date.now() / 1000) + 15 * 60;
     await this.passwordResetRepo.createRequest({
       userId: user.id,
       email: user.email,
@@ -126,7 +127,7 @@ export class AuthService {
     const nowSec = Math.floor(Date.now() / 1000);
     if (request.expiresAt < nowSec) {
 
-        await this.passwordResetRepo.deleteById(request.id);
+      await this.passwordResetRepo.deleteById(request.id);
       throw new Error("Reset code has expired");
     }
 
@@ -140,10 +141,10 @@ export class AuthService {
     await this.passwordResetRepo.deleteById(request.id);
   }
 
-  
+
   private async createSessionForUser(userId: number): Promise<string> {
-    const token = randomBytes(32).toString("hex"); 
-    const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7; 
+    const token = randomBytes(32).toString("hex");
+    const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
 
     await this.sessionRepo.createSession({
       id: token,
@@ -159,13 +160,14 @@ export class AuthService {
     return randomInt(100000, 999999).toString();
   }
 
-  
+
   private buildUserResponse(user: any): UserResponse {
     return {
       id: user.id,
       email: user.email,
       username: user.username,
-      emailVerified: !!user.emailVerified
+      emailVerified: !!user.emailVerified,
+      role: user.role || 'user'
     };
   }
   public async resendVerification(userId: number): Promise<void> {

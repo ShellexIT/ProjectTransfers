@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach, Mock} from 'vitest';
+import { describe, it, expect, vi, beforeEach, Mock } from 'vitest';
 import { Request, Response, NextFunction } from 'express';
 
 
@@ -18,6 +18,8 @@ vi.mock('../../config/logger.config', () => ({
 vi.mock('../../container', () => ({
   container: {
     sessionRepository: { findById: vi.fn() as findByIdMock },
+    userRepository: { findById: vi.fn() },
+    systemSettingsService: { getSetting: vi.fn() },
   }
 }));
 
@@ -27,7 +29,7 @@ vi.mock('../../services/sessionService', () => ({
 
 import { authMiddleware } from '../../middlewares/authMiddleware';
 import { container } from '../../container';
-import { clearSessionCookie } from '../../services/sessionService'; 
+import { clearSessionCookie } from '../../services/sessionService';
 
 // type for the mocked functions
 type SessionEntity = {
@@ -99,6 +101,12 @@ describe('authMiddleware', () => {
       userId: 'user-456',
       expiresAt: now + 3600,
     });
+    (container.userRepository.findById as any).mockResolvedValue({
+      id: 'user-456',
+      email: 'test@example.com',
+      role: 'user',
+    });
+    (container.systemSettingsService.getSetting as any).mockResolvedValue(null);
 
     await authMiddleware(req as Request, res as Response, next);
 

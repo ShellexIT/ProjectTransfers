@@ -457,16 +457,20 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
           </div>
         ) : (
           <div className="space-y-4 mb-6">
-            {/* Calculate grouped fields */}
             {(() => {
-              const { dateFields, otherFields } = groupPlaceholders(placeholders);
-              const hasDateFields = Object.keys(dateFields).length > 0;
+              const { dateFields } = groupPlaceholders(placeholders);
+              const dateFieldKeys = new Set(
+                Object.values(dateFields).filter(Boolean) as string[]
+              );
+              let datepickerRendered = false;
 
-              return (
-                <>
-                  {/* Render date picker if we have date fields */}
-                  {hasDateFields && (
-                    <div className="form-group">
+              return placeholders.map((placeholder) => {
+                // If this is a date field, render the date picker at its position (once)
+                if (dateFieldKeys.has(placeholder)) {
+                  if (datepickerRendered) return null;
+                  datepickerRendered = true;
+                  return (
+                    <div key="date-picker-group" className="form-group">
                       <label
                         htmlFor="date-picker"
                         className="block text-sm font-medium text-foreground mb-1"
@@ -475,7 +479,6 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         <span className="text-destructive ml-1">*</span>
                       </label>
 
-                      {/* If we have all three date fields, use full date picker */}
                       {dateFields.year && dateFields.month && dateFields.day ? (
                         <input
                           id="date-picker"
@@ -488,7 +491,6 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                           required
                         />
                       ) : dateFields.year && dateFields.month ? (
-                        /* If only year and month, use month picker */
                         <input
                           id="date-picker"
                           type="month"
@@ -500,7 +502,6 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                           required
                         />
                       ) : dateFields.year ? (
-                        /* If only year, use year picker */
                         <input
                           id="date-picker"
                           type="number"
@@ -546,59 +547,58 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
                         ].filter(Boolean)}
                       </p>
                     </div>
-                  )}
+                  );
+                }
 
-                  {/* Render other fields */}
-                  {otherFields.map((placeholder) => (
-                    <div key={placeholder} className="form-group ">
-                      <label
-                        htmlFor={`field-${placeholder}`}
-                        className="block text-sm font-medium text-foreground mb-1"
-                      >
-                        {formatPlaceholderLabel(placeholder)}
-                        <span className="text-destructive ml-1">*</span>
-                      </label>
+                // Regular field
+                return (
+                  <div key={placeholder} className="form-group">
+                    <label
+                      htmlFor={`field-${placeholder}`}
+                      className="block text-sm font-medium text-foreground mb-1"
+                    >
+                      {formatPlaceholderLabel(placeholder)}
+                      <span className="text-destructive ml-1">*</span>
+                    </label>
 
-                      {shouldUseTextarea(placeholder) ? (
-                        <textarea
-                          id={`field-${placeholder}`}
-                          value={formData[placeholder]}
-                          onChange={(e) =>
-                            handleChange(placeholder, e.target.value)
-                          }
-                          className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground resize-y min-h-[80px] placeholder:text-muted-foreground"
-                          placeholder={t('DocumentsPage.placeholder_form.placeholder_text', {
-                            field: formatPlaceholderLabel(placeholder).toLowerCase()
-                          })}
-                          required
-                        />
-                      ) : (
-                        <input
-                          id={`field-${placeholder}`}
-                          type={getInputType(placeholder)}
-                          value={formData[placeholder]}
-                          onChange={(e) =>
-                            handleChange(placeholder, e.target.value)
-                          }
-                          className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground placeholder:text-muted-foreground"
-                          placeholder={t('DocumentsPage.placeholder_form.placeholder_text', {
-                            field: formatPlaceholderLabel(placeholder).toLowerCase()
-                          })}
-                          required
-                        />
-                      )}
+                    {shouldUseTextarea(placeholder) ? (
+                      <textarea
+                        id={`field-${placeholder}`}
+                        value={formData[placeholder]}
+                        onChange={(e) =>
+                          handleChange(placeholder, e.target.value)
+                        }
+                        className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground resize-y min-h-[80px] placeholder:text-muted-foreground"
+                        placeholder={t('DocumentsPage.placeholder_form.placeholder_text', {
+                          field: formatPlaceholderLabel(placeholder).toLowerCase()
+                        })}
+                        required
+                      />
+                    ) : (
+                      <input
+                        id={`field-${placeholder}`}
+                        type={getInputType(placeholder)}
+                        value={formData[placeholder]}
+                        onChange={(e) =>
+                          handleChange(placeholder, e.target.value)
+                        }
+                        className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent bg-card text-foreground placeholder:text-muted-foreground"
+                        placeholder={t('DocumentsPage.placeholder_form.placeholder_text', {
+                          field: formatPlaceholderLabel(placeholder).toLowerCase()
+                        })}
+                        required
+                      />
+                    )}
 
-                      {/* Show placeholder name as helper text */}
-                      <p className="text-xs text-foreground/70 mt-1">
-                        {t('DocumentsPage.placeholder_form.placeholder_label')}{" "}
-                        <code className=" bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded">
-                          ${"{" + placeholder + "}"}
-                        </code>
-                      </p>
-                    </div>
-                  ))}
-                </>
-              );
+                    <p className="text-xs text-foreground/70 mt-1">
+                      {t('DocumentsPage.placeholder_form.placeholder_label')}{" "}
+                      <code className="bg-muted/50 dark:bg-foreground/10 px-1 py-0.5 rounded">
+                        ${"{" + placeholder + "}"}
+                      </code>
+                    </p>
+                  </div>
+                );
+              });
             })()}
           </div>
         )}

@@ -106,7 +106,8 @@
             "multiple_document_creation_failed": "Échec de la création de certains documents. Veuillez réessayer.",
             "download_failed": "Échec du téléchargement du document. Veuillez réessayer.",
             "no_valid_documents_for_delete": "Aucun document valide sélectionné pour la suppression.",
-            "user_not_authenticated": "Utilisateur non authentifié"
+            "move_failed": "Échec du déplacement du document. Veuillez réessayer.",
+            "no_backend_id": "Impossible de déplacer le document : ID backend manquant"
         },
         "search_placeholder": "Rechercher dans vos documents...",
         "filters": {
@@ -130,7 +131,6 @@
             "unarchiving": "Désarchivage...",
             "delete_selected": "Supprimer la Sélection",
             "deleting": "Suppression..."
-
         },
         "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {
@@ -160,10 +160,21 @@
                 "delete_folder": "Supprimer le dossier",
                 "delete_document": "Supprimer le document",
                 "disabled_share_document": "Partage désactivé",
-                "share_document": "Partager le document"
+                "share_document": "Partager le document",
+                "move_document": "Déplacer vers un autre dossier"
             },
             "file_type_folder": "Dossier",
             "archiving_text": "Archivage..."
+        },
+        "move_modal": {
+            "title": "Déplacer le Document",
+            "description": "Sélectionnez un nouveau dossier pour \"{{fileName}}\"",
+            "select_folder": "Sélectionner le dossier de destination",
+            "current_location": "Emplacement actuel",
+            "cancel": "Annuler",
+            "move": "Déplacer",
+            "moving": "Déplacement...",
+            "success": "Document déplacé avec succès"
         },
         "delete_project_modal": {
             "title": "Supprimer le Dossier du Projet",
@@ -921,6 +932,33 @@
                 "unsupported": "L'aperçu est uniquement disponible pour les fichiers .docx.",
                 "error": "Échec du chargement de l'aperçu."
             }
+        },
+        "settings": {
+            "title": "Paramètres Système",
+            "subtitle": "Gérez la configuration et le comportement de l'application",
+            "viewAudit": "Voir l'Historique des Modifications",
+            "hideAudit": "Masquer l'Historique",
+            "errorTitle": "Erreur",
+            "auditLoadError": "Échec du chargement de l'historique",
+            "loadError": "Échec du chargement des paramètres système",
+            "noSettings": "Aucun paramètre trouvé.",
+            "allSaved": "Toutes les modifications sont enregistrées",
+            "unsavedChanges": "Vous avez des modifications non enregistrées",
+            "reset": "Annuler les Modifications",
+            "save": "Enregistrer",
+            "saveError": "Échec de l'enregistrement des paramètres. Veuillez réessayer.",
+            "saveSuccess": "Paramètres enregistrés avec succès.",
+            "auditTitle": "Historique des Modifications",
+            "closeAudit": "Fermer",
+            "setting": "Paramètre",
+            "oldValue": "Ancienne Valeur",
+            "newValue": "Nouvelle Valeur",
+            "changedBy": "Modifié Par",
+            "date": "Date",
+            "noLogs": "Aucun changement enregistré.",
+            "lastUpdated": "Dernière mise à jour",
+            "enabled": "Activé",
+            "disabled": "Désactivé"
         }
     }
 }

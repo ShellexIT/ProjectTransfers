@@ -92,4 +92,23 @@ router.post(
     asyncHandler(adminController.unarchiveDocument.bind(adminController))
 );
 
+// System Settings Routes
+router.get(
+    "/settings",
+    adminMiddleware,
+    asyncHandler(container.systemSettingsController.getAllSettings.bind(container.systemSettingsController))
+);
+
+router.put(
+    "/settings",
+    adminMiddleware,
+    asyncHandler(container.systemSettingsController.updateSettings.bind(container.systemSettingsController))
+);
+
+router.get(
+    "/settings/audit",
+    adminMiddleware,
+    asyncHandler(container.systemSettingsController.getAuditLogs.bind(container.systemSettingsController))
+);
+
 export default router;

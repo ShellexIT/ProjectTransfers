@@ -130,8 +130,6 @@ export default function AdminDashboard() {
                             icon={<Shield className="w-5 h-5" />}
                             link="/admin/settings"
                             color="purple"
-                            disabled
-                            comingSoon={t("Admin.dashboard.quick_actions.coming_soon")}
                         />
                     </div>
                 </div>

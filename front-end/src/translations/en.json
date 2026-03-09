@@ -106,7 +106,8 @@
             "multiple_document_creation_failed": "Failed to create some documents. Please try again.",
             "download_failed": "Failed to download document. Please try again.",
             "no_valid_documents_for_delete": "No valid documents selected for deletion.",
-            "user_not_authenticated": "User not authenticated"
+            "move_failed": "Failed to move document. Please try again.",
+            "no_backend_id": "Cannot move document: missing backend ID"
         },
         "search_placeholder": "Search through your projects...",
         "filters": {
@@ -163,6 +164,16 @@
             "confirmation_checkbox": "I understand this cannot be undone",
             "bulk_confirm_button": "Delete Documents",
             "bulk_cancel_button": "Cancel"
+        },
+        "move_modal": {
+            "title": "Move Document",
+            "description": "Select a new folder for \"{{fileName}}\"",
+            "select_folder": "Select destination folder",
+            "current_location": "Current location",
+            "cancel": "Cancel",
+            "move": "Move",
+            "moving": "Moving...",
+            "success": "Document moved successfully"
         },
         "empty_folder_state": {
             "title": "{{folderName}} is empty",
@@ -272,7 +283,8 @@
                 "delete_folder": "Delete folder",
                 "delete_document": "Delete document",
                 "disabled_share_document": "Disabled share document",
-                "share_document": "Share document"
+                "share_document": "Share document",
+                "move_document": "Move to another folder"
             },
             "file_type_folder": "Folder",
             "archiving_text": "Archiving..."
@@ -925,6 +937,33 @@
                 "unsupported": "Preview is only available for .docx files.",
                 "error": "Failed to load preview."
             }
+        },
+        "settings": {
+            "title": "System Settings",
+            "subtitle": "Manage application configuration and behavior",
+            "viewAudit": "View Change History",
+            "hideAudit": "Hide Change History",
+            "errorTitle": "Error",
+            "auditLoadError": "Failed to load change history",
+            "loadError": "Failed to load system settings",
+            "noSettings": "No settings found.",
+            "allSaved": "All changes saved",
+            "unsavedChanges": "You have unsaved changes",
+            "reset": "Discard Changes",
+            "save": "Save Changes",
+            "saveError": "Failed to save settings. Please try again.",
+            "saveSuccess": "Settings saved successfully.",
+            "auditTitle": "Change History",
+            "closeAudit": "Close",
+            "setting": "Setting",
+            "oldValue": "Old Value",
+            "newValue": "New Value",
+            "changedBy": "Changed By",
+            "date": "Date",
+            "noLogs": "No changes recorded yet.",
+            "lastUpdated": "Last updated",
+            "enabled": "Enabled",
+            "disabled": "Disabled"
         }
     }
 }

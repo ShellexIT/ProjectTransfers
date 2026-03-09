@@ -21,6 +21,8 @@ import DocumentPreviewModal from "./DocumentPreviewModal";
 import {
   getArchivedDocuments,
 } from '../../api/archiveApi';
+import { AlertTriangle, X } from "lucide-react";
+
 
 const DocumentCreationWizard: React.FC = () => {
   const userData = useLoaderData() as User;
@@ -82,6 +84,50 @@ const DocumentCreationWizard: React.FC = () => {
     title: "",
     html: ""
   });
+
+  const [errorModal, setErrorModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+  }>({
+    isOpen: false,
+    title: "",
+    message: ""
+  });
+
+  const showError = (title: string, message: string) => {
+    setErrorModal({ isOpen: true, title, message });
+  };
+
+  const closeErrorModal = () => {
+    setErrorModal(prev => ({ ...prev, isOpen: false }));
+  };
+
+  // Extract a human-friendly error message from an API error
+  const extractApiError = (err: unknown): { title: string; message: string } => {
+    if (err && typeof err === 'object' && 'response' in err) {
+      const axiosErr = err as any;
+      const data = axiosErr.response?.data;
+      const status = axiosErr.response?.status;
+      if (status === 507 || data?.errorCode === 'DOCUMENT_LIMIT_REACHED') {
+        return {
+          title: 'Document Limit Reached',
+          message: data?.message || 'You have reached the maximum number of documents allowed. Please delete some documents before creating new ones.'
+        };
+      }
+      if (status === 413 || data?.errorCode === 'FILE_TOO_LARGE') {
+        return {
+          title: 'File Too Large',
+          message: data?.message || 'The file you are trying to upload exceeds the maximum allowed upload size.'
+        };
+      }
+      if (data?.message) {
+        return { title: 'Error', message: data.message };
+      }
+    }
+    const msg = err instanceof Error ? err.message : 'An unexpected error occurred.';
+    return { title: 'Error', message: msg };
+  };
 
   // for file size display
   const formatBytes = (bytes: number): string => {
@@ -186,6 +232,20 @@ const DocumentCreationWizard: React.FC = () => {
   }, [fetchUserDocuments]);
 
   useEffect(() => {
+    const handleDocumentMoved = (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log('Document moved, refreshing list...', customEvent.detail);
+      fetchUserDocuments();
+    };
+
+    window.addEventListener('document-moved', handleDocumentMoved);
+
+    return () => {
+      window.removeEventListener('document-moved', handleDocumentMoved);
+    };
+  }, [fetchUserDocuments]);
+
+  useEffect(() => {
     const handleDocumentArchived = () => {
       console.log('Document archived, refreshing list...');
       fetchUserDocuments();
@@ -237,7 +297,8 @@ const DocumentCreationWizard: React.FC = () => {
       setSelectedProject(newProject.id);
       setFormData((prev) => ({ ...prev, projectId: newProject.id }));
     } catch (err) {
-      alert(err instanceof Error ? err.message : t("DocumentsPage.errors.project_creation_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     }
   };
 
@@ -358,7 +419,8 @@ const DocumentCreationWizard: React.FC = () => {
       }
 
     } catch (err) {
-      alert(err instanceof Error ? err.message : t("DocumentsPage.errors.project_deletion_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     } finally {
       setDeleteProjectModal({
         isOpen: false,
@@ -402,7 +464,8 @@ const DocumentCreationWizard: React.FC = () => {
 
     } catch (error) {
       console.error(t("DocumentsPage.errors.delete_failed"), error);
-      alert(t("DocumentsPage.errors.delete_failed"));
+      const { title, message } = extractApiError(error);
+      showError(title, message);
     }
   };
 
@@ -454,7 +517,8 @@ const DocumentCreationWizard: React.FC = () => {
       setDraftToResume(null);
     } catch (err) {
       console.error("Document creation failed:", err);
-      alert(t("DocumentsPage.errors.document_creation_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     }
   };
 
@@ -519,7 +583,8 @@ const DocumentCreationWizard: React.FC = () => {
       console.log(`Successfully created ${createdDocuments.length} documents`);
     } catch (err) {
       console.error("Multiple document creation failed:", err);
-      alert(t("DocumentsPage.errors.multiple_document_creation_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     }
   };
 
@@ -538,7 +603,8 @@ const DocumentCreationWizard: React.FC = () => {
       }
     } catch (err) {
       console.error("Download failed:", err);
-      alert(t("DocumentsPage.errors.download_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     }
   };
 
@@ -681,6 +747,38 @@ const DocumentCreationWizard: React.FC = () => {
           error={previewState.error}
           onClose={closePreview}
         />
+
+        {/* ERROR MODAL */}
+        {errorModal.isOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={closeErrorModal} />
+            <div className="relative bg-card border border-border rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
+              <button
+                onClick={closeErrorModal}
+                className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <X size={20} />
+              </button>
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center">
+                  <AlertTriangle size={20} className="text-destructive" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-semibold text-foreground mb-1">{errorModal.title}</h3>
+                  <p className="text-sm text-muted-foreground">{errorModal.message}</p>
+                </div>
+              </div>
+              <div className="mt-5 flex justify-end">
+                <button
+                  onClick={closeErrorModal}
+                  className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
 
       </main>
     </div>

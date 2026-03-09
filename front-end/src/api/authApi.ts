@@ -1,7 +1,7 @@
 import axios, { AxiosError } from "axios";
 
 const api = axios.create({
-   // removed the previous: "http://localhost:3000", this was basically trying to hardcode the backend URL
+  // removed the previous: "http://localhost:3000", this was basically trying to hardcode the backend URL
   baseURL: import.meta.env.VITE_API_BASE_URL || "",
   withCredentials: true,
   headers: {
@@ -42,7 +42,7 @@ export async function registerUser(username: string, email: string, password: st
 export async function loginUser(email: string, password: string) {
   try {
     const response = await api.post("/api/auth/login", { email, password });
-    return response.data; 
+    return response.data;
   } catch (error: unknown) {
     const message = extractErrorMessage(error, "Login failed.");
     throw new Error(message);
@@ -52,7 +52,7 @@ export async function loginUser(email: string, password: string) {
 export async function logoutUser() {
   try {
     const response = await api.post("/api/auth/logout");
-    return response.data; 
+    return response.data;
   } catch (error: unknown) {
     const message = extractErrorMessage(error, "Logout failed.");
     throw new Error(message);
@@ -109,7 +109,7 @@ export async function getCurrentUser() {
   }
 }
 
-export async function getUsers(){
+export async function getUsers() {
   try {
     const response = await api.get("/api/auth/users");
     console.log("Fetched users:", response.data);

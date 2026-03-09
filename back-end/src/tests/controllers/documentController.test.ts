@@ -12,12 +12,17 @@ vi.mock("../../container", () => ({
       getDashboardStats: vi.fn(),
       deleteDocument: vi.fn(),
       deleteMultipleDocuments: vi.fn(),
+      moveDocument: vi.fn(),
     },
     documentRepository: {
       shareDocument: vi.fn(),
       getSharedDocuments: vi.fn(),
       getUnseenSharedDocuments: vi.fn(),
       markSharedDocumentsAsSeen: vi.fn(),
+      countUserDocuments: vi.fn(),
+    },
+    systemSettingsService: {
+      getSetting: vi.fn(),
     },
   },
 }));
@@ -264,6 +269,65 @@ describe("DocumentController", () => {
         message: "Failed to store document",
         error: "Database error",
       });
+    });
+
+    it("should reject storage when MAX_DOCUMENTS_PER_USER limit is met", async () => {
+      const userId = 1;
+      const documentName = "Overlimit Document";
+
+      mockRequest.body = { documentName };
+      mockRequest.file = {
+        buffer: Buffer.from("test"),
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+      (mockRequest as any).userId = userId;
+      (mockRequest as any).userRole = 'user';
+
+      // Mock setting to '1'
+      (container.systemSettingsService.getSetting as any).mockResolvedValueOnce('1');
+      // Mock existing documents count to '1' (which is >= limit)
+      (container.documentRepository.countUserDocuments as any).mockResolvedValueOnce(1);
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(507);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        errorCode: 'DOCUMENT_LIMIT_REACHED',
+        message: "You have reached the maximum of 1 document allowed per user. Please delete some documents before creating new ones.",
+      });
+      // Should not have called actual store
+      expect(container.documentService.storeGeneratedDocument).not.toHaveBeenCalled();
+    });
+
+    it("should allow storage hitting MAX_DOCUMENTS_PER_USER if user is admin", async () => {
+      const userId = 1;
+      const documentName = "Admin Overlimit Document";
+      mockRequest.body = { documentName };
+      mockRequest.file = {
+        buffer: Buffer.from("test"),
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+      (mockRequest as any).userId = userId;
+      (mockRequest as any).userRole = 'admin';
+
+      (container.systemSettingsService.getSetting as any).mockResolvedValueOnce('1');
+      // Even if countUserDocuments would return > 1, admin bypasses it. Actually, counter isn't even called.
+      const mockDocument = { id: 1, documentName };
+      (container.documentService.storeGeneratedDocument as any).mockResolvedValueOnce(mockDocument);
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(container.documentService.storeGeneratedDocument).toHaveBeenCalled();
     });
   });
 
@@ -977,7 +1041,7 @@ describe("DocumentController", () => {
     });
   });
 
-    describe("shareDocument", () => {
+  describe("shareDocument", () => {
     it("should successfully share a document with a single user", async () => {
       const userId = 1;
       const documentId = 1;
@@ -1947,4 +2011,161 @@ describe("DocumentController", () => {
       });
     });
   });
+  
+  describe("moveDocument", () => {
+  it("should move a document successfully", async () => {
+    const userId = 1;
+    const documentId = 123;
+    const newProjectId = 456;
+
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: documentId.toString() };
+    mockRequest.body = { projectId: newProjectId };
+
+    const mockMovedDocument = {
+      id: documentId,
+      documentName: "Test Document",
+      projectId: newProjectId,
+    };
+
+    (container.documentService.moveDocument as any).mockResolvedValueOnce(
+      mockMovedDocument
+    );
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(container.documentService.moveDocument).toHaveBeenCalledWith(
+      documentId,
+      userId,
+      newProjectId
+    );
+    expect(mockResponse.status).toHaveBeenCalledWith(200);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: true,
+      message: "Document moved successfully",
+      data: {
+        id: mockMovedDocument.id,
+        documentName: mockMovedDocument.documentName,
+        projectId: mockMovedDocument.projectId,
+      },
+    });
+  });
+
+  it("should move a document to root (null projectId)", async () => {
+    const userId = 1;
+    const documentId = 123;
+
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: documentId.toString() };
+    mockRequest.body = { projectId: null };
+
+    const mockMovedDocument = {
+      id: documentId,
+      documentName: "Test Document",
+      projectId: null,
+    };
+
+    (container.documentService.moveDocument as any).mockResolvedValueOnce(
+      mockMovedDocument
+    );
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(container.documentService.moveDocument).toHaveBeenCalledWith(
+      documentId,
+      userId,
+      null
+    );
+    expect(mockResponse.status).toHaveBeenCalledWith(200);
+  });
+
+  it("should return 401 when user is not authenticated", async () => {
+    (mockRequest as any).userId = undefined;
+    mockRequest.params = { id: "123" };
+    mockRequest.body = { projectId: 456 };
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(mockResponse.status).toHaveBeenCalledWith(401);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: false,
+      message: "Unauthorized",
+    });
+    expect(container.documentService.moveDocument).not.toHaveBeenCalled();
+  });
+
+  it("should return 400 when documentId is invalid", async () => {
+    const userId = 1;
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: "invalid" };
+    mockRequest.body = { projectId: 456 };
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(mockResponse.status).toHaveBeenCalledWith(400);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: false,
+      message: "Invalid document ID",
+    });
+  });
+
+  it("should return 404 when document not found or no permission", async () => {
+    const userId = 1;
+    const documentId = 999;
+
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: documentId.toString() };
+    mockRequest.body = { projectId: 456 };
+
+    (container.documentService.moveDocument as any).mockResolvedValueOnce(null);
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(mockResponse.status).toHaveBeenCalledWith(404);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: false,
+      message: "Document not found or you do not have permission",
+    });
+  });
+
+  it("should handle service errors", async () => {
+    const userId = 1;
+    const documentId = 123;
+
+    (mockRequest as any).userId = userId;
+    mockRequest.params = { id: documentId.toString() };
+    mockRequest.body = { projectId: 456 };
+
+    const error = new Error("Database error");
+    (container.documentService.moveDocument as any).mockRejectedValueOnce(error);
+
+    await documentController.moveDocument(
+      mockRequest as Request,
+      mockResponse as Response
+    );
+
+    expect(consoleErrorSpy).toHaveBeenCalledWith("Move document error:", error);
+    expect(mockResponse.status).toHaveBeenCalledWith(500);
+    expect(mockResponse.json).toHaveBeenCalledWith({
+      success: false,
+      message: "Failed to move document",
+      error: "Database error",
+    });
+  });
+});
 });

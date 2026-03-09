@@ -3,14 +3,51 @@ import { Router, Request, Response, NextFunction } from "express";
 import multer from "multer";
 import { container } from "../container";
 import { dataFetchingUploadProxy } from "../middlewares/dataFetchingMiddleware";
+import logger from "../config/logger.config";
 
 const router: Router = Router();
 const upload = multer({
   storage: multer.memoryStorage(),
   limits: {
-    fileSize: 50 * 1024 * 1024 // 50MB limit
+    fileSize: 50 * 1024 * 1024 // 50MB limit for generated doc storage
   }
 });
+
+/**
+ * Enforce MAX_UPLOAD_SIZE_MB for template uploads by inspecting
+ * the Content-Length header. This check runs before the proxy so
+ * we never buffer the entire file into memory.
+ */
+async function checkTemplateUploadSize(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const maxSizeSetting = await container.systemSettingsService.getSetting('MAX_UPLOAD_SIZE_MB');
+    const maxSizeMb = Number(maxSizeSetting);
+
+    if (maxSizeMb > 0) {
+      const contentLength = parseInt(req.headers['content-length'] || '0', 10);
+      const contentLengthMb = contentLength / (1024 * 1024);
+      if (contentLengthMb > maxSizeMb) {
+        const fileSizeDisplay = contentLengthMb < 1
+          ? `${(contentLength / 1024).toFixed(2)} KB`
+          : `${contentLengthMb.toFixed(2)} MB`;
+        const limitDisplay = maxSizeMb < 1
+          ? `${(maxSizeMb * 1024).toFixed(2)} KB`
+          : `${maxSizeMb.toFixed(2)} MB`;
+        logger.warn(`[Upload Size] Template too large: ${fileSizeDisplay} (limit: ${limitDisplay})`);
+        res.status(413).json({
+          success: false,
+          errorCode: 'FILE_TOO_LARGE',
+          message: `File size (${fileSizeDisplay}) exceeds the maximum allowed upload size of ${limitDisplay}.`
+        });
+        return;
+      }
+    }
+    next();
+  } catch (err: any) {
+    logger.error(`[Upload Size] Error during size check: ${err.message}`);
+    next(); // fail-open
+  }
+}
 
 const asyncHandler = <T = any>(
   fn: (req: Request, res: Response, next?: NextFunction) => Promise<T>
@@ -26,8 +63,10 @@ router.post(
 );
 
 // Upload template: proxy multipart upload to data-fetching service `/upload-doc`
+// MAX_UPLOAD_SIZE_MB is enforced here before proxying.
 router.post(
   "/upload-doc",
+  checkTemplateUploadSize,
   dataFetchingUploadProxy
 );
 
@@ -180,6 +219,12 @@ router.post(
 router.get(
   "/shared",
   asyncHandler((req, res) => container.documentController.getSharedDocuments(req, res))
+);
+
+// Move document to different folder
+router.patch(
+  "/:id/move",
+  asyncHandler((req, res) => container.documentController.moveDocument(req, res))
 );
 
 export default router;

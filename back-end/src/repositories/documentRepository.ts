@@ -57,7 +57,7 @@ export class DocumentRepository {
       isCompressed: row.is_compressed,
       permission: row.permission
     };
-  } 
+  }
 
   public async saveDocument(
     userId: number,
@@ -170,11 +170,11 @@ export class DocumentRepository {
     `;
 
     const result = await this.pool.query(query, [id, userId]);
-    if(result.rows.length === 0) return null;
-    
+    if (result.rows.length === 0) return null;
+
     const row = result.rows[0];
     return {
-       id: row.id,
+      id: row.id,
       userId: row.user_id,
       documentName: row.document_name,
       mimeType: row.mime_type,
@@ -266,11 +266,11 @@ export class DocumentRepository {
     `;
     const result = await this.pool.query(query, [userId]);
     const row = result.rows[0];
-    
+
     const totalArchived = Number.parseInt(row.total_archived, 10) || 0;
     const totalArchivedSize = Number.parseInt(row.total_archived_size, 10) || 0;
     const totalCompressedSize = Number.parseInt(row.total_compressed_size, 10) || 0;
-    const compressionRatio = totalArchivedSize > 0 
+    const compressionRatio = totalArchivedSize > 0
       ? Number.parseFloat(((1 - (totalCompressedSize / totalArchivedSize)) * 100).toFixed(2))
       : 0;
 
@@ -280,6 +280,16 @@ export class DocumentRepository {
       totalCompressedSize,
       compressionRatio
     };
+  }
+
+  public async countUserDocuments(userId: number): Promise<number> {
+    const query = `
+      SELECT COUNT(*) as count
+      FROM "document"
+      WHERE user_id = $1 AND archived = FALSE
+    `;
+    const result = await this.pool.query(query, [userId]);
+    return Number.parseInt(result.rows[0].count, 10);
   }
 
   public async getOldDocuments(userId: number, olderThanDays: number): Promise<Document[]> {
@@ -294,7 +304,7 @@ export class DocumentRepository {
     const result = await this.pool.query(query, [userId]);
     return result.rows.map(row => (this.mapDocumentToRow(row)));
   }
-    // Document sharing methods
+  // Document sharing methods
 
   // Share a document with another user (owner only)
   public async shareDocument(
@@ -305,7 +315,7 @@ export class DocumentRepository {
     // Verify owner actually owns the document
     const ownerCheck = `SELECT id FROM "document" WHERE id = $1 AND user_id = $2`;
     const ownerResult = await this.pool.query(ownerCheck, [documentId, ownerUserId]);
-    
+
     if (ownerResult.rows.length === 0) {
       throw new Error('Document not found or user is not the owner');
     }
@@ -406,7 +416,7 @@ export class DocumentRepository {
 
     try {
       const result = await this.pool.query(query, [userId, templateName, templatePath]);
-      
+
       if (result.rowCount === 0) {
         throw new Error("Failed to add favorite");
       }
@@ -484,7 +494,7 @@ export class DocumentRepository {
 
     // Use path directly - it already includes the filename
     const templatePaths = templates.map(t => t.path);
-    
+
     const query = `
       SELECT template_path
       FROM "template_favorite"
@@ -493,14 +503,14 @@ export class DocumentRepository {
     `;
 
     const result = await this.pool.query(query, [userId, templatePaths]);
-    
+
     const favoriteMap: Record<string, boolean> = {};
-    
+
     // Initialize all as false using path as key
     templates.forEach(t => {
       favoriteMap[t.path] = false;
     });
-    
+
     // Set favorited ones to true
     result.rows.forEach(row => {
       favoriteMap[row.template_path] = true;
@@ -521,6 +531,52 @@ export class DocumentRepository {
 
     const result = await this.pool.query(query, [userId]);
     return parseInt(result.rows[0].count, 10);
+  }
+
+  // change documents folder
+  public async moveDocument(
+    documentId: number,
+    userId: number,
+    newProjectId: number | null
+  ): Promise<Document | null> {
+    // Verify ownership
+    const ownerCheck = await this.pool.query(
+      'SELECT id FROM "document" WHERE id = $1 AND user_id = $2',
+      [documentId, userId]
+    );
+
+    if (ownerCheck.rows.length === 0) {
+      return null;
+    }
+
+    const query = `
+    UPDATE "document"
+    SET project_id = $1
+    WHERE id = $2 AND user_id = $3
+    RETURNING id, user_id, project_id, document_name, mime_type, file_size, created_at
+  `;
+
+    const result = await this.pool.query(query, [
+      newProjectId,
+      documentId,
+      userId
+    ]);
+
+    if (result.rows.length === 0) {
+      return null;
+    }
+
+    const row = result.rows[0];
+    return {
+      id: row.id,
+      userId: row.user_id,
+      projectId: row.project_id,
+      documentName: row.document_name,
+      mimeType: row.mime_type,
+      fileSize: row.file_size,
+      createdAt: row.created_at
+      // Remove updatedAt
+    };
   }
 
   /**

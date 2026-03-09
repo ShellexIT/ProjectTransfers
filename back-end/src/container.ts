@@ -31,6 +31,10 @@ import { TemplateRepository } from "./repositories/templateRepository";
 import { TemplateService } from "./services/templateService";
 import { TemplateController } from "./controllers/templateController";
 
+// System Settings
+import { SystemSettingsService } from "./services/systemSettingsService";
+import { SystemSettingsController } from "./controllers/systemSettingsController";
+
 // Repositories
 const userRepository = new UserRepository(pool);
 const sessionRepository = new SessionRepository(pool);
@@ -55,6 +59,7 @@ const templateFavoriteService = new TemplateFavoriteService(documentRepository);
 const draftService = new DraftService(draftRepository);
 const templateService = new TemplateService(templateRepository);  // ← NEW
 const adminService = new AdminService(pool);
+const systemSettingsService = new SystemSettingsService(pool);
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -79,6 +84,7 @@ const templateFavoriteController = new TemplateFavoriteController();
 const draftController = new DraftController();
 const templateController = new TemplateController();  // ← NEW
 const adminController = new AdminController();
+const systemSettingsController = new SystemSettingsController();
 
 // Azure AD Controller
 let azureAdController: AzureAdController;
@@ -137,6 +143,7 @@ export const container = {
   draftRepository,
   draftService,
   adminService,
+  systemSettingsService,
 
   // Controllers
   draftController,
@@ -147,6 +154,7 @@ export const container = {
   templateService,
   templateController,
   adminController,
+  systemSettingsController,
 };
 
 // Log container initialization status
