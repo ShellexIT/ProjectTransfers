@@ -212,6 +212,15 @@
             "select_all": "pour tout sélectionner",
             "clear_selection": "pour effacer la sélection"
         },
+        "preview_modal": {
+           "title": "Aperçu du document",
+            "loading": "Chargement de l’aperçu...",
+            "unsupported": "L’aperçu est disponible uniquement pour les fichiers .docx.",
+            "error": "Échec du chargement de l’aperçu.",
+            "error_generic": "Impossible d’afficher l’aperçu du document.",
+            "loading_for_document": "Chargement de {{documentName}}...",
+            "preview_document": "Aperçu de {{documentName}}" 
+        },
         "table": {
             "name": "Nom du Document",
             "type": "Type",

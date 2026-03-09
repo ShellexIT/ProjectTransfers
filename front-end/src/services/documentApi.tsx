@@ -7,6 +7,7 @@ export interface CreateDocumentRequest {
   userId: number;
   projectId?: string;
   parentId?: string;
+  previewOnly?: boolean;
 }
 
 // interface for move document request
@@ -29,6 +30,9 @@ class DocumentApiService {
     }
     if (request.parentId) {
       formData.append('parentId', request.parentId);
+    }
+    if(request.previewOnly) {
+      formData.append('previewOnly', 'true');
     }
 
     logger.debug('Sending document creation request', {

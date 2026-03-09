@@ -8,6 +8,8 @@ import httpx
 from typing import Optional
 from log.monitoring import write_log
 import aiofiles
+from typing import Annotated
+from fastapi import Form
 
 
 router = APIRouter(prefix="/document")
@@ -69,7 +71,8 @@ async def send_document_to_backend(
         return False
 
 @router.post("/create")
-async def create_document(request: Request, document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...), userId: int = Form(...), projectId: Optional[str] = Form(None), parentId: Optional[str] = Form(None)):
+async def create_document(request: Request, document_name: Annotated[str, Form(...)], file:  Annotated[UploadFile, File(...)], data: Annotated[str, Form(...)], userId: Annotated[int, Form(...)], projectId: Annotated[Optional[str], Form()] = None, parentId: Annotated[Optional[str], Form()] = None, 
+previewOnly: Annotated[bool, Form()] = False):
     """
     This endpoint accepts:
     - A document name (string) 
@@ -109,16 +112,20 @@ async def create_document(request: Request, document_name: str = Form(...), file
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Temp file not found"
             )
+
+        if not previewOnly:
+            # Extract cookies from the request and send to backend
+            cookies = dict(request.cookies)
+            write_log("INFO", f"Forwarding cookies to backend: {list(cookies.keys())}")
+
+            # Send document to backend for storage (don't fail if storage fails)
+            storage_success = await send_document_to_backend(tmp_file_path, document_name, userId, cookies, projectId, parentId)
+
+            if not storage_success:
+                write_log("WARNING", "Document not stored in backend.")
+        else:
+            write_log("INFO", "Preview-only request: skipping backend storage.") 
         
-        # Extract cookies from the request and send to backend
-        cookies = dict(request.cookies)
-        write_log("INFO", f"Forwarding cookies to backend: {list(cookies.keys())}")
-        
-        # Send document to backend for storage (don't fail if storage fails)
-        storage_success = await send_document_to_backend(tmp_file_path, document_name, userId, cookies, projectId, parentId)
-        
-        if not storage_success:
-            write_log("WARNING", "Document generated but not saved to backend. User can still download it.")
 
         # The file will be deleted after sending it to the user
         background_tasks = BackgroundTasks()
