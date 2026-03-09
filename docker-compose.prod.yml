@@ -10,6 +10,11 @@ volumes:
 
 services:
 
+  sda-db:
+    restart: unless-stopped
+    ports:
+      - "5432:5432"
+
   sda-back-end:
     build:
       target: prod

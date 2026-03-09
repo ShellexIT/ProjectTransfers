@@ -11,18 +11,49 @@
 
 services:
   # ---------------------
+  # Database (PostgreSQL 17)
+  # ---------------------
+  sda-db:
+    image: postgres:17
+    container_name: sda-db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5438:5432" # We are exposing this port for development and testing purposes. In production, we will not expose this port to the host.
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./back-end/src/db/schema.sql:/docker-entrypoint-initdb.d/schema.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    profiles:
+      - back-end-dev
+      - dev
+      - prod
+      - staging
+      - win
+    networks:
+      - loki
+    restart: unless-stopped
+
+  # ---------------------
   # Back-end (Node.js / TypeScript)
   # ---------------------
   sda-back-end:
     build:
       context: ./back-end
       target: dev
-      args:
-        DATABASE_URL: ${DATABASE_URL}
-        RESEND_API_KEY: ${RESEND_API_KEY}
     container_name: sda-back-end
     ports:
       - "3000:3000"
+    depends_on:
+      sda-db:
+        condition: service_healthy
     environment:
       - NODE_ENV=development
       - PORT=3000
@@ -242,6 +273,8 @@ networks:
     driver: bridge
 
 volumes:
+  postgres-data:
+    driver: local
   loki-data:
     driver: local
   grafana-data:
