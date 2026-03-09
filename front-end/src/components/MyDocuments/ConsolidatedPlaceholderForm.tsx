@@ -60,10 +60,6 @@ const getDateFieldType = (p: string): "year" | "month" | "day" | null => {
   return null;
 };
 
-const getMonthName = (month: number, language?: string, format: "long" | "short" = "long"): string => {
-  try { return new Date(2000, month - 1).toLocaleString((language || "").toLowerCase().startsWith("fr") ? "fr-FR" : "en-US", { month: format }); }
-  catch { return month.toString().padStart(2, "0"); }
-};
 
 const groupPlaceholders = (placeholders: string[], metaMap: Map<string, PlaceholderFieldMeta>) => {
   const dateFields: { year?: string; month?: string; day?: string } = {};

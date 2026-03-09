@@ -170,7 +170,6 @@ function createMiniEditorExtensions(getDefaultTextColor: () => string) {
       // Disable extensions we configure separately to avoid duplicates
       link: false,
       underline: false,
-      placeholder: false,
     }),
     Underline,
     TextAlign.configure({ types: ["paragraph"] }),
@@ -260,7 +259,6 @@ export default function TemplateBuilderPage() {
         // Disable extensions we configure separately to avoid duplicates
         link: false,
         underline: false,
-        placeholder: false,
       }),
       Underline,
       TextAlign.configure({ types: ["heading", "paragraph"] }),

@@ -32,7 +32,6 @@ export default function PaginatedCanvas({
   firstPageHeaderEditor,
   firstPageFooterEditor,
   firstPageDifferent,
-  pageSettings,
   zoom,
   canvasStyle,
   onPageCountChange,
