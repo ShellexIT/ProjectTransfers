@@ -14,7 +14,7 @@ async def download_doc(
     filename: str = Query(..., description="Name of file to download"),
     relative_path: Optional[str] = Query(None, description="Relative path within network drive")
 ):
-    """Download a .doc or .docx file from the network drive.
+    """Download a template file from the network drive.
 
     Environmental configuration:
     - NETWORK_DRIVE_PATH: path to read files from (defaults to /sharedFiles)
@@ -27,7 +27,15 @@ async def download_doc(
     write_log("INFO", f"Downloading file '{filename_clean}' from '{canonical_path}'")
 
     # Return file as download
-    media_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' if filename_clean.lower().endswith('.docx') else 'application/msword'
+    ext = filename_clean.lower().split('.')[-1]
+    mime_type_map = {
+        'csv': 'text/csv',
+        'xls': 'application/vnd.ms-excel',
+        'xlsx': 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        'doc': 'application/msword',
+        'docx': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+    }
+    media_type = mime_type_map.get(ext, 'application/octet-stream')
     
     return FileResponse(
         path=str(canonical_path),
