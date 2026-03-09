@@ -301,7 +301,7 @@ describe("Documents page test", () => {
 
     cy.intercept(
       "GET",
-      "**/api/data-fetching/templates/Project%20Template%2006.docx?language=english",
+  "**/api/data-fetching/templates/Project%20Template%2006.docx?language=english",
       {
         statusCode: 200,
         body: {

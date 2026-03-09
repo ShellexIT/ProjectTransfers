@@ -221,9 +221,9 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
     onSubmit(buildAllData());
   };
 
-  // ─── Render a rich field ──────────────────────────────────────────────
 
-  const renderRichField = (placeholder: string, value: string, onChange: (..._args: any[]) => void, fieldMetaMap: Map<string, PlaceholderFieldMeta>) => {
+  // eslint-disable-next-line no-unused-vars
+  const renderRichField = (placeholder: string, value: string, onChange: (value: string) => void, fieldMetaMap: Map<string, PlaceholderFieldMeta>) => {
     const meta = fieldMetaMap.get(placeholder);
     const label = formatLabel(placeholder, fieldMetaMap);
     const isRequired = meta ? meta.required : true;
