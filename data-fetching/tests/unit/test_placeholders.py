@@ -3,6 +3,10 @@ import os
 from fastapi.testclient import TestClient
 from docx import Document
 
+import io
+import csv
+import openpyxl
+import xlwt
 from app import app
 
 
@@ -37,6 +41,60 @@ def _build_docx_bytes(paragraphs=None, header_text=None, footer_text=None):
             os.remove(tmp_path)
         except Exception:
             pass
+
+
+def _build_csv_bytes(content: str):
+    return content.encode("utf-8")
+
+def _build_xlsx_bytes(cells: list):
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    for row_idx, row in enumerate(cells, start=1):
+        for col_idx, val in enumerate(row, start=1):
+            ws.cell(row=row_idx, column=col_idx, value=val)
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+def _build_xls_bytes(cells: list):
+    wb = xlwt.Workbook()
+    ws = wb.add_sheet("Sheet 1")
+    for row_idx, row in enumerate(cells):
+        for col_idx, val in enumerate(row):
+            ws.write(row_idx, col_idx, val)
+    out = io.BytesIO()
+    wb.save(out)
+    return out.getvalue()
+
+def test_extract_placeholders_csv():
+    client = TestClient(app)
+    csv_bytes = _build_csv_bytes("Header,${csv_ph1}\nRow,${csv_ph2}")
+    files = {"file": ("test.csv", csv_bytes, "text/csv")}
+    response = client.post("/extract-placeholders", files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data["placeholders"]) == {"csv_ph1", "csv_ph2"}
+    assert data["count"] == 2
+
+def test_extract_placeholders_xlsx():
+    client = TestClient(app)
+    xlsx_bytes = _build_xlsx_bytes([["${xlsx_ph1}", "text"], ["${xlsx_ph2}", "${xlsx_ph1}"]])
+    files = {"file": ("test.xlsx", xlsx_bytes, "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")}
+    response = client.post("/extract-placeholders", files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data["placeholders"]) == {"xlsx_ph1", "xlsx_ph2"}
+    assert data["count"] == 2
+
+def test_extract_placeholders_xls():
+    client = TestClient(app)
+    xls_bytes = _build_xls_bytes([["${xls_ph1}", "text"], ["${xls_ph2}", ""]])
+    files = {"file": ("test.xls", xls_bytes, "application/vnd.ms-excel")}
+    response = client.post("/extract-placeholders", files=files)
+    assert response.status_code == 200
+    data = response.json()
+    assert set(data["placeholders"]) == {"xls_ph1", "xls_ph2"}
+    assert data["count"] == 2
 
 
 def test_extract_placeholders_happy_path():
