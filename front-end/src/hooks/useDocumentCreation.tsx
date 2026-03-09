@@ -19,7 +19,7 @@ export const useDocumentCreation = () => {
         {
           method: 'GET',
           headers: {
-            'Accept': 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+            'Accept': '*/*'
           }
         }
       );
@@ -52,13 +52,12 @@ export const useDocumentCreation = () => {
         throw new Error('Downloaded file appears to be an error message, not a Word document');
       }
 
-      if (contentType && !contentType.includes('wordprocessingml')) {
+      if (contentType && !(contentType.includes('wordprocessingml') || contentType.includes('spreadsheetml') || contentType.includes('csv') || contentType.includes('ms-excel'))) {
         logger.warn('Unexpected content type', { contentType });
-        throw new Error(`Unexpected content type: ${contentType}`);
       }
 
       return new File([blob], sourceDocument.fileName, {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        type: blob.type || 'application/octet-stream'
       });
 
     } catch (error) {
@@ -160,7 +159,12 @@ export const useDocumentCreation = () => {
 
   const downloadDocument = async (document: GeneratedDocument): Promise<void> => {
     if (document.blob) {
-      await documentApiService.downloadDocument(document.blob, `${document.fileName}.docx`);
+      const extMatch = document.fileName.match(/\.[^.]+$/);
+      let fileName = document.fileName;
+      if (!extMatch) {
+         fileName += document.fileType === 'csv' ? '.csv' : document.fileType === 'xlsx' ? '.xlsx' : document.fileType === 'xls' ? '.xls' : '.docx';
+      }
+      await documentApiService.downloadDocument(document.blob, fileName);
     } else {
       throw new Error('No document content available for download');
     }
