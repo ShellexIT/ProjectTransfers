@@ -1,16 +1,6 @@
-// templateService.test.ts — FIXED
-// Root causes fixed here:
-// 1. `import("../../utils/docxGenerator")` after `vi.clearAllMocks()` returns the real
-//    module object; the function is real, not a spy → "is not a spy" error.
-//    Fix: capture the mock reference ONCE at top level from `vi.mocked()`, then
-//    re-apply the mock implementation in beforeEach after clearAllMocks.
-// 2. fs `unlinkSync` assertions failed because `existsSync` was mocked to return false
-//    via `(existsSync as any).mockReturnValueOnce(true)` but the import reference
-//    diverged from the mock object after clearAllMocks.
-//    Fix: use the named mock references directly from the hoisted fsMock object.
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// ─── Hoisted fs mock (avoids TDZ and keeps a stable reference) ───────────
 const fsMock = vi.hoisted(() => ({
   existsSync: vi.fn().mockReturnValue(false),
   mkdirSync: vi.fn(),
@@ -28,18 +18,18 @@ vi.mock("fs", () => ({
   readFileSync: fsMock.readFileSync,
 }));
 
-// Hoisted docx generator spy reference
-const generateDocxFromTipTapMock = vi.hoisted(() => vi.fn().mockResolvedValue(Buffer.from("fake-docx")));
+const generateDocxFromTipTapMock = vi.hoisted(() =>
+  vi.fn().mockResolvedValue(Buffer.from("fake-docx"))
+);
 
 vi.mock("../../utils/docxGenerator", () => ({
   generateDocxFromTipTap: generateDocxFromTipTapMock,
 }));
 
 vi.mock("../../config/logger.config", () => ({
-  default: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
+  default: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
-// Mock container so the DI graph never runs at import time
 vi.mock("../../container", () => ({ container: {} }));
 
 import { TemplateService } from "../../services/templateService";
@@ -49,27 +39,39 @@ import type { PlaceholderField } from "../../dto/templateDTO";
 // ─── Fixtures ──────────────────────────────────────────────────────────────
 
 const validPlaceholder: PlaceholderField = {
-  key: "clientName", label: "Client Name", type: "text",
-  required: true, defaultValue: "", options: [],
+  key: "clientName",
+  label: "Client Name",
+  type: "text",
+  required: true,
+  defaultValue: "",
+  options: [],
 };
 
 const sampleTemplate: Template = {
-  id: 1, userId: 42, name: "Invoice", description: "desc",
-  category: "finance", contentJson: { type: "doc", content: [] },
-  placeholders: [validPlaceholder], isPublished: false,
-  createdAt: new Date("2024-01-01"), updatedAt: new Date("2024-01-02"),
+  id: 1,
+  userId: 42,
+  name: "Invoice",
+  description: "desc",
+  category: "finance",
+  contentJson: { type: "doc", content: [] },
+  placeholders: [validPlaceholder],
+  isPublished: false,
+  createdAt: new Date("2024-01-01"),
+  updatedAt: new Date("2024-01-02"),
 };
 
-function makeRepo() {
+function makeRepo(overrides: Partial<Record<string, any>> = {}) {
   return {
     create: vi.fn().mockResolvedValue(sampleTemplate),
     findById: vi.fn().mockResolvedValue(sampleTemplate),
     findAllByUser: vi.fn().mockResolvedValue([sampleTemplate]),
     findPublishedByUser: vi.fn().mockResolvedValue([{ ...sampleTemplate, isPublished: true }]),
+    findPublishedByName: vi.fn().mockResolvedValue(null),
     update: vi.fn().mockResolvedValue(sampleTemplate),
     delete: vi.fn().mockResolvedValue(sampleTemplate),
     duplicate: vi.fn().mockResolvedValue({ ...sampleTemplate, name: "Invoice (copy)" }),
     getStats: vi.fn().mockResolvedValue({ total: 1, published: 0, draft: 1 }),
+    ...overrides,
   };
 }
 
@@ -81,13 +83,8 @@ describe("TemplateService", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
-
-    // Re-apply fs defaults after clearAllMocks wipes them
     fsMock.existsSync.mockReturnValue(false);
-
-    // Re-apply docxGenerator mock after clearAllMocks
     generateDocxFromTipTapMock.mockResolvedValue(Buffer.from("fake-docx"));
-
     repo = makeRepo();
     service = new TemplateService(repo as any);
   });
@@ -96,7 +93,9 @@ describe("TemplateService", () => {
   describe("createTemplate", () => {
     it("creates and returns template for valid DTO", async () => {
       const result = await service.createTemplate(42, {
-        name: "Invoice", contentJson: { type: "doc", content: [] }, placeholders: [validPlaceholder],
+        name: "Invoice",
+        contentJson: { type: "doc", content: [] },
+        placeholders: [validPlaceholder],
       });
       expect(repo.create).toHaveBeenCalledOnce();
       expect(result.name).toBe("Invoice");
@@ -348,6 +347,72 @@ describe("TemplateService", () => {
       const stats = await service.getTemplateStats(42);
       expect(repo.getStats).toHaveBeenCalledWith(42);
       expect(stats).toEqual({ total: 1, published: 0, draft: 1 });
+    });
+  });
+
+  // ── getPlaceholdersByDocxFilename ──────────────────────────────────────────
+  describe("getPlaceholdersByDocxFilename", () => {
+    it("returns placeholders when exact base name matches a published template", async () => {
+      repo.findPublishedByName.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+      const result = await service.getPlaceholdersByDocxFilename(42, "Invoice.docx");
+      expect(result).toEqual([validPlaceholder]);
+    });
+
+    it("strips .docx extension before querying the repository", async () => {
+      repo.findPublishedByName.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+      await service.getPlaceholdersByDocxFilename(42, "Invoice.docx");
+      expect(repo.findPublishedByName).toHaveBeenCalledWith(42, "Invoice");
+    });
+
+    it("strips .DOCX extension case-insensitively", async () => {
+      repo.findPublishedByName.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+      await service.getPlaceholdersByDocxFilename(42, "Invoice.DOCX");
+      expect(repo.findPublishedByName).toHaveBeenCalledWith(42, "Invoice");
+    });
+
+    it("passes the correct userId to the repository", async () => {
+      repo.findPublishedByName.mockResolvedValue(null);
+      await service.getPlaceholdersByDocxFilename(99, "contract.docx");
+      expect(repo.findPublishedByName).toHaveBeenCalledWith(99, expect.any(String));
+    });
+
+    it("tries the underscore-to-space variant when base name misses", async () => {
+      repo.findPublishedByName
+        .mockResolvedValueOnce(null) // "Invoice_2024" miss
+        .mockResolvedValueOnce({ ...sampleTemplate, name: "Invoice 2024", isPublished: true }); // "Invoice 2024" hit
+      const result = await service.getPlaceholdersByDocxFilename(42, "Invoice_2024.docx");
+      expect(result).toEqual([validPlaceholder]);
+      expect(repo.findPublishedByName).toHaveBeenCalledTimes(2);
+      expect(repo.findPublishedByName).toHaveBeenNthCalledWith(2, 42, "Invoice 2024");
+    });
+
+    it("returns null when no name variant matches", async () => {
+      repo.findPublishedByName.mockResolvedValue(null);
+      const result = await service.getPlaceholdersByDocxFilename(42, "unknown.docx");
+      expect(result).toBeNull();
+    });
+
+    it("returns null when matching template has an empty placeholders array", async () => {
+      repo.findPublishedByName.mockResolvedValueOnce({ ...sampleTemplate, placeholders: [], isPublished: true });
+      const result = await service.getPlaceholdersByDocxFilename(42, "Invoice.docx");
+      expect(result).toBeNull();
+    });
+
+    it("returns null when matching template has undefined placeholders", async () => {
+      repo.findPublishedByName.mockResolvedValueOnce({ ...sampleTemplate, placeholders: undefined, isPublished: true });
+      const result = await service.getPlaceholdersByDocxFilename(42, "Invoice.docx");
+      expect(result).toBeNull();
+    });
+
+    it("returns null (does not throw) when the repository rejects", async () => {
+      repo.findPublishedByName.mockRejectedValue(new Error("DB error"));
+      const result = await service.getPlaceholdersByDocxFilename(42, "Invoice.docx");
+      expect(result).toBeNull();
+    });
+
+    it("handles filenames with no extension gracefully", async () => {
+      repo.findPublishedByName.mockResolvedValue(null);
+      await expect(service.getPlaceholdersByDocxFilename(42, "nodocext")).resolves.toBeNull();
     });
   });
 });

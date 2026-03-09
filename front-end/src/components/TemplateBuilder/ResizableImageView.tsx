@@ -8,7 +8,7 @@
 //    - Bottom-right corner  → free resize (both axes), or proportional when lock is ON
 // 3. Aspect-ratio lock toggle button in the floating toolbar (defaults to locked)
 
-import { useCallback, useRef, useState, useEffect } from "react";
+import React, { useCallback, useRef, useState, useEffect } from "react";
 import { NodeViewWrapper } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";
 import { Trash2, AlignLeft, AlignCenter, AlignRight, Lock, Unlock } from "lucide-react";

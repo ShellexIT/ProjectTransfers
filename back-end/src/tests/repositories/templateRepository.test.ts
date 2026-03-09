@@ -1,9 +1,7 @@
-// templateRepository.test.ts
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { TemplateRepository } from "../../repositories/templateRepository";
 import type { PlaceholderField } from "../../dto/templateDTO";
 
-// ─── Helpers ───────────────────────────────────────────────────────────────
 
 const validPlaceholder: PlaceholderField = {
   key: "clientName",
@@ -40,6 +38,18 @@ function makePool(rows: any[] = [], errorCode?: string) {
   };
 }
 
+function makeSequentialPool(sequence: Array<any[] | Error>) {
+  const q = vi.fn();
+  for (const item of sequence) {
+    if (item instanceof Error) {
+      q.mockRejectedValueOnce(item);
+    } else {
+      q.mockResolvedValueOnce({ rows: item });
+    }
+  }
+  return { query: q };
+}
+
 // ─── Tests ─────────────────────────────────────────────────────────────────
 
 describe("TemplateRepository", () => {
@@ -51,7 +61,6 @@ describe("TemplateRepository", () => {
     repo = new TemplateRepository(pool as any);
   });
 
-  // ── create ─────────────────────────────────────────────────────────────────
   describe("create", () => {
     it("executes INSERT and returns mapped template", async () => {
       const template = await repo.create(
@@ -145,7 +154,6 @@ describe("TemplateRepository", () => {
     });
   });
 
-  // ── findAllByUser ──────────────────────────────────────────────────────────
   describe("findAllByUser", () => {
     it("returns all templates for a user", async () => {
       pool.query.mockResolvedValueOnce({ rows: [sampleRow, { ...sampleRow, id: 2 }] });
@@ -168,7 +176,6 @@ describe("TemplateRepository", () => {
     });
   });
 
-  // ── findPublishedByUser ────────────────────────────────────────────────────
   describe("findPublishedByUser", () => {
     it("returns only published templates", async () => {
       const publishedRow = { ...sampleRow, is_published: true };
@@ -186,7 +193,127 @@ describe("TemplateRepository", () => {
     });
   });
 
-  // ── update ─────────────────────────────────────────────────────────────────
+  describe("findPublishedByName", () => {
+    const publishedRow = { ...sampleRow, is_published: true };
+
+    describe("exact name match", () => {
+      it("returns mapped template on exact match", async () => {
+        const p = makeSequentialPool([[publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        const result = await r.findPublishedByName(42, "Invoice");
+        expect(result).not.toBeNull();
+        expect(result!.name).toBe("Invoice");
+        expect(result!.isPublished).toBe(true);
+      });
+
+      it("executes only one query when exact match is found", async () => {
+        const p = makeSequentialPool([[publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        await r.findPublishedByName(42, "Invoice");
+        expect(p.query).toHaveBeenCalledTimes(1);
+      });
+
+      it("passes [userId, name] as params to the exact-match query", async () => {
+        const p = makeSequentialPool([[publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        await r.findPublishedByName(42, "Invoice");
+        const [, params] = p.query.mock.calls[0];
+        expect(params).toEqual([42, "Invoice"]);
+      });
+
+      it("filters by is_published = TRUE in exact-match SQL", async () => {
+        const p = makeSequentialPool([[publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        await r.findPublishedByName(42, "Invoice");
+        const [sql] = p.query.mock.calls[0];
+        expect(sql).toMatch(/is_published\s*=\s*TRUE/i);
+      });
+
+      it("maps DB row correctly (snake_case → camelCase)", async () => {
+        const p = makeSequentialPool([[publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        const result = await r.findPublishedByName(42, "Invoice");
+        expect(result!.id).toBe(1);
+        expect(result!.userId).toBe(42);
+        expect(result!.contentJson).toEqual({ type: "doc" });
+        expect(result!.isPublished).toBe(true);
+        expect(result!.placeholders).toEqual([validPlaceholder]);
+      });
+
+      it("maps null description to undefined", async () => {
+        const p = makeSequentialPool([[{ ...publishedRow, description: null }]]);
+        const r = new TemplateRepository(p as any);
+        const result = await r.findPublishedByName(42, "Invoice");
+        expect(result!.description).toBeUndefined();
+      });
+
+      it("defaults category to 'general' when null in DB", async () => {
+        const p = makeSequentialPool([[{ ...publishedRow, category: null }]]);
+        const r = new TemplateRepository(p as any);
+        const result = await r.findPublishedByName(42, "Invoice");
+        expect(result!.category).toBe("general");
+      });
+    });
+
+    describe("case-insensitive fallback", () => {
+      it("executes a second query when exact match returns no rows", async () => {
+        const p = makeSequentialPool([[], [publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        await r.findPublishedByName(42, "invoice");
+        expect(p.query).toHaveBeenCalledTimes(2);
+      });
+
+      it("returns the template from the case-insensitive query", async () => {
+        const p = makeSequentialPool([[], [publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        const result = await r.findPublishedByName(42, "invoice");
+        expect(result).not.toBeNull();
+        expect(result!.name).toBe("Invoice");
+      });
+
+      it("uses LOWER() in the fallback query SQL", async () => {
+        const p = makeSequentialPool([[], [publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        await r.findPublishedByName(42, "invoice");
+        const [sql] = p.query.mock.calls[1];
+        expect(sql).toMatch(/LOWER/i);
+      });
+
+      it("passes [userId, name] as params to the case-insensitive query", async () => {
+        const p = makeSequentialPool([[], [publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        await r.findPublishedByName(42, "invoice");
+        const [, params] = p.query.mock.calls[1];
+        expect(params).toEqual([42, "invoice"]);
+      });
+
+      it("filters by is_published = TRUE in fallback query SQL", async () => {
+        const p = makeSequentialPool([[], [publishedRow]]);
+        const r = new TemplateRepository(p as any);
+        await r.findPublishedByName(42, "invoice");
+        const [sql] = p.query.mock.calls[1];
+        expect(sql).toMatch(/is_published\s*=\s*TRUE/i);
+      });
+    });
+
+    describe("no match", () => {
+      it("returns null when neither query matches", async () => {
+        const p = makeSequentialPool([[], []]);
+        const r = new TemplateRepository(p as any);
+        const result = await r.findPublishedByName(42, "NonExistent");
+        expect(result).toBeNull();
+        expect(p.query).toHaveBeenCalledTimes(2);
+      });
+
+      it("returns null for a different userId even if name matches", async () => {
+        const p = makeSequentialPool([[], []]);
+        const r = new TemplateRepository(p as any);
+        const result = await r.findPublishedByName(99, "Invoice");
+        expect(result).toBeNull();
+      });
+    });
+  });
+
   describe("update", () => {
     it("returns updated template", async () => {
       const updatedRow = { ...sampleRow, name: "Updated Invoice" };
@@ -237,7 +364,6 @@ describe("TemplateRepository", () => {
     });
   });
 
-  // ── delete ────────────────────────────────────────────────────────────────
   describe("delete", () => {
     it("executes DELETE and returns deleted template", async () => {
       const result = await repo.delete(1, 42);
@@ -256,7 +382,6 @@ describe("TemplateRepository", () => {
     });
   });
 
-  // ── duplicate ─────────────────────────────────────────────────────────────
   describe("duplicate", () => {
     it("finds original, then creates copy with new name and isPublished=false", async () => {
       pool.query
@@ -273,7 +398,6 @@ describe("TemplateRepository", () => {
     });
   });
 
-  // ── getStats ──────────────────────────────────────────────────────────────
   describe("getStats", () => {
     it("returns integer stats", async () => {
       pool.query.mockResolvedValueOnce({

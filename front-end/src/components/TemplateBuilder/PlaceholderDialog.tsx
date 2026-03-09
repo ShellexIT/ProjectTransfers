@@ -3,7 +3,7 @@
 // Fix 4: Added a compact colour-swatch row so users can pick a custom
 // chip colour per placeholder field (editor-only, visual only).
 
-import { useState, useEffect, useRef, useMemo } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import { X, Info, Sparkles, Check, Type, Hash, Calendar, ChevronDown, ToggleLeft, AlignLeft } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
 

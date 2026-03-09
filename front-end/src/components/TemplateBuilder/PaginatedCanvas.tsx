@@ -1,7 +1,7 @@
 // components/TemplateBuilder/PaginatedCanvas.tsx
 //
 
-import { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef } from "react";
 import { EditorContent } from "@tiptap/react";
 import type { Editor } from "@tiptap/react";
 import type { PageSettings } from "./pageSettings";

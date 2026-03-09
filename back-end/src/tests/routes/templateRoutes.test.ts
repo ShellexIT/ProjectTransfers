@@ -1,5 +1,11 @@
 // templateRoutes.test.ts
 // Tests live at: src/tests/routes/templateRoutes.test.ts
+//
+// Critical: templateRoutes.ts calls .bind() on every templateController method
+// at module-load time. Any missing method in the mock causes:
+//   TypeError: Cannot read properties of undefined (reading 'bind')
+// before any test runs. All 10 methods must be present in vi.hoisted().
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import express from "express";
 import request from "supertest";
@@ -8,6 +14,7 @@ import request from "supertest";
 // All values referenced inside vi.mock() factories must be declared here.
 // vi.mock calls are hoisted above all imports, so regular declarations would
 // be in the TDZ when the factories run.
+
 const { sampleTemplate, fsMock } = vi.hoisted(() => {
   const sampleTemplate = {
     id: 1,
@@ -43,21 +50,19 @@ const { sampleTemplate, fsMock } = vi.hoisted(() => {
 });
 
 // ─── Module mocks ──────────────────────────────────────────────────────────
+
 vi.mock("fs", () => ({ default: fsMock, ...fsMock }));
 vi.mock("sharp", () => ({ default: vi.fn() }));
 vi.mock("../../config/logger.config", () => ({
   default: { info: vi.fn(), error: vi.fn(), warn: vi.fn() },
 }));
 
-// Mock the container so that templateController has every method that
-// templateRoutes.ts calls .bind() on at module load time.
-// Missing any one of these will throw "Cannot read properties of undefined
-// (reading 'bind')" before a single test runs.
+// All 10 controller methods that templateRoutes.ts binds at load time must
+// exist here. Omitting any one causes the entire test file to crash.
 vi.mock("../../container", () => ({
   container: {
     templateService: {},
     templateController: {
-      // ── Core CRUD ────────────────────────────────────────────────────────
       create: vi.fn(async (req: any, res: any) => {
         if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
         res.status(201).json({ message: "Template created successfully", template: sampleTemplate });
@@ -89,7 +94,6 @@ vi.mock("../../container", () => ({
         res.status(200).json({ message: "Template deleted successfully", template: sampleTemplate });
       }),
 
-      // ── Status actions ───────────────────────────────────────────────────
       duplicate: vi.fn(async (req: any, res: any) => {
         if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
         if (isNaN(parseInt(req.params.id, 10)))
@@ -117,13 +121,11 @@ vi.mock("../../container", () => ({
         });
       }),
 
-      // ── Stats ────────────────────────────────────────────────────────────
       getStats: vi.fn(async (req: any, res: any) => {
         if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
         res.status(200).json({ total: 3, published: 1, draft: 2 });
       }),
 
-      // ── Placeholders by filename ─────────────────────────────────────────
       getPlaceholdersByFilename: vi.fn(async (req: any, res: any) => {
         if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
         res.status(200).json({
@@ -140,7 +142,7 @@ vi.mock("../../container", () => ({
 import templateRouter from "../../routes/templateRoutes";
 
 // ─── App factory ───────────────────────────────────────────────────────────
-// Injects req.userId so individual tests can control auth state.
+
 function buildApp(userId: number | null = 42) {
   const app = express();
   app.use(express.json());
@@ -156,6 +158,7 @@ const authed = () => buildApp(42);
 const unauthed = () => buildApp(null);
 
 // ─── Tests ─────────────────────────────────────────────────────────────────
+
 describe("templateRoutes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -217,7 +220,7 @@ describe("templateRoutes", () => {
 
   // ── GET /placeholders-by-filename/:filename ───────────────────────────────
   describe("GET /api/templates/placeholders-by-filename/:filename", () => {
-    it("200 with placeholders when authenticated", async () => {
+    it("200 with placeholders payload when authenticated", async () => {
       const res = await request(authed()).get(
         "/api/templates/placeholders-by-filename/invoice.docx"
       );
@@ -232,6 +235,31 @@ describe("templateRoutes", () => {
         "/api/templates/placeholders-by-filename/invoice.docx"
       );
       expect(res.status).toBe(401);
+    });
+
+    it("is not intercepted by /:id — route ordering is correct", async () => {
+      // If /:id matched first, 'placeholders-by-filename' would be a non-numeric
+      // id causing 400. Correct ordering returns 200.
+      const res = await request(authed()).get(
+        "/api/templates/placeholders-by-filename/invoice.docx"
+      );
+      expect(res.status).not.toBe(400);
+      expect(res.status).toBe(200);
+    });
+
+    it("handles URL-encoded filenames (spaces encoded as %20) without 404", async () => {
+      const res = await request(authed()).get(
+        "/api/templates/placeholders-by-filename/my%20invoice.docx"
+      );
+      expect(res.status).not.toBe(404);
+      expect(res.status).toBe(200);
+    });
+
+    it("handles filenames with hyphens without 404", async () => {
+      const res = await request(authed()).get(
+        "/api/templates/placeholders-by-filename/rapport-2024.docx"
+      );
+      expect(res.status).not.toBe(404);
     });
   });
 

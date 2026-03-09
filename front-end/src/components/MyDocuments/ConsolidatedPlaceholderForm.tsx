@@ -8,6 +8,7 @@ import { useAutoSave } from "../../hooks/useAutoSave";
 import { useLanguageContext } from "../../context/LanguageContext";
 
 
+
 interface DocumentPlaceholders {
   documentId: string;
   documentName: string;
@@ -222,7 +223,7 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
 
   // ─── Render a rich field ──────────────────────────────────────────────
 
-  const renderRichField = (placeholder: string, value: string, onChange: (v: string) => void, fieldMetaMap: Map<string, PlaceholderFieldMeta>) => {
+  const renderRichField = (placeholder: string, value: string, onChange: (..._args: any[]) => void, fieldMetaMap: Map<string, PlaceholderFieldMeta>) => {
     const meta = fieldMetaMap.get(placeholder);
     const label = formatLabel(placeholder, fieldMetaMap);
     const isRequired = meta ? meta.required : true;
