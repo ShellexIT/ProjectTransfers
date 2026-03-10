@@ -10,11 +10,8 @@ COPY . .
 
 # --- Development Stage ---
 FROM base AS dev
-ARG DATABASE_URL
-ARG RESEND_API_KEY
-ENV DATABASE_URL=$DATABASE_URL
-ENV RESEND_API_KEY=$RESEND_API_KEY
-
+# DATABASE_URL and other secrets are injected at runtime via docker-compose environment,
+# not baked into the image at build time.
 EXPOSE 3000
 CMD ["pnpm", "run", "dev"]
 
@@ -24,10 +21,6 @@ CMD ["pnpm", "run", "test:ci"]
 
 # --- Production Stage ---
 FROM base AS prod
-ARG DATABASE_URL
-ARG RESEND_API_KEY
-ENV DATABASE_URL=$DATABASE_URL
-ENV RESEND_API_KEY=$RESEND_API_KEY
 RUN pnpm run build
 EXPOSE 3000
 CMD ["pnpm", "start"]

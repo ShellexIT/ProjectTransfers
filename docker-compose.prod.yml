@@ -10,6 +10,15 @@ volumes:
 
 services:
 
+  sda-db:
+    restart: unless-stopped
+    ports:
+      - "5438:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./back-end/src/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      # seed_dev.sql is intentionally excluded from production
+
   sda-back-end:
     build:
       target: prod
