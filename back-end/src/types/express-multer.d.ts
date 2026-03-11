@@ -1,4 +1,5 @@
 import type { File as MulterFile } from 'multer';
+import "express-session";
 
 declare global {
   namespace Express {
@@ -6,6 +7,18 @@ declare global {
       file?: MulterFile;
       files?: MulterFile[];
     }
+  }
+}
+
+declare module "express-session" {
+  interface SessionData {
+    user: {
+      id: number;
+      email: string;
+      username: string;
+      role: string;
+
+    };
   }
 }
 
