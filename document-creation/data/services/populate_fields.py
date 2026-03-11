@@ -26,7 +26,7 @@ async def populate_fields(document_content: UploadFile, data: dict):
     This function will take the document content and the data dictionary, then replace all the placeholders in the document with the corresponding values from the data dictionary.
     """
     contents = await document_content.read()
-    write_log("INFO", f"Started to populate fields in document '{document_content.filename}' with data '{data}'.")
+    write_log("INFO", f"Started to populate fields in document '{getattr(document_content, 'filename', 'unknown')}' with data '{data}'.")
 
     try:
         ext = os.path.splitext(document_content.filename)[1].lower() if getattr(document_content, 'filename', None) else '.docx'
