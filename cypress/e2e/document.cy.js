@@ -116,8 +116,6 @@ describe("Documents page test", () => {
     message: "Templates fetched",
   };
 
-  //response used as 'response.data.data' for archived documents API call
-
   const templateSize = "x".repeat(2048);
 
   beforeEach(() => {
@@ -126,22 +124,12 @@ describe("Documents page test", () => {
       body: {
         user: {
           id: 1,
-          email: "", // add email here
-          username: "", // add username here
+          email: "",
+          username: "",
           emailVerified: true,
         },
       },
     }).as("authMe");
-
-    // cy.intercept('GET', '**/data-fetching-api/health', {
-    //   statusCode: 200,
-    //   body: {
-    //     status: 'ok',
-    //     service: 'template-api',
-    //     version: '1.0.0',
-    //     timestamp: '2025-01-01T00:00:00Z',
-    //   },
-    // }).as('templatesHealth');
 
     cy.intercept("GET", "**/data-fetching/templates*", {
       statusCode: 200,
@@ -299,30 +287,28 @@ describe("Documents page test", () => {
       },
     }).as("dataFetchingHealth");
 
-    cy.intercept("GET", "**/api/data-fetching/templates/*", (req) => {
-      // If the request is specifically for Project Template 06, return placeholder metadata
-      if (req.url && req.url.includes("Project%20Template%2006.docx")) {
-        req.reply({
-          statusCode: 200,
-          body: {
-            placeholder_data: {
-              placeholders: [
-                "ClientName",
-                "ProjectDate",
-                "Project Number",
-                "Creator Name",
-              ],
-            },
-            message: "Placeholder data fetched",
-          },
-        });
-      } else {
-        // For other templates return binary-like response handled elsewhere
-        req.reply({ statusCode: 200, body: templateSize });
-      }
-    }).as("placeholderDataFetch");
+    cy.intercept("GET", "**/api/templates/placeholders-by-filename/*", {
+      statusCode: 200,
+      body: {
+        found: false,
+        isBuilderTemplate: false,
+        placeholders: [],
+      },
+    }).as("builderPlaceholderLookup");
 
-    cy.intercept("POST", "/api/data-fetching/extract-placeholders", (req) => {
+    cy.intercept("GET", "**/api/data-fetching/templates/*", (req) => {
+      req.reply({
+        statusCode: 200,
+        body: templateSize,
+        headers: {
+          "content-type":
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "content-length": `${templateSize.length}`,
+        },
+      });
+    }).as("templateBlobFetch");
+
+    cy.intercept("POST", "**/data-fetching/extract-placeholders", (req) => {
       req.reply({
         statusCode: 200,
         body: {
@@ -334,7 +320,7 @@ describe("Documents page test", () => {
             "Creator Name",
           ],
           message: "Placeholders extracted successfully",
-          count: 4,
+          count: 5,
         },
       });
     }).as("extractPlaceholders");
@@ -355,20 +341,6 @@ describe("Documents page test", () => {
         },
       });
     }).as("createDraft");
-
-    cy.intercept(
-      "GET",
-      "**/api/data-fetching/templates/Project%20Template%2006.docx",
-      {
-        statusCode: 200,
-        body: templateSize,
-        headers: {
-          "content-type":
-            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-          "content-length": `${templateSize.length}`,
-        },
-      },
-    ).as("downloadTemplateFinal");
   });
 
   it("allows typing in the documents search bar", () => {
@@ -464,15 +436,24 @@ describe("Documents page test", () => {
       .type("Test Document");
 
     cy.contains("button", "Generate Forms (1)").click();
-    cy.wait("@placeholderDataFetch");
+    cy.wait("@templateBlobFetch");
     cy.wait("@extractPlaceholders");
 
     cy.wait("@createDraft");
 
-    // Fill in placeholder data
     cy.get('input[id="field-ClientName"]').type("Acme Corporation");
     cy.get('input[id="field-Project Number"]').type("PRJ-12345");
     cy.get('input[id="field-Creator Name"]').type("Jane Smith");
+
+    cy.intercept("GET", "**/api/data-fetching/templates/Project%20Template%2006.docx", {
+      statusCode: 200,
+      body: templateSize,
+      headers: {
+        "content-type":
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "content-length": `${templateSize.length}`,
+      },
+    }).as("downloadTemplateFinal");
 
     cy.contains("button", "Generate Document").click();
     cy.wait("@downloadTemplateFinal");
@@ -548,43 +529,37 @@ describe("Documents page test", () => {
     cy.visit("/myDocuments");
     cy.wait("@authMe");
 
+    cy.intercept(
+      "GET",
+      "**/api/data-fetching/templates/Project%20Template%2001.docx*",
+      {
+        statusCode: 200,
+        body: templateSize,
+        headers: {
+          "content-type":
+            "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "content-length": `${templateSize.length}`,
+        },
+      }
+    ).as("templateBlobFetchNone");
+
+    cy.intercept("POST", "**/data-fetching/extract-placeholders", {
+      statusCode: 200,
+      body: {
+        placeholders: [],
+        message: "Placeholders extracted successfully",
+        count: 0,
+      },
+    }).as("extractPlaceholdersNone");
+
     cy.startDocumentCreation("Projects");
     cy.contains("span", "Project Template 01.docx")
       .should("be.visible")
       .click();
-    // cy.contains('button', 'Generate Forms (1)').click();
-
-    // Stub a no-placeholder response for template 01
-    cy.intercept("GET", "**/api/data-fetching/templates/*Project%20Template%2001.docx*", (req) => {
-      req.reply({
-        statusCode: 200,
-        body: {
-          placeholders: [],
-          message: "No placeholders found",
-          count: 0,
-        },
-      });
-    }).as("placeholderDataFetchNone");
-
-    // Ensure POST extract-placeholders is stubbed as well (robust alias)
-    cy.intercept("POST", "**/api/data-fetching/extract-placeholders", (req) => {
-      // If we need to differentiate, tests below override with specific replies via .as()
-      req.reply({ statusCode: 200, body: { placeholders: ["ClientName"], message: "ok", count: 1 } });
-    }).as("extractPlaceholdersGeneric");
-
-    cy.intercept("POST", "/api/data-fetching/extract-placeholders", (req) => {
-      req.reply({
-        statusCode: 200,
-        body: {
-          placeholders: [],
-          message: "Placeholders extracted successfully",
-          count: 0,
-        },
-      });
-    }).as("extractPlaceholdersNone");
 
     cy.contains("button", "Generate Forms (1)").click();
-    cy.wait("@placeholderDataFetchNone");
+
+    cy.wait("@templateBlobFetchNone");
     cy.wait("@extractPlaceholdersNone");
 
     cy.contains("No fillable fields were detected in this template.").should(
@@ -609,15 +584,13 @@ describe("Documents page test", () => {
     cy.wait("@documentsList");
 
     cy.contains("span", "Client Contract.docx")
-      .parent() // First parent: div with flex items-center gap-2
-      .parent() // Second parent: div.flex.flex-col.min-w-0.flex-1
-      .parent() // Third parent: div.flex-[2]
-      .parent() // Fourth parent: the row div
+      .parent()
+      .parent()
+      .parent()
+      .parent()
       .within(() => {
-        // Click the kebab menu button
         cy.get('button[title="More options"]').click();
       });
-    // Check that Share option is disabled (search outside .within() scope)
     cy.get('[data-testid="kebab-menu-share-button"]')
       .should("be.visible")
       .and("be.disabled");
