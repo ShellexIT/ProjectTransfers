@@ -73,6 +73,27 @@ describe('FileValidationService', () => {
         expect(result.isValid).toBe(true);
         expect(result.message).toBe('File validation successful');
       });
+
+      it('should validate .csv file', () => {
+        const result = fileValidationService.validateFileType('data.csv');
+
+        expect(result.isValid).toBe(true);
+        expect(result.fileExtension).toBe('.csv');
+      });
+
+      it('should validate .xls file', () => {
+        const result = fileValidationService.validateFileType('spreadsheet.xls');
+
+        expect(result.isValid).toBe(true);
+        expect(result.fileExtension).toBe('.xls');
+      });
+
+      it('should validate .xlsx file', () => {
+        const result = fileValidationService.validateFileType('spreadsheet.xlsx');
+
+        expect(result.isValid).toBe(true);
+        expect(result.fileExtension).toBe('.xlsx');
+      });
     });
 
     describe('Invalid file types', () => {
@@ -80,7 +101,7 @@ describe('FileValidationService', () => {
         const result = fileValidationService.validateFileType('document.pdf');
 
         expect(result.isValid).toBe(false);
-        expect(result.message).toBe('Invalid file type. Only .doc, .docx files are allowed.');
+        expect(result.message).toBe('Invalid file type. Only .doc, .docx, .csv, .xls, .xlsx files are allowed.');
         expect(result.fileExtension).toBe('.pdf');
       });
 
@@ -88,22 +109,16 @@ describe('FileValidationService', () => {
         const result = fileValidationService.validateFileType('document.txt');
 
         expect(result.isValid).toBe(false);
-        expect(result.message).toBe('Invalid file type. Only .doc, .docx files are allowed.');
+        expect(result.message).toBe('Invalid file type. Only .doc, .docx, .csv, .xls, .xlsx files are allowed.');
         expect(result.fileExtension).toBe('.txt');
       });
 
-      it('should reject .xlsx file', () => {
-        const result = fileValidationService.validateFileType('spreadsheet.xlsx');
-
-        expect(result.isValid).toBe(false);
-        expect(result.message).toBe('Invalid file type. Only .doc, .docx files are allowed.');
-      });
 
       it('should reject file with no extension', () => {
         const result = fileValidationService.validateFileType('noextension');
 
         expect(result.isValid).toBe(false);
-        expect(result.message).toBe('Invalid file type. Only .doc, .docx files are allowed.');
+        expect(result.message).toBe('Invalid file type. Only .doc, .docx, .csv, .xls, .xlsx files are allowed.');
         expect(result.fileExtension).toBe('');
       });
 
