@@ -299,24 +299,28 @@ describe("Documents page test", () => {
       },
     }).as("dataFetchingHealth");
 
-    cy.intercept(
-      "GET",
-  "**/api/data-fetching/templates/Project%20Template%2006.docx?language=english",
-      {
-        statusCode: 200,
-        body: {
-          placeholder_data: {
-            placeholders: [
-              "ClientName",
-              "ProjectDate",
-              "Project Number",
-              "Creator Name",
-            ],
+    cy.intercept("GET", "**/api/data-fetching/templates/*", (req) => {
+      // If the request is specifically for Project Template 06, return placeholder metadata
+      if (req.url && req.url.includes("Project%20Template%2006.docx")) {
+        req.reply({
+          statusCode: 200,
+          body: {
+            placeholder_data: {
+              placeholders: [
+                "ClientName",
+                "ProjectDate",
+                "Project Number",
+                "Creator Name",
+              ],
+            },
+            message: "Placeholder data fetched",
           },
-          message: "Placeholder data fetched",
-        },
-      },
-    ).as("placeholderDataFetch");
+        });
+      } else {
+        // For other templates return binary-like response handled elsewhere
+        req.reply({ statusCode: 200, body: templateSize });
+      }
+    }).as("placeholderDataFetch");
 
     cy.intercept("POST", "/api/data-fetching/extract-placeholders", (req) => {
       req.reply({
@@ -550,20 +554,23 @@ describe("Documents page test", () => {
       .click();
     // cy.contains('button', 'Generate Forms (1)').click();
 
-    cy.intercept(
-      "GET",
-      "/api/data-fetching/templates/Project%20Template%2001.docx?language=english",
-      (req) => {
-        req.reply({
-          statusCode: 200,
-          body: {
-            placeholders: [],
-            message: "No placeholders found",
-            count: 0,
-          },
-        });
-      },
-    ).as("placeholderDataFetchNone");
+    // Stub a no-placeholder response for template 01
+    cy.intercept("GET", "**/api/data-fetching/templates/*Project%20Template%2001.docx*", (req) => {
+      req.reply({
+        statusCode: 200,
+        body: {
+          placeholders: [],
+          message: "No placeholders found",
+          count: 0,
+        },
+      });
+    }).as("placeholderDataFetchNone");
+
+    // Ensure POST extract-placeholders is stubbed as well (robust alias)
+    cy.intercept("POST", "**/api/data-fetching/extract-placeholders", (req) => {
+      // If we need to differentiate, tests below override with specific replies via .as()
+      req.reply({ statusCode: 200, body: { placeholders: ["ClientName"], message: "ok", count: 1 } });
+    }).as("extractPlaceholdersGeneric");
 
     cy.intercept("POST", "/api/data-fetching/extract-placeholders", (req) => {
       req.reply({
