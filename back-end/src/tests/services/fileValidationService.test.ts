@@ -297,7 +297,7 @@ describe('FileValidationService', () => {
 
         const result = await fileValidationService.saveToSharedVolume(mockFile);
 
-        expect(result.savedPath).toContain('/custom/path');
+        expect(path.normalize(result.savedPath!)).toContain(path.normalize('/custom/path'));
 
         // Restore original env
         process.env.SHARED_DOCUMENTS_PATH = originalEnv;
@@ -312,7 +312,7 @@ describe('FileValidationService', () => {
 
         const result = await fileValidationService.saveToSharedVolume(mockFile);
 
-        expect(result.savedPath).toContain('/app/shared/documents');
+        expect(path.normalize(result.savedPath!)).toContain(path.normalize('/app/shared/documents'));
 
         // Restore original env
         process.env.SHARED_DOCUMENTS_PATH = originalEnv;
