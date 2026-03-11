@@ -34,7 +34,7 @@ async def send_document_to_backend(
             # Use aiofiles for async file reading
             async with aiofiles.open(file_path, 'rb') as f:
                 file_content = await f.read()
-                ext = os.path.splitext(file.filename)[1].lower() if hasattr(file, 'filename') else '.docx'
+                ext = os.path.splitext(file_path)[1].lower() or '.docx'
                 mime_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
                 if ext == '.csv':
                     mime_type = 'text/csv'
