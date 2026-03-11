@@ -61,7 +61,7 @@ function createAutoColorExtension(getDefaultColor: () => string) {
       return [
         new Plugin({
           key: new PluginKey("autoTextColor"),
-          appendTransaction: (transactions: any[], _oldState: any, newState: any) => {
+          appendTransaction: (transactions: readonly any[], _oldState: any, newState: any) => {
             // Only process if there was a typing change
             const hasTextChange = transactions.some((tr: any) => tr.docChanged && !tr.getMeta("preventAutoColor"));
             if (!hasTextChange) return null;
