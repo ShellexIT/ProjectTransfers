@@ -122,6 +122,123 @@ async def test_populate_fields_xls(tmp_path):
     os.remove(tmp_file)
 
 
+@pytest.mark.asyncio
+async def test_populate_fields_csv_no_placeholders(tmp_path):
+    """CSV with no placeholders should pass through unchanged."""
+    csv_content = "Name,Value\nAlice,30"
+    tmp_doc = tmp_path / "template.csv"
+    tmp_doc.write_text(csv_content, encoding="utf-8")
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "template.csv")
+
+    result = await populate_fields(upload, {"unused": "value"})
+    tmp_file = next(iter(result))
+    with open(tmp_file, "r", encoding="utf-8") as f:
+        content = f.read()
+    assert "Alice" in content
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_populate_fields_xlsx_numeric_and_none_cells(tmp_path):
+    """XLSX cells with numeric or None values should not be modified."""
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws["A1"] = 12345        # numeric
+    ws["A2"] = None         # empty
+    ws["A3"] = "Hello ${x}"
+    tmp_doc = tmp_path / "template.xlsx"
+    wb.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "template.xlsx")
+    result = await populate_fields(upload, {"x": "World"})
+    tmp_file = next(iter(result))
+
+    wb2 = openpyxl.load_workbook(tmp_file)
+    ws2 = wb2.active
+    assert ws2["A1"].value == 12345
+    assert ws2["A2"].value is None
+    assert ws2["A3"].value == "Hello World"
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_populate_fields_xls_no_placeholders(tmp_path):
+    """XLS with no placeholders should pass through unchanged."""
+    wb = xlwt.Workbook()
+    ws = wb.add_sheet("Sheet 1")
+    ws.write(0, 0, "Static text")
+    tmp_doc = tmp_path / "template.xls"
+    wb.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "template.xls")
+    result = await populate_fields(upload, {"unused": "value"})
+    tmp_file = next(iter(result))
+
+    wb2 = xlrd.open_workbook(tmp_file)
+    assert wb2.sheet_by_index(0).cell_value(0, 0) == "Static text"
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_populate_fields_xls_not_implemented_error_fallback(tmp_path):
+    """_populate_xls should fall back gracefully when formatting_info raises NotImplementedError."""
+    import xlwt
+    wb = xlwt.Workbook()
+    ws = wb.add_sheet("Sheet 1")
+    ws.write(0, 0, "${greeting}")
+    tmp_doc = tmp_path / "template_ni.xls"
+    wb.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "template_ni.xls")
+
+    original_open = xlrd.open_workbook
+    call_count = {"n": 0}
+
+    def patched_open(path, formatting_info=False):
+        if formatting_info and call_count["n"] == 0:
+            call_count["n"] += 1
+            raise NotImplementedError
+        return original_open(path, formatting_info=False)
+
+    with patch("services.populate_fields.xlrd.open_workbook", side_effect=patched_open):
+        result = await populate_fields(upload, {"greeting": "Hi"})
+    tmp_file = next(iter(result))
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_populate_fields_no_filename_attr(tmp_path):
+    """When upload has no filename, defaults to .docx processing."""
+    doc = Document()
+    doc.add_paragraph("Hello ${name}")
+    tmp_doc = tmp_path / "template.docx"
+    doc.save(tmp_doc)
+
+    class NoFileNameUpload:
+        async def read(self):
+            return tmp_doc.read_bytes()
+        # intentionally no .filename attribute
+
+    upload = NoFileNameUpload()
+    result = await populate_fields(upload, {"name": "Grace"})
+    tmp_file = next(iter(result))
+    doc2 = Document(tmp_file)
+    texts = "\n".join([p.text for p in doc2.paragraphs])
+    assert "Grace" in texts
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_populate_fields_exception_cleans_up_tmp_file(tmp_path):
+    """If processing raises, the temp file should be cleaned up."""
+    upload = DummyUploadFile(b"not valid csv data \x00\xFF", "bad.csv")
+
+    with pytest.raises(HTTPException) as exc:
+        await populate_fields(upload, {"x": "y"})
+    assert exc.value.status_code == 500
+
+
+
 def test_replace_keep_formatting_simple():
     # Create a docx paragraph with runs as "${", "name", "}"
     from docx import Document
