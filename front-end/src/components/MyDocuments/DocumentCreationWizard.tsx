@@ -204,22 +204,31 @@ const DocumentCreationWizard: React.FC = () => {
       }
 
       const transformedDocuments: GeneratedDocument[] = allStoredDocuments.map(
-        (doc: any) => ({
-          id: doc.id.toString(),
-          fileName: doc.documentName,
-          fileType: "docx",
-          documentType: "document",
-          projectId: doc.projectId ? doc.projectId.toString() : defaultProjectId,
-          projectName: projectById.get(doc.projectId?.toString() || defaultProjectId)?.name || defaultProjectName,
-          createdAt: new Date(doc.createdAt),
-          type: "document",
-          parentId: doc.parentId ? doc.parentId.toString() : undefined,
-          backendId: doc.id,
-          fileSize: doc.fileSize ?? 0,
-          sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
-          permission: doc.userId === userData.id ? 'owner' : 'viewer',
-          archived: archivedIds.has(doc.id),
-        })
+        (doc: any) => {
+          let fileType = 'docx';
+          const mime = (doc.mimeType || '').toLowerCase();
+          if (mime.includes('csv')) fileType = 'csv';
+          else if (mime.includes('ms-excel')) fileType = 'xls';
+          else if (mime.includes('spreadsheetml')) fileType = 'xlsx';
+          else if (mime.includes('pdf')) fileType = 'pdf';
+
+          return {
+            id: doc.id.toString(),
+            fileName: doc.documentName,
+            fileType: fileType,
+            documentType: "document",
+            projectId: doc.projectId ? doc.projectId.toString() : defaultProjectId,
+            projectName: projectById.get(doc.projectId?.toString() || defaultProjectId)?.name || defaultProjectName,
+            createdAt: new Date(doc.createdAt),
+            type: "document",
+            parentId: doc.parentId ? doc.parentId.toString() : undefined,
+            backendId: doc.id,
+            fileSize: doc.fileSize ?? 0,
+            sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
+            permission: doc.userId === userData.id ? 'owner' : 'viewer',
+            archived: archivedIds.has(doc.id),
+          };
+        }
       );
       console.log("fetchUserDocuments()", transformedDocuments);
       setDocuments(transformedDocuments);
@@ -641,6 +650,7 @@ const DocumentCreationWizard: React.FC = () => {
 
     try {
       let blob: Blob;
+      let fileName = document.fileName;
 
       if ((document as any).backendId) {
         const result = await documentApiService.getDocumentBlobFromBackend((document as any).backendId);
@@ -651,6 +661,20 @@ const DocumentCreationWizard: React.FC = () => {
         throw new Error("No document content available for preview");
       }
 
+      // Check if it's a docx for the renderer
+      const isDocx = fileName.toLowerCase().endsWith('.docx') || 
+                     (document.fileType === 'docx') ||
+                     (blob.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
+
+      if (!isDocx) {
+        setPreviewState((prev) => ({
+          ...prev,
+          isLoading: false,
+          error: "Preview is only supported for Word (.docx) documents. Please download the file to view it.",
+          html: ""
+        }));
+        return;
+      }
 
       await renderAsync(blob, container, undefined, { inWrapper: false });
       setPreviewState((prev) => ({ ...prev, html: container.innerHTML }));

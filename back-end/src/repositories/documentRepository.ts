@@ -65,11 +65,12 @@ export class DocumentRepository {
     projectId: number | null,
     parentId: number | null,
     fileContent: Buffer,
-    fileSize: number
+    fileSize: number,
+    mimeType?: string
   ): Promise<Document> {
     const query = `
-      INSERT INTO "document" (user_id, project_id, parent_id, document_name, file_content, file_size)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO "document" (user_id, project_id, parent_id, document_name, file_content, file_size, mime_type)
+      VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))
       RETURNING id, user_id, project_id, parent_id, document_name, mime_type, file_size, created_at
     `;
 
@@ -79,7 +80,8 @@ export class DocumentRepository {
       parentId,
       documentName,
       fileContent,
-      fileSize
+      fileSize,
+      mimeType
     ]);
 
     return {

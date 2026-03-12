@@ -68,7 +68,8 @@ export class DocumentController {
         documentName,
         Number.isNaN(parsedProjectId) ? null : parsedProjectId,
         Number.isNaN(parsedParentId) ? null : parsedParentId,
-        file.buffer
+        file.buffer,
+        file.mimetype
       );
 
       console.info(` Document stored successfully: ${document.id}`);
