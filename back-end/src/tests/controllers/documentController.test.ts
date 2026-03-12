@@ -97,7 +97,8 @@ describe("DocumentController", () => {
         documentName,
         null,
         null,
-        fileBuffer
+        fileBuffer,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       );
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(mockResponse.json).toHaveBeenCalledWith({
@@ -141,7 +142,8 @@ describe("DocumentController", () => {
         documentName,
         null,
         null,
-        fileBuffer
+        fileBuffer,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       );
       expect(mockResponse.status).toHaveBeenCalledWith(201);
     });
