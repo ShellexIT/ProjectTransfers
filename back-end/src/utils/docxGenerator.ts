@@ -43,6 +43,102 @@ interface GenerateDocxOptions {
   templateName: string;
 }
 
+// ─── Color Normalization ─────────────────────────────────────────────────────
+//
+// TipTap stores colors as CSS values: rgb(0,0,0), rgba(0,0,0,1), #rrggbb, #rgb.
+// docx library ONLY accepts 6-digit hex without the '#'.
+// This function converts any CSS color to a clean 6-digit hex string,
+// or returns undefined for transparent/none so docx doesn't choke.
+
+function cssColorToDocxHex(color: string | undefined | null): string | undefined {
+  if (!color) return undefined;
+
+  const c = color.trim().toLowerCase();
+
+  // Explicit transparent/none — don't pass to docx
+  if (c === "transparent" || c === "none" || c === "inherit" || c === "initial") {
+    return undefined;
+  }
+
+  // Already a 6-digit hex (with or without #)
+  const hex6 = c.match(/^#?([0-9a-f]{6})$/i);
+  if (hex6) return hex6[1].toUpperCase();
+
+  // 3-digit hex — expand to 6
+  const hex3 = c.match(/^#?([0-9a-f]{3})$/i);
+  if (hex3) {
+    const [r, g, b] = hex3[1].split("");
+    return `${r}${r}${g}${g}${b}${b}`.toUpperCase();
+  }
+
+  // rgb(r, g, b)
+  const rgb = c.match(/^rgb\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*\)$/);
+  if (rgb) {
+    return [rgb[1], rgb[2], rgb[3]]
+      .map((n) => parseInt(n, 10).toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
+  }
+
+  // rgba(r, g, b, a) — drop the alpha channel, docx doesn't support it
+  const rgba = c.match(/^rgba\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*,\s*[\d.]+\s*\)$/);
+  if (rgba) {
+    return [rgba[1], rgba[2], rgba[3]]
+      .map((n) => parseInt(n, 10).toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase();
+  }
+
+  // hsl(h, s%, l%) — convert to RGB then hex
+  const hsl = c.match(/^hsl\(\s*([\d.]+)\s*,\s*([\d.]+)%\s*,\s*([\d.]+)%\s*\)$/);
+  if (hsl) {
+    const h = parseFloat(hsl[1]) / 360;
+    const s = parseFloat(hsl[2]) / 100;
+    const l = parseFloat(hsl[3]) / 100;
+    const [r, g, b] = hslToRgb(h, s, l);
+    return [r, g, b].map((n) => n.toString(16).padStart(2, "0")).join("").toUpperCase();
+  }
+
+  // CSS named colors — map the most common ones
+  const named: Record<string, string> = {
+    black: "000000", white: "FFFFFF", red: "FF0000", green: "008000",
+    blue: "0000FF", yellow: "FFFF00", orange: "FFA500", purple: "800080",
+    pink: "FFC0CB", gray: "808080", grey: "808080", brown: "A52A2A",
+    cyan: "00FFFF", magenta: "FF00FF", lime: "00FF00", navy: "000080",
+    teal: "008080", silver: "C0C0C0", gold: "FFD700", indigo: "4B0082",
+  };
+  if (named[c]) return named[c];
+
+  // Unknown — log and skip rather than crashing docx
+  console.warn(`[docxGenerator] Unrecognised color value "${color}" — skipping`);
+  return undefined;
+}
+
+function hslToRgb(h: number, s: number, l: number): [number, number, number] {
+  if (s === 0) {
+    const v = Math.round(l * 255);
+    return [v, v, v];
+  }
+  const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+  const p = 2 * l - q;
+  return [
+    Math.round(hueToRgb(p, q, h + 1 / 3) * 255),
+    Math.round(hueToRgb(p, q, h) * 255),
+    Math.round(hueToRgb(p, q, h - 1 / 3) * 255),
+  ];
+}
+
+function hueToRgb(p: number, q: number, t: number): number {
+  if (t < 0) t += 1;
+  if (t > 1) t -= 1;
+  if (t < 1 / 6) return p + (q - p) * 6 * t;
+  if (t < 1 / 2) return q;
+  if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+  return p;
+}
+
+// ─── Page Config ─────────────────────────────────────────────────────────────
+
 function resolvePageConfig(contentJson: any) {
   const ps: PageSettings = contentJson?.pageSettings || {};
   const preset = PAGE_SIZES[ps.pageSize || "letter"] || PAGE_SIZES.letter;
@@ -61,7 +157,6 @@ function resolvePageConfig(contentJson: any) {
 
 /**
  * Build header/footer from TipTap JSON stored in contentJson.headerJson / footerJson.
- * Now supports images inside headers/footers.
  */
 async function buildHeaderFooter(json: any): Promise<Paragraph[]> {
   if (!json || !json.content) return [];
@@ -81,14 +176,11 @@ async function buildHeaderFooter(json: any): Promise<Paragraph[]> {
 
 /**
  * Generate a .docx Buffer from TipTap editor JSON content.
- * Page breaks in the content split into multiple sections.
- * Supports different first page header/footer via titlePage.
  */
 export async function generateDocxFromTipTap(options: GenerateDocxOptions): Promise<Buffer> {
   const { contentJson } = options;
   const pageConfig = resolvePageConfig(contentJson);
 
-  // Build default header/footer
   const headerParagraphs = await buildHeaderFooter(contentJson?.headerJson);
   const footerParagraphs = await buildHeaderFooter(contentJson?.footerJson);
 
@@ -99,7 +191,6 @@ export async function generateDocxFromTipTap(options: GenerateDocxOptions): Prom
     ? new Footer({ children: footerParagraphs })
     : undefined;
 
-  // Build first page header/footer if different first page is enabled
   const firstPageDifferent = contentJson?.firstPageDifferent === true;
   let firstPageHeader: Header | undefined;
   let firstPageFooter: Header | undefined;
@@ -110,14 +201,13 @@ export async function generateDocxFromTipTap(options: GenerateDocxOptions): Prom
 
     firstPageHeader = fpHeaderParagraphs.length > 0
       ? new Header({ children: fpHeaderParagraphs })
-      : new Header({ children: [new Paragraph({})] }); // Empty header for first page
+      : new Header({ children: [new Paragraph({})] });
 
     firstPageFooter = fpFooterParagraphs.length > 0
       ? new Footer({ children: fpFooterParagraphs })
-      : new Footer({ children: [new Paragraph({})] }); // Empty footer for first page
+      : new Footer({ children: [new Paragraph({})] });
   }
 
-  // Convert content, splitting on pageBreak nodes into separate sections
   const sections = await buildSections(
     contentJson, pageConfig, defaultHeader, defaultFooter,
     firstPageDifferent, firstPageHeader, firstPageFooter
@@ -150,11 +240,6 @@ export async function generateDocxFromTipTap(options: GenerateDocxOptions): Prom
   return Buffer.from(buffer);
 }
 
-/**
- * Split content at pageBreak nodes into multiple docx sections.
- * Each section shares the same page properties + header/footer.
- * The first section may have a different header/footer if firstPageDifferent is enabled.
- */
 async function buildSections(
   contentJson: any,
   pageConfig: ReturnType<typeof resolvePageConfig>,
@@ -170,29 +255,21 @@ async function buildSections(
 
   if (!contentJson || !contentJson.content) {
     return [{
-      properties: {
-        ...baseSectionProps,
-        titlePage: firstPageDifferent || undefined,
-      },
+      properties: { ...baseSectionProps, titlePage: firstPageDifferent || undefined },
       headers: buildHeadersObject(defaultHeader, firstPageDifferent, firstPageHeader),
       footers: buildFootersObject(defaultFooter, firstPageDifferent, firstPageFooter),
       children: [new Paragraph({})],
     }];
   }
 
-  // Walk top-level nodes, split at pageBreak
   const sections: any[] = [];
   let currentChildren: (Paragraph | Table)[] = [];
   let isFirstSection = true;
 
   for (const node of contentJson.content) {
     if (node.type === "pageBreak") {
-      // Flush current section
       sections.push({
-        properties: {
-          ...baseSectionProps,
-          titlePage: (isFirstSection && firstPageDifferent) || undefined,
-        },
+        properties: { ...baseSectionProps, titlePage: (isFirstSection && firstPageDifferent) || undefined },
         headers: isFirstSection
           ? buildHeadersObject(defaultHeader, firstPageDifferent, firstPageHeader)
           : (defaultHeader ? { default: defaultHeader } : undefined),
@@ -210,12 +287,8 @@ async function buildSections(
     }
   }
 
-  // Final section
   sections.push({
-    properties: {
-      ...baseSectionProps,
-      titlePage: (isFirstSection && firstPageDifferent) || undefined,
-    },
+    properties: { ...baseSectionProps, titlePage: (isFirstSection && firstPageDifferent) || undefined },
     headers: isFirstSection
       ? buildHeadersObject(defaultHeader, firstPageDifferent, firstPageHeader)
       : (defaultHeader ? { default: defaultHeader } : undefined),
@@ -252,7 +325,7 @@ function buildFootersObject(
   return Object.keys(footers).length > 0 ? footers : undefined;
 }
 
-// ─── Content Conversion ──────────────────────────────────────────────
+// ─── Content Conversion ───────────────────────────────────────────────────────
 
 async function convertNode(node: any, contentWidth: number): Promise<(Paragraph | Table) | (Paragraph | Table)[] | null> {
   switch (node.type) {
@@ -265,7 +338,7 @@ async function convertNode(node: any, contentWidth: number): Promise<(Paragraph 
     case "horizontalRule":
       return new Paragraph({ children: [new TextRun({ text: "\u2500".repeat(60), color: "CCCCCC", size: 16 })] });
     case "blockquote":  return convertBlockquote(node);
-    case "pageBreak":   return null; // handled at section level
+    case "pageBreak":   return null;
     default:
       if (node.content) {
         const elements: (Paragraph | Table)[] = [];
@@ -322,9 +395,12 @@ async function convertTable(node: any, contentWidth = 9360): Promise<Table> {
         const runs = await extractRuns(p.content || []);
         cellParagraphs.push(new Paragraph({ children: runs }));
       }
-      cells.push(new TableCell({ borders, width: { size: colWidth, type: WidthType.DXA },
+      cells.push(new TableCell({
+        borders,
+        width: { size: colWidth, type: WidthType.DXA },
         margins: { top: 80, bottom: 80, left: 120, right: 120 },
-        children: cellParagraphs.length > 0 ? cellParagraphs : [new Paragraph({})] }));
+        children: cellParagraphs.length > 0 ? cellParagraphs : [new Paragraph({})],
+      }));
     }
     rows.push(new TableRow({ children: cells }));
   }
@@ -341,7 +417,7 @@ async function convertBlockquote(node: any): Promise<Paragraph[]> {
   return paragraphs;
 }
 
-// ─── Image Handling ──────────────────────────────────────────────────
+// ─── Image Handling ───────────────────────────────────────────────────────────
 
 async function convertImage(node: any): Promise<Paragraph | null> {
   const src = node.attrs?.src;
@@ -353,11 +429,8 @@ async function convertImage(node: any): Promise<Paragraph | null> {
     }
     imageBuffer = await ensureDocxCompatibleFormat(imageBuffer, src);
     const dims = getImageDimensions(imageBuffer, node.attrs);
-
-    // Map alignment from the image node attributes
     const imgAlignment = node.attrs?.alignment || "center";
     const docxAlignment = ALIGNMENT_MAP[imgAlignment] || AlignmentType.CENTER;
-
     return new Paragraph({
       children: [new ImageRun({ data: imageBuffer, transformation: { width: dims.width, height: dims.height }, type: getImageType(src) })],
       alignment: docxAlignment,
@@ -389,7 +462,6 @@ async function ensureDocxCompatibleFormat(buffer: Buffer, src: string): Promise<
 }
 
 function getImageDimensions(buffer: Buffer, attrs: any): { width: number; height: number } {
-  // Use explicit width/height from the resizable image node if available
   if (attrs?.width && attrs?.height) {
     const w = Math.min(Number(attrs.width), 600);
     return { width: w, height: Math.round(w * (Number(attrs.height) / Number(attrs.width))) };
@@ -429,7 +501,7 @@ function getImageType(src: string): "png" | "jpg" | "gif" | "bmp" {
   return "jpg";
 }
 
-// ─── Text Run Extraction ─────────────────────────────────────────────
+// ─── Text Run Extraction ──────────────────────────────────────────────────────
 
 async function extractRuns(content: any[]): Promise<(TextRun | ImageRun)[]> {
   if (!content || content.length === 0) return [new TextRun("")];
@@ -438,37 +510,47 @@ async function extractRuns(content: any[]): Promise<(TextRun | ImageRun)[]> {
   for (const inline of content) {
     if (inline.type === "text") {
       const marks = inline.marks || [];
-      const isBold = marks.some((m: any) => m.type === "bold");
-      const isItalic = marks.some((m: any) => m.type === "italic");
+      const isBold      = marks.some((m: any) => m.type === "bold");
+      const isItalic    = marks.some((m: any) => m.type === "italic");
       const isUnderline = marks.some((m: any) => m.type === "underline");
-      const isStrike = marks.some((m: any) => m.type === "strike");
-      const isCode = marks.some((m: any) => m.type === "code");
-      const isSub = marks.some((m: any) => m.type === "subscript");
-      const isSup = marks.some((m: any) => m.type === "superscript");
+      const isStrike    = marks.some((m: any) => m.type === "strike");
+      const isCode      = marks.some((m: any) => m.type === "code");
+      const isSub       = marks.some((m: any) => m.type === "subscript");
+      const isSup       = marks.some((m: any) => m.type === "superscript");
+
       const colorMark = marks.find((m: any) => m.type === "textStyle" && m.attrs?.color);
-      const fontMark = marks.find((m: any) => m.type === "textStyle" && m.attrs?.fontFamily);
-      const sizeMark = marks.find((m: any) => m.type === "textStyle" && m.attrs?.fontSize);
-      const hlMark = marks.find((m: any) => m.type === "highlight" && m.attrs?.color);
+      const fontMark  = marks.find((m: any) => m.type === "textStyle" && m.attrs?.fontFamily);
+      const sizeMark  = marks.find((m: any) => m.type === "textStyle" && m.attrs?.fontSize);
+      const hlMark    = marks.find((m: any) => m.type === "highlight" && m.attrs?.color);
 
       let sizeHalfPts: number | undefined;
-      if (sizeMark) { const px = parseFloat(sizeMark.attrs.fontSize); if (!isNaN(px)) sizeHalfPts = Math.round(px * 0.75 * 2); }
+      if (sizeMark) {
+        const px = parseFloat(sizeMark.attrs.fontSize);
+        if (!isNaN(px)) sizeHalfPts = Math.round(px * 0.75 * 2);
+      }
+
+      // ── Use cssColorToDocxHex for ALL color values ──
+      const textColor = cssColorToDocxHex(colorMark?.attrs?.color);
+      const hlColor   = cssColorToDocxHex(hlMark?.attrs?.color);
 
       runs.push(new TextRun({
-        text: inline.text || "",
-        bold: isBold || undefined,
-        italics: isItalic || undefined,
-        underline: isUnderline ? {} : undefined,
-        strike: isStrike || undefined,
-        subScript: isSub || undefined,
+        text:       inline.text || "",
+        bold:       isBold || undefined,
+        italics:    isItalic || undefined,
+        underline:  isUnderline ? {} : undefined,
+        strike:     isStrike || undefined,
+        subScript:  isSub || undefined,
         superScript: isSup || undefined,
-        font: fontMark ? fontMark.attrs.fontFamily.split(",")[0].trim() : isCode ? "Courier New" : undefined,
-        size: sizeHalfPts || (isCode ? 22 : undefined),
-        color: colorMark ? colorMark.attrs.color.replace("#", "") : undefined,
-        shading: hlMark && hlMark.attrs.color !== "transparent" ? { fill: hlMark.attrs.color.replace("#", ""), type: "clear" as any } : undefined,
+        font:       fontMark ? fontMark.attrs.fontFamily.split(",")[0].trim() : isCode ? "Courier New" : undefined,
+        size:       sizeHalfPts || (isCode ? 22 : undefined),
+        color:      textColor,
+        shading:    hlColor ? { fill: hlColor, type: "clear" as any } : undefined,
       }));
+
     } else if (inline.type === "placeholder") {
       const key = inline.attrs?.key || inline.attrs?.id || "unknown";
       runs.push(new TextRun({ text: `\${${key}}`, bold: true, color: "2563EB" }));
+
     } else if (inline.type === "image") {
       const src = inline.attrs?.src;
       if (src) {
@@ -477,11 +559,15 @@ async function extractRuns(content: any[]): Promise<(TextRun | ImageRun)[]> {
           buf = await ensureDocxCompatibleFormat(buf, src);
           const dims = getImageDimensions(buf, inline.attrs);
           runs.push(new ImageRun({
-            data: buf, transformation: { width: Math.min(dims.width, 400), height: Math.round(Math.min(dims.width, 400) * (dims.height / dims.width)) },
+            data: buf,
+            transformation: { width: Math.min(dims.width, 400), height: Math.round(Math.min(dims.width, 400) * (dims.height / dims.width)) },
             type: getImageType(src),
           }));
-        } else { runs.push(new TextRun({ text: "[Image]", italics: true, color: "999999" })); }
+        } else {
+          runs.push(new TextRun({ text: "[Image]", italics: true, color: "999999" }));
+        }
       }
+
     } else if (inline.type === "hardBreak") {
       runs.push(new TextRun({ break: 1 }));
     }
@@ -492,5 +578,9 @@ async function extractRuns(content: any[]): Promise<(TextRun | ImageRun)[]> {
 
 function createEmptyTableRow(numCols: number, contentWidth = 9360): TableRow {
   const colWidth = Math.floor(contentWidth / numCols);
-  return new TableRow({ children: Array(numCols).fill(null).map(() => new TableCell({ width: { size: colWidth, type: WidthType.DXA }, children: [new Paragraph({})] })) });
+  return new TableRow({
+    children: Array(numCols).fill(null).map(() =>
+      new TableCell({ width: { size: colWidth, type: WidthType.DXA }, children: [new Paragraph({})] })
+    ),
+  });
 }

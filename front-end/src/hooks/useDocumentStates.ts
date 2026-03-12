@@ -8,6 +8,7 @@ const createInitialDocumentState = (
   document: doc,
   isSelected: false,
   placeholders: [],
+  placeholderMeta: null, 
   placeholderData: {},
   showForm: false,
   isExtracting: false,

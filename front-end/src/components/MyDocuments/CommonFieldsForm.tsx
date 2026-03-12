@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
-import type { RepeatedField } from '../../types/document';
+import {
+  Info, Type, Hash, Calendar, ChevronDown, ToggleLeft, AlignLeft,
+} from "lucide-react";
+import type { RepeatedField, PlaceholderFieldMeta } from '../../types/document';
 
 interface CommonFieldsFormProps {
   repeatedFields: RepeatedField[];
+  placeholderMeta?: PlaceholderFieldMeta[] | null;
   // eslint-disable-next-line no-unused-vars
   onSubmit: (data: Record<string, string>) => void;
   onCancel: () => void;
@@ -10,158 +14,164 @@ interface CommonFieldsFormProps {
   currentUserName?: string;
 }
 
-// Helper functions for form fields
-const getInputType = (placeholder: string): string => {
-  const lowerPlaceholder = placeholder.toLowerCase();
+const FIELD_ICON_MAP: Record<string, React.FC<{ className?: string }>> = {
+  text: Type, number: Hash, date: Calendar,
+  dropdown: ChevronDown, checkbox: ToggleLeft, textarea: AlignLeft,
+};
 
-  if (lowerPlaceholder.includes('email')) return 'email';
-  if (lowerPlaceholder.includes('phone') || lowerPlaceholder.includes('tel')) return 'tel';
-  if (lowerPlaceholder.includes('date')) return 'date';
-  if (lowerPlaceholder.includes('number') || lowerPlaceholder.includes('amount') || lowerPlaceholder.includes('price')) return 'number';
-  if (lowerPlaceholder.includes('url') || lowerPlaceholder.includes('website')) return 'url';
+const FIELD_TYPE_COLORS: Record<string, string> = {
+  text: "hsl(217, 91%, 60%)", number: "hsl(160, 84%, 39%)",
+  date: "hsl(38, 92%, 50%)", dropdown: "hsl(271, 76%, 53%)",
+  checkbox: "hsl(347, 77%, 50%)", textarea: "hsl(189, 94%, 43%)",
+};
 
+const buildMetaMap = (meta: PlaceholderFieldMeta[] | null | undefined): Map<string, PlaceholderFieldMeta> => {
+  const map = new Map<string, PlaceholderFieldMeta>();
+  if (meta) meta.forEach((m) => map.set(m.key, m));
+  return map;
+};
+
+const getLegacyInputType = (p: string): string => {
+  const l = p.toLowerCase();
+  if (l.includes('email')) return 'email'; if (l.includes('phone') || l.includes('tel')) return 'tel';
+  if (l.includes('date')) return 'date';
+  if (l.includes('number') || l.includes('amount') || l.includes('price')) return 'number';
+  if (l.includes('url') || l.includes('website')) return 'url';
   return 'text';
 };
 
-const shouldUseTextarea = (placeholder: string): boolean => {
-  const lowerPlaceholder = placeholder.toLowerCase();
-  return lowerPlaceholder.includes('description') ||
-    lowerPlaceholder.includes('address') ||
-    lowerPlaceholder.includes('notes') ||
-    lowerPlaceholder.includes('comments');
+const shouldUseLegacyTextarea = (p: string): boolean => {
+  const l = p.toLowerCase();
+  return l.includes('description') || l.includes('address') || l.includes('notes') || l.includes('comments');
 };
 
-const formatPlaceholderLabel = (placeholder: string): string => {
-  return placeholder
-    .replace(/_/g, ' ')
-    .replace(/([A-Z])/g, ' $1')
-    .split(' ')
-    .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
-    .join(' ')
-    .trim();
+const formatLabel = (p: string, m: Map<string, PlaceholderFieldMeta>): string => {
+  const meta = m.get(p); if (meta?.label) return meta.label;
+  return p.replace(/_/g, ' ').replace(/([A-Z])/g, ' $1').split(' ').map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(' ').trim();
 };
+
+function HelpTooltip({ text }: { text: string }) {
+  return (
+    <span className="relative inline-flex ml-1 group/tooltip">
+      <Info className="w-3.5 h-3.5 text-muted-foreground cursor-help" />
+      <span className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 text-xs text-popover-foreground bg-popover border border-border rounded-lg shadow-lg whitespace-normal max-w-[220px] w-max opacity-0 invisible group-hover/tooltip:opacity-100 group-hover/tooltip:visible transition-all duration-150 z-50 pointer-events-none">
+        {text}
+        <span className="absolute top-full left-1/2 -translate-x-1/2 -mt-px border-4 border-transparent border-t-border" />
+      </span>
+    </span>
+  );
+}
 
 const CommonFieldsForm: React.FC<CommonFieldsFormProps> = ({
-  repeatedFields,
-  onSubmit,
-  onCancel,
-  templateNames,
-  currentUserName
+  repeatedFields, placeholderMeta, onSubmit, onCancel, templateNames, currentUserName
 }) => {
+  const metaMap = React.useMemo(() => buildMetaMap(placeholderMeta), [placeholderMeta]);
+
   const [formData, setFormData] = useState<Record<string, string>>(() => {
-    const initialData: Record<string, string> = {};
-
-    // Auto-populate with current user name for creator fields
+    const data: Record<string, string> = {};
+    const today = new Date();
     repeatedFields.forEach(field => {
-      const lowerField = field.placeholder.toLowerCase();
-      if (currentUserName && (lowerField.includes('creator') || lowerField.includes('author'))) {
-        initialData[field.placeholder] = currentUserName;
-      } else {
-        initialData[field.placeholder] = '';
-      }
+      const meta = metaMap.get(field.placeholder); const l = field.placeholder.toLowerCase();
+      if (meta?.defaultValue) { data[field.placeholder] = meta.fieldType === "checkbox" ? (meta.defaultValue === "true" || meta.defaultValue === "Yes" ? "Yes" : "No") : meta.defaultValue; return; }
+      if (meta?.fieldType === "checkbox") { data[field.placeholder] = "No"; return; }
+      if (meta?.fieldType === "date") { data[field.placeholder] = `${today.getFullYear()}-${(today.getMonth()+1).toString().padStart(2,"0")}-${today.getDate().toString().padStart(2,"0")}`; return; }
+      if (currentUserName && (l.includes('creator') || l.includes('author'))) { data[field.placeholder] = currentUserName; return; }
+      data[field.placeholder] = '';
     });
-
-    return initialData;
+    return data;
   });
 
-  const handleChange = (placeholder: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [placeholder]: value
-    }));
-  };
+  const handleChange = (p: string, v: string) => setFormData(prev => ({ ...prev, [p]: v }));
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-
-    // Validate that all fields are filled
-    const emptyFields = repeatedFields.filter(field => !formData[field.placeholder]?.trim());
-
-    if (emptyFields.length > 0) {
-      alert(`Please fill in all required fields: ${emptyFields.map(f => f.placeholder).join(', ')}`);
-      return;
-    }
-
+    const empty = repeatedFields.filter(f => { const m = metaMap.get(f.placeholder); if (m?.fieldType === "checkbox") return false; if (m && !m.required) return false; return !formData[f.placeholder]?.trim(); });
+    if (empty.length > 0) { alert(`Please fill in all required fields: ${empty.map(f => f.placeholder).join(', ')}`); return; }
     onSubmit(formData);
   };
 
   return (
-    <div className="w-full bg-white rounded-lg shadow-lg border border-gray-200 p-6" style={{ fontFamily: 'Inter, sans-serif' }}>
-      {/* Header */}
+    <div className="w-full bg-card rounded-lg shadow-lg border border-border p-6" style={{ fontFamily: 'Inter, sans-serif' }}>
       <div className="mb-6">
-        <h2 className="text-2xl font-bold text-gray-900 mb-2">Common Fields</h2>
-        <p className="text-sm text-gray-600">
-          These fields appear in multiple templates. Fill them once and they'll be applied to all selected templates.
-        </p>
-        <div className="mt-3 p-3 bg-gray-50 border border-gray-200 rounded-lg">
-          <p className="text-sm text-gray-800 font-medium">Templates affected:</p>
-          <ul className="text-sm text-gray-700 mt-1 list-disc list-inside">
-            {templateNames.map(name => (
-              <li key={name}>{name}</li>
-            ))}
+        <h2 className="text-2xl font-bold text-foreground mb-2">Common Fields</h2>
+        <p className="text-sm text-muted-foreground">These fields appear in multiple templates. Fill them once and they will be applied to all selected templates.</p>
+        <div className="mt-3 p-3 bg-muted/30 border border-border rounded-lg">
+          <p className="text-sm text-foreground font-medium">Templates affected:</p>
+          <ul className="text-sm text-muted-foreground mt-1 list-disc list-inside">
+            {templateNames.map(name => <li key={name}>{name}</li>)}
           </ul>
         </div>
       </div>
 
       <form onSubmit={handleSubmit}>
-        {/* Common Fields */}
         <div className="space-y-4 mb-6">
-          {repeatedFields.map((field) => (
-            <div key={field.placeholder} className="form-group">
-              <label
-                htmlFor={`field-${field.placeholder}`}
-                className="block text-sm font-medium text-gray-700 mb-1"
-              >
-                {formatPlaceholderLabel(field.placeholder)}
-                <span className="text-red-500 ml-1">*</span>
-              </label>
+          {repeatedFields.map((field) => {
+            const meta = metaMap.get(field.placeholder);
+            const label = formatLabel(field.placeholder, metaMap);
+            const isRequired = meta ? meta.required : true;
+            const helpText = meta?.helpText || "";
+            const value = formData[field.placeholder] || "";
 
-              {shouldUseTextarea(field.placeholder) ? (
-                <textarea
-                  id={`field-${field.placeholder}`}
-                  value={formData[field.placeholder]}
-                  onChange={(e) => handleChange(field.placeholder, e.target.value)}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white resize-y min-h-[80px]"
-                  placeholder={`Enter ${formatPlaceholderLabel(field.placeholder).toLowerCase()}`}
-                  required
-                />
-              ) : (
-                <input
-                  id={`field-${field.placeholder}`}
-                  type={getInputType(field.placeholder)}
-                  value={formData[field.placeholder]}
-                  onChange={(e) => handleChange(field.placeholder, e.target.value)}
-                  className="w-full h-10 px-3 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-transparent bg-white"
-                  placeholder={`Enter ${formatPlaceholderLabel(field.placeholder).toLowerCase()}`}
-                  required
-                />
-              )}
+            return (
+              <div key={field.placeholder} className="form-group">
+                <label htmlFor={`field-${field.placeholder}`} className="flex items-center gap-2 text-sm font-medium text-foreground mb-1.5">
+                  {meta && (() => { const FieldIcon = FIELD_ICON_MAP[meta.fieldType] || Type; return (
+                    <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold text-white" style={{ backgroundColor: FIELD_TYPE_COLORS[meta.fieldType] || FIELD_TYPE_COLORS.text }}>
+                      <FieldIcon className="w-3 h-3" /><span className="capitalize">{meta.fieldType}</span>
+                    </span>
+                  ); })()}
+                  <span>{label}</span>
+                  {isRequired && <span className="text-destructive">*</span>}
+                  {helpText && <HelpTooltip text={helpText} />}
+                </label>
 
-              {/* Show which templates use this field */}
-              <p className="text-xs text-gray-500 mt-1">
-                Used in: {field.templates.slice(0, 3).join(', ')}
-                {field.templates.length > 3 && ` and ${field.templates.length - 3} more`}
-              </p>
-            </div>
-          ))}
+                {meta?.fieldType === "dropdown" && meta.options.length > 0 ? (
+                  <select id={`field-${field.placeholder}`} value={value} onChange={(e) => handleChange(field.placeholder, e.target.value)}
+                    className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required={isRequired}>
+                    <option value="">Select {label.toLowerCase()}</option>
+                    {meta.options.map(o => <option key={o} value={o}>{o}</option>)}
+                  </select>
+                ) : meta?.fieldType === "checkbox" ? (
+                  <label className="inline-flex items-center gap-3 h-10 px-3 py-2 rounded-md border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors select-none">
+                    <button type="button" onClick={() => handleChange(field.placeholder, value === "Yes" ? "No" : "Yes")}
+                      className={`relative w-10 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${value === "Yes" ? "bg-green-500" : "bg-muted"}`}>
+                      <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 ${value === "Yes" ? "translate-x-[18px]" : "translate-x-0.5"}`} />
+                    </button>
+                    <span className="text-sm text-foreground font-medium min-w-[24px]">{value === "Yes" ? "Yes" : "No"}</span>
+                  </label>
+                ) : meta?.fieldType === "date" ? (
+                  <input id={`field-${field.placeholder}`} type="date" value={value} onChange={(e) => handleChange(field.placeholder, e.target.value)}
+                    className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground" required={isRequired} />
+                ) : meta?.fieldType === "number" ? (
+                  <input id={`field-${field.placeholder}`} type="number" value={value} onChange={(e) => handleChange(field.placeholder, e.target.value)}
+                    className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground"
+                    placeholder={`Enter ${label.toLowerCase()}`} required={isRequired} />
+                ) : meta?.fieldType === "textarea" ? (
+                  <textarea id={`field-${field.placeholder}`} value={value} onChange={(e) => handleChange(field.placeholder, e.target.value)}
+                    className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground resize-y min-h-[80px]"
+                    placeholder={`Enter ${label.toLowerCase()}`} required={isRequired} />
+                ) : shouldUseLegacyTextarea(field.placeholder) ? (
+                  <textarea id={`field-${field.placeholder}`} value={value} onChange={(e) => handleChange(field.placeholder, e.target.value)}
+                    className="w-full px-3 py-2 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground resize-y min-h-[80px]"
+                    placeholder={`Enter ${label.toLowerCase()}`} required />
+                ) : (
+                  <input id={`field-${field.placeholder}`} type={getLegacyInputType(field.placeholder)} value={value} onChange={(e) => handleChange(field.placeholder, e.target.value)}
+                    className="w-full h-10 px-3 border border-border rounded-md focus:outline-none focus:ring-2 focus:ring-ring bg-card text-foreground"
+                    placeholder={`Enter ${label.toLowerCase()}`} required />
+                )}
+
+                <p className="text-xs text-muted-foreground mt-1">
+                  Used in: {field.templates.slice(0, 3).join(', ')}
+                  {field.templates.length > 3 && ` and ${field.templates.length - 3} more`}
+                </p>
+              </div>
+            );
+          })}
         </div>
 
-        {/* Action Buttons */}
-        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-gray-200 pt-6">
-          <button
-            type="button"
-            onClick={onCancel}
-            className="w-full sm:w-48 h-10 border border-gray-300 rounded-lg bg-white text-gray-700 font-medium hover:bg-gray-50 transition-colors"
-          >
-            Cancel
-          </button>
-
-          <button
-            type="submit"
-            className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2"
-          >
-            Save Common Fields
-          </button>
+        <div className="flex flex-col sm:flex-row gap-4 justify-end border-t border-border pt-6">
+          <button type="button" onClick={onCancel} className="w-full sm:w-48 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors">Cancel</button>
+          <button type="submit" className="w-full sm:w-48 h-10 bg-[#9B9A30] text-white rounded-lg font-medium hover:opacity-90 transition-colors flex items-center justify-center gap-2">Save Common Fields</button>
         </div>
       </form>
     </div>

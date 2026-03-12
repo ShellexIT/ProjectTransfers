@@ -797,6 +797,7 @@ const handlePreview = useCallback(
                 documentId: docState.document.id,
                 documentName: docState.document.fileName,
                 placeholders: docState.placeholders,
+                placeholderMeta: docState.placeholderMeta || null,
                 uniquePlaceholders,
                 formData: docState.formData,
               };
@@ -916,6 +917,7 @@ const handlePreview = useCallback(
           {currentDocument.showForm ? (
             <DynamicPlaceholderForm
               placeholders={currentDocument.placeholders}
+              placeholderMeta={currentDocument.placeholderMeta || null}
               onSubmit={(data) => handleDynamicFormSubmit(currentDocument.document.id, data)}
               onCancel={() => handleDynamicFormCancel(currentDocument.document.id)}
               onPreview= {handlePreview}

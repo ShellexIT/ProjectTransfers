@@ -1,10 +1,5 @@
-/* styles/template-builder.css */
 
-/* ─── TipTap Editor Base ─────────────────────────────────────────────── */
-
-.tiptap {
-  outline: none;
-}
+.tiptap { outline: none; }
 
 .tiptap p.is-editor-empty:first-child::before {
   color: var(--muted-foreground, #9ca3af);
@@ -14,7 +9,6 @@
   pointer-events: none;
 }
 
-/* ─── Placeholder Chips ──────────────────────────────────────────────── */
 
 .placeholder-chip {
   display: inline-flex;
@@ -32,13 +26,12 @@
   line-height: 1.6;
 }
 
-/* ─── Table Styles ───────────────────────────────────────────────────── */
 
 .tiptap table {
   border-collapse: collapse;
   width: 100%;
   margin: 16px 0;
-  overflow: hidden;
+  table-layout: fixed;
 }
 
 .tiptap table td,
@@ -46,8 +39,9 @@
   border: 1px solid var(--border, #e5e7eb);
   padding: 8px 12px;
   position: relative;
-  min-width: 80px;
+  min-width: 40px;
   vertical-align: top;
+  box-sizing: border-box;
 }
 
 .tiptap table th {
@@ -59,7 +53,21 @@
   background-color: hsl(var(--primary) / 0.1);
 }
 
-/* ─── Blockquote ─────────────────────────────────────────────────────── */
+.tiptap .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background-color: hsl(var(--primary) / 0.4);
+  cursor: col-resize;
+  z-index: 10;
+  border-radius: 2px;
+  transition: background-color 0.15s;
+}
+.tiptap .column-resize-handle:hover { background-color: hsl(var(--primary)); }
+.tiptap.resize-cursor { cursor: col-resize; }
+
 
 .tiptap blockquote {
   border-left: 3px solid var(--border, #e5e7eb);
@@ -68,15 +76,11 @@
   color: var(--muted-foreground, #6b7280);
 }
 
-/* ─── Horizontal Rule ────────────────────────────────────────────────── */
-
 .tiptap hr {
   border: none;
   border-top: 1px solid var(--border, #e5e7eb);
   margin: 24px 0;
 }
-
-/* ─── Code ───────────────────────────────────────────────────────────── */
 
 .tiptap code {
   background-color: var(--muted, #f3f4f6);
@@ -86,23 +90,9 @@
   font-family: 'Courier New', monospace;
 }
 
-/* ─── Lists ──────────────────────────────────────────────────────────── */
-
-.tiptap ul {
-  list-style-type: disc;
-  padding-left: 24px;
-}
-
-.tiptap ol {
-  list-style-type: decimal;
-  padding-left: 24px;
-}
-
-.tiptap li {
-  margin: 4px 0;
-}
-
-/* ─── Images ─────────────────────────────────────────────────────────── */
+.tiptap ul { list-style-type: disc; padding-left: 24px; }
+.tiptap ol { list-style-type: decimal; padding-left: 24px; }
+.tiptap li { margin: 4px 0; }
 
 .tiptap img.tiptap-image {
   max-width: 100%;
@@ -111,19 +101,8 @@
   margin: 8px 0;
 }
 
-/* ─── Links ──────────────────────────────────────────────────────────── */
-
-.tiptap a.tiptap-link {
-  color: hsl(var(--primary));
-  text-decoration: underline;
-  cursor: pointer;
-}
-
-.tiptap a.tiptap-link:hover {
-  opacity: 0.8;
-}
-
-/* ─── Selection highlight for placeholder nodes ──────────────────────── */
+.tiptap a.tiptap-link { color: hsl(var(--primary)); text-decoration: underline; cursor: pointer; }
+.tiptap a.tiptap-link:hover { opacity: 0.8; }
 
 .ProseMirror-selectednode .placeholder-chip,
 .tiptap .ProseMirror-selectednode {
@@ -132,34 +111,20 @@
   border-radius: var(--radius, 6px);
 }
 
-/* ─── Page Break Node ────────────────────────────────────────────────── */
+.ProseMirror img { cursor: default; }
+.ProseMirror .ProseMirror-selectednode > img { outline: none; }
 
-.page-break-node {
-  position: relative;
-  margin: 24px 0;
-  padding: 0;
-  user-select: none;
-  cursor: default;
-}
 
-.page-break-line {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
+.page-break-node { position: relative; margin: 24px 0; user-select: none; cursor: default; }
+
+.page-break-line { display: flex; align-items: center; gap: 12px; }
 
 .page-break-line::before,
 .page-break-line::after {
   content: "";
   flex: 1;
   height: 1px;
-  background: repeating-linear-gradient(
-    90deg,
-    var(--border, #e5e7eb) 0px,
-    var(--border, #e5e7eb) 4px,
-    transparent 4px,
-    transparent 8px
-  );
+  background: repeating-linear-gradient(90deg, var(--border, #e5e7eb) 0px, var(--border, #e5e7eb) 4px, transparent 4px, transparent 8px);
 }
 
 .page-break-label {
@@ -175,185 +140,325 @@
   background: var(--card, #ffffff);
 }
 
-/* Selected page break */
 .ProseMirror-selectednode .page-break-label {
   border-color: hsl(var(--ring));
   color: hsl(var(--primary));
 }
 
-/* ─── Resizable Image Node View ──────────────────────────────────────── */
 
-/* Remove default ProseMirror image cursor */
-.ProseMirror img {
-  cursor: default;
-}
-
-/* Hide default selected node outline for images (we use our own ring) */
-.ProseMirror .ProseMirror-selectednode > img {
-  outline: none;
-}
-
-
-/* ═══════════════════════════════════════════════════════════════════════
-   PAGINATED CANVAS — Multi-page visual layout
-   ═══════════════════════════════════════════════════════════════════════ */
-
-/* Container — vertical stack of pages with gaps */
 .paginated-canvas-container {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 32px;
   padding: 24px 0 48px;
 }
 
-/* Individual page card */
-.paginated-page {
-  position: relative;
+.paginated-editor-wrapper {
   background: var(--card, #ffffff);
   border: 1px solid var(--border, #e5e7eb);
   border-radius: 8px;
-  box-shadow:
-    0 1px 3px rgba(0, 0, 0, 0.06),
-    0 4px 12px rgba(0, 0, 0, 0.04);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  transition: box-shadow 0.2s ease;
 }
 
-.paginated-page:hover {
-  box-shadow:
-    0 2px 6px rgba(0, 0, 0, 0.08),
-    0 8px 24px rgba(0, 0, 0, 0.06);
-}
-
-/* Page number badge — top-right corner */
-.paginated-page-number {
-  position: absolute;
-  top: -12px;
-  right: 16px;
-  min-width: 24px;
-  height: 24px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 0 8px;
-  background: var(--card, #ffffff);
-  border: 1px solid var(--border, #e5e7eb);
-  border-radius: 12px;
-  font-size: 10px;
-  font-weight: 700;
-  color: var(--muted-foreground, #9ca3af);
-  z-index: 5;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-}
-
-/* ─── Header / Footer Zones ──────────────────────────────────────────── */
-
-.paginated-header-zone,
-.paginated-footer-zone {
-  position: relative;
-  padding: 8px 32px;
-  min-height: 40px;
-  cursor: text;
-  flex-shrink: 0;
-}
-
-.paginated-header-zone {
-  border-bottom: 1px dashed color-mix(in srgb, var(--border, #e5e7eb) 50%, transparent);
-}
-
-.paginated-footer-zone {
-  border-top: 1px dashed color-mix(in srgb, var(--border, #e5e7eb) 50%, transparent);
-}
-
-/* Zone label — hidden until hover/focus */
-.paginated-zone-label {
-  position: absolute;
-  left: 8px;
-  top: 50%;
-  transform: translateY(-50%);
-  font-size: 9px;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--muted-foreground, #9ca3af);
-  opacity: 0;
-  transition: opacity 0.15s ease;
-  pointer-events: none;
-}
-
-.paginated-header-zone:hover .paginated-zone-label,
-.paginated-header-zone:focus-within .paginated-zone-label,
-.paginated-footer-zone:hover .paginated-zone-label,
-.paginated-footer-zone:focus-within .paginated-zone-label {
-  opacity: 0.4;
-}
-
-/* ─── Content Viewport ───────────────────────────────────────────────── */
-
-/* The clipping window that shows one page's worth of content */
-.paginated-content-viewport {
-  position: relative;
-  overflow: hidden;
+.paginated-body {
   flex: 1 1 auto;
 }
 
-/* The real editor on page 1 — allow it to grow beyond the viewport
-   so ResizeObserver can measure its full height */
-.paginated-editor-host {
-  position: relative;
-  min-height: 100%;
+.paginated-body .ProseMirror {
+  min-height: 500px;
+  outline: none;
 }
 
-/* Make the ProseMirror element fill the host and be measurable */
-.paginated-editor-host .ProseMirror {
-  min-height: 100%;
+.page-break {
+  background: var(--muted, #f3f4f6) !important;
+  border-color: var(--border, #e5e7eb) !important;
+  position: relative;
 }
 
-/* Mirror container for pages 2+ */
-.paginated-content-mirror {
-  position: relative;
+.page-break .page-number,
+.page-break .page-label {
+  font-size: 10px !important;
+  font-weight: 700 !important;
+  color: var(--muted-foreground, #9ca3af) !important;
+  background: var(--card, #ffffff) !important;
+  border: 1px solid var(--border, #e5e7eb) !important;
+  border-radius: 12px !important;
+  padding: 2px 10px !important;
+}
+
+.page-header,
+.page-footer {
+  font-size: 11px;
+  color: var(--muted-foreground, #6b7280);
+  border-color: var(--border, #e5e7eb) !important;
+}
+
+.paginated-body .tiptap {
+  padding: 0; /* Margins now handled by pagination-plus */
+}
+
+
+
+.hf-zone {
+  width: 100%;
+  box-sizing: border-box;
+  transition: background 0.15s ease;
+}
+
+.hf-zone--header { border-bottom: 1.5px dashed color-mix(in srgb, var(--border,#e5e7eb) 70%, transparent); }
+.hf-zone--footer { border-top:  1.5px dashed color-mix(in srgb, var(--border,#e5e7eb) 70%, transparent); }
+
+
+.hf-zone--collapsed {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 20px;
+  min-height: 38px;
+  background: color-mix(in srgb, var(--muted,#f3f4f6) 30%, transparent);
+  cursor: pointer;
+  border: none;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  transition: background 0.12s ease;
+}
+
+.hf-zone--collapsed:hover {
+  background: color-mix(in srgb, var(--muted,#f3f4f6) 55%, transparent);
+}
+
+.hf-zone--collapsed:hover .hf-zone__click-hint { opacity: 1; }
+
+.hf-zone__label {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--muted-foreground, #9ca3af);
+  white-space: nowrap;
+  flex-shrink: 0;
+  min-width: 42px;
+}
+
+.hf-zone__preview { flex: 1; overflow: hidden; min-width: 0; }
+
+.hf-zone__preview-inner {
+  font-size: 11px;
+  color: var(--foreground, #374151);
+  white-space: nowrap;
   overflow: hidden;
-  user-select: none;
+  text-overflow: ellipsis;
+  line-height: 1.5;
+  opacity: 0.7;
 }
 
-/* ─── Page gap indicator between pages ───────────────────────────────── */
-
-.paginated-canvas-container > .paginated-page + .paginated-page::before {
-  content: "";
-  position: absolute;
-  top: -20px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 40px;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--border, #e5e7eb);
-  opacity: 0.5;
+.hf-zone__preview-inner p,
+.hf-zone__preview-inner h1,
+.hf-zone__preview-inner h2,
+.hf-zone__preview-inner h3 {
+  display: inline;
+  font-size: 11px;
+  font-weight: inherit;
+  margin: 0;
+  padding: 0;
 }
 
-/* ─── Print-friendly: hide page numbers and gap indicators ───────────── */
+.hf-zone__click-hint {
+  font-size: 9px;
+  color: var(--muted-foreground, #9ca3af);
+  opacity: 0;
+  transition: opacity 0.15s;
+  white-space: nowrap;
+  flex-shrink: 0;
+  font-style: italic;
+}
+
+
+.hf-zone--active {
+  display: flex;
+  flex-direction: column;
+  background: var(--card, #ffffff);
+  min-height: 96px;
+}
+
+.hf-zone--active.hf-zone--header {
+  border-bottom: 2px solid hsl(var(--primary));
+  box-shadow: inset 0 0 0 1.5px hsl(var(--primary) / 0.25);
+}
+
+.hf-zone--active.hf-zone--footer {
+  border-top: 2px solid hsl(217 91% 60%);
+  box-shadow: inset 0 0 0 1.5px hsl(217 91% 60% / 0.25);
+}
+
+.hf-zone__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 3px 12px;
+  background: color-mix(in srgb, var(--muted,#f3f4f6) 40%, transparent);
+  border-bottom: 1px solid var(--border, #e5e7eb);
+  min-height: 24px;
+  gap: 8px;
+}
+
+.hf-zone__bar-left {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hf-zone__indicator {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.hf-zone__indicator--header { background: hsl(var(--primary)); }
+.hf-zone__indicator--footer { background: hsl(217 91% 60%); }
+
+.hf-zone__bar-label {
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--foreground, #111);
+}
+
+.hf-zone__bar-hint {
+  font-size: 10px;
+  color: var(--muted-foreground, #9ca3af);
+}
+
+.hf-zone__close-btn {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--muted-foreground, #9ca3af);
+  background: var(--card, #ffffff);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: color 0.12s, background 0.12s, border-color 0.12s;
+  white-space: nowrap;
+}
+
+.hf-zone__close-btn:hover {
+  color: var(--foreground, #111);
+  background: var(--muted, #f3f4f6);
+  border-color: var(--muted-foreground, #9ca3af);
+}
+
+.hf-zone__editor {
+  flex: 1;
+  padding: 6px 32px 10px;
+  cursor: text;
+}
+
+.hf-zone__editor .tiptap {
+  min-height: 32px;
+  font-size: 12px;
+}
+
+.hf-zone__editor .ProseMirror {
+  min-height: 32px;
+  outline: none;
+}
+
+.hf-zone__empty {
+  font-size: 11px;
+  color: var(--muted-foreground, #9ca3af);
+  font-style: italic;
+  padding: 6px 0;
+}
+
+
+.hf-toolbar-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px;
+  font-size: 11px;
+  border-bottom: 1px solid var(--border, #e5e7eb);
+}
+
+.hf-toolbar-banner--header {
+  background: hsl(var(--primary) / 0.07);
+  border-left: 3px solid hsl(var(--primary));
+}
+
+.hf-toolbar-banner--footer {
+  background: hsl(217 91% 60% / 0.07);
+  border-left: 3px solid hsl(217 91% 60%);
+}
+
+.hf-toolbar-banner__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background: hsl(var(--primary));
+}
+
+.hf-toolbar-banner--footer .hf-toolbar-banner__dot {
+  background: hsl(217 91% 60%);
+}
+
+.hf-toolbar-banner__text {
+  flex: 1;
+  color: var(--muted-foreground, #6b7280);
+}
+
+.hf-toolbar-banner__text strong {
+  color: var(--foreground, #111);
+  font-weight: 600;
+}
+
+.hf-toolbar-banner__close {
+  padding: 2px 10px;
+  font-size: 10px;
+  font-weight: 600;
+  background: var(--card, #fff);
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 4px;
+  cursor: pointer;
+  color: var(--muted-foreground, #6b7280);
+  white-space: nowrap;
+  transition: color 0.12s, background 0.12s;
+}
+
+.hf-toolbar-banner__close:hover {
+  color: var(--foreground, #111);
+  background: var(--muted, #f3f4f6);
+}
+
+
 
 @media print {
-  .paginated-page-number,
-  .paginated-zone-label {
-    display: none;
-  }
+  .hf-zone__bar,
+  .hf-zone__label,
+  .hf-zone__click-hint,
+  .hf-toolbar-banner { display: none; }
 
-  .paginated-canvas-container {
-    gap: 0;
-    padding: 0;
-  }
+  .paginated-canvas-container { gap: 0; padding: 0; }
 
-  .paginated-page {
+  .paginated-editor-wrapper {
     box-shadow: none;
     border: none;
     border-radius: 0;
-    page-break-after: always;
   }
 
-  .paginated-page:last-child {
-    page-break-after: auto;
+  /* Let pagination-plus handle print page breaks */
+  .page-break {
+    page-break-after: always;
+    break-after: page;
   }
 }

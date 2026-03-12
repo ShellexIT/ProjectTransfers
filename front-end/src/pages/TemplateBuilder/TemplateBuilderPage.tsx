@@ -1,5 +1,4 @@
-// pages/TemplateBuilder/TemplateBuilderPage.tsx
-import { useState, useEffect, useMemo, useCallback, useRef, type ChangeEvent } from "react";
+import { useState, useEffect, useMemo, useCallback} from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { useLanguageContext } from "../../context/LanguageContext";
@@ -21,12 +20,13 @@ import Superscript from "@tiptap/extension-superscript";
 import CharacterCount from "@tiptap/extension-character-count";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { PaginationPlus } from "tiptap-pagination-plus";
 
 import PlaceholderExtension from "../../components/TemplateBuilder/PlaceholderExtension";
 import { ImageUploadExtension } from "../../components/TemplateBuilder/ImageUploadExtension";
 import ResizableImage from "../../components/TemplateBuilder/ResizableImageExtension";
 import FontSize from "../../components/TemplateBuilder/FontSizeExtension";
-import PageBreak from "../../components/TemplateBuilder/PageBreakExtension";
+// import PageBreak from "../../components/TemplateBuilder/PageBreakExtension";
 import EditorToolbar from "../../components/TemplateBuilder/EditorToolbar";
 import PlaceholderDialog from "../../components/TemplateBuilder/PlaceholderDialog";
 import type { PlaceholderConfig } from "../../components/TemplateBuilder/PlaceholderDialog";
@@ -35,7 +35,10 @@ import PageSetup from "../../components/TemplateBuilder/PageSetup";
 import PaginatedCanvas from "../../components/TemplateBuilder/PaginatedCanvas"
 import Sidebar from "../../components/ui/Sidebar";
 import type { PageSettings } from "../../components/TemplateBuilder/pageSettings";
-import { DEFAULT_PAGE_SETTINGS, getEditorCanvasStyle, PAGE_SIZE_PRESETS } from "../../components/TemplateBuilder/pageSettings";
+import {
+  DEFAULT_PAGE_SETTINGS, getEditorCanvasStyle, PAGE_SIZE_PRESETS,
+  toPaginationPlusConfig,
+} from "../../components/TemplateBuilder/pageSettings";
 import {
   createTemplate, updateTemplate, getTemplate, publishTemplate,
 } from "../../api/templateBuilderApi";
@@ -43,16 +46,12 @@ import type { PlaceholderField } from "../../api/templateBuilderApi";
 
 import {
   Save, Upload, ArrowLeft, FileText, Settings, ChevronRight, ChevronLeft, Loader2,
-  ZoomIn, ZoomOut, Image as ImageIcon,
+  ZoomIn, ZoomOut,
 } from "lucide-react";
 
 import "../../styles/template-builder.css";
 
-// ─── Auto-Apply Default Text Color Extension ──────────────────────────
-/**
- * Extension that automatically applies default text color to new text based on theme.
- * When users type in dark mode, text gets white color; in light mode, black color.
- */
+
 function createAutoColorExtension(getDefaultColor: () => string) {
   return Extension.create({
     name: "autoTextColor",
@@ -99,12 +98,7 @@ function createAutoColorExtension(getDefaultColor: () => string) {
   });
 }
 
-// ─── Color Normalization for Document Output ──────────────────────────
-/** 
- * Recursively walks through TipTap JSON and removes theme-specific colors
- * (white, light colors from dark mode) to ensure document output has
- * appropriate colors regardless of editor theme when it was created.
- */
+
 function normalizeColorsForDocument(json: any): any {
   if (!json || typeof json !== "object") return json;
 
@@ -169,10 +163,14 @@ function normalizeColorsForDocument(json: any): any {
   return normalized;
 }
 
-// ─── Shared extension config for header/footer mini-editors ──────────
 function createMiniEditorExtensions(getDefaultTextColor: () => string) {
   return [
-    StarterKit.configure({ heading: false, codeBlock: false, blockquote: false, bulletList: false, orderedList: false }),
+    StarterKit.configure({
+      heading: false, codeBlock: false, blockquote: false, bulletList: false, orderedList: false,
+      // Disable extensions we configure separately to avoid duplicates
+      link: false,
+      underline: false,
+    }),
     Underline,
     TextAlign.configure({ types: ["paragraph"] }),
     TextStyle,
@@ -187,37 +185,7 @@ function createMiniEditorExtensions(getDefaultTextColor: () => string) {
   ];
 }
 
-// ─── Mini toolbar for header/footer editors ──────────────────────────
-function MiniEditorToolbar({ editor, label, onInsertImage }: {
-  editor: any;
-  label: string;
-  // eslint-disable-next-line no-unused-vars
-  onInsertImage: (editor: any) => void;
-}) {
-  if (!editor) return null;
-
-  return (
-    <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity absolute right-2 top-1/2 -translate-y-1/2 bg-card border border-border rounded-md shadow-sm px-1 py-0.5 z-10">
-      <button type="button" onClick={() => editor.chain().focus().setTextAlign("left").run()}
-        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "left" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align left">
-        L
-      </button>
-      <button type="button" onClick={() => editor.chain().focus().setTextAlign("center").run()}
-        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "center" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align center">
-        C
-      </button>
-      <button type="button" onClick={() => editor.chain().focus().setTextAlign("right").run()}
-        className={`p-0.5 rounded text-[10px] ${editor.isActive({ textAlign: "right" }) ? "bg-muted" : "hover:bg-muted"}`} title="Align right">
-        R
-      </button>
-      <div className="w-px h-3 bg-border mx-0.5" />
-      <button type="button" onClick={() => onInsertImage(editor)}
-        className="p-0.5 rounded hover:bg-muted text-muted-foreground" title={`Insert image in ${label}`}>
-        <ImageIcon className="w-3 h-3" />
-      </button>
-    </div>
-  );
-}
+// MiniEditorToolbar removed — toolbar now switches target via activeZone state
 
 export default function TemplateBuilderPage() {
   const navigate = useNavigate();
@@ -279,15 +247,19 @@ export default function TemplateBuilderPage() {
   const [wordCount, setWordCount] = useState({ words: 0, characters: 0 });
   const [rightPanelCollapsed, setRightPanelCollapsed] = useState(false);
   const [pageCount, setPageCount] = useState(1);
+  // Which header/footer zone is currently open for editing (null = body editor active)
+  const [activeZone, setActiveZone] = useState<"header" | "footer" | null>(null);
 
-  // Image upload ref for header/footer
-  const headerFooterImageRef = useRef<HTMLInputElement>(null);
-  const imageTargetEditorRef = useRef<any>(null);
+  const initialPaginationConfig = useMemo(() => toPaginationPlusConfig(DEFAULT_PAGE_SETTINGS), []);
 
-  // ─── Main Editor ───────────────────────────────────────────────────
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
+      StarterKit.configure({
+        heading: { levels: [1, 2, 3] },
+        // Disable extensions we configure separately to avoid duplicates
+        link: false,
+        underline: false,
+      }),
       Underline,
       TextAlign.configure({ types: ["heading", "paragraph"] }),
       Table.configure({ resizable: true }),
@@ -307,13 +279,29 @@ export default function TemplateBuilderPage() {
       CharacterCount,
       PlaceholderExtension,
       ImageUploadExtension,
-      PageBreak,
       Placeholder.configure({ placeholder: "Start typing your template content..." }),
+
+      PaginationPlus.configure({
+        pageHeight: initialPaginationConfig.pageHeight,
+        pageWidth: initialPaginationConfig.pageWidth,
+        pageGap: 32,
+        pageGapBorderSize: 1,
+        pageGapBorderColor: "var(--border, #e5e7eb)",
+        pageBreakBackground: "var(--muted, #f3f4f6)",
+        marginTop: initialPaginationConfig.marginTop,
+        marginBottom: initialPaginationConfig.marginBottom,
+        marginLeft: initialPaginationConfig.marginLeft,
+        marginRight: initialPaginationConfig.marginRight,
+        headerLeft: "",
+        headerRight: "",
+        footerLeft: "",
+        footerRight: "",
+      }),
     ],
     content: "",
     editorProps: {
       attributes: {
-        class: "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px] px-8 py-6",
+        class: "prose prose-sm dark:prose-invert max-w-none focus:outline-none min-h-[500px]",
       },
     },
     onUpdate: ({ editor }: { editor: any }) => {
@@ -325,33 +313,92 @@ export default function TemplateBuilderPage() {
     },
   });
 
-  // ─── Header Editor (default — pages 2+, or all pages if !firstPageDifferent) ──
   const headerEditor = useEditor({
     extensions: createMiniEditorExtensions(getDefaultTextColor),
     content: "",
     editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
 
-  // ─── Footer Editor (default) ──
   const footerEditor = useEditor({
     extensions: createMiniEditorExtensions(getDefaultTextColor),
     content: "",
     editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
 
-  // ─── First Page Header Editor ──
   const firstPageHeaderEditor = useEditor({
     extensions: createMiniEditorExtensions(getDefaultTextColor),
     content: "",
     editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
 
-  // ─── First Page Footer Editor ──
   const firstPageFooterEditor = useEditor({
     extensions: createMiniEditorExtensions(getDefaultTextColor),
     content: "",
     editorProps: { attributes: { class: "text-xs text-muted-foreground focus:outline-none min-h-[24px] px-2 py-1" } },
   });
+
+  useEffect(() => {
+    if (!editor?.view) return;
+
+    const config = toPaginationPlusConfig(pageSettings);
+
+    try {
+      // Update page dimensions
+      editor.chain()
+        .updatePageHeight(config.pageHeight)
+        .updatePageWidth(config.pageWidth)
+        .updateMargins({
+          top: config.marginTop,
+          bottom: config.marginBottom,
+          left: config.marginLeft,
+          right: config.marginRight,
+        })
+        .run();
+    } catch (err) {
+      // Commands might not be available if extension isn't ready yet
+      console.debug("PaginationPlus commands not ready yet:", err);
+    }
+  }, [editor, pageSettings]);
+
+  useEffect(() => {
+    if (!editor?.view) return;
+
+    const syncHeaderFooter = () => {
+      try {
+        const hEditor = firstPageDifferent ? firstPageHeaderEditor : headerEditor;
+        const fEditor = firstPageDifferent ? firstPageFooterEditor : footerEditor;
+
+        const headerHtml = hEditor?.getHTML() || "";
+        const footerHtml = fEditor?.getHTML() || "";
+
+        // Only set if non-empty (avoid overwriting with blank on initial load)
+        const headerIsEmpty = !headerHtml || headerHtml === "<p></p>" || headerHtml === "<p><br></p>";
+        const footerIsEmpty = !footerHtml || footerHtml === "<p></p>" || footerHtml === "<p><br></p>";
+
+        editor.chain()
+          .updateHeaderContent(
+            headerIsEmpty ? "" : headerHtml,
+            "" // right side empty — our editors handle full-width header content
+          )
+          .updateFooterContent(
+            footerIsEmpty ? "" : footerHtml,
+            ""
+          )
+          .run();
+      } catch {
+        // Silently ignore if commands not ready
+      }
+    };
+
+    // Listen for changes on all header/footer editors
+    const editors = [headerEditor, footerEditor, firstPageHeaderEditor, firstPageFooterEditor].filter(Boolean);
+    editors.forEach((e) => e?.on("update", syncHeaderFooter));
+    syncHeaderFooter(); // initial sync
+
+    return () => {
+      editors.forEach((e) => e?.off("update", syncHeaderFooter));
+    };
+  }, [editor, headerEditor, footerEditor, firstPageHeaderEditor, firstPageFooterEditor, firstPageDifferent]);
 
   // Extract placeholders from all editors
   const placeholders = useMemo(() => {
@@ -549,37 +596,16 @@ export default function TemplateBuilderPage() {
     setZoom((prev) => Math.min(200, Math.max(50, prev + delta)));
   }, []);
 
-  // Handle image upload for header/footer mini-editors
-  const handleHeaderFooterImageUpload = useCallback((targetEditor: any) => {
-    imageTargetEditorRef.current = targetEditor;
-    headerFooterImageRef.current?.click();
-  }, []);
-
-  const onHeaderFooterImageSelected = useCallback((event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    const targetEditor = imageTargetEditorRef.current;
-    if (!file || !targetEditor) return;
-
-    import("../../api/templateImageApi").then(({ uploadTemplateImage }) => {
-      const baseUrl = "";
-      uploadTemplateImage(file).then((result) => {
-        const fullUrl = result.url.startsWith("http") ? result.url : `${baseUrl}${result.url}`;
-        targetEditor.chain().focus().setImage({ src: fullUrl }).run();
-      });
-    });
-    event.target.value = "";
-  }, []);
-
-  // Render mini toolbar for header/footer (passed to PaginatedCanvas)
-  const renderMiniToolbar = useCallback((hfEditor: any, label: string) => {
-    return (
-      <MiniEditorToolbar
-        editor={hfEditor}
-        label={label}
-        onInsertImage={handleHeaderFooterImageUpload}
-      />
-    );
-  }, [handleHeaderFooterImageUpload]);
+  // Active editor for the toolbar — switches to header/footer editor when a zone is open
+  const activeEditor = useMemo(() => {
+    if (activeZone === "header") {
+      return firstPageDifferent ? firstPageHeaderEditor : headerEditor;
+    }
+    if (activeZone === "footer") {
+      return firstPageDifferent ? firstPageFooterEditor : footerEditor;
+    }
+    return editor;
+  }, [activeZone, firstPageDifferent, headerEditor, footerEditor, firstPageHeaderEditor, firstPageFooterEditor, editor]);
 
   if (loadingTemplate || !editorsReady) {
     return (
@@ -596,9 +622,6 @@ export default function TemplateBuilderPage() {
     <div className="flex min-h-screen bg-background">
       <Sidebar />
       <div className="flex-1 flex flex-col min-w-0">
-
-        {/* Hidden file input for header/footer image uploads */}
-        <input ref={headerFooterImageRef} type="file" accept="image/*" onChange={onHeaderFooterImageSelected} className="hidden" />
 
         {/* ── Top Bar ──────────────────────────────────────────── */}
         <div className="flex items-center justify-between px-6 py-3 border-b border-border bg-card">
@@ -737,9 +760,30 @@ export default function TemplateBuilderPage() {
               </div>
             )}
 
-            {/* ── Sticky Toolbar ── */}
+            {/* ── Sticky Toolbar — targets body or active header/footer editor ── */}
             <div className="sticky top-0 z-10">
-              {editor?.view && <EditorToolbar editor={editor} onInsertPlaceholder={handleInsertPlaceholder} />}
+              {activeEditor?.view && (
+                <EditorToolbar
+                  editor={activeEditor}
+                  onInsertPlaceholder={handleInsertPlaceholder}
+                />
+              )}
+              {/* Zone indicator banner — shown when editing header or footer */}
+              {activeZone && (
+                <div className={`hf-toolbar-banner ${activeZone === "header" ? "hf-toolbar-banner--header" : "hf-toolbar-banner--footer"}`}>
+                  <span className="hf-toolbar-banner__dot" />
+                  <span className="hf-toolbar-banner__text">
+                    Editing <strong>{activeZone === "header" ? "Header" : "Footer"}</strong> — scroll down to see it on the page
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setActiveZone(null)}
+                    className="hf-toolbar-banner__close"
+                  >
+                    ✕ Back to document
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* ── Paginated Editor Canvas ── */}
@@ -747,8 +791,8 @@ export default function TemplateBuilderPage() {
               {editor?.view ? (
                 <PaginatedCanvas
                   editor={editor}
-                  headerEditor={firstPageDifferent ? headerEditor : headerEditor}
-                  footerEditor={firstPageDifferent ? footerEditor : footerEditor}
+                  headerEditor={headerEditor}
+                  footerEditor={footerEditor}
                   firstPageHeaderEditor={firstPageHeaderEditor}
                   firstPageFooterEditor={firstPageFooterEditor}
                   firstPageDifferent={firstPageDifferent}
@@ -756,7 +800,10 @@ export default function TemplateBuilderPage() {
                   zoom={zoom}
                   canvasStyle={canvasStyle}
                   onPageCountChange={setPageCount}
-                  renderMiniToolbar={renderMiniToolbar}
+                  activeZone={activeZone}
+                  onHeaderClick={() => { setActiveZone("header"); }}
+                  onFooterClick={() => { setActiveZone("footer"); }}
+                  onZoneClose={() => { setActiveZone(null); editor?.commands.focus(); }}
                 />
               ) : (
                 <div className="flex items-center justify-center min-h-[400px]">

@@ -1,3 +1,14 @@
+
+export interface PlaceholderFieldMeta {
+  key: string;
+  label: string;
+  fieldType: "text" | "number" | "date" | "dropdown" | "checkbox" | "textarea";
+  required: boolean;
+  defaultValue: string;
+  options: string[];   // For dropdown type
+  helpText: string;
+}
+
 export interface DocumentFormData {
   fileName: string;
   fileType: string;
@@ -146,6 +157,7 @@ export interface DocumentProcessingState {
   document: SourceDocument;
   isSelected: boolean;
   placeholders: string[];
+  placeholderMeta: PlaceholderFieldMeta[] | null;
   placeholderData: Record<string, string>;
   showForm: boolean;
   isExtracting: boolean;

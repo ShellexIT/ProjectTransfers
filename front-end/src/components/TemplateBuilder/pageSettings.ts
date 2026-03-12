@@ -1,7 +1,3 @@
-// components/TemplateBuilder/pageSettings.ts
-//
-// Page format settings for template documents.
-// Controls output .docx page size, margins, and orientation.
 
 export interface PageSettings {
   pageSize: PageSizeKey;
@@ -84,5 +80,28 @@ export function getEditorCanvasStyle(settings: PageSettings, zoom = 100) {
     minHeight: `${Math.round(width * (dims.heightIn / dims.widthIn))}px`,
     transform: zoom !== 100 ? `scale(${zoom / 100})` : undefined,
     transformOrigin: "top center" as const,
+  };
+}
+
+
+const PPI = 96; 
+
+
+export function toPaginationPlusConfig(settings: PageSettings) {
+  const dims = getEffectiveDimensions(settings);
+  const pageWidthPx = Math.round(dims.widthIn * PPI);
+  const pageHeightPx = Math.round(dims.heightIn * PPI);
+  const marginTopPx = Math.round(settings.margins.top * PPI);
+  const marginBottomPx = Math.round(settings.margins.bottom * PPI);
+  const marginLeftPx = Math.round(settings.margins.left * PPI);
+  const marginRightPx = Math.round(settings.margins.right * PPI);
+
+  return {
+    pageHeight: pageHeightPx,
+    pageWidth: pageWidthPx,
+    marginTop: marginTopPx,
+    marginBottom: marginBottomPx,
+    marginLeft: marginLeftPx,
+    marginRight: marginRightPx,
   };
 }

@@ -148,6 +148,36 @@ export class TemplateService {
     return template;
   }
 
+ 
+  public async getPlaceholdersByDocxFilename(
+    userId: number,
+    docxFilename: string
+  ): Promise<PlaceholderField[] | null> {
+    try {
+      // Strip .docx extension to get potential template name
+      const baseName = docxFilename.replace(/\.docx$/i, "");
+
+      const possibleNames = [
+        baseName,
+        baseName.replace(/_/g, " "),
+      ];
+
+      for (const name of possibleNames) {
+        const template = await this.templateRepository.findPublishedByName(userId, name);
+        if (template && template.placeholders && template.placeholders.length > 0) {
+          logger.info(`Found builder template placeholders for "${docxFilename}" → template "${template.name}" (${template.placeholders.length} fields)`);
+          return template.placeholders;
+        }
+      }
+
+      logger.debug(`No builder template found for "${docxFilename}" — using standard extraction`);
+      return null;
+    } catch (error) {
+      logger.error(`Error looking up placeholders for "${docxFilename}":`, error);
+      return null;
+    }
+  }
+
   /**
    * Generate .docx from template content and save to /sharedFiles/custom/
    */
