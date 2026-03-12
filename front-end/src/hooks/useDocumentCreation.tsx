@@ -46,10 +46,17 @@ export const useDocumentCreation = () => {
         type: blob.type
       });
       if (blob.size < 1024) {
-        logger.warn('File size is suspiciously small for a Word document', { size: blob.size });
+        logger.warn('File size is small for a document', { size: blob.size, fileName: sourceDocument.fileName });
+        
+        // Check if it's an error message disguised as a file
         const text = await blob.text();
-        logger.warn('File content preview', { preview: text.substring(0, 200) });
-        throw new Error('Downloaded file appears to be an error message, not a Word document');
+        if (text.trim().startsWith('{') || text.trim().startsWith('[') || contentType?.includes('application/json')) {
+          logger.error('Downloaded file appears to be an error message', { preview: text.substring(0, 200) });
+          throw new Error('Downloaded file appears to be an error message, not a valid template');
+        }
+        
+        // If it's not JSON, it might just be a small CSV or text template
+        logger.info('Accepting small template file (likely CSV or simple text)');
       }
 
       if (contentType && !(contentType.includes('wordprocessingml') || contentType.includes('spreadsheetml') || contentType.includes('csv') || contentType.includes('ms-excel'))) {
