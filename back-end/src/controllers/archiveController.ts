@@ -280,7 +280,22 @@ export class ArchiveController {
       );
 
       res.setHeader('Content-Type', document.mimeType);
-      res.setHeader('Content-Disposition', `attachment; filename="${document.documentName}.docx"`);
+      // Map mime types to extensions
+      const mimeTypeMap: Record<string, string> = {
+        'text/csv': '.csv',
+        'application/vnd.ms-excel': '.xls',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+        'application/msword': '.doc',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+      };
+      
+      const ext = mimeTypeMap[document.mimeType] || '.docx';
+      const filename = document.documentName.toLowerCase().endsWith(ext)
+        ? document.documentName
+        : `${document.documentName}${ext}`;
+
+      res.setHeader('Content-Type', document.mimeType);
+      res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.send(content);
     } catch (error: any) {
       logger.error('Download archived document error:', error);

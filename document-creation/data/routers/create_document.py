@@ -36,11 +36,20 @@ async def send_document_to_backend(
             # Use aiofiles for async file reading
             async with aiofiles.open(file_path, 'rb') as f:
                 file_content = await f.read()
+                ext = os.path.splitext(file_path)[1].lower() or '.docx'
+                mime_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                if ext == '.csv':
+                    mime_type = 'text/csv'
+                elif ext == '.xls':
+                    mime_type = 'application/vnd.ms-excel'
+                elif ext == '.xlsx':
+                    mime_type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                    
                 files = {
                     'file': (
-                        f'{document_name}.docx', 
+                        f'{document_name}{ext}', 
                         file_content, 
-                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                        mime_type
                     )
                 }
                 data = {'documentName': document_name, 'userId': str(userId)}
@@ -93,11 +102,12 @@ previewOnly: Annotated[bool, Form()] = False):
             )
 
         # Validate file type
-        if not file.filename.endswith(('.docx')):
-            write_log("ERROR", f"Unsupported file type '{file.filename}'. Only .docx is accepted.")
+        valid_extensions = ('.docx', '.csv', '.xls', '.xlsx')
+        if not file.filename.lower().endswith(valid_extensions):
+            write_log("ERROR", f"Unsupported file type '{file.filename}'. Accepts: {', '.join(valid_extensions)}.")
             raise HTTPException(
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                detail=f"Unsupported file type '{file.filename}'. Only .docx is accepted."
+                detail=f"Unsupported file type '{file.filename}'. Accepts: {', '.join(valid_extensions)}."
             )
 
         # Process the document and populate fields
@@ -132,10 +142,19 @@ previewOnly: Annotated[bool, Form()] = False):
         background_tasks.add_task(os.remove, tmp_file_path)
         write_log("INFO", f"Document created successfully. Scheduling temporary file deletion: {tmp_file_path}")
 
+        ext = os.path.splitext(file.filename)[1].lower()
+        mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        if ext == '.csv':
+            mime_type = "text/csv"
+        elif ext == '.xls':
+            mime_type = "application/vnd.ms-excel"
+        elif ext == '.xlsx':
+            mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
         return FileResponse(
             path=tmp_file_path,
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",  # Correct MIME type
-            filename=f"{document_name}.docx",
+            media_type=mime_type,
+            filename=f"{document_name}{ext}",
             background=background_tasks
         )
     except HTTPException:

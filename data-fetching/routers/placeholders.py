@@ -57,45 +57,67 @@ async def extract_placeholders_from_document(file_content: bytes, filename: str)
 
     tmp_path = None
     try:
-        # create a deterministic temporary path and write asynchronously
+        ext = os.path.splitext(filename)[1].lower() if filename else '.docx'
         tmp_dir = tempfile.gettempdir()
-        tmp_path = os.path.join(tmp_dir, f"sda-{uuid.uuid4().hex}.docx")
+        tmp_path = os.path.join(tmp_dir, f"sda-{uuid.uuid4().hex}{ext}")
 
         async with await anyio.open_file(tmp_path, "wb") as f:  # write file asynchronously
             await f.write(file_content)
 
-        # Load the document (python-docx operates synchronously)
-        doc = Document(tmp_path)
-        write_log("INFO", f"Document '{filename}' loaded successfully for placeholder extraction")
-
-        # Scan body elements in document order (paragraphs and tables interleaved)
-        from docx.oxml.ns import qn
-        for element in doc.element.body:
-            tag = element.tag
-            if tag == qn('w:p'):
-                _add_from_text(_element_text(element))
-            elif tag == qn('w:tbl'):
-                for row in element.iter(qn('w:tr')):
-                    for cell in row.iter(qn('w:tc')):
-                        _add_from_text(_element_text(cell))
-
-        # Scan headers and footers per section
-        for section in doc.sections:
-            header = section.header
-            for paragraph in header.paragraphs:
-                _add_from_text(paragraph.text)
-            for table in header.tables:
-                for row in table.rows:
-                    for cell in row.cells:
-                        _add_from_text(cell.text)
-
-            footer = section.footer
-            for paragraph in footer.paragraphs:
-                _add_from_text(paragraph.text)
-            for table in footer.tables:
-                for row in table.rows:
-                    for cell in row.cells:
-                        _add_from_text(cell.text)
+        if ext == '.csv':
+            decoded = file_content.decode('utf-8', errors='ignore')
+            _add_from_text(decoded)
+        elif ext == '.xlsx':
+            import openpyxl
+            wb = openpyxl.load_workbook(tmp_path)
+            for sheet in wb.worksheets:
+                for row in sheet.iter_rows():
+                    for cell in row:
+                        if isinstance(cell.value, str):
+                            _add_from_text(cell.value)
+        elif ext == '.xls':
+            import xlrd
+            rb = xlrd.open_workbook(tmp_path)
+            for sheet_idx in range(rb.nsheets):
+                sheet = rb.sheet_by_index(sheet_idx)
+                for row_idx in range(sheet.nrows):
+                    for col_idx in range(sheet.ncols):
+                        val = sheet.cell_value(row_idx, col_idx)
+                        if isinstance(val, str):
+                            _add_from_text(val)
+        else:
+            # Load the document (python-docx operates synchronously)
+            doc = Document(tmp_path)
+            write_log("INFO", f"Document '{filename}' loaded successfully for placeholder extraction")
+    
+            # Scan body elements in document order (paragraphs and tables interleaved)
+            from docx.oxml.ns import qn
+            for element in doc.element.body:
+                tag = element.tag
+                if tag == qn('w:p'):
+                    _add_from_text(_element_text(element))
+                elif tag == qn('w:tbl'):
+                    for row in element.iter(qn('w:tr')):
+                        for cell in row.iter(qn('w:tc')):
+                            _add_from_text(_element_text(cell))
+    
+            # Scan headers and footers per section
+            for section in doc.sections:
+                header = section.header
+                for paragraph in header.paragraphs:
+                    _add_from_text(paragraph.text)
+                for table in header.tables:
+                    for row in table.rows:
+                        for cell in row.cells:
+                            _add_from_text(cell.text)
+    
+                footer = section.footer
+                for paragraph in footer.paragraphs:
+                    _add_from_text(paragraph.text)
+                for table in footer.tables:
+                    for row in table.rows:
+                        for cell in row.cells:
+                            _add_from_text(cell.text)
 
         write_log("INFO", f"Extracted {len(placeholders_list)} unique placeholders from '{filename}': {placeholders_list}")
         return placeholders_list
@@ -136,11 +158,12 @@ async def extract_placeholders(file: UploadFile = File(...)):
     """
     # Validate file extension
     filename = os.path.basename(file.filename or "")
-    if not filename.lower().endswith(('.doc', '.docx')):
-        write_log("ERROR", f"Unsupported file type '{filename}'. Only .doc/.docx accepted.")
+    valid_exts = ('.doc', '.docx', '.csv', '.xls', '.xlsx')
+    if not filename.lower().endswith(valid_exts):
+        write_log("ERROR", f"Unsupported file type '{filename}'. Only {', '.join(valid_exts)} accepted.")
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=f"Unsupported file type '{filename}'. Only .doc/.docx accepted."
+            detail=f"Unsupported file type '{filename}'. Only {', '.join(valid_exts)} accepted."
         )
     
     # Reject temporary files that start with ~ (e.g., ~$filename.docx created by Microsoft Office)

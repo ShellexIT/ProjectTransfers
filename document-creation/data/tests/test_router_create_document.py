@@ -211,7 +211,6 @@ async def test_create_document_unexpected_error_raises_500(mock_request):
 @pytest.mark.parametrize("filename", [
     "document.pdf",
     "document.doc",
-    "document.xlsx",
     "document.pptx",
     "document",
     "document.DOCX.txt",
@@ -224,6 +223,45 @@ async def test_create_document_various_invalid_extensions(mock_request, filename
         await create_document(request=mock_request, document_name="out", file=file, data=good_json, userId=123)
     
     assert excinfo.value.status_code == 415
+
+
+# Test that csv, xls, xlsx extensions are accepted as valid
+@pytest.mark.asyncio
+@pytest.mark.parametrize("filename,suffix", [
+    ("template.csv", ".csv"),
+    ("template.xls", ".xls"),
+    ("template.xlsx", ".xlsx"),
+])
+async def test_create_document_csv_excel_extensions_accepted(mock_request, filename, suffix):
+    good_json = json.dumps({"field": "value"})
+    file = DummyUploadFile(filename, b"dummy content")
+
+    with tempfile.NamedTemporaryFile(mode='wb', suffix=suffix, delete=False) as tmp:
+        tmp_path = tmp.name
+        tmp.write(b"test")
+
+    try:
+        with patch("routers.create_document.populate_fields") as mock_populate:
+            mock_populate.return_value = tmp_path
+
+            with patch("routers.create_document.os.path.exists") as mock_exists:
+                mock_exists.return_value = True
+
+                with patch("routers.create_document.send_document_to_backend") as mock_send:
+                    mock_send.return_value = True
+
+                    response = await create_document(
+                        request=mock_request,
+                        document_name="output_doc",
+                        file=file,
+                        data=good_json,
+                        userId=123
+                    )
+
+                    assert isinstance(response, FileResponse)
+    finally:
+        if os.path.exists(tmp_path):
+            os.remove(tmp_path)
 
 
 # Test valid JSON with different data structures

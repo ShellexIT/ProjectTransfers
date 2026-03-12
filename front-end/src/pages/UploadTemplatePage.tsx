@@ -33,9 +33,12 @@ export default function UploadTemplatePage() {
   const validateFile = (file: File): string | null => {
     if (
       !file.name.toLowerCase().endsWith(".doc") &&
-      !file.name.toLowerCase().endsWith(".docx")
+      !file.name.toLowerCase().endsWith(".docx") &&
+      !file.name.toLowerCase().endsWith(".csv") &&
+      !file.name.toLowerCase().endsWith(".xls") &&
+      !file.name.toLowerCase().endsWith(".xlsx")
     ) {
-      return "Only .doc and .docx files are supported";
+      return "Only .doc, .docx, .csv, .xls and .xlsx files are supported";
     }
 
     const maxSize = 50 * 1024 * 1024;
@@ -259,7 +262,7 @@ export default function UploadTemplatePage() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".doc,.docx"
+                  accept=".doc,.docx,.csv,.xls,.xlsx"
                   multiple
                   onChange={handleFileInputChange}
                   className="hidden"

@@ -93,7 +93,7 @@ describe('FileValidationController', () => {
 
       vi.mocked(fileValidationService.validateFileType).mockReturnValue({
         isValid: false,
-        message: 'Invalid file type. Only .doc, .docx files are allowed.',
+        message: 'Invalid file type. Only .doc, .docx, .csv, .xls, .xlsx files are allowed.',
         fileExtension: '.pdf'
       });
 
@@ -109,7 +109,7 @@ describe('FileValidationController', () => {
       expect(statusMock).toHaveBeenCalledWith(400);
       expect(jsonMock).toHaveBeenCalledWith({
         success: false,
-        message: 'Invalid file type. Only .doc, .docx files are allowed.'
+        message: 'Invalid file type. Only .doc, .docx, .csv, .xls, .xlsx files are allowed.'
       });
     });
 

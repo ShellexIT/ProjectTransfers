@@ -24,7 +24,7 @@ function normalizeError(err: unknown): string {
 }
 
 export class FileValidationService {
-  private allowedExtensions = ['.doc', '.docx'];
+  private allowedExtensions = ['.doc', '.docx', '.csv', '.xls', '.xlsx'];
   //private sharedPath = process.env.SHARED_DOCUMENTS_PATH || '/app/shared/documents';
 
   private getSharedPath(): string {
@@ -33,7 +33,7 @@ export class FileValidationService {
   }
 
   /**
-   * Validates if the uploaded file is a Word document
+   * Validates if the uploaded file is a supported document format
    */
   validateFileType(filename: string, mimetype?: string): ValidationResult {
     const ext = path.extname(filename).toLowerCase();
@@ -49,7 +49,10 @@ export class FileValidationService {
     // Additional MIME type validation
     const allowedMimeTypes = [
       'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'text/csv',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
     ];
 
     if (mimetype && !allowedMimeTypes.includes(mimetype)) {

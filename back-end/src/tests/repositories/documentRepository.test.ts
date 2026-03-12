@@ -71,7 +71,7 @@ describe("DocumentRepository", () => {
 
       expect(pool.query).toHaveBeenCalledWith(
         expect.stringContaining("INSERT INTO \"document\""),
-        [userId, projectId, parentId, documentName, fileContent, fileSize]
+        [userId, projectId, parentId, documentName, fileContent, fileSize, undefined]
       );
     });
 

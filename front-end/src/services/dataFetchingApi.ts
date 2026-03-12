@@ -194,9 +194,16 @@ class TemplateApiService {
       // Step 1: Get template file
       const templateBlob = await this.getTemplateFile(templateName, language);
       
-      // Convert blob to File
+      // Determine MIME type based on extension
+      const ext = templateName.split('.').pop()?.toLowerCase();
+      let mimeType = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+      if (ext === 'csv') mimeType = 'text/csv';
+      else if (ext === 'xls') mimeType = 'application/vnd.ms-excel';
+      else if (ext === 'xlsx') mimeType = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+      // Convert blob to File with correct MIME type
       const templateFile = new File([templateBlob], templateName, {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+        type: mimeType
       });
 
       // Step 2: Extract placeholders

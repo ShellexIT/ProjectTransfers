@@ -4,6 +4,10 @@ fastapi
 python-docx # This is alternative to Spire.Doc for basic Word document creation
 python-multipart
 aiofiles # For handling the temp files asynchronously
+openpyxl
+xlutils
+xlrd
+xlwt
 
 # Testing dependencies
 pytest==7.4.3

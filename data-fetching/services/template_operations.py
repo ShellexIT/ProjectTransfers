@@ -31,11 +31,11 @@ def validate_and_resolve_path(
     """
     # Validate file extension
     filename_clean = os.path.basename(filename)
-    if not filename_clean.lower().endswith(('.doc', '.docx')):
-        write_log("ERROR", f"Unsupported file type '{filename_clean}'. Only .doc/.docx accepted.")
+    if not filename_clean.lower().endswith(('.doc', '.docx', '.csv', '.xls', '.xlsx')):
+        write_log("ERROR", f"Unsupported file type '{filename_clean}'. Only .doc, .docx, .csv, .xls, and .xlsx are accepted.")
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=f"Unsupported file type '{filename_clean}'. Only .doc/.docx accepted."
+            detail=f"Unsupported file type '{filename_clean}'. Only .doc, .docx, .csv, .xls, and .xlsx are accepted."
         )
 
     # Determine network drive path

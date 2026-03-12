@@ -9,7 +9,8 @@ export class DocumentService {
     documentName: string,
     projectId: number | null,
     parentId: number | null,
-    fileBuffer: Buffer
+    fileBuffer: Buffer,
+    mimeType?: string
   ) {
     const fileSize = fileBuffer.length;
     return await this.documentRepository.saveDocument(
@@ -18,7 +19,8 @@ export class DocumentService {
       projectId,
       parentId,
       fileBuffer,
-      fileSize
+      fileSize,
+      mimeType
     );
   }
 

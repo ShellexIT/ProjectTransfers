@@ -33,7 +33,7 @@ class TemplateInfo:
 class TemplateService:
     """Service for managing document templates"""
     SUPPORTED_LANGUAGES = ["english", "french"]
-    TEMPLATE_EXTENSION = ".docx"
+    TEMPLATE_EXTENSIONS = [".doc", ".docx", ".csv", ".xls", ".xlsx"]
 
     def __init__(self, base_path: Optional[Path] = None):
         """Initialize template service with sharedFiles path"""
@@ -57,11 +57,13 @@ class TemplateService:
 
         write_log("INFO", f"Searching for templates with language '{language}' in '{self.shared_files_path}'")
         
-        # Find all .docx files recursively
-        docx_files = list(self.shared_files_path.rglob(f"*{self.TEMPLATE_EXTENSION}"))
-        write_log("INFO", f"Found {len(docx_files)} total .docx files in shared files directory")
+        # Find all valid template files recursively
+        template_files = []
+        for ext in self.TEMPLATE_EXTENSIONS:
+            template_files.extend(list(self.shared_files_path.rglob(f"*{ext}")))
+        write_log("INFO", f"Found {len(template_files)} total template files in shared files directory")
 
-        for file_path in docx_files:
+        for file_path in template_files:
             # Skip temporary files that start with ~ (e.g., ~$filename.docx created by Microsoft Office)
             if file_path.name.startswith('~'):
                 write_log("INFO", f"Skipping temporary file '{file_path.name}' (starts with ~)")
@@ -100,8 +102,9 @@ class TemplateService:
 
     def get_template_by_name(self, language: str, template_name: str) -> Optional[TemplateInfo]:
         """Get specific template by name and language"""
-        if not template_name.endswith(self.TEMPLATE_EXTENSION):
-            template_name += self.TEMPLATE_EXTENSION
+        has_ext = any(template_name.endswith(ext) for ext in self.TEMPLATE_EXTENSIONS)
+        if not has_ext:
+            template_name += ".docx"
 
         write_log("INFO", f"Searching for template '{template_name}' in language '{language}'")
         templates = self.get_templates_by_language(language)
@@ -191,7 +194,7 @@ async def get_templates(
                 size_formatted=t._format_size(t.size),
                 last_modified=t.last_modified.isoformat(),
                 language=t.language,
-                file_type="docx"
+                file_type=t.name.split('.')[-1] if '.' in t.name else 'unknown'
             )
             for t in templates
         ]
@@ -220,30 +223,46 @@ async def download_template(
     """Download a specific template file"""
     try:
         write_log("INFO", f"Received download request for template '{template_name}' with language preference: {language}")
-        clean_name = template_name.replace('.docx', '')
-
         # Try specified language first
         if language:
-            template_path = template_service.get_template_file_path(language, clean_name)
+            template_path = template_service.get_template_file_path(language, template_name)
             if template_path and template_path.exists():
                 write_log("INFO", f"Found template '{template_name}' in requested language '{language}' at '{template_path}'")
+                ext = template_path.suffix.lower()
+                mime_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                if ext == '.csv':
+                    mime_type = 'text/csv'
+                elif ext == '.xls':
+                    mime_type = 'application/vnd.ms-excel'
+                elif ext == '.xlsx':
+                    mime_type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                    
                 return FileResponse(
                     path=str(template_path),
                     filename=template_path.name,
-                    media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    media_type=mime_type
                 )
             else:
                 write_log("INFO", f"Template '{template_name}' not found in requested language '{language}', searching all languages")
 
         # Try all languages
         for lang in template_service.SUPPORTED_LANGUAGES:
-            template_path = template_service.get_template_file_path(lang, clean_name)
+            template_path = template_service.get_template_file_path(lang, template_name)
             if template_path and template_path.exists():
                 write_log("INFO", f"Found template '{template_name}' in language '{lang}' at '{template_path}'")
+                ext = template_path.suffix.lower()
+                mime_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                if ext == '.csv':
+                    mime_type = 'text/csv'
+                elif ext == '.xls':
+                    mime_type = 'application/vnd.ms-excel'
+                elif ext == '.xlsx':
+                    mime_type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                    
                 return FileResponse(
                     path=str(template_path),
                     filename=template_path.name,
-                    media_type='application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                    media_type=mime_type
                 )
 
         write_log("WARNING", f"Template '{template_name}' not found in any language")
