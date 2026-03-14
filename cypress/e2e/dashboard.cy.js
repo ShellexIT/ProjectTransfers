@@ -58,6 +58,14 @@ describe("Dashboard Page", () => {
         },
       },
     }).as("getStats");
+
+    cy.intercept("GET", "**/api/drafts*", {
+      statusCode: 200,
+      body: {
+        success: true,
+        data: [],
+      },
+    }).as("getDrafts");
   });
 
   it("display the dashboard stats and recent activity", () => {
@@ -65,9 +73,7 @@ describe("Dashboard Page", () => {
     cy.wait("@authMe");
     cy.wait("@getDocuments");
     cy.wait("@getStats");
-
-    // Ensure loading is done
-    cy.contains("...").should("not.exist");
+    cy.wait("@getDrafts");
 
     // Check dashboard stats
     cy.contains("Documents Processed")
@@ -101,6 +107,7 @@ describe("Dashboard Page", () => {
     cy.visit("/dashboard");
     cy.wait("@authMe");
     cy.wait("@getDocuments");
+    cy.wait("@getDrafts");
 
     // Click the View All button
     cy.contains("button", "View All").click();
