@@ -1,4 +1,4 @@
-import { useRef, useEffect } from 'react';
+import React, { useRef, useEffect } from 'react';
 import { Draft, DraftTemplate } from '../services/draftService';
 import { DocumentFormData, SourceDocument, DocumentProcessingState, RepeatedFieldsState } from '../types/document';
 import { templateApiService } from '../services/dataFetchingApi';
@@ -30,7 +30,9 @@ const mergeFormData = (
 const handleSingleDraft = (
   draftData: any,
   documents: SourceDocument[],
+  // eslint-disable-next-line no-unused-vars
   getDocumentState: (id: string) => DocumentProcessingState | undefined,
+  // eslint-disable-next-line no-unused-vars
   updateDocumentState: (id: string, updates: Partial<DocumentProcessingState>) => void,
   setCurrentFormIndex: React.Dispatch<React.SetStateAction<number>>
 ) => {
@@ -57,7 +59,9 @@ const handleSingleDraft = (
 const commonBatchSetup = (
   draftData: any,
   documents: SourceDocument[],
+  // eslint-disable-next-line no-unused-vars
   getDocumentState: (id: string) => DocumentProcessingState | undefined,
+  // eslint-disable-next-line no-unused-vars
   updateDocumentState: (id: string, updates: Partial<DocumentProcessingState>) => void
 ): { docsToFetch: SourceDocument[], templates: DraftTemplate[] } => {
   const templates = draftData.templates as DraftTemplate[];
@@ -89,7 +93,9 @@ const commonBatchSetup = (
 const handleConsolidatedDraft = async (
   draftData: any,
   docsToFetch: SourceDocument[],
+  // eslint-disable-next-line no-unused-vars
   detectRepeatedFields: (states: DocumentProcessingState[]) => any[],
+  // eslint-disable-next-line no-unused-vars
   updateDocumentState: (id: string, updates: Partial<DocumentProcessingState>) => void,
   setRepeatedFieldsState: React.Dispatch<React.SetStateAction<RepeatedFieldsState>>,
   setIsCheckingRepeatedFields: React.Dispatch<React.SetStateAction<boolean>>
@@ -159,6 +165,7 @@ const handleBatchSeparateDraft = async (
   draftData: any,
   docsToFetch: SourceDocument[],
   templates: DraftTemplate[],
+  // eslint-disable-next-line no-unused-vars
   updateDocumentState: (id: string, updates: Partial<DocumentProcessingState>) => void,
   setCurrentFormIndex: React.Dispatch<React.SetStateAction<number>>
 ) => {

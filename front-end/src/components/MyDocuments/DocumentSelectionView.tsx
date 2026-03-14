@@ -14,21 +14,29 @@ import { FolderNode } from '../../hooks/useFolderTree';
 
 interface DocumentSelectionViewProps {
   selectedFolder: string;
+  // eslint-disable-next-line no-unused-vars
   setSelectedFolder: (folder: string) => void;
+  // eslint-disable-next-line no-unused-vars
   setCurrentPath: (path: string[]) => void;
   folders: string[];
   searchTerm: string;
+  // eslint-disable-next-line no-unused-vars
   setSearchTerm: (term: string) => void;
   selectedCount: number;
   bulkDestinationFolder: string;
+  // eslint-disable-next-line no-unused-vars
   setBulkDestinationFolder: (folder: string) => void;
   projects: Project[];
   handleBulkDestinationApply: () => void;
   rootFolders: Record<string, FolderNode>;
   currentPath: string[];
+  // eslint-disable-next-line no-unused-vars
   getDocumentState: (id: string) => DocumentProcessingState | undefined;
+  // eslint-disable-next-line no-unused-vars
   handleSelectAllInFolder: (files: SourceDocument[]) => void;
+  // eslint-disable-next-line no-unused-vars
   handleDocumentSelect: (doc: SourceDocument) => void;
+  // eslint-disable-next-line no-unused-vars
   handleDocumentSettingChange: (id: string, field: keyof DocumentFormData, value: string) => void;
   namingConflicts: Record<string, string>;
   onCancel: () => void;
