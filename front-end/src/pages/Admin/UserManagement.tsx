@@ -92,7 +92,8 @@ export default function UserManagement() {
 
     // Modal state
     const [pendingUser, setPendingUser] = useState<UserWithStats | null>(null);
-    const [pendingRole, setPendingRole] = useState<"admin" | "user">("user");
+    const [pendingRole, setPendingRole] = useState<"admin" | "user" | "superadmin">("user");
+    const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
     const navigate = useNavigate();
     const { user: currentUser } = useAuthContext();
@@ -116,6 +117,13 @@ export default function UserManagement() {
         }
     }, [searchQuery, users]);
 
+    useEffect(() => {
+        if (errorMsg) {
+            const timer = setTimeout(() => setErrorMsg(null), 4000);
+            return () => clearTimeout(timer);
+        }
+    }, [errorMsg]);
+
     async function fetchUsers() {
         try {
             setLoading(true);
@@ -131,15 +139,25 @@ export default function UserManagement() {
     }
 
     function requestRoleChange(user: UserWithStats) {
+        if (currentUser?.role !== "superadmin") {
+            setErrorMsg("You do not have the required privileges to change user roles.");
+            return;
+        }
+        
         setPendingUser(user);
-        setPendingRole(user.role === "admin" ? "user" : "admin");
+        
+        // Cycle between user -> admin -> superadmin -> user
+        if (user.role === "user") setPendingRole("admin");
+        else if (user.role === "admin") setPendingRole("superadmin");
+        else setPendingRole("user");
     }
 
     async function confirmRoleChange() {
         if (!pendingUser) return;
         try {
             setUpdatingUserId(pendingUser.id);
-            await updateUserRole(pendingUser.id, pendingRole);
+            // Types trick string since role is now generic but API only officially typed as admin|user|superadmin
+            await updateUserRole(pendingUser.id, pendingRole as "admin" | "user");
             setUsers((prev) =>
                 prev.map((u) =>
                     u.id === pendingUser.id ? { ...u, role: pendingRole } : u
@@ -203,6 +221,22 @@ export default function UserManagement() {
                         {t("Admin.users.subtitle")}
                     </p>
                 </div>
+                
+                {/* Error message toast/banner for privileges */}
+                {errorMsg && (
+                    <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-4 rounded-md animate-in fade-in slide-in-from-top-2">
+                        <div className="flex items-center">
+                            <AlertTriangle className="h-5 w-5 text-red-500 mr-2" />
+                            <p className="text-sm text-red-700">{errorMsg}</p>
+                            <button 
+                                onClick={() => setErrorMsg(null)}
+                                className="ml-auto text-red-400 hover:text-red-500"
+                            >
+                                <XCircle className="h-4 w-4" />
+                            </button>
+                        </div>
+                    </div>
+                )}
 
                 {/* Stats */}
                 <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -313,14 +347,31 @@ export default function UserManagement() {
                                                 <button
                                                     onClick={() => requestRoleChange(user)}
                                                     disabled={isSelf || updatingUserId === user.id}
-                                                    title={user.role === "admin" ? t("Admin.users.role_modal.demote_title") : t("Admin.users.role_modal.promote_title")}
-                                                    className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${user.role === "admin"
-                                                        ? "bg-purple-500/10 text-purple-500 hover:bg-purple-500/20"
-                                                        : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                                                        }`}
+                                                    title={
+                                                        currentUser?.role !== "superadmin"
+                                                            ? "You need superadmin privileges to change roles"
+                                                            : user.role === "admin" 
+                                                                ? "Promote to superadmin" 
+                                                                : user.role === "superadmin" 
+                                                                    ? "Demote to user" 
+                                                                    : "Promote to admin"
+                                                    }
+                                                    className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                                                        user.role === "superadmin"
+                                                            ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
+                                                            : user.role === "admin"
+                                                                ? "bg-purple-500/10 text-purple-500 hover:bg-purple-500/20"
+                                                                : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                                                    }`}
                                                 >
                                                     {updatingUserId === user.id ? (
                                                         <span className="animate-pulse">Updating…</span>
+                                                    ) : user.role === "superadmin" ? (
+                                                        <>
+                                                            <Shield className="w-3 h-3 flex-shrink-0" />
+                                                            Superadmin
+                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                        </>
                                                     ) : user.role === "admin" ? (
                                                         <>
                                                             <Shield className="w-3 h-3 flex-shrink-0" />

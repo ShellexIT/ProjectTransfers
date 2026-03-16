@@ -4,7 +4,7 @@ export interface UserWithStats {
     id: number;
     email: string;
     username: string;
-    role: string;
+    role: "admin" | "user" | "superadmin" | string;
     emailVerified: boolean;
     authProvider: string;
     displayName?: string;
