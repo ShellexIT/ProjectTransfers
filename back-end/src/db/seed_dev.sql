@@ -24,6 +24,6 @@ VALUES (
     TRUE,
     'local',
     'Local Dev User',
-    'admin'
+    'superadmin'
 )
 ON CONFLICT DO NOTHING;
