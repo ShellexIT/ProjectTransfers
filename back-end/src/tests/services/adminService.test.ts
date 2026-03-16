@@ -4,11 +4,17 @@ import { AdminService } from '../../services/adminService';
 
 describe('AdminService', () => {
     let mockPool: any;
+    let mockClient: any;
     let adminService: AdminService;
 
     beforeEach(() => {
+        mockClient = {
+            query: vi.fn(),
+            release: vi.fn(),
+        };
         mockPool = {
             query: vi.fn(),
+            connect: vi.fn().mockResolvedValue(mockClient)
         };
         adminService = new AdminService(mockPool as unknown as Pool);
     });
@@ -48,24 +54,39 @@ describe('AdminService', () => {
 
     describe('updateUserRole', () => {
         it('updates the user role and returns user', async () => {
-            mockPool.query.mockResolvedValueOnce({
+            mockClient.query.mockResolvedValueOnce({}); // BEGIN
+            mockClient.query.mockResolvedValueOnce({ rowCount: 1, rows: [{ role: 'user' }] }); // old role
+            mockClient.query.mockResolvedValueOnce({
                 rowCount: 1,
-                rows: [{ id: 1, email: 'test@example.com', role: 'admin' }]
-            });
+                rows: [{ id: 1, email: 'test@example.com', username: 'test_u', role: 'admin' }]
+            }); // update user
+            mockClient.query.mockResolvedValueOnce({}); // audit log
+            mockClient.query.mockResolvedValueOnce({}); // COMMIT
 
             const result = await adminService.updateUserRole(1, 'admin', 2);
             expect(result.id).toBe(1);
             expect(result.role).toBe('admin');
-            expect(mockPool.query).toHaveBeenCalledWith(expect.any(String), ['admin', 1]);
+            
+            expect(mockClient.query).toHaveBeenCalledWith('BEGIN');
+            expect(mockClient.query).toHaveBeenCalledWith(expect.stringContaining('UPDATE "user"'), ['admin', 1]);
+            expect(mockClient.query).toHaveBeenCalledWith(expect.stringContaining('INSERT INTO "user_role_audit"'), [1, 'user', 'admin', 2]);
+            expect(mockClient.query).toHaveBeenCalledWith('COMMIT');
+            expect(mockClient.release).toHaveBeenCalled();
         });
 
         it('throws error if user tries to demote themselves', async () => {
+            mockClient.query.mockResolvedValueOnce({}); // BEGIN
             await expect(adminService.updateUserRole(1, 'user', 1)).rejects.toThrow('Cannot demote yourself');
+            expect(mockClient.query).toHaveBeenCalledWith('ROLLBACK');
+            expect(mockClient.release).toHaveBeenCalled();
         });
 
         it('throws error if user is not found', async () => {
-            mockPool.query.mockResolvedValueOnce({ rowCount: 0, rows: [] });
+            mockClient.query.mockResolvedValueOnce({}); // BEGIN
+            mockClient.query.mockResolvedValueOnce({ rowCount: 0, rows: [] }); // old role
             await expect(adminService.updateUserRole(99, 'admin', 1)).rejects.toThrow('User not found');
+            expect(mockClient.query).toHaveBeenCalledWith('ROLLBACK');
+            expect(mockClient.release).toHaveBeenCalled();
         });
     });
 

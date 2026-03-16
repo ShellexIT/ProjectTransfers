@@ -78,7 +78,7 @@ describe('AdminController', () => {
 
         it('returns 400 if role is invalid', async () => {
             req.params = { id: '1' };
-            req.body = { role: 'superadmin' };
+            req.body = { role: 'manager' }; // invalid role
             await adminControllerInstance.updateUserRole(req as Request, res as Response);
             expect(statusMock).toHaveBeenCalledWith(400);
         });
