@@ -79,29 +79,52 @@ export class AdminService {
      */
     async updateUserRole(
         userId: number,
-        newRole: "admin" | "user",
+        newRole: "admin" | "user" | "superadmin",
         adminId: number
     ): Promise<User> {
-        // Prevent self-demotion
-        if (userId === adminId && newRole === "user") {
-            throw new Error("Cannot demote yourself from admin role");
+        const client = await this.pool.connect();
+        try {
+            await client.query("BEGIN");
+
+            // Prevent self-demotion from superadmin/admin if not allowed, but here we just prevent any self-demotion
+            if (userId === adminId && newRole !== "superadmin") {
+                throw new Error("Cannot demote yourself");
+            }
+
+            // Get the old role
+            const oldUserResult = await client.query('SELECT role FROM "user" WHERE id = $1', [userId]);
+            if (oldUserResult.rowCount === 0) {
+                throw new Error("User not found");
+            }
+            const oldRole = oldUserResult.rows[0].role;
+
+            // Update user role
+            const updateQuery = `
+              UPDATE "user"
+              SET role = $1
+              WHERE id = $2
+              RETURNING id, email, username, email_verified, auth_provider, azure_ad_id,
+                        display_name, role, last_login_at, created_at
+            `;
+            const result = await client.query(updateQuery, [newRole, userId]);
+
+            // Only insert audit log if role actually changed
+            if (oldRole !== newRole) {
+                const auditQuery = `
+                  INSERT INTO "user_role_audit" (user_id, old_role, new_role, changed_by)
+                  VALUES ($1, $2, $3, $4)
+                `;
+                await client.query(auditQuery, [userId, oldRole, newRole, adminId]);
+            }
+
+            await client.query("COMMIT");
+            return this.mapRowToUser(result.rows[0]);
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
         }
-
-        const query = `
-      UPDATE "user"
-      SET role = $1
-      WHERE id = $2
-      RETURNING id, email, username, email_verified, auth_provider, azure_ad_id,
-                display_name, role, last_login_at, created_at
-    `;
-
-        const result = await this.pool.query(query, [newRole, userId]);
-
-        if (result.rowCount === 0) {
-            throw new Error("User not found");
-        }
-
-        return this.mapRowToUser(result.rows[0]);
     }
 
     /**

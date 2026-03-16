@@ -28,11 +28,11 @@ export async function adminMiddleware(
             return;
         }
 
-        // Check if user has admin role
-        if (user.role !== "admin") {
+        // Check if user has admin or superadmin role
+        if (user.role !== "admin" && user.role !== "superadmin") {
             res.status(403).json({
                 error: "Access denied. Admin privileges required.",
-                requiredRole: "admin",
+                requiredRole: "admin or superadmin",
                 userRole: user.role
             });
             return;

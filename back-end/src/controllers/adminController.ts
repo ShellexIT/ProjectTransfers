@@ -43,17 +43,17 @@ export class AdminController {
             }
 
             // Validate role
-            if (!role || !["admin", "user"].includes(role)) {
+            if (!role || !["admin", "user", "superadmin"].includes(role)) {
                 res.status(400).json({
                     error: "Invalid role",
-                    message: 'Role must be either "admin" or "user"',
+                    message: 'Role must be either "admin", "user", or "superadmin"',
                 });
                 return;
             }
 
             const updatedUser = await container.adminService.updateUserRole(
                 userId,
-                role as "admin" | "user",
+                role as "admin" | "user" | "superadmin",
                 adminId
             );
 
