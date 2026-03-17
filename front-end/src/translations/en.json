@@ -434,7 +434,7 @@
         "upload_instructions": {
             "title": "Upload Instructions",
             "instructions": [
-                "Only .doc and .docx files are supported",
+                "Only Word documents and Excel spreadsheets are supported",
                 "Maximum file size is 50MB",
                 "You may specify a subfolder path",
                 "Multiple uploads supported",
