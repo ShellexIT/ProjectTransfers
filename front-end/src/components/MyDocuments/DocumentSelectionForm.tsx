@@ -76,6 +76,17 @@ type PreviewRequest = {
   alertOnMissingUser?: boolean;
 };
 
+const isDocxPreviewable = (fileName?: string, fileType?: string): boolean => {
+  const normalizedFileName = (fileName || "").toLowerCase();
+  const normalizedFileType = (fileType || "").toLowerCase();
+
+  return (
+    normalizedFileName.endsWith(".docx") ||
+    normalizedFileType === "docx" ||
+    normalizedFileType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+  );
+};
+
 type SelectedDocumentSubmission = {
   sourceDocument: SourceDocument;
   formData: DocumentFormData;
@@ -623,11 +634,25 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
       return;
     }
 
-    const container = window.document.createElement("div");
-
     if (loadingDocumentId) {
       setPreviewingDocumentId(loadingDocumentId);
     }
+
+    if (!isDocxPreviewable(sourceDocument.fileName, sourceDocument.fileType)) {
+      setPreviewState({
+        isOpen: true,
+        isLoading: false,
+        error: t("DocumentsPage.preview_modal.unsupported_download"),
+        title,
+        html: "",
+      });
+      if (loadingDocumentId) {
+        setPreviewingDocumentId(null);
+      }
+      return;
+    }
+
+    const container = window.document.createElement("div");
 
     setPreviewState({
       isOpen: true,
