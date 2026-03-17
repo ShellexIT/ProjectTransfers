@@ -6,7 +6,7 @@ import { useLanguageContext } from "../../context/LanguageContext";
 interface PlaceholderField {
   key: string;
   label: string;
-  fieldType: string;
+  type: string;
   required: boolean;
   defaultValue: string;
   options: string[];
@@ -51,7 +51,7 @@ export default function PlaceholderList({ placeholders, onEdit, onRemove }: Plac
   return (
     <div className="p-3 space-y-2">
       {placeholders.map((field) => {
-        const config = TYPE_CONFIG[field.fieldType] || TYPE_CONFIG.text;
+        const config = TYPE_CONFIG[field.type] || TYPE_CONFIG.text;
         const accentColor = `hsl(${config.hue})`;
 
         return (
