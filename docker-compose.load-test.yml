@@ -1,0 +1,17 @@
+# To run this container: 
+# 1. Run the project: 'docker compose --profile dev up --build -d'
+# 2. Run the test: 'docker compose -f docker-compose.load-test.yml run -rm sda-load-testing'
+
+services: 
+  sda-load-testing:
+    image: grafana/k6:latest
+    container_name: sda-load-testing
+    volumes:
+      - ./load-testing:/scripts:ro
+    command: run /scripts/main.js
+    networks:
+      - shellexdocumentautomation_loki
+
+networks:
+  shellexdocumentautomation_loki:
+    external: true 
