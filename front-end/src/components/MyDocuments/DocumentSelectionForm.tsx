@@ -46,35 +46,6 @@ interface DocumentSelectionFormPropsExtended extends DocumentSelectionFormProps 
     }>
   ) => Promise<void>;
 }
-
-type FolderNode = {
-  name: string;
-  children: Record<string, FolderNode>;
-  files: SourceDocument[];
-};
-
-type PreviewRequest = {
-  sourceDocument: SourceDocument;
-  outputName: string;
-  placeholderData: Record<string, string>;
-  projectId?: string;
-  parentId?: string;
-  title: string;
-  loadingDocumentId?: string | null;
-  alertOnMissingUser?: boolean;
-};
-
-const isDocxPreviewable = (fileName?: string, fileType?: string): boolean => {
-  const normalizedFileName = (fileName || "").toLowerCase();
-  const normalizedFileType = (fileType || "").toLowerCase();
-
-  return (
-    normalizedFileName.endsWith(".docx") ||
-    normalizedFileType === "docx" ||
-    normalizedFileType === "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-  );
-};
-
 type SelectedDocumentSubmission = {
   sourceDocument: SourceDocument;
   formData: DocumentFormData;
@@ -186,169 +157,20 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     setFormData,
   });
 
-  // Handle resuming a draft
-  const hasAttemptedResumeRef = useRef<number | null>(null);
-
-  useEffect(() => {
-    if (!resumeDraft || documents.length === 0 || documentsProcessingState.length === 0) return;
-
-    if (hasAttemptedResumeRef.current === resumeDraft.id) return;
-    hasAttemptedResumeRef.current = resumeDraft.id;
-
-    console.log('Resuming draft into hooks:', resumeDraft);
-    const { formData: draftData } = resumeDraft;
-    const type = draftData.type || 'single';
-
-    if (type === 'single') {
-      const templateName = draftData.templateName;
-      if (!templateName) return;
-
-      const matchingDoc = documents.find((d) => d.fileName === templateName);
-      if (!matchingDoc) return;
-      const existing = getDocumentState(matchingDoc.id);
-      if (existing) {
-        updateDocumentState(matchingDoc.id, {
-          isSelected: true,
-          formData: mergeFormData(
-            existing.formData,
-            draftData.selectedDocumentFormData as Partial<DocumentFormData> | undefined
-          ),
-          initialData: draftData.data,
-        });
-        setCurrentFormIndex(0);
-      }
-    } else if (type === 'consolidated' || type === 'batch-separate') {
-      const templates = draftData.templates as DraftTemplate[];
-      if (templates && templates.length > 0) {
-        const templateDataMap = new Map(templates.map(t => [t.name, t]));
-        const templateNames = new Set(templates.map(t => t.name));
-
-        documents.forEach(doc => {
-          const draftTemplate = templateDataMap.get(doc.fileName);
-          const docState = getDocumentState(doc.id);
-          if (draftTemplate && docState) {
-            updateDocumentState(doc.id, {
-              isSelected: true,
-              formData: mergeFormData(
-                docState.formData,
-                draftTemplate.formData as Partial<DocumentFormData> | undefined
-              )
-            });
-          }
-        });
-
-        if (type === 'consolidated') {
-          // Trigger placeholder fetch for batch
-          const docsToFetch = documents.filter(d => templateNames.has(d.fileName));
-          if (docsToFetch.length > 0) {
-            (async () => {
-              setIsCheckingRepeatedFields(true);
-              try {
-                const results = await Promise.all(docsToFetch.map(d =>
-                  templateApiService.getPlaceholdersForTemplate(d.fileName, d.language)
-                ));
-
-                // Construct temp doc states for detection
-                const tempDocStates = docsToFetch.map((doc, idx) => ({
-                  document: doc,
-                  placeholders: results[idx].placeholders || [],
-                  formData: {}, // Placeholder
-                  placeholderData: {},
-                  isSelected: true,
-                  isCompleted: false,
-                  showForm: false,
-                  isExtracting: false
-                } as DocumentProcessingState));
-
-                // Detect repeated fields using fresh placeholders
-                const repeatedFields = detectRepeatedFields(tempDocStates);
-
-                // Update document states in UI
-                docsToFetch.forEach((doc, idx) => {
-                  updateDocumentState(doc.id, {
-                    placeholders: results[idx].placeholders,
-                    showForm: true,
-                  });
-                });
-
-                // Remap initialData.documents keys from saved IDs to current IDs
-                // because document IDs might have changed or be different in the current session
-                const remappedData = { ...draftData.data };
-                if (remappedData && remappedData.documents) {
-                  const remappedDocuments: Record<string, any> = {};
-                  const savedTemplates = draftData.templates as { id: string, name: string }[] || [];
-                  const savedIdToNameMap = new Map(savedTemplates.map(t => [t.id, t.name]));
-
-                  Object.entries(remappedData.documents).forEach(([savedId, data]) => {
-                    const templateName = savedIdToNameMap.get(savedId);
-                    if (templateName) {
-                      // Find current document with this name
-                      const currentDoc = docsToFetch.find(d => d.fileName === templateName);
-                      if (currentDoc) {
-                        remappedDocuments[currentDoc.id] = data;
-                      }
-                    } else {
-                      // Fallback: if savedId is somehow the name itself or we can't find map
-                      // Try to find if savedId corresponds to a current ID directly (unlikely if IDs changed)
-                      remappedDocuments[savedId] = data;
-                    }
-                  });
-                  remappedData.documents = remappedDocuments;
-                }
-
-                // Set repeated fields state with detected fields and restored data
-                setRepeatedFieldsState(prev => ({
-                  ...prev,
-                  hasRepeatedFields: true,
-                  fields: repeatedFields, // Set the detected fields
-                  initialData: remappedData, // Use remapped data
-                  userChoice: 'consolidate',
-                  showCommonForm: true,
-                }));
-
-              } finally {
-                setIsCheckingRepeatedFields(false);
-              }
-            })();
-          }
-        } else {
-          // batch-separate
-          const savedIndex = draftData.currentIndex || 0;
-
-          // Extract placeholders for all selected templates to prevent stuck state
-          const docsToFetch = documents.filter(d => templateNames.has(d.fileName));
-
-          if (docsToFetch.length > 0) {
-            (async () => {
-              try {
-                const results = await Promise.all(docsToFetch.map(d =>
-                  templateApiService.getPlaceholdersForTemplate(d.fileName, d.language)
-                ));
-
-                docsToFetch.forEach((doc, idx) => {
-                  const templateIndex = templates.findIndex(t => t.name === doc.fileName);
-                  updateDocumentState(doc.id, {
-                    placeholders: results[idx].placeholders,
-                    showForm: templateIndex === savedIndex,  // Only show form for current template
-                    isCompleted: templateIndex < savedIndex,  // Mark previous templates as completed
-                    placeholderData: draftData.data?.[templateIndex] || {},  // Set saved data
-                    initialData: draftData.data?.[templateIndex],  // Set initial data for form
-                  });
-                });
-
-                // Set the current form index to resume where user left off
-                setCurrentFormIndex(savedIndex);
-              } catch (err) {
-                console.error(t('DocumentsPage.errors.resume_failed'), err);
-              }
-            })();
-          }
-        }
-      }
-    }
-  }, [resumeDraft, documents, documentsProcessingState.length, updateDocumentState, setRepeatedFieldsState, t]);
+  useDraftResumer({
+    resumeDraft,
+    documents,
+    documentsProcessingState,
+    updateDocumentState,
+    getDocumentState,
+    setCurrentFormIndex,
+    setRepeatedFieldsState,
+    setIsCheckingRepeatedFields,
+    detectRepeatedFields,
+  });
 
   const selectedCount = getSelectedDocuments().length;
+  const rootFolders = useFolderTree(filteredDocumentStates);
   
   const shouldShowFormSequence = currentFormIndex >= 0;
   const currentDocument = shouldShowFormSequence
@@ -472,126 +294,6 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     }
   }, [currentFormIndex, documentsProcessingState, getSelectedDocuments, handleExtractPlaceholders]);
 
-  const shouldShowFormSequence = currentFormIndex >= 0;
-  const currentDocument = shouldShowFormSequence
-    ? getSelectedDocuments()[currentFormIndex] || null
-    : null;
-
-  const progress = {
-    current: currentFormIndex + 1,
-    total: getSelectedDocuments().length,
-  };
-
-  const previewDocument = useCallback(
-  async ({
-    sourceDocument,
-    outputName,
-    placeholderData,
-    projectId,
-    parentId,
-    title,
-    loadingDocumentId = null,
-    alertOnMissingUser = false,
-  }: PreviewRequest) => {
-    if (!user?.id) {
-      if (alertOnMissingUser) {
-        alert(t("DocumentsPage.errors.user_not_authenticated"));
-      }
-      return;
-    }
-
-    if (loadingDocumentId) {
-      setPreviewingDocumentId(loadingDocumentId);
-    }
-
-    if (!isDocxPreviewable(sourceDocument.fileName, sourceDocument.fileType)) {
-      setPreviewState({
-        isOpen: true,
-        isLoading: false,
-        error: t("DocumentsPage.preview_modal.unsupported_download"),
-        title,
-        html: "",
-      });
-      if (loadingDocumentId) {
-        setPreviewingDocumentId(null);
-      }
-      return;
-    }
-
-    const container = window.document.createElement("div");
-
-    setPreviewState({
-      isOpen: true,
-      isLoading: true,
-      error: null,
-      title,
-      html: "",
-    });
-
-    try {
-      const sourceFile = await getSourceDocument(sourceDocument);
-
-      const blob = await documentApiService.createDocument({
-        document_name: `${outputName}-preview`,
-        file: sourceFile,
-        data: placeholderData || {},
-        userId: user.id,
-        projectId,
-        parentId,
-        previewOnly: true,
-      });
-
-      await renderAsync(blob, container, undefined, { inWrapper: false });
-      setPreviewState((prev) => ({ ...prev, html: container.innerHTML }));
-    } catch (err) {
-      const message =
-        err instanceof Error ? err.message : t("DocumentsPage.preview_modal.error_generic");
-      setPreviewState((prev) => ({ ...prev, error: message }));
-    } finally {
-      setPreviewState((prev) => ({ ...prev, isLoading: false }));
-      if (loadingDocumentId) {
-        setPreviewingDocumentId(null);
-      }
-    }
-  },
-  [user?.id, t]
-);
-
-const handleConsolidatedPreview = useCallback(
-  async (documentId: string, data: Record<string, string>) => {
-    const selected = getSelectedDocuments().find((d) => d.document.id === documentId);
-    if (!selected) return;
-
-    await previewDocument({
-      sourceDocument: selected.document,
-      outputName: selected.formData.fileName || selected.document.fileName,
-      placeholderData: data,
-      projectId: selected.formData.projectId,
-      parentId: selected.formData.parentId,
-      title: selected.document.fileName,
-      loadingDocumentId: documentId,
-      alertOnMissingUser: false,
-    });
-  },
-  [getSelectedDocuments, previewDocument]
-);
-
-const handlePreview = useCallback(
-  async (placeholderData: Record<string, string>) => {
-    if (!currentDocument) return;
-
-    await previewDocument({
-      sourceDocument: currentDocument.document,
-      outputName: currentDocument.formData.fileName || currentDocument.document.fileName,
-      placeholderData,
-      projectId: currentDocument.formData.projectId,
-      parentId: currentDocument.formData.parentId,
-      title: currentDocument.document.fileName,
-      alertOnMissingUser: true,
-    });
-  },
-  [currentDocument, previewDocument]
-);
   // Loading state
   if (isLoading) {
     return (
