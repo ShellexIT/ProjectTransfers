@@ -25,7 +25,7 @@ import { AlertTriangle, X } from "lucide-react";
 
 
 const DocumentCreationWizard: React.FC = () => {
-  const userData = useLoaderData() as User;
+  const userData: User = useLoaderData();
   const { t } = useLanguageContext();
 
   const [currentStep, setCurrentStep] = useState<"idle" | "initial">("idle");
@@ -247,10 +247,10 @@ const DocumentCreationWizard: React.FC = () => {
       fetchUserDocuments();
     };
 
-    window.addEventListener('document-moved', handleDocumentMoved);
+    globalThis.addEventListener('document-moved', handleDocumentMoved);
 
     return () => {
-      window.removeEventListener('document-moved', handleDocumentMoved);
+      globalThis.removeEventListener('document-moved', handleDocumentMoved);
     };
   }, [fetchUserDocuments]);
 
@@ -270,14 +270,14 @@ const DocumentCreationWizard: React.FC = () => {
       fetchUserDocuments();
     };
 
-    window.addEventListener('document-archived', handleDocumentArchived);
-    window.addEventListener('document-unarchived', handleDocumentUnarchived);
-    window.addEventListener('documents-archived', handleDocumentsArchived);
+    globalThis.addEventListener('document-archived', handleDocumentArchived);
+    globalThis.addEventListener('document-unarchived', handleDocumentUnarchived);
+    globalThis.addEventListener('documents-archived', handleDocumentsArchived);
 
     return () => {
-      window.removeEventListener('document-archived', handleDocumentArchived);
-      window.removeEventListener('document-unarchived', handleDocumentUnarchived);
-      window.removeEventListener('documents-archived', handleDocumentsArchived);
+      globalThis.removeEventListener('document-archived', handleDocumentArchived);
+      globalThis.removeEventListener('document-unarchived', handleDocumentUnarchived);
+      globalThis.removeEventListener('documents-archived', handleDocumentsArchived);
     };
   }, [fetchUserDocuments]);
 
@@ -285,7 +285,7 @@ const DocumentCreationWizard: React.FC = () => {
     const normalized = documents.map((doc) => {
       const projectId = doc.projectId || defaultProjectId;
       const projectName = projectById.get(projectId)?.name || defaultProjectName;
-      const parentId = doc.parentId || (projectId !== defaultProjectId ? `folder-${projectId}` : undefined);
+      const parentId = doc.parentId || (projectId === defaultProjectId ? undefined : `folder-${projectId}`);
       return {
         ...doc,
         projectId,
@@ -316,7 +316,7 @@ const DocumentCreationWizard: React.FC = () => {
       0,
       breadcrumbIndex + 1
     );
-    const targetFolderId = newBreadcrumbs[newBreadcrumbs.length - 1].id;
+    const targetFolderId = newBreadcrumbs.at(-1)!.id;
 
     setFolderNavigation({
       currentFolderId: targetFolderId,
@@ -369,7 +369,7 @@ const DocumentCreationWizard: React.FC = () => {
 
     // Clear the navigation state so the action isn't retriggered on refresh/navigation
     try {
-      window.history.replaceState({}, document.title);
+      globalThis.history.replaceState({}, document.title);
     } catch (err) {
       console.error("Failed to clear navigation state:", err);
     }
@@ -452,9 +452,9 @@ const DocumentCreationWizard: React.FC = () => {
   const handleDeleteDocument = async (document: GeneratedDocument) => {
     try {
       // try to delete using the document.id
-      const documentId = parseInt(document.id);
+      const documentId = Number.parseInt(document.id);
 
-      if (!isNaN(documentId) && documentId > 0) {
+      if (!Number.isNaN(documentId) && documentId > 0) {
         console.log('Attempting to delete with ID:', documentId);
         try {
           await documentApiService.deleteDocument(documentId);
@@ -638,7 +638,7 @@ const DocumentCreationWizard: React.FC = () => {
       return;
     }
 
-    const container = window.document.createElement("div");
+    const container = globalThis.document.createElement("div");
 
     setPreviewState({
       isOpen: true,
@@ -723,11 +723,10 @@ const DocumentCreationWizard: React.FC = () => {
             onNext={handleDocumentSelect}
             onCancel={handleCancel}
             projects={projects}
-            currentFolderId={folderNavigation.currentFolderId}
             getFolderIdForProject={getFolderIdForProject}
             formData={formData}
             setFormData={setFormData}
-            currentFolderName={folderNavigation.breadcrumbs.length > 1 ? folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name : null}
+            currentFolderName={folderNavigation.breadcrumbs.length > 1 ? folderNavigation.breadcrumbs.at(-1)?.name : null}
             onNextMultiple={handleMultipleDocumentsSelect}
             resumeDraft={draftToResume}
           />
@@ -775,7 +774,12 @@ const DocumentCreationWizard: React.FC = () => {
         {/* ERROR MODAL */}
         {errorModal.isOpen && (
           <div className="fixed inset-0 z-50 flex items-center justify-center">
-            <div className="absolute inset-0 bg-black/50 backdrop-blur-sm" onClick={closeErrorModal} />
+            <button
+              type="button"
+              className="absolute inset-0 w-full h-full bg-black/50 backdrop-blur-sm cursor-default border-none outline-none"
+              onClick={closeErrorModal}
+              aria-label="Close modal"
+            />
             <div className="relative bg-card border border-border rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
               <button
                 onClick={closeErrorModal}
