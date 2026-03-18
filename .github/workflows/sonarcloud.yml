@@ -36,9 +36,9 @@ jobs:
         run: |
           pnpm install --no-frozen-lockfile
           if grep -q '"vitest"' package.json; then
-            pnpm vitest run --coverage || echo "Backend tests failed but continuing..."
+            pnpm vitest run --coverage
           else
-            pnpm test -- --coverage --watchAll=false || true
+            pnpm test -- --coverage --watchAll=false
           fi
 
       - name: Collect coverage (back-end)
