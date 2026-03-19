@@ -1,5 +1,6 @@
 import {run as runHealthCheck} from './scenarios/health-check.js';
 import {run as runAuthAndProfile} from './scenarios/auth-profile.js';
+import {run as runDataFetching} from './scenarios/data-fetching.js';
 
 
 const ALL_SCENARIOS = {
@@ -15,6 +16,12 @@ const ALL_SCENARIOS = {
         vus: 3,
         duration: '10s',
     },
+    dataFetching: {
+        executor: 'constant-vus',
+        exec: 'dataFetching',
+        vus: 14,
+        duration: '10s',
+    }
 };
 
 const selectedScenario = __ENV.K6_SCENARIO;
@@ -30,14 +37,15 @@ export const options = {
     } : ALL_SCENARIOS,
 
     thresholds: {
-        'http_req_duration': ['p(95)<500'], // 95% of requests should be below 500ms
         'http_req_failed': ['rate<0.01'], // less than 1% of requests should fail
 
-        'http_req_duration{scenario:healthCheck}': ['p(95)<200'], // health check should be faster
-        'http_req_duration{scenario:authProfile}': ['p(95)<500'], 
+        'http_req_duration{scenario:healthCheck}': ['p(95)<200'], // health check should be very fast
+        'http_req_duration{scenario:authProfile}': ['p(95)<500'], // auth/profile can be a bit slower
+        'http_req_duration{scenario:dataFetching}': ['p(95)<2000'], // bcz heavier operations, 2 seconds is reasonable delay
     },
 };
 
 
 export function healthCheck() { runHealthCheck(); }
 export function authProfile() { runAuthAndProfile(); }
+export function dataFetching() {runDataFetching();}

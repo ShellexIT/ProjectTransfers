@@ -2,6 +2,10 @@
 # 1. Run the project: 'docker compose --profile dev up --build -d'
 # 2. Run the test: 'docker compose -f docker-compose.load-test.yml run -rm sda-load-testing'
 
+#to run a specfic scenario (from files in /scenarios) run :
+#     'K6_SCENARIO=[SCENARIO NAME] docker compose -f docker-compose.load-test.yml run --rm sda-load-testing'
+#             where [SCENARIO NAME] is the name of the scenario as defined in main.js
+
 services: 
   sda-load-testing:
     image: grafana/k6:latest
@@ -11,6 +15,8 @@ services:
     command: run /scripts/main.js
     networks:
       - shellexdocumentautomation_loki
+    environment:
+      - K6_SCENARIO=${K6_SCENARIO:-healthCheck}
 
 networks:
   shellexdocumentautomation_loki:
