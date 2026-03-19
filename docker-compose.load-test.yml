@@ -7,16 +7,21 @@
 #             where [SCENARIO NAME] is the name of the scenario as defined in main.js
 
 services: 
+
   sda-load-testing:
     image: grafana/k6:latest
     container_name: sda-load-testing
     volumes:
       - ./load-testing:/scripts:ro
-    command: run /scripts/main.js
+    command: run --out experimental-prometheus-rw /scripts/main.js
     networks:
       - shellexdocumentautomation_loki
     environment:
       - K6_SCENARIO=${K6_SCENARIO}
+      - K6_PROMETHEUS_RW_SERVER_URL=http://sda-monitoring-prometheus:9090/api/v1/write
+      - K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM=true
+
+
 
   sda-load-testing-cleanup:
     image: alpine:latest

@@ -51,7 +51,6 @@ export function run() {
         {
             'upload-doc endpoint is 200 OK': r => {
                 try {
-                    console.log(r.status)
                     return r.status === 200;
                 } catch {
                     
