@@ -1,6 +1,6 @@
 # To run this container: 
 # 1. Run the project: 'docker compose --profile dev up --build -d'
-# 2. Run the test: 'docker compose -f docker-compose.load-test.yml run -rm sda-load-testing'
+# 2. Run the test: 'docker compose -f docker-compose.load-test.yml up --abort-on-container-exit'
 
 #to run a specfic scenario (from files in /scenarios) run :
 #     'K6_SCENARIO=[SCENARIO NAME] docker compose -f docker-compose.load-test.yml run --rm sda-load-testing'
@@ -16,7 +16,17 @@ services:
     networks:
       - shellexdocumentautomation_loki
     environment:
-      - K6_SCENARIO=${K6_SCENARIO:-healthCheck}
+      - K6_SCENARIO=${K6_SCENARIO}
+
+  sda-load-testing-cleanup:
+    image: alpine:latest
+    container_name: da-load-testing-cleanup
+    volumes: 
+    - ./sharedFiles:/sharedFiles
+    command: find /sharedFiles -name "load-test-template-*.docx" -delete
+    depends_on:
+      sda-load-testing:
+        condition: service_completed_successfully
 
 networks:
   shellexdocumentautomation_loki:

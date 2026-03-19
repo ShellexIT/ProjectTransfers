@@ -4,7 +4,7 @@ import { encoding } from 'k6/encoding'; // to encode .docx into base64 binary
 import { login, logout } from '../lib/http.js';
 
 const BASE_URL = 'http://sda-back-end:3000/api/data-fetching';
-const DOCX_FILENAME = '../fixtures/01-XXXXX 22 05 05 RévX - Démolition sélective de la plomberie.docx';
+const DOCX_FILENAME = '../fixtures/Load-testing-template-file.docx';
 const fileBytes = open(DOCX_FILENAME, 'b');
 
 let loggedIn = false;
@@ -41,7 +41,7 @@ export function run() {
         {
             file: http.file(
                 fileBytes,
-                DOCX_FILENAME,
+                `load-test-template-${__VU}-${__ITER}.docx`,
                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
             )
         }
@@ -51,8 +51,10 @@ export function run() {
         {
             'upload-doc endpoint is 200 OK': r => {
                 try {
+                    console.log(r.status)
                     return r.status === 200;
                 } catch {
+                    
                     return false;
                 }
             }
