@@ -559,6 +559,7 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
             isOpen={previewState.isOpen}
             title={previewState.title}
             html={previewState.html}
+            anchors={previewState.anchors}
             isLoading={previewState.isLoading}
             error={previewState.error}
             onClose={closePreview}
