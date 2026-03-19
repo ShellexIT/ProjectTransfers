@@ -46,7 +46,6 @@ interface DocumentSelectionFormPropsExtended extends DocumentSelectionFormProps 
     }>
   ) => Promise<void>;
 }
-
 type SelectedDocumentSubmission = {
   sourceDocument: SourceDocument;
   formData: DocumentFormData;
@@ -167,12 +166,11 @@ const DocumentSelectionForm: React.FC<DocumentSelectionFormPropsExtended> = ({
     setCurrentFormIndex,
     setRepeatedFieldsState,
     setIsCheckingRepeatedFields,
-    detectRepeatedFields
+    detectRepeatedFields,
   });
 
-  const rootFolders = useFolderTree(filteredDocumentStates);
-
   const selectedCount = getSelectedDocuments().length;
+  const rootFolders = useFolderTree(filteredDocumentStates);
   
   const shouldShowFormSequence = currentFormIndex >= 0;
   const currentDocument = shouldShowFormSequence

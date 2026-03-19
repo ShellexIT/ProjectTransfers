@@ -666,15 +666,15 @@ const DocumentCreationWizard: React.FC = () => {
                      (document.fileType === 'docx') ||
                      (blob.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document');
 
-      if (!isDocx) {
-        setPreviewState((prev) => ({
-          ...prev,
-          isLoading: false,
-          error: "Preview is only supported for Word (.docx) documents. Please download the file to view it.",
-          html: ""
-        }));
-        return;
-      }
+        if (!isDocx) {
+          setPreviewState((prev) => ({
+            ...prev,
+            isLoading: false,
+            error: t("DocumentsPage.preview_modal.unsupported_download"),
+            html: ""
+          }));
+          return;
+        }
 
       await renderAsync(blob, container, undefined, { inWrapper: false });
       setPreviewState((prev) => ({ ...prev, html: container.innerHTML }));

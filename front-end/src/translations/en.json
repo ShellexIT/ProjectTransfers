@@ -126,7 +126,8 @@
         "preview_modal": {
            "title": "Document Preview",
             "loading": "Loading preview...",
-            "unsupported": "Preview is only available for .docx files.",
+            "unsupported": "Preview is only available for Word documents.",
+            "unsupported_download": "Preview is only supported for Word documents.",
             "error": "Failed to load preview.",
             "error_generic": "Failed to preview document.",
             "loading_for_document": "Loading {{documentName}}...",
@@ -434,7 +435,7 @@
         "upload_instructions": {
             "title": "Upload Instructions",
             "instructions": [
-                "Only .doc and .docx files are supported",
+                "Only Word documents and Excel spreadsheets are supported",
                 "Maximum file size is 50MB",
                 "You may specify a subfolder path",
                 "Multiple uploads supported",
