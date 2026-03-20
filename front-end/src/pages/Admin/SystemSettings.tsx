@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react";
-import { Save, AlertCircle, History, RotateCcw } from "lucide-react";
+import { Save, AlertCircle, History, RotateCcw, Lock } from "lucide-react";
 import { getSystemSettings, updateSystemSettings, getSystemSettingsAuditLogs, SystemSetting, SystemSettingAuditLog } from "../../api/adminApi";
 import { useLanguageContext } from "../../context/LanguageContext";
+import { useAuthContext } from "../../context/authContext";
 
 // Converts a DB key like MAINTENANCE_MODE to "Maintenance Mode"
 const formatSettingKey = (key: string): string => {
@@ -17,6 +18,8 @@ const formatSettingKey = (key: string): string => {
 
 export default function SystemSettings() {
     const { t } = useLanguageContext();
+    const { user: currentUser } = useAuthContext();
+    const isSuperAdmin = currentUser?.role === "superadmin";
     const [settings, setSettings] = useState<SystemSetting[]>([]);
     const [formValues, setFormValues] = useState<Record<string, any>>({});
     const [originalValues, setOriginalValues] = useState<Record<string, any>>({});
@@ -193,6 +196,20 @@ export default function SystemSettings() {
                     </div>
                 </div>
 
+                {/* Superadmin-only privilege banner */}
+                {!isSuperAdmin && (
+                    <div className="mb-6 p-4 bg-amber-500/10 border border-amber-500/30 rounded-md flex items-start gap-3">
+                        <Lock className="w-5 h-5 mt-0.5 flex-shrink-0 text-amber-600" />
+                        <div>
+                            <h3 className="font-semibold text-amber-700 dark:text-amber-400">Superadmin Privileges Required</h3>
+                            <p className="text-sm mt-1 text-amber-700/80 dark:text-amber-300/80">
+                                You can view these settings, but modifying them is restricted to superadmins.
+                                Contact a superadmin if you need to make changes.
+                            </p>
+                        </div>
+                    </div>
+                )}
+
                 {error && (
                     <div className="mb-6 p-4 bg-destructive/10 text-destructive border border-destructive/20 rounded-md flex items-start gap-3">
                         <AlertCircle className="w-5 h-5 mt-0.5 flex-shrink-0" />
@@ -209,7 +226,9 @@ export default function SystemSettings() {
                     </div>
                 )}
 
-                <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div className={`grid grid-cols-1 lg:grid-cols-3 gap-8 ${
+                    !isSuperAdmin ? "opacity-60 pointer-events-none select-none" : ""
+                }`}>
 
                     {/* Settings Form List */}
                     <div className={`space-y-6 ${showAuditLogs ? 'lg:col-span-2' : 'lg:col-span-3'}`}>
