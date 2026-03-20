@@ -23,7 +23,52 @@ interface ConfirmModalProps {
 }
 
 function ConfirmRoleModal({ targetUser, newRole, isUpdating, onConfirm, onCancel, t }: ConfirmModalProps) {
-    const promoting = newRole === "admin";
+    const isPromotingToSuperadmin = newRole === "superadmin";
+    const isPromotingToAdmin = targetUser.role === "user" && newRole === "admin";
+    const isDemotingToAdmin = targetUser.role === "superadmin" && newRole === "admin";
+
+    let title = "";
+    let btnText = "";
+    let btnLoadingText = "";
+    let descText = "";
+    let targetRoleText = "";
+    let iconBg = "bg-orange-100";
+    let iconText = "text-orange-600";
+    let btnBg = "bg-orange-500 hover:bg-orange-600";
+
+    if (isPromotingToSuperadmin) {
+        title = t("Admin.users.role_modal.promote_superadmin_title");
+        btnText = t("Admin.users.role_modal.promote_superadmin_btn");
+        btnLoadingText = t("Admin.users.role_modal.promoting_superadmin");
+        descText = t("Admin.users.role_modal.this_grants_superadmin");
+        targetRoleText = t("Admin.users.table.role_superadmin");
+        iconBg = "bg-purple-100";
+        iconText = "text-purple-600";
+        btnBg = "bg-purple-600 hover:bg-purple-700";
+    } else if (isPromotingToAdmin) {
+        title = t("Admin.users.role_modal.promote_title");
+        btnText = t("Admin.users.role_modal.promote_btn");
+        btnLoadingText = t("Admin.users.role_modal.promoting");
+        descText = t("Admin.users.role_modal.this_grants");
+        targetRoleText = t("Admin.users.table.role_admin");
+        iconBg = "bg-purple-100";
+        iconText = "text-purple-600";
+        btnBg = "bg-purple-600 hover:bg-purple-700";
+    } else if (isDemotingToAdmin) {
+        title = t("Admin.users.role_modal.demote_admin_title");
+        btnText = t("Admin.users.role_modal.demote_admin_btn");
+        btnLoadingText = t("Admin.users.role_modal.demoting_admin");
+        descText = t("Admin.users.role_modal.this_removes_superadmin");
+        targetRoleText = t("Admin.users.table.role_admin");
+    } else {
+        // Demoting to User
+        title = t("Admin.users.role_modal.demote_title");
+        btnText = t("Admin.users.role_modal.demote_btn");
+        btnLoadingText = t("Admin.users.role_modal.demoting");
+        descText = t("Admin.users.role_modal.this_removes");
+        targetRoleText = t("Admin.users.table.role_user");
+    }
+
     return (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
             {/* Backdrop */}
@@ -34,12 +79,12 @@ function ConfirmRoleModal({ targetUser, newRole, isUpdating, onConfirm, onCancel
             {/* Dialog */}
             <div className="relative bg-card rounded-xl shadow-2xl w-full max-w-md mx-4 p-6 border border-border">
                 <div className="flex items-start gap-4">
-                    <div className={`flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center ${promoting ? "bg-purple-100" : "bg-orange-100"}`}>
-                        <AlertTriangle className={`w-5 h-5 ${promoting ? "text-purple-600" : "text-orange-600"}`} />
+                    <div className={`flex-shrink-0 h-10 w-10 rounded-full flex items-center justify-center ${iconBg}`}>
+                        <AlertTriangle className={`w-5 h-5 ${iconText}`} />
                     </div>
                     <div className="flex-1 min-w-0">
                         <h3 className="text-base font-semibold text-foreground">
-                            {promoting ? t("Admin.users.role_modal.promote_title") : t("Admin.users.role_modal.demote_title")}
+                            {title}
                         </h3>
                         <p className="mt-1 text-sm text-muted-foreground">
                             {t("Admin.users.role_modal.confirm_text")}{" "}
@@ -47,13 +92,11 @@ function ConfirmRoleModal({ targetUser, newRole, isUpdating, onConfirm, onCancel
                                 {targetUser.displayName || targetUser.username}
                             </span>
                             {" "}{t("Admin.users.role_modal.role_to")}{" "}
-                            <span className={`font-semibold ${promoting ? "text-purple-700" : "text-muted-foreground"}`}>
-                                {promoting ? t("Admin.users.table.role_admin") : t("Admin.users.table.role_user")}
+                            <span className={`font-semibold ${iconText}`}>
+                                {targetRoleText}
                             </span>
                             ?{" "}
-                            {promoting
-                                ? t("Admin.users.role_modal.this_grants")
-                                : t("Admin.users.role_modal.this_removes")}
+                            {descText}
                         </p>
                     </div>
                 </div>
@@ -68,14 +111,9 @@ function ConfirmRoleModal({ targetUser, newRole, isUpdating, onConfirm, onCancel
                     <button
                         onClick={onConfirm}
                         disabled={isUpdating}
-                        className={`px-4 py-2 text-sm font-medium text-white rounded-lg disabled:opacity-60 transition-colors ${promoting
-                            ? "bg-purple-600 hover:bg-purple-700"
-                            : "bg-orange-500 hover:bg-orange-600"
-                            }`}
+                        className={`px-4 py-2 text-sm font-medium text-white rounded-lg disabled:opacity-60 transition-colors ${btnBg}`}
                     >
-                        {isUpdating
-                            ? (promoting ? t("Admin.users.role_modal.promoting") : t("Admin.users.role_modal.demoting"))
-                            : (promoting ? t("Admin.users.role_modal.promote_btn") : t("Admin.users.role_modal.demote_btn"))}
+                        {isUpdating ? btnLoadingText : btnText}
                     </button>
                 </div>
             </div>

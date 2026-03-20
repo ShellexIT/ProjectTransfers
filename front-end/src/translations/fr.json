@@ -845,6 +845,7 @@
                 "local": "Locale",
                 "role_admin": "Admin",
                 "role_user": "Utilisateur",
+                "role_superadmin": "Superadmin",
                 "no_users": "Aucun utilisateur ne correspond à votre recherche",
                 "no_users_empty": "Aucun utilisateur trouvé"
             },
@@ -859,7 +860,15 @@
                 "promoting": "Promotion…",
                 "demoting": "Rétrogradation…",
                 "promote_btn": "Promouvoir en Admin",
-                "demote_btn": "Rétrograder en Utilisateur"
+                "demote_btn": "Rétrograder en Utilisateur",
+                "promote_superadmin_title": "Promouvoir en Superadmin",
+                "demote_admin_title": "Rétrograder en Administrateur",
+                "this_grants_superadmin": "Cela accordera les privilèges de superadmin de plus haut niveau, y compris la gestion d'autres administrateurs.",
+                "this_removes_superadmin": "Cela supprimera les privilèges de superadmin, ramenant l'utilisateur à un administrateur standard.",
+                "promoting_superadmin": "Promotion en Superadmin…",
+                "demoting_admin": "Rétrogradation en Admin…",
+                "promote_superadmin_btn": "Promouvoir en Superadmin",
+                "demote_admin_btn": "Rétrograder en Admin"
             },
             "status": {
                 "active": "Actif",
