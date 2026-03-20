@@ -874,7 +874,8 @@
             "hide_role_history_btn": "Hide Role History",
             "role_history_title": "Role Change History",
             "role_history_empty": "No role changes recorded yet.",
-            "role_history_by": "by"
+            "role_history_by": "by",
+            "no_privilege_error": "You do not have the required privileges to change user roles."
         },
         "documents": {
             "title": "Document Management",

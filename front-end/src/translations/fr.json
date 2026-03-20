@@ -869,7 +869,8 @@
             "hide_role_history_btn": "Masquer l'historique",
             "role_history_title": "Historique des changements de rôle",
             "role_history_empty": "Aucun changement de rôle enregistré.",
-            "role_history_by": "par"
+            "role_history_by": "par",
+            "no_privilege_error": "Vous n'avez pas les privilèges nécessaires pour modifier les rôles des utilisateurs."
         },
         "documents": {
             "title": "Gestion des Documents",

@@ -128,7 +128,7 @@ export default function UserManagement() {
 
     useEffect(() => {
         if (errorMsg) {
-            const timer = setTimeout(() => setErrorMsg(null), 4000);
+            const timer = setTimeout(() => setErrorMsg(null), 10000);
             return () => clearTimeout(timer);
         }
     }, [errorMsg]);
@@ -176,7 +176,7 @@ export default function UserManagement() {
 
     function openRoleDropdown(user: UserWithStats) {
         if (currentUser?.role !== "superadmin") {
-            setErrorMsg("You do not have the required privileges to change user roles.");
+            setErrorMsg(t("Admin.users.no_privilege_error") || "You do not have the required privileges to change user roles.");
             return;
         }
         setDropdownOpenForUserId(prev => prev === user.id ? null : user.id);
@@ -257,11 +257,10 @@ export default function UserManagement() {
                         <button
                             onClick={fetchAuditLogs}
                             disabled={auditLoading}
-                            className={`flex items-center gap-2 px-3 py-1.5 text-sm border rounded-md transition-colors ${
-                                showAuditLog
+                            className={`flex items-center gap-2 px-3 py-1.5 text-sm border rounded-md transition-colors ${showAuditLog
                                     ? "bg-secondary text-secondary-foreground border-border"
                                     : "bg-transparent text-foreground border-border hover:bg-secondary/50"
-                            }`}
+                                }`}
                         >
                             {auditLoading ? (
                                 <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin" />
@@ -275,14 +274,14 @@ export default function UserManagement() {
                         {t("Admin.users.subtitle")}
                     </p>
                 </div>
-                
+
                 {/* Error message toast/banner for privileges */}
                 {errorMsg && (
                     <div className="bg-red-50 border-l-4 border-red-500 p-4 mb-4 rounded-md animate-in fade-in slide-in-from-top-2">
                         <div className="flex items-center">
                             <AlertTriangle className="h-5 w-5 text-red-500 mr-2" />
                             <p className="text-sm text-red-700">{errorMsg}</p>
-                            <button 
+                            <button
                                 onClick={() => setErrorMsg(null)}
                                 className="ml-auto text-red-400 hover:text-red-500"
                             >
@@ -407,13 +406,12 @@ export default function UserManagement() {
                                                                 ? "You need superadmin privileges to change roles"
                                                                 : "Click to change role"
                                                         }
-                                                        className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                                                            user.role === "superadmin"
+                                                        className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${user.role === "superadmin"
                                                                 ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
                                                                 : user.role === "admin"
                                                                     ? "bg-purple-500/10 text-purple-500 hover:bg-purple-500/20"
                                                                     : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                                                        }`}
+                                                            }`}
                                                     >
                                                         {updatingUserId === user.id ? (
                                                             <span className="animate-pulse">Updating…</span>
@@ -444,11 +442,10 @@ export default function UserManagement() {
                                                                 <button
                                                                     key={role}
                                                                     onClick={() => requestRoleChange(user, role)}
-                                                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted ${
-                                                                        user.role === role
+                                                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted ${user.role === role
                                                                             ? "font-semibold text-foreground"
                                                                             : "text-muted-foreground"
-                                                                    }`}
+                                                                        }`}
                                                                 >
                                                                     {role === "superadmin" || role === "admin" ? (
                                                                         <Shield className="w-3 h-3 flex-shrink-0" />
@@ -550,23 +547,21 @@ export default function UserManagement() {
                                     </div>
                                     {/* Old → New role */}
                                     <div className="flex items-center gap-2">
-                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                            log.oldRole === "superadmin"
+                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${log.oldRole === "superadmin"
                                                 ? "bg-amber-500/10 text-amber-600"
                                                 : log.oldRole === "admin"
                                                     ? "bg-purple-500/10 text-purple-500"
                                                     : "bg-muted text-muted-foreground"
-                                        }`}>
+                                            }`}>
                                             {log.oldRole}
                                         </span>
                                         <span className="text-muted-foreground text-xs">→</span>
-                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${
-                                            log.newRole === "superadmin"
+                                        <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${log.newRole === "superadmin"
                                                 ? "bg-amber-500/10 text-amber-600"
                                                 : log.newRole === "admin"
                                                     ? "bg-purple-500/10 text-purple-500"
                                                     : "bg-muted text-muted-foreground"
-                                        }`}>
+                                            }`}>
                                             {log.newRole}
                                         </span>
                                     </div>
