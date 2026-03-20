@@ -12,7 +12,7 @@ import { useLanguageContext } from "../../context/LanguageContext";
 // ── Custom confirmation modal ──────────────────────────────────────────────────
 interface ConfirmModalProps {
     targetUser: UserWithStats;
-    newRole: "admin" | "user";
+    newRole: "admin" | "user" | "superadmin";
     isUpdating: boolean;
     onConfirm: () => void;
     onCancel: () => void;
@@ -156,8 +156,7 @@ export default function UserManagement() {
         if (!pendingUser) return;
         try {
             setUpdatingUserId(pendingUser.id);
-            // Types trick string since role is now generic but API only officially typed as admin|user|superadmin
-            await updateUserRole(pendingUser.id, pendingRole as "admin" | "user");
+            await updateUserRole(pendingUser.id, pendingRole);
             setUsers((prev) =>
                 prev.map((u) =>
                     u.id === pendingUser.id ? { ...u, role: pendingRole } : u

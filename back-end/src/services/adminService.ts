@@ -134,7 +134,7 @@ export class AdminService {
         const query = `
       SELECT 
         COUNT(DISTINCT u.id) as total_users,
-        COUNT(DISTINCT u.id) FILTER (WHERE u.role = 'admin') as admin_users,
+        COUNT(DISTINCT u.id) FILTER (WHERE u.role IN ('admin', 'superadmin')) as admin_users,
         COUNT(DISTINCT u.id) FILTER (WHERE u.role = 'user') as regular_users,
         COUNT(DISTINCT u.id) FILTER (WHERE u.auth_provider = 'local') as local_auth_users,
         COUNT(DISTINCT u.id) FILTER (WHERE u.auth_provider = 'azure_ad') as azure_ad_users,

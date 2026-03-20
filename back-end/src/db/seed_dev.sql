@@ -17,7 +17,8 @@ INSERT INTO "user" (
     display_name,
     role
 )
-VALUES (
+VALUES 
+(
     'test@local',
     'localdev',
     '$argon2id$v=19$m=19456,t=2,p=1$cjyyAltWbulv7zPj5jzSHg$891J76PlA2XVV1FAQuydlYd3vQqT19iT9OfoAU8XqTk',
@@ -25,5 +26,23 @@ VALUES (
     'local',
     'Local Dev User',
     'superadmin'
+),
+(
+    'test2@local',
+    'localuser1',
+    '$argon2id$v=19$m=19456,t=2,p=1$cjyyAltWbulv7zPj5jzSHg$891J76PlA2XVV1FAQuydlYd3vQqT19iT9OfoAU8XqTk',
+    TRUE,
+    'local',
+    'Local User 1',
+    'user'
+),
+(
+    'test3@local',
+    'localuser2',
+    '$argon2id$v=19$m=19456,t=2,p=1$cjyyAltWbulv7zPj5jzSHg$891J76PlA2XVV1FAQuydlYd3vQqT19iT9OfoAU8XqTk',
+    TRUE,
+    'local',
+    'Local User 2',
+    'user'
 )
 ON CONFLICT DO NOTHING;

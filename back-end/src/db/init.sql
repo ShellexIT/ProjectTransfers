@@ -114,3 +114,14 @@ CREATE TABLE IF NOT EXISTS "system_settings_audit" (
 );
 
 CREATE INDEX IF NOT EXISTS system_settings_audit_key_idx ON "system_settings_audit"(setting_key);
+
+CREATE TABLE IF NOT EXISTS "user_role_audit" (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    old_role TEXT,
+    new_role TEXT NOT NULL,
+    changed_by INTEGER REFERENCES "user"(id) ON DELETE SET NULL,
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS user_role_audit_user_id_idx ON "user_role_audit"(user_id);

@@ -29,7 +29,7 @@ export class AuthController {
 
       // Check for maintenance mode
       const maintenanceMode = await container.systemSettingsService.getSetting('MAINTENANCE_MODE');
-      if (maintenanceMode && user.role !== 'admin') {
+      if (maintenanceMode && user.role !== 'admin' && user.role !== 'superadmin') {
         logger.warn(`[Login] Blocked login for user ${user.email} due to Maintenance Mode`);
         await container.sessionRepository.deleteById(sessionToken);
         res.status(503).json({ error: "System is in maintenance mode. Only administrators can log in right now." });
@@ -170,7 +170,7 @@ export class AuthController {
       }
 
       const maintenanceMode = await container.systemSettingsService.getSetting('MAINTENANCE_MODE');
-      if (maintenanceMode && user.role !== 'admin') {
+      if (maintenanceMode && user.role !== 'admin' && user.role !== 'superadmin') {
         logger.warn(`[Auth Controller - me] Blocked user ${user.email} due to Maintenance Mode. Access denied.`);
         res.status(503).json({ error: "System is in maintenance mode. Please try again later." });
         return;

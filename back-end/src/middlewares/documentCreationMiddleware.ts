@@ -31,7 +31,7 @@ export async function checkDocumentLimit(req: Request, res: Response, next: Next
         const userId = (req as any).userId;
         const userRole = (req as any).userRole;
 
-        if (!userId || userRole === 'admin') {
+        if (!userId || userRole === 'admin' || userRole === 'superadmin') {
             return next();
         }
 

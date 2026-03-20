@@ -63,7 +63,7 @@ export async function getAllUsers(): Promise<UserWithStats[]> {
  */
 export async function updateUserRole(
     userId: number,
-    role: "admin" | "user"
+    role: "admin" | "user" | "superadmin"
 ): Promise<void> {
     await api.patch(`/api/admin/users/${userId}/role`, { role });
 }

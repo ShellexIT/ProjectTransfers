@@ -46,7 +46,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         }
 
         const maintenanceMode = await container.systemSettingsService.getSetting('MAINTENANCE_MODE');
-        if (maintenanceMode && user.role !== 'admin') {
+        if (maintenanceMode && user.role !== 'admin' && user.role !== 'superadmin') {
             logger.warn(`[Auth Middleware] Blocked request for user ${user.email} due to Maintenance Mode`);
             res.status(503).json({ error: "System is in maintenance mode. Please try again later." });
             return;
