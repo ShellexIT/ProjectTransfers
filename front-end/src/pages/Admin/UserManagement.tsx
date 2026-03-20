@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import { Users, Search, Shield, User as UserIcon, CheckCircle, XCircle, ArrowLeft, AlertTriangle, ChevronDown } from "lucide-react";
 import {
     getAllUsers,
@@ -94,6 +94,9 @@ export default function UserManagement() {
     const [pendingUser, setPendingUser] = useState<UserWithStats | null>(null);
     const [pendingRole, setPendingRole] = useState<"admin" | "user" | "superadmin">("user");
     const [errorMsg, setErrorMsg] = useState<string | null>(null);
+    // Dropdown state
+    const [dropdownOpenForUserId, setDropdownOpenForUserId] = useState<number | null>(null);
+    const dropdownRef = useRef<HTMLDivElement | null>(null);
 
     const navigate = useNavigate();
     const { user: currentUser } = useAuthContext();
@@ -124,6 +127,19 @@ export default function UserManagement() {
         }
     }, [errorMsg]);
 
+    // Close dropdown on outside click
+    useEffect(() => {
+        function handleClickOutside(e: MouseEvent) {
+            if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+                setDropdownOpenForUserId(null);
+            }
+        }
+        if (dropdownOpenForUserId !== null) {
+            document.addEventListener("mousedown", handleClickOutside);
+        }
+        return () => document.removeEventListener("mousedown", handleClickOutside);
+    }, [dropdownOpenForUserId]);
+
     async function fetchUsers() {
         try {
             setLoading(true);
@@ -138,18 +154,19 @@ export default function UserManagement() {
         }
     }
 
-    function requestRoleChange(user: UserWithStats) {
+    function openRoleDropdown(user: UserWithStats) {
         if (currentUser?.role !== "superadmin") {
             setErrorMsg("You do not have the required privileges to change user roles.");
             return;
         }
-        
+        setDropdownOpenForUserId(prev => prev === user.id ? null : user.id);
+    }
+
+    function requestRoleChange(user: UserWithStats, targetRole: "admin" | "user" | "superadmin") {
+        setDropdownOpenForUserId(null);
+        if (targetRole === user.role) return; // no-op if same role
         setPendingUser(user);
-        
-        // Cycle between user -> admin -> superadmin -> user
-        if (user.role === "user") setPendingRole("admin");
-        else if (user.role === "admin") setPendingRole("superadmin");
-        else setPendingRole("user");
+        setPendingRole(targetRole);
     }
 
     async function confirmRoleChange() {
@@ -341,49 +358,74 @@ export default function UserManagement() {
                                                 </span>
                                             </td>
 
-                                            {/* Role — clickable badge; disabled for self */}
+                                            {/* Role — dropdown for superadmin, read-only badge for admin */}
                                             <td className="px-4 py-3">
-                                                <button
-                                                    onClick={() => requestRoleChange(user)}
-                                                    disabled={isSelf || updatingUserId === user.id}
-                                                    title={
-                                                        currentUser?.role !== "superadmin"
-                                                            ? "You need superadmin privileges to change roles"
-                                                            : user.role === "admin" 
-                                                                ? "Promote to superadmin" 
-                                                                : user.role === "superadmin" 
-                                                                    ? "Demote to user" 
-                                                                    : "Promote to admin"
-                                                    }
-                                                    className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
-                                                        user.role === "superadmin"
-                                                            ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
-                                                            : user.role === "admin"
-                                                                ? "bg-purple-500/10 text-purple-500 hover:bg-purple-500/20"
-                                                                : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
-                                                    }`}
-                                                >
-                                                    {updatingUserId === user.id ? (
-                                                        <span className="animate-pulse">Updating…</span>
-                                                    ) : user.role === "superadmin" ? (
-                                                        <>
-                                                            <Shield className="w-3 h-3 flex-shrink-0" />
-                                                            Superadmin
-                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
-                                                        </>
-                                                    ) : user.role === "admin" ? (
-                                                        <>
-                                                            <Shield className="w-3 h-3 flex-shrink-0" />
-                                                            {t("Admin.users.table.role_admin")}
-                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
-                                                        </>
-                                                    ) : (
-                                                        <>
-                                                            {t("Admin.users.table.role_user")}
-                                                            <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
-                                                        </>
+                                                <div className="relative" ref={dropdownOpenForUserId === user.id ? dropdownRef : null}>
+                                                    <button
+                                                        onClick={() => openRoleDropdown(user)}
+                                                        disabled={isSelf || updatingUserId === user.id}
+                                                        title={
+                                                            currentUser?.role !== "superadmin"
+                                                                ? "You need superadmin privileges to change roles"
+                                                                : "Click to change role"
+                                                        }
+                                                        className={`group inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all disabled:opacity-50 disabled:cursor-not-allowed ${
+                                                            user.role === "superadmin"
+                                                                ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
+                                                                : user.role === "admin"
+                                                                    ? "bg-purple-500/10 text-purple-500 hover:bg-purple-500/20"
+                                                                    : "bg-muted text-muted-foreground hover:bg-primary/10 hover:text-primary"
+                                                        }`}
+                                                    >
+                                                        {updatingUserId === user.id ? (
+                                                            <span className="animate-pulse">Updating…</span>
+                                                        ) : user.role === "superadmin" ? (
+                                                            <>
+                                                                <Shield className="w-3 h-3 flex-shrink-0" />
+                                                                Superadmin
+                                                                <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                            </>
+                                                        ) : user.role === "admin" ? (
+                                                            <>
+                                                                <Shield className="w-3 h-3 flex-shrink-0" />
+                                                                {t("Admin.users.table.role_admin")}
+                                                                <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                            </>
+                                                        ) : (
+                                                            <>
+                                                                {t("Admin.users.table.role_user")}
+                                                                <ChevronDown className="w-3 h-3 flex-shrink-0 opacity-60" />
+                                                            </>
+                                                        )}
+                                                    </button>
+
+                                                    {/* Dropdown menu */}
+                                                    {dropdownOpenForUserId === user.id && (
+                                                        <div className="absolute left-0 top-full mt-1 z-50 min-w-[140px] bg-popover border border-border rounded-lg shadow-lg py-1 text-sm">
+                                                            {(["user", "admin", "superadmin"] as const).map((role) => (
+                                                                <button
+                                                                    key={role}
+                                                                    onClick={() => requestRoleChange(user, role)}
+                                                                    className={`w-full flex items-center gap-2 px-3 py-2 text-left transition-colors hover:bg-muted ${
+                                                                        user.role === role
+                                                                            ? "font-semibold text-foreground"
+                                                                            : "text-muted-foreground"
+                                                                    }`}
+                                                                >
+                                                                    {role === "superadmin" || role === "admin" ? (
+                                                                        <Shield className="w-3 h-3 flex-shrink-0" />
+                                                                    ) : (
+                                                                        <UserIcon className="w-3 h-3 flex-shrink-0" />
+                                                                    )}
+                                                                    <span className="capitalize">{role}</span>
+                                                                    {user.role === role && (
+                                                                        <span className="ml-auto text-xs text-muted-foreground">(current)</span>
+                                                                    )}
+                                                                </button>
+                                                            ))}
+                                                        </div>
                                                     )}
-                                                </button>
+                                                </div>
                                             </td>
 
                                             {/* Docs */}
