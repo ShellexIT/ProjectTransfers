@@ -979,7 +979,21 @@
             "disabled": "Disabled",
             "back": "Back to Dashboard",
             "privilege_title": "Superadmin access required",
-            "privilege_message": "You need Superadmin privileges to modify system settings. Contact your system administrator."
+            "privilege_message": "You need Superadmin privileges to modify system settings. Contact your system administrator.",
+            "keys": {
+                "MAINTENANCE_MODE": {
+                    "label": "Maintenance Mode",
+                    "description": "When enabled, the application will be in maintenance mode and users will not be able to access the system."
+                },
+                "MAX_DOCUMENTS_PER_USER": {
+                    "label": "Max Documents per User",
+                    "description": "The maximum number of documents a single user is allowed to store."
+                },
+                "MAX_UPLOAD_SIZE_MB": {
+                    "label": "Max Template Upload Size (MB)",
+                    "description": "The maximum file size allowed when uploading a template, expressed in megabytes."
+                }
+            }
         }
     }
 }

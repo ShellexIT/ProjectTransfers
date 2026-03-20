@@ -6,17 +6,7 @@ import { useAuthContext } from "../../context/authContext";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 
-// Converts a DB key like MAINTENANCE_MODE to "Maintenance Mode"
-const formatSettingKey = (key: string): string => {
-    const labels: Record<string, string> = {
-        MAINTENANCE_MODE: "Maintenance Mode",
-        MAX_UPLOAD_SIZE_MB: "Max Template Upload Size (MB)",
-        MAX_DOCUMENTS_PER_USER: "Max Documents per User",
-    };
-    if (labels[key]) return labels[key];
-    // Auto-format any unknown keys
-    return key.replace(/_/g, ' ').toLowerCase().replace(/\b\w/g, c => c.toUpperCase());
-};
+
 
 export default function SystemSettings() {
     const { t } = useLanguageContext();
@@ -250,10 +240,10 @@ export default function SystemSettings() {
                                 <div key={setting.setting_key} className="bg-card border border-border rounded-lg p-6 shadow-sm">
                                     <div className="mb-4">
                                         <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
-                                            {formatSettingKey(setting.setting_key)}
+                                            {t(`Admin.settings.keys.${setting.setting_key}.label`) || setting.setting_key}
                                         </h3>
                                         <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                                            {setting.description}
+                                            {t(`Admin.settings.keys.${setting.setting_key}.description`) || setting.description}
                                         </p>
                                     </div>
 
@@ -310,9 +300,9 @@ export default function SystemSettings() {
                         <div className="sticky bottom-4 w-full bg-card/80 backdrop-blur-md border border-border rounded-lg p-4 shadow-lg flex justify-between items-center z-10">
                             <div className="text-sm">
                                 {hasChanges ? (
-                                    <span className="text-amber-500 font-medium">Unsaved changes</span>
+                                    <span className="text-amber-500 font-medium">{t("Admin.settings.unsavedChanges")}</span>
                                 ) : (
-                                    <span className="text-muted-foreground">All changes saved</span>
+                                    <span className="text-muted-foreground">{t("Admin.settings.allSaved")}</span>
                                 )}
                             </div>
                             <div className="flex gap-3">
@@ -347,13 +337,13 @@ export default function SystemSettings() {
                         <div className="lg:col-span-1 bg-card border border-border rounded-lg p-5 shadow-sm h-fit sticky top-6">
                             <h3 className="font-semibold text-lg text-foreground mb-4 flex items-center gap-2">
                                 <History size={18} className="text-primary" />
-                                Recent Activity
+                                {t("Admin.settings.auditTitle")}
                             </h3>
 
                             <div className="space-y-4 max-h-[600px] overflow-y-auto pr-2 custom-scrollbar">
                                 {auditLogs.length === 0 ? (
                                     <p className="text-sm text-muted-foreground italic text-center py-8">
-                                        No recent changes found.
+                                        {t("Admin.settings.noLogs")}
                                     </p>
                                 ) : (
                                     auditLogs.map(log => (
