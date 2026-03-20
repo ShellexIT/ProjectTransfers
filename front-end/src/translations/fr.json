@@ -224,6 +224,7 @@
             "title": "Aperçu du document",
             "loading": "Chargement de l’aperçu...",
             "unsupported": "L’aperçu est disponible uniquement pour les fichiers .docx.",
+            "unsupported_download": "L’aperçu est pris en charge uniquement pour les documents Word (.docx).",
             "error": "Échec du chargement de l’aperçu.",
             "error_generic": "Impossible d’afficher l’aperçu du document.",
             "loading_for_document": "Chargement de {{documentName}}...",
@@ -434,7 +435,7 @@
         "upload_instructions": {
             "title": "Instructions de Téléchargement",
             "instructions": [
-                "Seuls les fichiers .doc et .docx sont pris en charge",
+                "Seuls les documents Word et les feuilles de calcul Excel sont pris en charge.",
                 "La taille maximale du fichier est de 50 Mo",
                 "Vous pouvez spécifier le chemin d'un sous-dossier",
                 "Téléchargements multiples pris en charge",

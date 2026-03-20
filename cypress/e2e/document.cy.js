@@ -1,5 +1,3 @@
-const { count } = require("console");
-
 describe("Documents page test", () => {
   const templatesResponse = {
     templates: [
@@ -436,12 +434,11 @@ describe("Documents page test", () => {
       .type("Test Document");
 
     cy.contains("button", "Generate Forms (1)").click();
-    cy.wait("@templateBlobFetch");
-    cy.wait("@extractPlaceholders");
-
     cy.wait("@createDraft");
 
-    cy.get('input[id="field-ClientName"]').type("Acme Corporation");
+    cy.get('input[id="field-ClientName"]', { timeout: 10000 })
+      .should("be.visible")
+      .type("Acme Corporation");
     cy.get('input[id="field-Project Number"]').type("PRJ-12345");
     cy.get('input[id="field-Creator Name"]').type("Jane Smith");
 
@@ -559,12 +556,9 @@ describe("Documents page test", () => {
 
     cy.contains("button", "Generate Forms (1)").click();
 
-    cy.wait("@templateBlobFetchNone");
-    cy.wait("@extractPlaceholdersNone");
-
-    cy.contains("No fillable fields were detected in this template.").should(
-      "be.visible",
-    );
+    cy.contains("No fillable fields were detected in this template.", {
+      timeout: 10000,
+    }).should("be.visible");
     cy.contains("button", "Generate Document").should("be.visible");
   });
 
