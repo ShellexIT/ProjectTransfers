@@ -224,3 +224,36 @@ export async function getSystemSettingsAuditLogs(limit = 50, offset = 0): Promis
         count: response.data.pagination.count
     };
 }
+
+// --- Role Audit Logs API ---
+
+export interface RoleAuditLog {
+    id: number;
+    userId: number;
+    userEmail: string;
+    userUsername: string;
+    userDisplayName?: string;
+    oldRole: string;
+    newRole: string;
+    changedById: number;
+    changedByEmail: string;
+    changedByUsername: string;
+    changedAt: string;
+}
+
+/**
+ * Get user role change audit logs (admin only)
+ */
+export async function getUserRoleAuditLogs(
+    limit = 50,
+    offset = 0
+): Promise<{ logs: RoleAuditLog[]; total: number; hasMore: boolean }> {
+    const response = await api.get("/api/admin/users/role-audit", {
+        params: { limit, offset },
+    });
+    return {
+        logs: response.data.logs,
+        total: response.data.total,
+        hasMore: response.data.pagination.hasMore,
+    };
+}

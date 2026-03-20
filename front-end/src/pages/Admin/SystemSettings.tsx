@@ -3,6 +3,8 @@ import { Save, AlertCircle, History, RotateCcw, Lock } from "lucide-react";
 import { getSystemSettings, updateSystemSettings, getSystemSettingsAuditLogs, SystemSetting, SystemSettingAuditLog } from "../../api/adminApi";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useAuthContext } from "../../context/authContext";
+import { useNavigate } from "react-router-dom";
+import { ArrowLeft } from "lucide-react";
 
 // Converts a DB key like MAINTENANCE_MODE to "Maintenance Mode"
 const formatSettingKey = (key: string): string => {
@@ -20,6 +22,7 @@ export default function SystemSettings() {
     const { t } = useLanguageContext();
     const { user: currentUser } = useAuthContext();
     const isSuperAdmin = currentUser?.role === "superadmin";
+    const navigate = useNavigate();
     const [settings, setSettings] = useState<SystemSetting[]>([]);
     const [formValues, setFormValues] = useState<Record<string, any>>({});
     const [originalValues, setOriginalValues] = useState<Record<string, any>>({});
@@ -170,6 +173,13 @@ export default function SystemSettings() {
                 {/* Header */}
                 <div className="flex justify-between items-start mb-8">
                     <div>
+                        <button
+                            onClick={() => navigate("/admin")}
+                            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3 transition-colors"
+                        >
+                            <ArrowLeft className="w-4 h-4" />
+                            Back to Dashboard
+                        </button>
                         <h1 className="text-3xl font-bold text-foreground">
                             {t("Admin.settings.title") || "System Settings"}
                         </h1>

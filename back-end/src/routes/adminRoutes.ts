@@ -34,6 +34,13 @@ router.patch(
     asyncHandler(adminController.updateUserRole.bind(adminController))
 );
 
+router.get(
+    "/users/role-audit",
+    adminMiddleware,
+    asyncHandler(adminController.getUserRoleAuditLogs.bind(adminController))
+);
+
+
 // System Statistics
 router.get(
     "/stats",

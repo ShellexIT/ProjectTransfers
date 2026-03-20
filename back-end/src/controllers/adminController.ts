@@ -442,6 +442,32 @@ export class AdminController {
             });
         }
     }
+
+    /**
+     * Get role change audit logs
+     * GET /api/admin/users/role-audit
+     */
+    async getUserRoleAuditLogs(req: Request, res: Response): Promise<void> {
+        try {
+            const limit = req.query.limit ? Number.parseInt(req.query.limit as string, 10) : 50;
+            const offset = req.query.offset ? Number.parseInt(req.query.offset as string, 10) : 0;
+
+            const { logs, total } = await container.adminService.getUserRoleAuditLogs(limit, offset);
+
+            res.status(200).json({
+                success: true,
+                logs,
+                total,
+                pagination: { limit, offset, hasMore: offset + logs.length < total },
+            });
+        } catch (error) {
+            console.error("Error in getUserRoleAuditLogs:", error);
+            res.status(500).json({
+                error: "Failed to fetch role audit logs",
+                message: error instanceof Error ? error.message : "Unknown error",
+            });
+        }
+    }
 }
 
 export default new AdminController();

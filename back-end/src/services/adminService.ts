@@ -371,4 +371,67 @@ export class AdminService {
             documentName: result.rows[0].document_name,
         };
     }
+
+    /**
+     * Get role change audit logs with user and changer details
+     */
+    async getUserRoleAuditLogs(limit = 50, offset = 0): Promise<{
+        logs: Array<{
+            id: number;
+            userId: number;
+            userEmail: string;
+            userUsername: string;
+            userDisplayName?: string;
+            oldRole: string;
+            newRole: string;
+            changedById: number;
+            changedByEmail: string;
+            changedByUsername: string;
+            changedAt: string;
+        }>;
+        total: number;
+    }> {
+        const logsQuery = `
+            SELECT
+                a.id,
+                a.user_id,
+                u.email        AS user_email,
+                u.username     AS user_username,
+                u.display_name AS user_display_name,
+                a.old_role,
+                a.new_role,
+                a.changed_by,
+                cb.email       AS changed_by_email,
+                cb.username    AS changed_by_username,
+                a.changed_at
+            FROM "user_role_audit" a
+            JOIN "user" u  ON a.user_id    = u.id
+            JOIN "user" cb ON a.changed_by = cb.id
+            ORDER BY a.changed_at DESC
+            LIMIT $1 OFFSET $2
+        `;
+        const countQuery = `SELECT COUNT(*) FROM "user_role_audit"`;
+
+        const [logsResult, countResult] = await Promise.all([
+            this.pool.query(logsQuery, [limit, offset]),
+            this.pool.query(countQuery),
+        ]);
+
+        return {
+            logs: logsResult.rows.map(row => ({
+                id: row.id,
+                userId: row.user_id,
+                userEmail: row.user_email,
+                userUsername: row.user_username,
+                userDisplayName: row.user_display_name || undefined,
+                oldRole: row.old_role,
+                newRole: row.new_role,
+                changedById: row.changed_by,
+                changedByEmail: row.changed_by_email,
+                changedByUsername: row.changed_by_username,
+                changedAt: row.changed_at,
+            })),
+            total: Number.parseInt(countResult.rows[0].count, 10),
+        };
+    }
 }
