@@ -15,6 +15,7 @@ const { mockAdminService, mockArchiveService } = vi.hoisted(() => ({
         getDocumentOwner: vi.fn(),
         getDocumentForAdmin: vi.fn(),
         deleteDocumentForAdmin: vi.fn(),
+        getUserRoleAuditLogs: vi.fn(),
     },
     mockArchiveService: {
         archiveDocument: vi.fn(),
@@ -252,6 +253,33 @@ describe('AdminController', () => {
 
             await adminControllerInstance.unarchiveDocument(req as Request, res as Response);
             expect(statusMock).toHaveBeenCalledWith(200);
+        });
+    });
+
+    describe('getUserRoleAuditLogs', () => {
+        it('returns 200 on success', async () => {
+            req.query = { limit: '10', offset: '0' };
+            mockAdminService.getUserRoleAuditLogs.mockResolvedValueOnce({
+                logs: [{ id: 1 }],
+                total: 10
+            });
+
+            await adminControllerInstance.getUserRoleAuditLogs(req as Request, res as Response);
+            expect(statusMock).toHaveBeenCalledWith(200);
+            expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({
+                success: true,
+                logs: [{ id: 1 }],
+                total: 10,
+                pagination: { limit: 10, offset: 0, hasMore: true }
+            }));
+        });
+
+        it('returns 500 on service error', async () => {
+            mockAdminService.getUserRoleAuditLogs.mockRejectedValueOnce(new Error('db error'));
+
+            await adminControllerInstance.getUserRoleAuditLogs(req as Request, res as Response);
+            expect(statusMock).toHaveBeenCalledWith(500);
+            expect(jsonMock).toHaveBeenCalledWith(expect.objectContaining({ error: 'Failed to fetch role audit logs' }));
         });
     });
 });

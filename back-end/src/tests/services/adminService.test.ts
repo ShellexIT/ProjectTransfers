@@ -248,4 +248,35 @@ describe('AdminService', () => {
             expect(result).toBeNull();
         });
     });
+
+    describe('getUserRoleAuditLogs', () => {
+        it('returns mapped logs successfully', async () => {
+            mockPool.query
+                .mockResolvedValueOnce({
+                    rows: [
+                        {
+                            id: 1,
+                            user_id: 10,
+                            user_email: 'target@example.com',
+                            user_username: 'target',
+                            old_role: 'user',
+                            new_role: 'admin',
+                            changed_by: 99,
+                            changed_by_email: 'admin@example.com',
+                            changed_by_username: 'admin',
+                            changed_at: '2023-01-01T00:00:00Z'
+                        }
+                    ]
+                })
+                .mockResolvedValueOnce({
+                    rows: [{ count: '1' }]
+                });
+
+            const result = await adminService.getUserRoleAuditLogs(50, 0);
+            expect(result.logs).toHaveLength(1);
+            expect(result.total).toBe(1);
+            expect(result.logs[0].oldRole).toBe('user');
+            expect(result.logs[0].newRole).toBe('admin');
+        });
+    });
 });
