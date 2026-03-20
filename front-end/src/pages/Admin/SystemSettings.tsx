@@ -178,7 +178,7 @@ export default function SystemSettings() {
                             className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground mb-3 transition-colors"
                         >
                             <ArrowLeft className="w-4 h-4" />
-                            Back to Dashboard
+                            {t("Admin.settings.back") || "Back to Dashboard"}
                         </button>
                         <h1 className="text-3xl font-bold text-foreground">
                             {t("Admin.settings.title") || "System Settings"}
@@ -211,10 +211,9 @@ export default function SystemSettings() {
                     <div className="mb-6 p-4 bg-amber-500/10 border border-amber-500/30 rounded-md flex items-start gap-3">
                         <Lock className="w-5 h-5 mt-0.5 flex-shrink-0 text-amber-600" />
                         <div>
-                            <h3 className="font-semibold text-amber-700 dark:text-amber-400">Superadmin Privileges Required</h3>
+                            <h3 className="font-semibold text-amber-700 dark:text-amber-400">{t("Admin.settings.privilege_title")}</h3>
                             <p className="text-sm mt-1 text-amber-700/80 dark:text-amber-300/80">
-                                You can view these settings, but modifying them is restricted to superadmins.
-                                Contact a superadmin if you need to make changes.
+                                {t("Admin.settings.privilege_message")}
                             </p>
                         </div>
                     </div>

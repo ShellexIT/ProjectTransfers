@@ -863,7 +863,12 @@
             "status": {
                 "active": "Actif",
                 "inactive": "Inactif"
-            }
+            },
+            "role_history_btn": "Historique des rôles",
+            "hide_role_history_btn": "Masquer l'historique",
+            "role_history_title": "Historique des changements de rôle",
+            "role_history_empty": "Aucun changement de rôle enregistré.",
+            "role_history_by": "par"
         },
         "documents": {
             "title": "Gestion des Documents",
@@ -966,7 +971,10 @@
             "noLogs": "Aucun changement enregistré.",
             "lastUpdated": "Dernière mise à jour",
             "enabled": "Activé",
-            "disabled": "Désactivé"
+            "disabled": "Désactivé",
+            "back": "Retour au tableau de bord",
+            "privilege_title": "Accès superadmin requis",
+            "privilege_message": "Vous avez besoin de privilèges Superadmin pour modifier les paramètres système. Contactez votre administrateur."
         }
     }
 }

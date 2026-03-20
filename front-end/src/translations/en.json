@@ -868,7 +868,12 @@
             "status": {
                 "active": "Active",
                 "inactive": "Inactive"
-            }
+            },
+            "role_history_btn": "Role History",
+            "hide_role_history_btn": "Hide Role History",
+            "role_history_title": "Role Change History",
+            "role_history_empty": "No role changes recorded yet.",
+            "role_history_by": "by"
         },
         "documents": {
             "title": "Document Management",
@@ -971,7 +976,10 @@
             "noLogs": "No changes recorded yet.",
             "lastUpdated": "Last updated",
             "enabled": "Enabled",
-            "disabled": "Disabled"
+            "disabled": "Disabled",
+            "back": "Back to Dashboard",
+            "privilege_title": "Superadmin access required",
+            "privilege_message": "You need Superadmin privileges to modify system settings. Contact your system administrator."
         }
     }
 }

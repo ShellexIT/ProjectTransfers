@@ -268,7 +268,7 @@ export default function UserManagement() {
                             ) : (
                                 <History className="w-4 h-4" />
                             )}
-                            {showAuditLog ? "Hide Role History" : "Role History"}
+                            {showAuditLog ? t("Admin.users.hide_role_history_btn") : t("Admin.users.role_history_btn")}
                         </button>
                     </div>
                     <p className="text-muted-foreground text-sm">
@@ -522,7 +522,7 @@ export default function UserManagement() {
                     <div className="flex items-center justify-between px-5 py-4 border-b border-border flex-shrink-0">
                         <div className="flex items-center gap-2">
                             <History className="w-5 h-5 text-primary" />
-                            <h2 className="font-semibold text-lg text-foreground">Role Change History</h2>
+                            <h2 className="font-semibold text-lg text-foreground">{t("Admin.users.role_history_title")}</h2>
                         </div>
                         <button
                             onClick={() => setShowAuditLog(false)}
@@ -537,7 +537,7 @@ export default function UserManagement() {
                         {auditLogs.length === 0 ? (
                             <div className="text-center py-16">
                                 <History className="w-10 h-10 mx-auto text-muted-foreground/40 mb-3" />
-                                <p className="text-sm text-muted-foreground">No role changes recorded yet.</p>
+                                <p className="text-sm text-muted-foreground">{t("Admin.users.role_history_empty")}</p>
                             </div>
                         ) : (
                             auditLogs.map((log) => (
@@ -572,7 +572,7 @@ export default function UserManagement() {
                                     </div>
                                     {/* Who changed + when */}
                                     <div className="text-xs text-muted-foreground flex items-center justify-between">
-                                        <span>by <span className="text-foreground font-medium">{log.changedByUsername}</span></span>
+                                        <span>{t("Admin.users.role_history_by")} <span className="text-foreground font-medium">{log.changedByUsername}</span></span>
                                         <span title={new Date(log.changedAt).toLocaleString()}>
                                             {new Date(log.changedAt).toLocaleDateString()}
                                         </span>
