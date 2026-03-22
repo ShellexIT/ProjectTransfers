@@ -8,19 +8,19 @@ const ALL_SCENARIOS = {
         executor: 'constant-vus',
         exec: 'healthCheck',
         vus: 2,
-        duration: '10s',
+        duration: '30s',
     },
     authProfile: {
         executor: 'constant-vus',
         exec: 'authProfile',
         vus: 3,
-        duration: '10s',
+        duration: '30s',
     },
     dataFetching: {
         executor: 'constant-vus',
         exec: 'dataFetching',
         vus: 14,
-        duration: '10s',
+        duration: '30s',
     }
 };
 
