@@ -16,8 +16,6 @@ import {
   deleteMultipleDocuments,
 } from '../../api/archiveApi';
 import { moveDocument } from '../../api/documentApi';
-import { useLoaderData } from 'react-router-dom';
-import type { User } from '../../context/authContext';
 import { Users } from 'lucide-react';
 
 const DocumentList: React.FC<DocumentListProps> = ({

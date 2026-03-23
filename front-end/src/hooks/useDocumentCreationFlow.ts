@@ -3,12 +3,15 @@ import type { DocumentFormData, SourceDocument, GeneratedDocument } from "../typ
 import type { Draft } from "../services/draftService";
 import { useDocumentCreation } from "../hooks/useDocumentCreation";
 import { useProjects } from "../hooks/useProjects";
+import { extractApiError } from "../utils/documentUtils";
 
 export const useDocumentCreationFlow = (
     projects: any[],
     defaultProjectName: string,
+    // eslint-disable-next-line no-unused-vars
     addDocument: (doc: GeneratedDocument) => void,
     fetchDocuments: () => Promise<void>,
+    // eslint-disable-next-line no-unused-vars
     showError: (title: string, message: string) => void
 ) => {
     const [currentStep, setCurrentStep] = useState<"idle" | "initial">("idle");
@@ -22,40 +25,11 @@ export const useDocumentCreationFlow = (
     const { createDocument, downloadDocument, isLoading } = useDocumentCreation();
     const { incrementProjectDocumentCount } = useProjects();
 
-    const extractApiError = (err: unknown): { title: string; message: string } => {
-        if (err && typeof err === 'object' && 'response' in err) {
-            const axiosErr = err as any;
-            const data = axiosErr.response?.data;
-            const status = axiosErr.response?.status;
-
-            if (status === 507 || data?.errorCode === 'DOCUMENT_LIMIT_REACHED') {
-                return {
-                    title: 'Document Limit Reached',
-                    message: data?.message || 'You have reached the maximum number of documents allowed.'
-                };
-            }
-            if (status === 413 || data?.errorCode === 'FILE_TOO_LARGE') {
-                return {
-                    title: 'File Too Large',
-                    message: data?.message || 'The file exceeds the maximum allowed upload size.'
-                };
-            }
-            if (data?.message) {
-                return { title: 'Error', message: data.message };
-            }
-        }
-        const msg = err instanceof Error ? err.message : 'An unexpected error occurred.';
-        return { title: 'Error', message: msg };
-    };
-
     const handleNewDocument = useCallback((currentFolderId: string | null, defaultProjectId: string) => {
         setCurrentStep("initial");
 
-        let projectId = defaultProjectId;
-        let parentId = currentFolderId || undefined;
-
-        if (currentFolderId) {
-        }
+        const projectId = defaultProjectId;
+        const parentId = currentFolderId || undefined;
 
         setFormData({
             fileName: '',
