@@ -1,6 +1,9 @@
 # To run this container: 
 # 1. Run the project: 'docker compose --profile dev up --build -d'
-# 2. Run the test: 'docker compose -f docker-compose.load-test.yml up --abort-on-container-exit'
+# 2. Run the test: 'docker compose -f docker-compose.load-test.yml up --abort-on-container-exit' (more detailed outputs)
+#               or 'docker compose -f docker-compose.load-test.yml run --rm sda-load-testing' 
+#          --> if the tests did not run succesfuly, run : 'docker compose exec sda-back-end find /sharedFiles -name "load-test-template-*.docx" -delete' for the cleanup
+
 
 #to run a specfic scenario (from files in /scenarios) run :
 #     'K6_SCENARIO=[SCENARIO NAME] docker compose -f docker-compose.load-test.yml run --rm sda-load-testing'

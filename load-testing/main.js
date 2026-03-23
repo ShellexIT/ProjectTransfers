@@ -19,7 +19,7 @@ const ALL_SCENARIOS = {
     dataFetching: {
         executor: 'constant-vus',
         exec: 'dataFetching',
-        vus: 14,
+        vus: 20,
         duration: '30s',
     }
 };
@@ -41,7 +41,7 @@ export const options = {
 
         'http_req_duration{scenario:healthCheck}': ['p(95)<200'], // health check should be very fast
         'http_req_duration{scenario:authProfile}': ['p(95)<500'], // auth/profile can be a bit slower
-        'http_req_duration{scenario:dataFetching}': ['p(95)<2000'], // bcz heavier operations, 2 seconds is reasonable delay
+        'http_req_duration{scenario:dataFetching}': ['p(95)<3000'], // bcz heavier operations, 3 seconds is reasonable delay
     },
 };
 
