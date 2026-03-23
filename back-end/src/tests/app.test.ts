@@ -237,6 +237,63 @@ describe("Express App", () => {
   });
 });
 
+describe("Security Middleware Configuration", () => {
+  it("has Helmet headers configured correctly", async () => {
+    const res = await request(app).get("/health");
+    // Some standard helmet headers
+    expect(res.headers["x-content-type-options"]).toBe("nosniff");
+    expect(res.headers["x-dns-prefetch-control"]).toBeDefined();
+    expect(res.headers["x-frame-options"]).toBeDefined();
+    expect(res.headers["strict-transport-security"]).toBeDefined();
+    // Verify x-powered-by is GONE (Helmet also tries to remove it)
+    expect(res.headers["x-powered-by"]).toBeUndefined();
+  });
+
+  it("should have trust proxy configured", () => {
+    expect(app.get('trust proxy')).toBe(1);
+  });
+});
+
+describe("CORS Security Policy", () => {
+  it("should allow a request from a whitelisted production origin", async () => {
+    const origin = "https://shellex.sda-cloud.tech";
+    const res = await request(app)
+      .get("/health")
+      .set("Origin", origin);
+    
+    expect(res.headers["access-control-allow-origin"]).toBe(origin);
+    expect(res.status).toBe(200);
+  });
+
+  it("should allow a request from a whitelisted development origin", async () => {
+    const origin = "http://localhost:7000";
+    const res = await request(app)
+      .get("/health")
+      .set("Origin", origin);
+    
+    expect(res.headers["access-control-allow-origin"]).toBe(origin);
+    expect(res.status).toBe(200);
+  });
+
+  it("should allow a request with no origin header (server-to-server)", async () => {
+    const res = await request(app).get("/health");
+    expect(res.status).toBe(200);
+    // When origin is missing, Access-Control-Allow-Origin is not typically set
+    expect(res.headers["access-control-allow-origin"]).toBeUndefined();
+  });
+
+  it("should block a request from an unauthorized origin", async () => {
+    const res = await request(app)
+      .get("/health")
+      .set("Origin", "https://malicious-site.com");
+    
+    // In our implementation, a CORS error in the 'origin' callback
+    // will be passed to next(err) and handled by our error middleware
+    expect(res.status).toBe(500);
+    expect(res.body.error).toBeDefined();
+  });
+});
+
 describe("Middleware Configuration", () => {
   it("has JSON, cookie-parser, and morgan middleware", () => {
     const names = app._router.stack.map((layer: any) => layer.name);
