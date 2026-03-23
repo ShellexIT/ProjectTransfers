@@ -1,5 +1,6 @@
 import express, { Application } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import morgan from 'morgan';
 import routes from './routes/index';
 import { errorMiddleware } from './middlewares/errorMiddleware';
@@ -11,6 +12,12 @@ import { requestMonitoringMiddleware, logApplicationEvent } from './middlewares/
 import { container } from './container';
 
 const app: Application = express();
+
+// Use Helmet to set security-related HTTP headers
+app.use(helmet());
+
+// Necessary for some security features when behind a reverse proxy (VPS)
+app.set('trust proxy', 1);
 
 app.disable('x-powered-by');
 
