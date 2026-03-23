@@ -129,6 +129,9 @@ function sanitizeBody(body: any): any {
   const sanitized = { ...body };
   const sensitiveFields = [
     'password',
+    'confirmPassword',
+    'newPassword',
+    'currentPassword',
     'token',
     'secret',
     'apiKey',
