@@ -22,10 +22,14 @@ app.set('trust proxy', 1);
 app.disable('x-powered-by');
 
 // CORS configuration - Restrict to known origins for security
-const allowedOrigins = [
-  'http://localhost:7000', 
-  'https://shellex.sda-cloud.tech'
-];
+const allowedOrigins = (process.env.APP_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.length === 0) {
+  logger.warn('APP_ORIGINS is empty; no explicit CORS origins configured');
+}
 
 app.use(cors({
   origin: (origin, callback) => {
