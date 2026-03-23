@@ -850,6 +850,7 @@
                 "local": "Local",
                 "role_admin": "Admin",
                 "role_user": "User",
+                "role_superadmin": "Superadmin",
                 "no_users": "No users match your search",
                 "no_users_empty": "No users found"
             },
@@ -864,12 +865,26 @@
                 "promoting": "Promoting…",
                 "demoting": "Demoting…",
                 "promote_btn": "Promote to Admin",
-                "demote_btn": "Demote to User"
+                "demote_btn": "Demote to User",
+                "promote_superadmin_title": "Promote to Superadmin",
+                "demote_admin_title": "Demote to Admin",
+                "this_grants_superadmin": "This will grant highest-level superadmin privileges, including the ability to manage other admins.",
+                "this_removes_superadmin": "This will remove superadmin privileges, reverting the user to a standard administrator.",
+                "promoting_superadmin": "Promoting to Superadmin…",
+                "demoting_admin": "Demoting to Admin…",
+                "promote_superadmin_btn": "Promote to Superadmin",
+                "demote_admin_btn": "Demote to Admin"
             },
             "status": {
                 "active": "Active",
                 "inactive": "Inactive"
-            }
+            },
+            "role_history_btn": "Role History",
+            "hide_role_history_btn": "Hide Role History",
+            "role_history_title": "Role Change History",
+            "role_history_empty": "No role changes recorded yet.",
+            "role_history_by": "by",
+            "no_privilege_error": "You do not have the required privileges to change user roles."
         },
         "documents": {
             "title": "Document Management",
@@ -972,7 +987,24 @@
             "noLogs": "No changes recorded yet.",
             "lastUpdated": "Last updated",
             "enabled": "Enabled",
-            "disabled": "Disabled"
+            "disabled": "Disabled",
+            "back": "Back to Dashboard",
+            "privilege_title": "Superadmin access required",
+            "privilege_message": "You need Superadmin privileges to modify system settings. Contact your system administrator.",
+            "keys": {
+                "MAINTENANCE_MODE": {
+                    "label": "Maintenance Mode",
+                    "description": "When enabled, the application will be in maintenance mode and users will not be able to access the system."
+                },
+                "MAX_DOCUMENTS_PER_USER": {
+                    "label": "Max Documents per User",
+                    "description": "The maximum number of documents a single user is allowed to store."
+                },
+                "MAX_UPLOAD_SIZE_MB": {
+                    "label": "Max Template Upload Size (MB)",
+                    "description": "The maximum file size allowed when uploading a template, expressed in megabytes."
+                }
+            }
         }
     }
 }

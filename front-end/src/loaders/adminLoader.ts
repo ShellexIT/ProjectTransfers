@@ -15,12 +15,12 @@ export async function requireAdminLoader() {
     }
 
     // Check if user has admin role
-    if (user.role !== "admin") {
-        console.warn("Access denied: User is not an admin");
+    if (user.role !== "admin" && user.role !== "superadmin") {
+        console.warn("Access denied: User is not an admin or superadmin");
         // Redirect non-admin users to dashboard
         return redirect("/dashboard");
     }
 
-    // User is authenticated and is admin
+    // User is authenticated and is admin/superadmin
     return user;
 }

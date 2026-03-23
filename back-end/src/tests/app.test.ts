@@ -125,6 +125,7 @@ const {
     deleteDocument: vi.fn((req: any, res: any) => res.status(200).send({ success: true })),
     archiveDocument: vi.fn((req: any, res: any) => res.status(200).send({ success: true })),
     unarchiveDocument: vi.fn((req: any, res: any) => res.status(200).send({ success: true })),
+    getUserRoleAuditLogs: vi.fn((req: any, res: any) => res.status(200).send([])),
   };
 
   const mockSystemSettingsController = {

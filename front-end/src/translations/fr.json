@@ -221,14 +221,14 @@
             "clear_selection": "pour effacer la sélection"
         },
         "preview_modal": {
-           "title": "Aperçu du document",
+            "title": "Aperçu du document",
             "loading": "Chargement de l’aperçu...",
             "unsupported": "L’aperçu est disponible uniquement pour les fichiers .docx.",
             "unsupported_download": "L’aperçu est pris en charge uniquement pour les documents Word (.docx).",
             "error": "Échec du chargement de l’aperçu.",
             "error_generic": "Impossible d’afficher l’aperçu du document.",
             "loading_for_document": "Chargement de {{documentName}}...",
-            "preview_document": "Aperçu de {{documentName}}" 
+            "preview_document": "Aperçu de {{documentName}}"
         },
         "table": {
             "name": "Nom du Document",
@@ -845,6 +845,7 @@
                 "local": "Locale",
                 "role_admin": "Admin",
                 "role_user": "Utilisateur",
+                "role_superadmin": "Superadmin",
                 "no_users": "Aucun utilisateur ne correspond à votre recherche",
                 "no_users_empty": "Aucun utilisateur trouvé"
             },
@@ -859,12 +860,26 @@
                 "promoting": "Promotion…",
                 "demoting": "Rétrogradation…",
                 "promote_btn": "Promouvoir en Admin",
-                "demote_btn": "Rétrograder en Utilisateur"
+                "demote_btn": "Rétrograder en Utilisateur",
+                "promote_superadmin_title": "Promouvoir en Superadmin",
+                "demote_admin_title": "Rétrograder en Administrateur",
+                "this_grants_superadmin": "Cela accordera les privilèges de superadmin de plus haut niveau, y compris la gestion d'autres administrateurs.",
+                "this_removes_superadmin": "Cela supprimera les privilèges de superadmin, ramenant l'utilisateur à un administrateur standard.",
+                "promoting_superadmin": "Promotion en Superadmin…",
+                "demoting_admin": "Rétrogradation en Admin…",
+                "promote_superadmin_btn": "Promouvoir en Superadmin",
+                "demote_admin_btn": "Rétrograder en Admin"
             },
             "status": {
                 "active": "Actif",
                 "inactive": "Inactif"
-            }
+            },
+            "role_history_btn": "Historique des rôles",
+            "hide_role_history_btn": "Masquer l'historique",
+            "role_history_title": "Historique des changements de rôle",
+            "role_history_empty": "Aucun changement de rôle enregistré.",
+            "role_history_by": "par",
+            "no_privilege_error": "Vous n'avez pas les privilèges nécessaires pour modifier les rôles des utilisateurs."
         },
         "documents": {
             "title": "Gestion des Documents",
@@ -967,7 +982,24 @@
             "noLogs": "Aucun changement enregistré.",
             "lastUpdated": "Dernière mise à jour",
             "enabled": "Activé",
-            "disabled": "Désactivé"
+            "disabled": "Désactivé",
+            "back": "Retour au tableau de bord",
+            "privilege_title": "Accès superadmin requis",
+            "privilege_message": "Vous avez besoin de privilèges Superadmin pour modifier les paramètres système. Contactez votre administrateur.",
+            "keys": {
+                "MAINTENANCE_MODE": {
+                    "label": "Mode Maintenance",
+                    "description": "Lorsqu'il est activé, l'application sera en mode maintenance et les utilisateurs ne pourront pas accéder au système."
+                },
+                "MAX_DOCUMENTS_PER_USER": {
+                    "label": "Nombre maximal de documents par utilisateur",
+                    "description": "Le nombre maximal de documents qu'un seul utilisateur est autorisé à stocker."
+                },
+                "MAX_UPLOAD_SIZE_MB": {
+                    "label": "Taille maximale de téléchargement (Mo)",
+                    "description": "La taille maximale de fichier autorisée lors du téléchargement d'un modèle, exprimée en mégaoctets."
+                }
+            }
         }
     }
 }

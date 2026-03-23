@@ -8,6 +8,10 @@ vi.mock("../../middlewares/adminMiddleware", () => ({
   adminMiddleware: (req: any, res: any, next: any) => next(),
 }));
 
+vi.mock("../../middlewares/superAdminMiddleware", () => ({
+  superAdminMiddleware: (req: any, res: any, next: any) => next(),
+}));
+
 const { mockAdminController, mockSystemSettingsController } = vi.hoisted(
   () => ({
     mockAdminController: {
@@ -43,6 +47,9 @@ const { mockAdminController, mockSystemSettingsController } = vi.hoisted(
       ),
       unarchiveDocument: vi.fn((req, res) =>
         res.status(200).send({ route: "unarchiveDocument" }),
+      ),
+      getUserRoleAuditLogs: vi.fn((req, res) =>
+        res.status(200).send({ route: "getUserRoleAuditLogs" }),
       ),
     },
     mockSystemSettingsController: {

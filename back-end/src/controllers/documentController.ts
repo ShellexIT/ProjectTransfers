@@ -45,7 +45,7 @@ export class DocumentController {
         const maxDocs = Number(maxDocsSetting);
         if (maxDocs > 0) {
           const userRole = (req as any).userRole;
-          if (userRole !== 'admin') {
+          if (userRole !== 'admin' && userRole !== 'superadmin') {
             const currentCount = await container.documentRepository.countUserDocuments(userId);
             if (currentCount >= maxDocs) {
               return res.status(507).json({

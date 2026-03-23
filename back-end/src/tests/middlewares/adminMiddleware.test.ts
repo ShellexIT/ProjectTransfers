@@ -71,7 +71,7 @@ describe('adminMiddleware', () => {
         expect(statusMock).toHaveBeenCalledWith(403);
         expect(jsonMock).toHaveBeenCalledWith({
             error: 'Access denied. Admin privileges required.',
-            requiredRole: 'admin',
+            requiredRole: 'admin or superadmin',
             userRole: 'user'
         });
         expect(next).not.toHaveBeenCalled();

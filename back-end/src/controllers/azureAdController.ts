@@ -82,7 +82,7 @@ export class AzureAdController {
       const containerModule = await import('../container');
       const { systemSettingsService, sessionRepository } = containerModule.container;
       const maintenanceMode = await systemSettingsService.getSetting('MAINTENANCE_MODE');
-      if (maintenanceMode && result.user.role !== 'admin') {
+      if (maintenanceMode && result.user.role !== 'admin' && result.user.role !== 'superadmin') {
         logger.warn(`[Azure AD] Blocked login for user ${result.user.email} due to Maintenance Mode`);
         await sessionRepository.deleteById(result.sessionToken);
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:7000';
@@ -247,7 +247,7 @@ export class AzureAdController {
       const getProfileBaseContainerModule = await import('../container');
       const { systemSettingsService } = getProfileBaseContainerModule.container;
       const maintenanceMode = await systemSettingsService.getSetting('MAINTENANCE_MODE');
-      if (maintenanceMode && user.role !== 'admin') {
+      if (maintenanceMode && user.role !== 'admin' && user.role !== 'superadmin') {
         logger.warn(`[Azure AD - getProfile] Blocked user ${user.email} due to Maintenance Mode. Access denied.`);
         res.status(503).json({ error: "System is in maintenance mode. Please try again later." });
         return;

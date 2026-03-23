@@ -19,6 +19,8 @@ const asyncHandler =
 // All routes in this file require admin privileges
 // authMiddleware is applied in index.ts, we only need to add adminMiddleware
 
+import { superAdminMiddleware } from "../middlewares/superAdminMiddleware";
+
 // User Management Routes
 router.get(
     "/users",
@@ -28,9 +30,16 @@ router.get(
 
 router.patch(
     "/users/:id/role",
-    adminMiddleware,
+    superAdminMiddleware,
     asyncHandler(adminController.updateUserRole.bind(adminController))
 );
+
+router.get(
+    "/users/role-audit",
+    adminMiddleware,
+    asyncHandler(adminController.getUserRoleAuditLogs.bind(adminController))
+);
+
 
 // System Statistics
 router.get(

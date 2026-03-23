@@ -9,7 +9,7 @@ export interface User {
   emailVerified: boolean;
   jobTitle: string | null;
   department: string | null;
-  role: string; // 'admin' | 'user'
+  role: string | "admin" | "user" | "superadmin"; // Updated to include superadmin
   authProvider?: string; // 'local' | 'azure_ad'
   displayName?: string;
 }
@@ -56,7 +56,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   // Compute isAdmin from user role
-  const isAdmin = user?.role === 'admin';
+  const isAdmin = user?.role === 'admin' || user?.role === 'superadmin';
 
   return (
     <AuthContext.Provider
