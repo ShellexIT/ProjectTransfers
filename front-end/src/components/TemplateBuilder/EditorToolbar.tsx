@@ -1,5 +1,5 @@
 // components/TemplateBuilder/EditorToolbar.tsx
-import { useState, useRef, useMemo, type ChangeEvent, type ReactNode } from "react";
+import { useState, useRef, useMemo, useEffect, type ChangeEvent, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
@@ -49,7 +49,35 @@ const HIGHLIGHT_COLORS = [
   { value: "#FF00FF", label: "Magenta" },    { value: "#FFA500", label: "Orange" },
 ];
 
+const ToolbarButton = ({ onClick, isActive = false, children, title, disabled = false }: {
+  onClick: () => void; isActive?: boolean; children: ReactNode; title: string; disabled?: boolean;
+}) => (
+  <button type="button" onClick={onClick} disabled={disabled} title={title}
+    className={`p-1.5 rounded transition-colors ${
+      disabled ? "opacity-30 cursor-not-allowed" : isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+    }`}>
+    {children}
+  </button>
+);
+
+const Divider = () => <div className="w-px h-6 bg-border mx-1" />;
+
+const DropdownMenu = ({ show, onClose, children, width = "w-48" }: {
+  show: boolean; onClose: () => void; children: ReactNode; width?: string;
+}) => {
+  if (!show) return null;
+  return (
+    <>
+      <div className="fixed inset-0 z-10" onClick={onClose} />
+      <div className={`absolute top-full left-0 mt-1 ${width} bg-card rounded-lg shadow-xl border border-border z-20 max-h-64 overflow-y-auto`}>
+        {children}
+      </div>
+    </>
+  );
+};
+
 export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToolbarProps) {
+  const [, forceUpdate] = useState(0);
   const [showFontMenu, setShowFontMenu] = useState(false);
   const [showSizeMenu, setShowSizeMenu] = useState(false);
   const [showColorMenu, setShowColorMenu] = useState(false);
@@ -58,6 +86,17 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   const [tableHover, setTableHover] = useState<[number, number]>([0, 0]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const TABLE_GRID_SIZE = 8; // max grid dimensions for the picker
+
+  useEffect(() => {
+    if (!editor) return;
+    const handleUpdate = () => forceUpdate((n) => n + 1);
+    editor.on("selectionUpdate", handleUpdate);
+    editor.on("transaction", handleUpdate);
+    return () => {
+      editor.off("selectionUpdate", handleUpdate);
+      editor.off("transaction", handleUpdate);
+    };
+  }, [editor]);
 
   const activeFontFamily = useMemo(() => {
     if (!editor?.view) return "Arial";
@@ -111,33 +150,6 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   const addLink = () => {
     const url = window.prompt("Enter URL:");
     if (url) editor.chain().focus().setLink({ href: url }).run();
-  };
-
-  const ToolbarButton = ({ onClick, isActive = false, children, title, disabled = false }: {
-    onClick: () => void; isActive?: boolean; children: ReactNode; title: string; disabled?: boolean;
-  }) => (
-    <button type="button" onClick={onClick} disabled={disabled} title={title}
-      className={`p-1.5 rounded transition-colors ${
-        disabled ? "opacity-30 cursor-not-allowed" : isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-      }`}>
-      {children}
-    </button>
-  );
-
-  const Divider = () => <div className="w-px h-6 bg-border mx-1" />;
-
-  const DropdownMenu = ({ show, onClose, children, width = "w-48" }: {
-    show: boolean; onClose: () => void; children: ReactNode; width?: string;
-  }) => {
-    if (!show) return null;
-    return (
-      <>
-        <div className="fixed inset-0 z-10" onClick={onClose} />
-        <div className={`absolute top-full left-0 mt-1 ${width} bg-card rounded-lg shadow-xl border border-border z-20 max-h-64 overflow-y-auto`}>
-          {children}
-        </div>
-      </>
-    );
   };
 
   return (
