@@ -179,8 +179,12 @@ vi.mock("../container", () => ({
 
 // ─── App import (after all mocks) ─────────────────────────────────────────
 let app: any;
+let originalAppOrigins: string | undefined;
 
 beforeAll(async () => {
+  originalAppOrigins = process.env.APP_ORIGINS;
+  process.env.APP_ORIGINS = "https://shellex.sda-cloud.tech,http://localhost:7000";
+
   vi.spyOn(pool, "connect").mockImplementation(
     (callback: (err: any, client: any, release: () => void) => void) => {
       callback(null, {}, () => {});
@@ -194,6 +198,12 @@ beforeAll(async () => {
 });
 
 afterAll(() => {
+  if (originalAppOrigins === undefined) {
+    delete process.env.APP_ORIGINS;
+  } else {
+    process.env.APP_ORIGINS = originalAppOrigins;
+  }
+
   vi.restoreAllMocks();
 });
 
