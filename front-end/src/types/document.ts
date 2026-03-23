@@ -1,4 +1,3 @@
-
 export interface PlaceholderFieldMeta {
   key: string;
   label: string;
@@ -110,6 +109,14 @@ export interface DocumentListProps {
   onBreadcrumbClick: (breadcrumbIndex: number) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteDocument?: (doc: GeneratedDocument) => void;
+  // Archived state lifted to wizard so it survives navigation (unmount/remount)
+  archivedDocuments: GeneratedDocument[];
+  archivedDocIds: Set<number>;
+  // eslint-disable-next-line no-unused-vars
+  onArchivedDocumentsChange: (updater: (prev: GeneratedDocument[]) => GeneratedDocument[]) => void;
+  // eslint-disable-next-line no-unused-vars
+  onArchivedDocIdsChange: (updater: (prev: Set<number>) => Set<number>) => void;
+  onRefreshArchived: () => Promise<void>;
 }
 
 export interface FilterBarProps {
