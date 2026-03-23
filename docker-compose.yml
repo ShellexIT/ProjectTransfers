@@ -60,7 +60,7 @@ services:
       - PORT=3000
       - DATABASE_URL=${DATABASE_URL}
       - RESEND_API_KEY=${RESEND_API_KEY}
-      - APP_ORIGINS0=${APP_ORIGINS}
+      - APP_ORIGINS=${APP_ORIGINS}
     volumes:
       - ./back-end/src:/app/src
       - ./back-end/tsconfig.json:/app/tsconfig.json
