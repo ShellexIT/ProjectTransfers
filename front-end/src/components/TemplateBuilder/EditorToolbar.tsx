@@ -1,6 +1,6 @@
 // components/TemplateBuilder/EditorToolbar.tsx
-import { useState, useRef, useMemo, type ChangeEvent, type ReactNode } from "react";
-import type { Editor } from "@tiptap/react";
+import { useState, useRef, type ChangeEvent, type ReactNode } from "react";
+import { useEditorState, type Editor } from "@tiptap/react";
 import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
@@ -49,6 +49,38 @@ const HIGHLIGHT_COLORS = [
   { value: "#FF00FF", label: "Magenta" },    { value: "#FFA500", label: "Orange" },
 ];
 
+const ToolbarButton = ({ onClick, isActive = false, children, title, disabled = false }: {
+  onClick: () => void; isActive?: boolean; children: ReactNode; title: string; disabled?: boolean;
+}) => (
+  <button
+    type="button"
+    onMouseDown={(e) => { e.preventDefault(); if (!disabled) onClick(); }}
+    disabled={disabled}
+    title={title}
+    className={`p-1.5 rounded transition-colors ${
+      disabled ? "opacity-30 cursor-not-allowed" : isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
+    }`}
+  >
+    {children}
+  </button>
+);
+
+const Divider = () => <div className="w-px h-6 bg-border mx-1" />;
+
+const DropdownMenu = ({ show, onClose, children, width = "w-48" }: {
+  show: boolean; onClose: () => void; children: ReactNode; width?: string;
+}) => {
+  if (!show) return null;
+  return (
+    <>
+      <div className="fixed inset-0 z-10" onClick={onClose} />
+      <div className={`absolute top-full left-0 mt-1 ${width} bg-card rounded-lg shadow-xl border border-border z-20 max-h-64 overflow-y-auto`}>
+        {children}
+      </div>
+    </>
+  );
+};
+
 export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToolbarProps) {
   const [showFontMenu, setShowFontMenu] = useState(false);
   const [showSizeMenu, setShowSizeMenu] = useState(false);
@@ -59,22 +91,50 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   const fileInputRef = useRef<HTMLInputElement>(null);
   const TABLE_GRID_SIZE = 8; // max grid dimensions for the picker
 
-  const activeFontFamily = useMemo(() => {
-    if (!editor?.view) return "Arial";
-    const attrs = editor.getAttributes("textStyle");
-    if (attrs.fontFamily) {
-      const match = FONT_FAMILIES.find((f) => f.value === attrs.fontFamily);
-      return match?.label || attrs.fontFamily.split(",")[0].trim();
-    }
-    return "Arial";
-  }, [editor?.view, editor?.state.selection]);
+  const editorState = useEditorState({
+    editor,
+    selector: (ctx) => {
+      const e = ctx.editor;
+      if (!e) return null;
+      const textStyleAttrs = e.getAttributes("textStyle");
+      const fontFamily = (() => {
+        if (textStyleAttrs.fontFamily) {
+          const match = FONT_FAMILIES.find((f) => f.value === textStyleAttrs.fontFamily);
+          return match?.label || textStyleAttrs.fontFamily.split(",")[0].trim();
+        }
+        return "Arial";
+      })();
+      const fontSize = textStyleAttrs.fontSize ? textStyleAttrs.fontSize.replace("px", "") : "14";
+      return {
+        isBold: e.isActive("bold"),
+        isItalic: e.isActive("italic"),
+        isUnderline: e.isActive("underline"),
+        isStrike: e.isActive("strike"),
+        isCode: e.isActive("code"),
+        isH1: e.isActive("heading", { level: 1 }),
+        isH2: e.isActive("heading", { level: 2 }),
+        isH3: e.isActive("heading", { level: 3 }),
+        isBulletList: e.isActive("bulletList"),
+        isOrderedList: e.isActive("orderedList"),
+        isAlignLeft: e.isActive({ textAlign: "left" }),
+        isAlignCenter: e.isActive({ textAlign: "center" }),
+        isAlignRight: e.isActive({ textAlign: "right" }),
+        isAlignJustify: e.isActive({ textAlign: "justify" }),
+        isSubscript: e.isActive("subscript"),
+        isSuperscript: e.isActive("superscript"),
+        isBlockquote: e.isActive("blockquote"),
+        isLink: e.isActive("link"),
+        isTable: e.isActive("table"),
+        canUndo: e.can().undo(),
+        canRedo: e.can().redo(),
+        fontFamily,
+        fontSize,
+      };
+    },
+  });
 
-  const activeFontSize = useMemo(() => {
-    if (!editor?.view) return "14";
-    const attrs = editor.getAttributes("textStyle");
-    if (attrs.fontSize) return attrs.fontSize.replace("px", "");
-    return "14";
-  }, [editor?.view, editor?.state.selection]);
+  const activeFontFamily = editorState?.fontFamily ?? "Arial";
+  const activeFontSize = editorState?.fontSize ?? "14";
 
   if (!editor) return null;
 
@@ -113,40 +173,13 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
     if (url) editor.chain().focus().setLink({ href: url }).run();
   };
 
-  const ToolbarButton = ({ onClick, isActive = false, children, title, disabled = false }: {
-    onClick: () => void; isActive?: boolean; children: ReactNode; title: string; disabled?: boolean;
-  }) => (
-    <button type="button" onClick={onClick} disabled={disabled} title={title}
-      className={`p-1.5 rounded transition-colors ${
-        disabled ? "opacity-30 cursor-not-allowed" : isActive ? "bg-foreground/10 text-foreground" : "text-muted-foreground hover:bg-muted hover:text-foreground"
-      }`}>
-      {children}
-    </button>
-  );
-
-  const Divider = () => <div className="w-px h-6 bg-border mx-1" />;
-
-  const DropdownMenu = ({ show, onClose, children, width = "w-48" }: {
-    show: boolean; onClose: () => void; children: ReactNode; width?: string;
-  }) => {
-    if (!show) return null;
-    return (
-      <>
-        <div className="fixed inset-0 z-10" onClick={onClose} />
-        <div className={`absolute top-full left-0 mt-1 ${width} bg-card rounded-lg shadow-xl border border-border z-20 max-h-64 overflow-y-auto`}>
-          {children}
-        </div>
-      </>
-    );
-  };
-
   return (
     <div className="flex flex-wrap items-center gap-0.5 p-2 border-b border-border bg-card">
       {/* Undo / Redo */}
-      <ToolbarButton onClick={() => editor.chain().focus().undo().run()} title="Undo (Ctrl+Z)" disabled={!editor.can().undo()}>
+      <ToolbarButton onClick={() => editor.chain().focus().undo().run()} title="Undo (Ctrl+Z)" disabled={!editorState?.canUndo}>
         <Undo className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().redo().run()} title="Redo (Ctrl+Y)" disabled={!editor.can().redo()}>
+      <ToolbarButton onClick={() => editor.chain().focus().redo().run()} title="Redo (Ctrl+Y)" disabled={!editorState?.canRedo}>
         <Redo className="w-4 h-4" />
       </ToolbarButton>
 
@@ -196,32 +229,32 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
       <Divider />
 
       {/* Headings */}
-      <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} isActive={editor.isActive("heading", { level: 1 })} title="Heading 1">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 1 }).run()} isActive={editorState?.isH1 ?? false} title="Heading 1">
         <Heading1 className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} isActive={editor.isActive("heading", { level: 2 })} title="Heading 2">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()} isActive={editorState?.isH2 ?? false} title="Heading 2">
         <Heading2 className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} isActive={editor.isActive("heading", { level: 3 })} title="Heading 3">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()} isActive={editorState?.isH3 ?? false} title="Heading 3">
         <Heading3 className="w-4 h-4" />
       </ToolbarButton>
 
       <Divider />
 
       {/* Text formatting */}
-      <ToolbarButton onClick={() => editor.chain().focus().toggleBold().run()} isActive={editor.isActive("bold")} title="Bold (Ctrl+B)">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleBold().run()} isActive={editorState?.isBold ?? false} title="Bold (Ctrl+B)">
         <Bold className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleItalic().run()} isActive={editor.isActive("italic")} title="Italic (Ctrl+I)">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleItalic().run()} isActive={editorState?.isItalic ?? false} title="Italic (Ctrl+I)">
         <Italic className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleUnderline().run()} isActive={editor.isActive("underline")} title="Underline (Ctrl+U)">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleUnderline().run()} isActive={editorState?.isUnderline ?? false} title="Underline (Ctrl+U)">
         <Underline className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleStrike().run()} isActive={editor.isActive("strike")} title="Strikethrough">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleStrike().run()} isActive={editorState?.isStrike ?? false} title="Strikethrough">
         <Strikethrough className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleCode().run()} isActive={editor.isActive("code")} title="Code">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleCode().run()} isActive={editorState?.isCode ?? false} title="Code">
         <Code className="w-4 h-4" />
       </ToolbarButton>
 
@@ -260,46 +293,46 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
       <Divider />
 
       {/* Lists */}
-      <ToolbarButton onClick={() => editor.chain().focus().toggleBulletList().run()} isActive={editor.isActive("bulletList")} title="Bullet List">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleBulletList().run()} isActive={editorState?.isBulletList ?? false} title="Bullet List">
         <List className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleOrderedList().run()} isActive={editor.isActive("orderedList")} title="Ordered List">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleOrderedList().run()} isActive={editorState?.isOrderedList ?? false} title="Ordered List">
         <ListOrdered className="w-4 h-4" />
       </ToolbarButton>
 
       <Divider />
 
       {/* Alignment */}
-      <ToolbarButton onClick={() => editor.chain().focus().setTextAlign("left").run()} isActive={editor.isActive({ textAlign: "left" })} title="Align Left">
+      <ToolbarButton onClick={() => editor.chain().focus().setTextAlign("left").run()} isActive={editorState?.isAlignLeft ?? false} title="Align Left">
         <AlignLeft className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().setTextAlign("center").run()} isActive={editor.isActive({ textAlign: "center" })} title="Align Center">
+      <ToolbarButton onClick={() => editor.chain().focus().setTextAlign("center").run()} isActive={editorState?.isAlignCenter ?? false} title="Align Center">
         <AlignCenter className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().setTextAlign("right").run()} isActive={editor.isActive({ textAlign: "right" })} title="Align Right">
+      <ToolbarButton onClick={() => editor.chain().focus().setTextAlign("right").run()} isActive={editorState?.isAlignRight ?? false} title="Align Right">
         <AlignRight className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().setTextAlign("justify").run()} isActive={editor.isActive({ textAlign: "justify" })} title="Justify">
+      <ToolbarButton onClick={() => editor.chain().focus().setTextAlign("justify").run()} isActive={editorState?.isAlignJustify ?? false} title="Justify">
         <AlignJustify className="w-4 h-4" />
       </ToolbarButton>
 
       <Divider />
 
       {/* Sub/Super/Quote */}
-      <ToolbarButton onClick={() => editor.chain().focus().toggleSubscript().run()} isActive={editor.isActive("subscript")} title="Subscript">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleSubscript().run()} isActive={editorState?.isSubscript ?? false} title="Subscript">
         <Subscript className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleSuperscript().run()} isActive={editor.isActive("superscript")} title="Superscript">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleSuperscript().run()} isActive={editorState?.isSuperscript ?? false} title="Superscript">
         <Superscript className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => editor.chain().focus().toggleBlockquote().run()} isActive={editor.isActive("blockquote")} title="Blockquote">
+      <ToolbarButton onClick={() => editor.chain().focus().toggleBlockquote().run()} isActive={editorState?.isBlockquote ?? false} title="Blockquote">
         <Quote className="w-4 h-4" />
       </ToolbarButton>
 
       <Divider />
 
       {/* Insert elements */}
-      <ToolbarButton onClick={addLink} isActive={editor.isActive("link")} title="Insert Link">
+      <ToolbarButton onClick={addLink} isActive={editorState?.isLink ?? false} title="Insert Link">
         <Link className="w-4 h-4" />
       </ToolbarButton>
       <ToolbarButton onClick={() => fileInputRef.current?.click()} title="Insert Image">
@@ -346,7 +379,7 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
             </div>
 
             {/* Table controls when inside a table */}
-            {editor.isActive("table") && (
+            {editorState?.isTable && (
               <>
                 <div className="h-px bg-border my-2" />
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-wide mb-1.5">Table Controls</p>
