@@ -2,6 +2,10 @@ import { RateLimiterMemory } from 'rate-limiter-flexible';
 import { Request, Response, NextFunction } from 'express';
 import logger from '../config/logger.config';
 
+// if request coming from sda-load-testing, has header 'x-load-testing' with value 'true', then skip rate limiting
+function isLoadTesting(req: Request): boolean {
+  return req.headers['x-load-testing'] === 'true' && process.env.NODE_ENV !== 'production';
+}
 // Login rate limiter
 const loginLimiter = new RateLimiterMemory({
   points: 10, // 10 requests
@@ -9,6 +13,7 @@ const loginLimiter = new RateLimiterMemory({
 });
 
 export const loginRateLimiter = async (req: Request, res: Response, next: NextFunction) => {
+  if (isLoadTesting(req)){ return next(); }
   try {
     await loginLimiter.consume(req.ip || 'unknown');
     next();
