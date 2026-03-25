@@ -12,7 +12,8 @@
 services: 
 
   sda-load-testing:
-    image: grafana/k6:latest
+    # Image: grafana/k6:latest
+    image: grafana/k6@sha256:6a3a6bc75c7f409f327c6d6e3c1ed1168545487a542885b6994a5b1a6c263651
     container_name: sda-load-testing
     volumes:
       - ./load-testing:/scripts:ro
@@ -27,7 +28,7 @@ services:
 
 
   sda-load-testing-cleanup:
-    image: alpine:latest
+    image: alpine@sha256:25109184c71bdad752c8312a8623239686a9a2071e8825f20acb8f2198c3f659
     container_name: da-load-testing-cleanup
     volumes: 
     - ./sharedFiles:/sharedFiles

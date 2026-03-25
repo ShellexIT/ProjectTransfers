@@ -1,7 +1,6 @@
 # We can use here a lightweight Python image with Spire-doc and FastAPI
-# Not using slim since I think it was missing some dependencies for Spire-doc
- 
-FROM python:3.11-slim AS base
+#  Image: python:3.11-slim
+FROM python@sha256:9358444059ed78e2975ada2c189f1c1a3144a5dab6f35bff8c981afb38946634 AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app
@@ -21,6 +20,7 @@ USER appuser
 
 
 FROM base AS dev
+COPY --chown=appuser:appuser data/ /app/
 EXPOSE 6000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "6000", "--reload"]
 
@@ -28,9 +28,11 @@ CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "6000", "--reload"]
 FROM base AS test
 # COPY . /app I don't think I need a copy, since the volume will mount the code
 # 246, show verbose -v flag so we see what passes and what fails
+COPY --chown=appuser:appuser data/ /app/
 CMD ["python", "-m", "pytest", "-v"]
 
 # Production stage
 FROM base AS prod
+COPY --chown=appuser:appuser data/ /app/
 EXPOSE 6000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "6000"]

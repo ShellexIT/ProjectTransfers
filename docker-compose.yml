@@ -14,7 +14,8 @@ services:
   # Database (PostgreSQL 17)
   # ---------------------
   sda-db:
-    image: postgres:17
+  # Image: postgres:17
+    image: postgres@sha256:b994732fcf33f73776c65d3a5bf1f80c00120ba5007e8ab90307b1a743c1fc16
     container_name: sda-db
     environment:
       POSTGRES_USER: ${DB_USER}
@@ -237,7 +238,7 @@ services:
       - sda-monitoring-loki
 
   sda-monitoring-prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus@sha256:4a61322ac1103a0e3aea2a61ef1718422a48fa046441f299d71e660a3bc71ae9
     container_name: sda-monitoring-prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -253,7 +254,7 @@ services:
     restart: unless-stopped
 
   sda-monitoring-cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
+    image: gcr.io/cadvisor/cadvisor@sha256:3de2bd5203120b866d74a9b283b2ffb8ec382fbf9dc321814700c6ea6f44ec57
     container_name: sda-monitoring-cadvisor
     # ports:
     #   - "9101:8080"
