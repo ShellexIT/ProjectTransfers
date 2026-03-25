@@ -8,7 +8,7 @@ RUN npm install -g pnpm && \
 WORKDIR /app
 RUN chown -R appuser:appgroup /app
 
-COPY --chown=appuser:appgroup package.json pnpm-lock.yaml ./
+COPY --chown=root:root package.json pnpm-lock.yaml ./
 USER appuser
 RUN pnpm install --frozen-lockfile
 
@@ -16,18 +16,18 @@ RUN pnpm install --frozen-lockfile
 FROM base AS dev
 # DATABASE_URL and other secrets are injected at runtime via docker-compose environment,
 # not baked into the image at build time.
-COPY --chown=appuser:appgroup . .
+COPY --chown=root:root . .
 EXPOSE 3000
 CMD ["pnpm", "run", "dev"]
 
 # --- Test Stage ---
 FROM base AS test
-COPY --chown=appuser:appgroup . .
+COPY --chown=root:root . .
 CMD ["pnpm", "run", "test:ci"]
 
 # --- Production Stage ---
 FROM base AS prod
-COPY --chown=appuser:appgroup . .
+COPY --chown=root:root . .
 RUN pnpm run build && pnpm prune --prod
 EXPOSE 3000
 CMD ["pnpm", "start"]

@@ -12,27 +12,27 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Copy requirements and install Python dependencies
+# Create non-root user for security
 COPY requirements.txt .
 RUN apt-get update && apt-get install -y --no-install-recommends gcc && \
     pip install --no-cache-dir --upgrade pip && \
     pip install --no-cache-dir -r requirements.txt && \
     apt-get purge -y --auto-remove gcc && \
-    rm -rf /var/lib/apt/lists/*
+    rm -rf /var/lib/apt/lists/* \
+    && adduser --disabled-password --gecos '' appuser
 
-# Create non-root user for security
-RUN adduser --disabled-password --gecos '' appuser
 USER appuser
 
 
 # --- Development Stage ---
 FROM base AS dev
-COPY --chown=appuser:appuser . .
+COPY --chown=root:root . .
 EXPOSE 5000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000", "--reload"]
 
 # --- Test Stage ---
 FROM base AS test
-COPY --chown=appuser:appuser . .
+COPY --chown=root:root . .
 CMD ["python", "-m", "pytest", "-v"]
 
 # For testing, you can override with:
@@ -43,6 +43,6 @@ CMD ["python", "-m", "pytest", "-v"]
 
 # --- Production Stage ---
 FROM base AS prod
-COPY --chown=appuser:appuser . .
+COPY --chown=root:root . .
 EXPOSE 5000
 CMD ["uvicorn", "main:app", "--host", "0.0.0.0", "--port", "5000"]

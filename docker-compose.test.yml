@@ -12,6 +12,9 @@ services:
       context: ./back-end
       target: test # Use the test stage
     container_name: sda-back-end-test
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    environment:
+      - LOG_DIR=/tmp/logs/back-end
     ports:
       - "4000:4000"
     # depends_on:
@@ -19,6 +22,9 @@ services:
     volumes:
       - ./back-end:/app
       - /app/node_modules
+    tmpfs:
+      - /app/coverage:uid=1000,gid=1000,mode=1777
+      - /app/logs:uid=1000,gid=1000,mode=1777
 
   sda-data-fetching-test:
     build:
