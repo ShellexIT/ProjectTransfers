@@ -1,7 +1,7 @@
 # We can use here a lightweight Python image with Spire-doc and FastAPI
 # Not using slim since I think it was missing some dependencies for Spire-doc
  
-FROM python:3.11 AS base
+FROM python:3.11-slim AS base
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PYTHONPATH=/app
@@ -15,7 +15,6 @@ COPY requirements.txt .
 # #246 merged RUN instructions a.i.b. Sonar
 RUN pip install --no-cache-dir -r requirements.txt && \
     adduser --disabled-password --gecos '' appuser && \
-    chown -R appuser:appuser /app && \
     mkdir -p /monitoring/logs/document-creation && \
     chown -R appuser:appuser /monitoring/logs/document-creation
 USER appuser
