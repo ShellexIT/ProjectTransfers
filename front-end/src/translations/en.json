@@ -53,6 +53,9 @@
         "add_template": "Add New Template",
         "search_placeholder": "Search Templates...",
         "total_templates": "template files available",
+        "selection_form": {
+            "loading_templates": "Loading templates..."
+        },
         "table": {
             "name": "Template Name",
             "type": "Type",

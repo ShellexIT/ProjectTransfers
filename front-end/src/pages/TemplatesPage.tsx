@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from "react";
-import { Plus, Search, X, ChevronLeft, Star, Download, Trash2 } from "lucide-react";
+import { Plus, Search, X, ChevronLeft, Star, Download, Trash2, Loader2 } from "lucide-react";
 import { useLoaderData, useNavigate } from "react-router-dom";
 import { useAuthContext, type User } from "../context/authContext";
 import {
@@ -37,6 +37,7 @@ export default function TemplatePage() {
   const [isDeleting, setIsDeleting] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState<string | null>(null);
   const [selectedTemplates, setSelectedTemplates] = useState<Set<string>>(new Set());
+  const [isLoadingTemplates, setIsLoadingTemplates] = useState(true);
 
   type FolderNode = {
     name: string;
@@ -426,11 +427,14 @@ export default function TemplatePage() {
   useEffect(() => {
     async function fetchTemplates() {
       try {
+        setIsLoadingTemplates(true);
         const templateDocs = await templateApiService.getAllTemplates();
         setTemplates(templateDocs);
         setFavoritesLoaded(false); // Reset so favorites reload
       } catch (error) {
         console.error("Error fetching documents:", error);
+      } finally {
+        setIsLoadingTemplates(false);
       }
     }
     fetchTemplates();
@@ -642,6 +646,18 @@ export default function TemplatePage() {
                     const isTreeEmpty = Object.keys(rootFolders).length === 0;
                     const isNodeEmpty = node && Object.keys(node.children).length === 0 && node.files.length === 0;
 
+                    if (isLoadingTemplates) {
+                      return [
+                        <TableRow key="loading" className="pointer-events-none">
+                          <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                            <div className="flex flex-col items-center justify-center space-y-3">
+                              <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                              <span>{t("TemplatesPage.selection_form.loading_templates") || "Loading templates..."}</span>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ];
+                    }
 
                     if (isTreeEmpty || !node || isNodeEmpty) {
                       if (isLoadingFavorites) return [];

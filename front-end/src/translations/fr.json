@@ -53,6 +53,9 @@
         "add_template": "Ajouter un Nouveau Modèle",
         "search_placeholder": "Rechercher des Modèles...",
         "total_templates": "fichiers de modèles disponibles",
+        "selection_form": {
+            "loading_templates": "Chargement des modèles..."
+        },
         "table": {
             "name": "Nom du Modèle",
             "last_modified": "Dernière Modification",
