@@ -445,6 +445,15 @@
                 "Les modèles deviennent disponibles sur la page Modèles"
             ]
         },
+        "folder_picker": {
+            "root": "Racine",
+            "empty": "Ce dossier est vide",
+            "new_folder": "Nouveau Dossier",
+            "cancel": "Annuler",
+            "create": "Créer",
+            "folder_name": "Nom du Dossier",
+            "loading": "Chargement des dossiers..."
+        },
         "LoginPage": {},
         "AccountPage": {}
     },

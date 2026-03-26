@@ -444,6 +444,15 @@
                 "Multiple uploads supported",
                 "Templates become available in the Templates page"
             ]
+        },
+        "folder_picker": {
+            "root": "Root",
+            "empty": "This folder is empty",
+            "new_folder": "New Folder",
+            "cancel": "Cancel",
+            "create": "Create",
+            "folder_name": "Folder Name",
+            "loading": "Loading folders..."
         }
     },
     "LoginPage": {
