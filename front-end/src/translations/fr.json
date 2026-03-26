@@ -422,7 +422,7 @@
     "UploadPage": {
         "location": "Télécharger un Modèle",
         "title": "Télécharger des Fichiers de Modèle",
-        "clear": "Tout Effacer",
+        "clear_all": "Tout Effacer",
         "files_selected": "{{count}} fichier(s) sélectionné(s)",
         "add_more_files": "Ajouter Plus de Fichiers",
         "uploading": "Téléchargement en cours...",
