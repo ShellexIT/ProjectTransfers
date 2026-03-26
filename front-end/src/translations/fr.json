@@ -62,6 +62,8 @@
             "type": "Type",
             "size": "Taille",
             "language": "Langue",
+            "language_english": "Anglais",
+            "language_french": "Français",
             "actions": "Actions",
             "download": "Télécharger le modèle",
             "delete": "Supprimer le modèle",

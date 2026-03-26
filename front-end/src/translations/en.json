@@ -62,6 +62,8 @@
             "size": "Size",
             "last_modified": "Last Modified",
             "language": "Language",
+            "language_english": "English",
+            "language_french": "French",
             "actions": "Actions",
             "download": "Download template",
             "delete": "Delete template",

@@ -834,7 +834,13 @@ export default function TemplatePage() {
                           <TableCell>
                             {formatLastOpenedDate(row.lastModified)}
                           </TableCell>
-                          <TableCell>{row.language}</TableCell>
+                          <TableCell>
+                            {row.language === "english" 
+                              ? t("TemplatesPage.table.language_english") 
+                              : row.language === "french" 
+                                ? t("TemplatesPage.table.language_french") 
+                                : row.language}
+                          </TableCell>
                           <TableCell>
                             <div style={{
                               display: "flex",
