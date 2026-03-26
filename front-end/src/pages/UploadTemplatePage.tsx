@@ -4,6 +4,7 @@ import { useLoaderData } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
 import { useLanguageContext } from "../context/LanguageContext";
+import FolderPicker from "../components/Upload/FolderPicker";
 
 interface FileWithStatus {
   file: File;
@@ -28,6 +29,7 @@ export default function UploadTemplatePage() {
     useState<"idle" | "success" | "error">("idle");
   const [uploadMessage, setUploadMessage] = useState<string>("");
   const [relativePath, setRelativePath] = useState<string>("");
+  const [refreshFolderPicker, setRefreshFolderPicker] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const validateFile = (file: File): string | null => {
@@ -183,6 +185,10 @@ export default function UploadTemplatePage() {
           results.failed++;
           results.errors.push(`${fileWithStatus.file.name}: ${errMsg}`);
         }
+    }
+
+    if (results.success > 0) {
+      setRefreshFolderPicker(prev => prev + 1);
     }
 
     if (results.failed === 0) {
@@ -387,13 +393,10 @@ export default function UploadTemplatePage() {
                   {t("UploadPage.optional.label")}
                 </label>
 
-                <input
-                  id="relative-path"
-                  type="text"
+                <FolderPicker 
                   value={relativePath}
-                  onChange={(e) => setRelativePath(e.target.value)}
-                  placeholder={t("UploadPage.optional.placeholder")}
-                  className="w-full px-3 py-2 border border-border hover:border-hovering-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  onChange={(path) => setRelativePath(path)}
+                  refreshTrigger={refreshFolderPicker}
                 />
 
                 <p className="text-xs text-muted-foreground mt-1">

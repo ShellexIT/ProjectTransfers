@@ -53,12 +53,17 @@
         "add_template": "Add New Template",
         "search_placeholder": "Search Templates...",
         "total_templates": "template files available",
+        "selection_form": {
+            "loading_templates": "Loading templates..."
+        },
         "table": {
             "name": "Template Name",
             "type": "Type",
             "size": "Size",
             "last_modified": "Last Modified",
             "language": "Language",
+            "language_english": "English",
+            "language_french": "French",
             "actions": "Actions",
             "download": "Download template",
             "delete": "Delete template",
@@ -441,6 +446,15 @@
                 "Multiple uploads supported",
                 "Templates become available in the Templates page"
             ]
+        },
+        "folder_picker": {
+            "root": "Root",
+            "empty": "This folder is empty",
+            "new_folder": "New Folder",
+            "cancel": "Cancel",
+            "create": "Create",
+            "folder_name": "Folder Name",
+            "loading": "Loading folders..."
         }
     },
     "LoginPage": {

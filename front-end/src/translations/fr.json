@@ -53,12 +53,17 @@
         "add_template": "Ajouter un Nouveau Modèle",
         "search_placeholder": "Rechercher des Modèles...",
         "total_templates": "fichiers de modèles disponibles",
+        "selection_form": {
+            "loading_templates": "Chargement des modèles..."
+        },
         "table": {
             "name": "Nom du Modèle",
             "last_modified": "Dernière Modification",
             "type": "Type",
             "size": "Taille",
             "language": "Langue",
+            "language_english": "Anglais",
+            "language_french": "Français",
             "actions": "Actions",
             "download": "Télécharger le modèle",
             "delete": "Supprimer le modèle",
@@ -417,7 +422,7 @@
     "UploadPage": {
         "location": "Télécharger un Modèle",
         "title": "Télécharger des Fichiers de Modèle",
-        "clear": "Tout Effacer",
+        "clear_all": "Tout Effacer",
         "files_selected": "{{count}} fichier(s) sélectionné(s)",
         "add_more_files": "Ajouter Plus de Fichiers",
         "uploading": "Téléchargement en cours...",
@@ -441,6 +446,15 @@
                 "Téléchargements multiples pris en charge",
                 "Les modèles deviennent disponibles sur la page Modèles"
             ]
+        },
+        "folder_picker": {
+            "root": "Racine",
+            "empty": "Ce dossier est vide",
+            "new_folder": "Nouveau Dossier",
+            "cancel": "Annuler",
+            "create": "Créer",
+            "folder_name": "Nom du Dossier",
+            "loading": "Chargement des dossiers..."
         },
         "LoginPage": {},
         "AccountPage": {}
