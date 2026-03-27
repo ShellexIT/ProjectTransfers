@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback} from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams, useLocation } from "react-router-dom";
 import { useEditor, EditorContent } from "@tiptap/react";
 import { useLanguageContext } from "../../context/LanguageContext";
 import StarterKit from "@tiptap/starter-kit";
@@ -21,12 +21,12 @@ import CharacterCount from "@tiptap/extension-character-count";
 import { Extension } from "@tiptap/core";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { PaginationPlus } from "tiptap-pagination-plus";
+import logger from "../../utils/logger";
 
 import PlaceholderExtension from "../../components/TemplateBuilder/PlaceholderExtension";
 import { ImageUploadExtension } from "../../components/TemplateBuilder/ImageUploadExtension";
 import ResizableImage from "../../components/TemplateBuilder/ResizableImageExtension";
 import FontSize from "../../components/TemplateBuilder/FontSizeExtension";
-// import PageBreak from "../../components/TemplateBuilder/PageBreakExtension";
 import EditorToolbar from "../../components/TemplateBuilder/EditorToolbar";
 import PlaceholderDialog from "../../components/TemplateBuilder/PlaceholderDialog";
 import type { PlaceholderConfig } from "../../components/TemplateBuilder/PlaceholderDialog";
@@ -94,6 +94,30 @@ function createAutoColorExtension(getDefaultColor: () => string) {
           },
         }),
       ];
+    },
+  });
+}
+/**
+ * 
+// Extension to handle Tab key for indentation
+// custom extension because TAB on tiptap shifts focus away
+ * @returns String tab sequence
+ */ 
+function createTabHandlerExtension() {
+  return Extension.create({
+    name: "tabHandler",
+
+    addKeyboardShortcuts() {
+      return {
+        Tab: () => {
+          // Insert 4 spaces when Tab is pressed
+          return this.editor.commands.insertContent("\u00A0\u00A0\u00A0\u00A0");
+        },
+        "Shift-Tab": () => {
+          // Handle Shift+Tab for unindent if needed
+          return false;
+        },
+      };
     },
   });
 }
@@ -166,16 +190,18 @@ function normalizeColorsForDocument(json: any): any {
 function createMiniEditorExtensions(getDefaultTextColor: () => string) {
   return [
     StarterKit.configure({
-      heading: false, codeBlock: false, blockquote: false, bulletList: false, orderedList: false,
+      heading: { levels: [1, 2, 3] }, codeBlock: false, blockquote: false,
       // Disable extensions we configure separately to avoid duplicates
       link: false,
       underline: false,
     }),
     Underline,
+    Link.configure({ openOnClick: false, HTMLAttributes: { class: "tiptap-link" } }),
     TextAlign.configure({ types: ["paragraph"] }),
     TextStyle,
     Color,
     createAutoColorExtension(getDefaultTextColor), // Auto-apply text color based on theme
+    createTabHandlerExtension(), // Handle Tab key for indentation
     FontFamily.configure({ types: ["textStyle"] }),
     FontSize,
     ResizableImage.configure({ inline: false, allowBase64: true }),
@@ -189,6 +215,7 @@ function createMiniEditorExtensions(getDefaultTextColor: () => string) {
 
 export default function TemplateBuilderPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const [searchParams] = useSearchParams();
   const editId = searchParams.get("id");
   const { t } = useLanguageContext();
@@ -271,6 +298,7 @@ export default function TemplateBuilderPage() {
       TextStyle,
       Color,
       createAutoColorExtension(getDefaultTextColor), // Auto-apply text color based on theme
+      createTabHandlerExtension(), // Handle Tab key for indentation
       Highlight.configure({ multicolor: true }),
       FontFamily.configure({ types: ["textStyle"] }),
       FontSize,
@@ -338,7 +366,8 @@ export default function TemplateBuilderPage() {
   });
 
   useEffect(() => {
-    if (!editor?.view) return;
+    // Wait for editor to be fully mounted before accessing PaginationPlus commands
+    if (!editor?.view || !editorsReady) return;
 
     const config = toPaginationPlusConfig(pageSettings);
 
@@ -356,9 +385,9 @@ export default function TemplateBuilderPage() {
         .run();
     } catch (err) {
       // Commands might not be available if extension isn't ready yet
-      console.debug("PaginationPlus commands not ready yet:", err);
+      logger.debug("PaginationPlus commands not ready yet", err instanceof Error ? err : new Error(String(err)));
     }
-  }, [editor, pageSettings]);
+  }, [editor, pageSettings, editorsReady]);
 
   useEffect(() => {
     if (!editor?.view) return;
@@ -426,6 +455,7 @@ export default function TemplateBuilderPage() {
       if (firstPageFooterEditor?.view) walk(firstPageFooterEditor.getJSON());
     }
 
+    logger.debug("Extracted placeholders", { count: fields.length, fields });
     return fields;
   }, [
     editor,
@@ -473,9 +503,52 @@ export default function TemplateBuilderPage() {
   ]);
 
   useEffect(() => {
-    if (editId && editor) loadTemplate(parseInt(editId));
+    if (editId && editor) loadTemplate(Number.parseInt(editId));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editId, editor]);
+
+  // Handle imported template data
+  useEffect(() => {
+    const state = location.state;
+    // Wait for editors to be fully mounted (editorsReady) before setting content
+    // to avoid "Cannot access view['dom']" errors from extensions accessing the DOM.
+    if (state?.importedData && editorsReady && editor) {
+      const { body_html, header_html, footer_html } = state.importedData;
+
+      try {
+        // Populate content from imported HTML
+        logger.debug("Importing template", {
+          bodyLength: body_html?.length || 0,
+          headerLength: header_html?.length || 0,
+          footerLength: footer_html?.length || 0,
+        });
+
+        // Reset active zone to ensure main editor is active since sometimes 
+        // after importing a template there may be a t.chain().focus().<function> error
+        setActiveZone(null);
+
+        editor.commands.setContent(body_html || "");
+        if (headerEditor && header_html) headerEditor.commands.setContent(header_html);
+        if (footerEditor && footer_html) footerEditor.commands.setContent(footer_html);
+
+        // Log the parsed content to debug placeholder extraction
+        logger.debug("Editor JSON after import", { editorJson: editor.getJSON() });
+
+        // Focus the main editor
+        editor.commands.focus();
+
+        setSaveMessage("Template imported successfully! Review and configure placeholder fields →");
+        setTimeout(() => setSaveMessage(""), 5000);
+      } catch (e) {
+        logger.error("Failed to populate imported template content", e instanceof Error ? e : new Error(String(e)));
+        setSaveMessage("Failed to import template: " + String(e));
+      }
+
+      // Clear the state to prevent reloading on navigation
+      globalThis.history.replaceState({ ...globalThis.history.state, importedData: undefined }, "");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editorsReady, location.state, editor, headerEditor, footerEditor]);
 
   const loadTemplate = async (id: number) => {
     try {
@@ -487,7 +560,7 @@ export default function TemplateBuilderPage() {
       setIsPublished(template.isPublished);
       setTemplateId(template.id);
 
-      const content = template.contentJson as any;
+      const content = template.contentJson;
       if (content?.pageSettings) setPageSettings(content.pageSettings);
       if (content?.firstPageDifferent) setFirstPageDifferent(true);
       if (content?.headerJson && headerEditor) headerEditor.commands.setContent(content.headerJson);
@@ -547,7 +620,7 @@ export default function TemplateBuilderPage() {
         saved = await createTemplate({ ...payload, isPublished: publish });
         setTemplateId(saved.id);
         if (publish) setIsPublished(true);
-        window.history.replaceState(null, "", `/template-builder?id=${saved.id}`);
+        globalThis.history.replaceState(null, "", `/template-builder?id=${saved.id}`);
       }
 
       setSaveMessage(publish ? t("TemplateBuilder.messages.template_published") : t("TemplateBuilder.messages.template_saved"));

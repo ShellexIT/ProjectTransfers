@@ -110,6 +110,25 @@ $$ LANGUAGE plpgsql;
 
 COMMIT;
 
+-- Locked high-fidelity templates migration
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS "locked_template" (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  original_filename TEXT NOT NULL,
+  template_blob BYTEA NOT NULL,
+  placeholders JSONB NOT NULL DEFAULT '[]',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS locked_template_user_id_idx ON "locked_template"(user_id);
+CREATE INDEX IF NOT EXISTS locked_template_created_at_idx ON "locked_template"(created_at DESC);
+
+COMMIT;
+
 -- Project Folder Table
 BEGIN;
 DO $$

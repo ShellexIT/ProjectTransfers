@@ -19,3 +19,6 @@ openpyxl
 xlutils
 xlrd
 xlwt
+mammoth
+beautifulsoup4
+lxml

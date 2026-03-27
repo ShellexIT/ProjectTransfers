@@ -763,6 +763,9 @@
         },
         "actions": {
             "new_template": "New Template",
+            "import_template": "Import Template",
+            "import_editable": "Import Editable",
+            "import_locked": "Import High-Fidelity",
             "create_template": "Create Template",
             "edit": "Edit",
             "duplicate": "Duplicate",
@@ -805,6 +808,95 @@
         },
         "confirm": {
             "delete": "Are you sure you want to delete this template?"
+        },
+        "warnings": {
+            "editable_may_lose": "Editable import may lose advanced formatting. Use high-fidelity import for layout-accurate templates."
+        },
+        "errors": {
+            "only_docx": "Only .docx files are supported",
+            "import_failed": "Failed to import template"
+        }
+    },
+    "HighFidelityImport": {
+        "title": "High-Fidelity Template Import",
+        "subtitle": "Locked mode preserves Word layout while allowing saved placeholder profiles.",
+        "fields": {
+            "template_name": "Template name",
+            "target_folder": "Target folder",
+            "target_folder_placeholder": "custom/finance",
+            "label": "Label",
+            "type": "Type",
+            "required": "Required",
+            "dropdown_options": "Dropdown options (comma-separated)",
+            "value": "Value",
+            "source_text": "Source text: \"{{value}}\""
+        },
+        "types": {
+            "text": "Text",
+            "number": "Number",
+            "date": "Date",
+            "dropdown": "Dropdown"
+        },
+        "sections": {
+            "saved_locked_templates": "Saved Locked Templates",
+            "placeholders": "Placeholders"
+        },
+        "actions": {
+            "actions": "Actions",
+            "close_menu": "Close actions menu",
+            "upload_docx": "Upload .docx",
+            "save_locked": "Save Locked",
+            "update_locked": "Update Locked",
+            "refresh_preview": "Refresh Preview",
+            "download_updated": "Download Updated .docx",
+            "update_templates": "Update /templates",
+            "load": "Load",
+            "delete": "Delete",
+            "create_from_selection": "Create Placeholder from Selection"
+        },
+        "hints": {
+            "selection": "Select any text in preview, then convert it to a virtual placeholder."
+        },
+        "status": {
+            "extracting_placeholders": "Extracting placeholders...",
+            "rendering_preview": "Rendering preview..."
+        },
+        "empty": {
+            "no_saved_templates": "No saved templates yet.",
+            "no_placeholders": "No placeholders detected yet. Upload a template to begin."
+        },
+        "prompts": {
+            "placeholder_key": "Placeholder key"
+        },
+        "validation": {
+            "required": "This placeholder is required.",
+            "number": "Value must be a valid number.",
+            "date": "Value must be a valid date.",
+            "dropdown": "Value must match one of the dropdown options."
+        },
+        "confirm": {
+            "overwrite": "A template named \"{{fileName}}\" already exists in /{{folder}}. Overwrite it?"
+        },
+        "success": {
+            "template_library_updated": "Template library updated: {{path}}"
+        },
+        "errors": {
+            "only_docx": "Only .docx files are supported.",
+            "load_preview_failed": "Failed to load template preview. Please try another file.",
+            "load_saved_failed": "Could not load the saved template.",
+            "upload_before_save": "Upload a template before saving.",
+            "template_name_required": "Template name is required.",
+            "save_locked_failed": "Could not save locked template.",
+            "delete_locked_failed": "Could not delete locked template.",
+            "select_text_first": "Select text in the preview first.",
+            "placeholder_exists": "A placeholder with this key already exists.",
+            "sign_in_preview": "You must be signed in to generate a high-fidelity preview.",
+            "fix_validation_preview": "Please fix placeholder validation errors before previewing.",
+            "preview_failed": "Could not generate preview with placeholder values.",
+            "sign_in_generate": "You must be signed in to generate an updated document.",
+            "fix_validation_generate": "Please fix placeholder validation errors first.",
+            "download_failed": "Could not download updated file.",
+            "update_templates_failed": "Could not update /templates library."
         }
     },
     "Admin": {

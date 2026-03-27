@@ -135,6 +135,41 @@ vi.mock("../../container", () => ({
         });
       }),
     },
+    lockedTemplateController: {
+      create: vi.fn(async (req: any, res: any) => {
+        if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
+        if (!req.file) return res.status(400).json({ error: "Template file is required" });
+        res.status(201).json({ template: { id: 1 } });
+      }),
+      getAll: vi.fn(async (req: any, res: any) => {
+        if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
+        res.status(200).json({ templates: [] });
+      }),
+      getById: vi.fn(async (req: any, res: any) => {
+        if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
+        if (isNaN(parseInt(req.params.id, 10)))
+          return res.status(400).json({ error: "Invalid template ID" });
+        res.status(200).json({ template: { id: 1 } });
+      }),
+      download: vi.fn(async (req: any, res: any) => {
+        if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
+        if (isNaN(parseInt(req.params.id, 10)))
+          return res.status(400).json({ error: "Invalid template ID" });
+        res.status(200).send(Buffer.from("docx"));
+      }),
+      updatePlaceholders: vi.fn(async (req: any, res: any) => {
+        if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
+        if (isNaN(parseInt(req.params.id, 10)))
+          return res.status(400).json({ error: "Invalid template ID" });
+        res.status(200).json({ template: { id: 1 } });
+      }),
+      delete: vi.fn(async (req: any, res: any) => {
+        if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
+        if (isNaN(parseInt(req.params.id, 10)))
+          return res.status(400).json({ error: "Invalid template ID" });
+        res.status(200).json({ message: "Deleted" });
+      }),
+    },
   },
 }));
 
@@ -433,6 +468,58 @@ describe("templateRoutes", () => {
     it("is not swallowed by /:id (returns 400/401, not 404)", async () => {
       const res = await request(authed()).post("/api/templates/images/upload");
       expect(res.status).not.toBe(404);
+    });
+  });
+
+  // ── Locked Templates ─────────────────────────────────────────────────────
+  describe("Locked template routes", () => {
+    it("POST /api/templates/locked accepts .docx uploads", async () => {
+      const res = await request(authed())
+        .post("/api/templates/locked")
+        .attach("file", Buffer.from("docx content"), "template.docx");
+
+      expect(res.status).toBe(201);
+      expect(res.body).toEqual({ template: { id: 1 } });
+    });
+
+    it("POST /api/templates/locked rejects non-docx uploads via multer filter", async () => {
+      const res = await request(authed())
+        .post("/api/templates/locked")
+        .attach("file", Buffer.from("plain text"), "template.txt");
+
+      expect(res.status).toBe(400);
+      expect(res.body).toEqual({ error: "Template file is required" });
+    });
+
+    it("GET /api/templates/locked calls locked getAll", async () => {
+      const res = await request(authed()).get("/api/templates/locked");
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ templates: [] });
+    });
+
+    it("GET /api/templates/locked/:id calls locked getById", async () => {
+      const res = await request(authed()).get("/api/templates/locked/1");
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ template: { id: 1 } });
+    });
+
+    it("GET /api/templates/locked/:id/download calls locked download", async () => {
+      const res = await request(authed()).get("/api/templates/locked/1/download");
+      expect(res.status).toBe(200);
+    });
+
+    it("PUT /api/templates/locked/:id/placeholders calls locked update", async () => {
+      const res = await request(authed())
+        .put("/api/templates/locked/1/placeholders")
+        .send({ placeholders: [] });
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ template: { id: 1 } });
+    });
+
+    it("DELETE /api/templates/locked/:id calls locked delete", async () => {
+      const res = await request(authed()).delete("/api/templates/locked/1");
+      expect(res.status).toBe(200);
+      expect(res.body).toEqual({ message: "Deleted" });
     });
   });
 });

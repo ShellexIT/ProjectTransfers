@@ -25,6 +25,7 @@ import DashboardLayout from './components/layouts/DashboardLayout';
 // Template Builder Pages
 import TemplateBuilderPage from './pages/TemplateBuilder/TemplateBuilderPage';
 import MyTemplatesPage from './pages/TemplateBuilder/MyTemplatesPage';
+import HighFidelityImportPage from './pages/TemplateBuilder/HighFidelityImportPage';
 
 export const router = createBrowserRouter([
   {
@@ -106,6 +107,12 @@ export const router = createBrowserRouter([
             path: "/my-templates",
             loader: requireAuthLoader,
             element: <MyTemplatesPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/template-import-hifi",
+            loader: requireAuthLoader,
+            element: <HighFidelityImportPage />,
             errorElement: <RouteErrorBoundary />,
           },
           // Admin Routes (From staging)

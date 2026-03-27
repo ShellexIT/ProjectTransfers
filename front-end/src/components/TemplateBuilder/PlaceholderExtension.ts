@@ -37,14 +37,60 @@ const PlaceholderExtension = Node.create({
 
   addAttributes() {
     return {
-      key:          { default: "" },
-      label:        { default: "" },
-      fieldType:    { default: "text" },
-      required:     { default: true },
-      defaultValue: { default: "" },
-      options:      { default: [] },
-      helpText:     { default: "" },
-      chipColor:    { default: "" }, // Fix 4: empty = use fieldType default colour
+      key: {
+        default: "",
+        parseHTML: (element) => element.dataset.key || "",
+        renderHTML: (attributes) => ({ "data-key": attributes.key }),
+      },
+      label: {
+        default: "",
+        parseHTML: (element) => element.dataset.label || "",
+        renderHTML: (attributes) => ({ "data-label": attributes.label }),
+      },
+      fieldType: {
+        default: "text",
+        parseHTML: (element) => element.dataset.fieldType || "text",
+        renderHTML: (attributes) => ({ "data-field-type": attributes.fieldType }),
+      },
+      required: {
+        default: true,
+        parseHTML: (element) => {
+          const val = element.dataset.required;
+          if (val === undefined) return true;
+          return val === "true" || val === "1";
+        },
+        renderHTML: (attributes) => ({ "data-required": attributes.required }),
+      },
+      defaultValue: {
+        default: "",
+        parseHTML: (element) => element.dataset.defaultValue || "",
+        renderHTML: (attributes) => ({ "data-default-value": attributes.defaultValue }),
+      },
+      options: {
+        default: [],
+        parseHTML: (element) => {
+          const val = element.dataset.options;
+          if (!val) return [];
+          try {
+            return JSON.parse(val);
+          } catch {
+            return [];
+          }
+        },
+        renderHTML: (attributes) => ({
+          "data-options": attributes.options.length > 0 ? JSON.stringify(attributes.options) : "",
+        }),
+      },
+      helpText: {
+        default: "",
+        parseHTML: (element) => element.dataset.helpText || "",
+        renderHTML: (attributes) => ({ "data-help-text": attributes.helpText }),
+      },
+      chipColor: {
+        default: "",
+        parseHTML: (element) => element.dataset.chipColor || "",
+        renderHTML: (attributes) => ({ "data-chip-color": attributes.chipColor }),
+      },
     };
   },
 

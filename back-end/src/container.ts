@@ -30,6 +30,9 @@ import { AdminController } from "./controllers/adminController";
 import { TemplateRepository } from "./repositories/templateRepository";
 import { TemplateService } from "./services/templateService";
 import { TemplateController } from "./controllers/templateController";
+import { LockedTemplateRepository } from "./repositories/lockedTemplateRepository";
+import { LockedTemplateService } from "./services/lockedTemplateService";
+import { LockedTemplateController } from "./controllers/lockedTemplateController";
 
 // System Settings
 import { SystemSettingsService } from "./services/systemSettingsService";
@@ -45,6 +48,7 @@ const profileRepository = new ProfileRepository(pool);
 const projectFolderRepository = new ProjectFolderRepository(pool);
 const draftRepository = new DraftRepository(pool);
 const templateRepository = new TemplateRepository(pool);  // ← NEW
+const lockedTemplateRepository = new LockedTemplateRepository(pool);
 
 // Service
 const authService = new AuthService(
@@ -58,6 +62,7 @@ const archiveService = new ArchiveService(documentRepository);
 const templateFavoriteService = new TemplateFavoriteService(documentRepository);
 const draftService = new DraftService(draftRepository);
 const templateService = new TemplateService(templateRepository);  // ← NEW
+const lockedTemplateService = new LockedTemplateService(lockedTemplateRepository);
 const adminService = new AdminService(pool);
 const systemSettingsService = new SystemSettingsService(pool);
 
@@ -83,6 +88,7 @@ const projectFolderController = new ProjectFolderController();
 const templateFavoriteController = new TemplateFavoriteController();
 const draftController = new DraftController();
 const templateController = new TemplateController();  // ← NEW
+const lockedTemplateController = new LockedTemplateController();
 const adminController = new AdminController();
 const systemSettingsController = new SystemSettingsController();
 
@@ -153,6 +159,9 @@ export const container = {
   templateRepository,
   templateService,
   templateController,
+  lockedTemplateRepository,
+  lockedTemplateService,
+  lockedTemplateController,
   adminController,
   systemSettingsController,
 };

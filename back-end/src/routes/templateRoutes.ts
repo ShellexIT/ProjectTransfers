@@ -4,6 +4,7 @@ import { container } from "../container";
 import { TemplateImageController } from "../controllers/templateImageController";
 
 const { templateController } = container;
+const { lockedTemplateController } = container;
 const imageController = new TemplateImageController();
 const router: Router = Router();
 
@@ -17,6 +18,14 @@ const upload = multer({
   },
 });
 
+const lockedUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: { fileSize: 50 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    cb(null, file.originalname.toLowerCase().endsWith(".docx"));
+  },
+});
+
 const asyncHandler = (
   fn: (req: Request, res: Response) => Promise<void>
 ) => (req: Request, res: Response, next: NextFunction) => {
@@ -26,6 +35,13 @@ const asyncHandler = (
 router.post("/images/upload", upload.single("image"), asyncHandler(imageController.upload.bind(imageController)));
 router.get("/images/:userId/:filename", asyncHandler(imageController.serve.bind(imageController)));
 router.delete("/images/:userId/:filename", asyncHandler(imageController.remove.bind(imageController)));
+
+router.post("/locked", lockedUpload.single("file"), asyncHandler(lockedTemplateController.create.bind(lockedTemplateController)));
+router.get("/locked", asyncHandler(lockedTemplateController.getAll.bind(lockedTemplateController)));
+router.get("/locked/:id", asyncHandler(lockedTemplateController.getById.bind(lockedTemplateController)));
+router.get("/locked/:id/download", asyncHandler(lockedTemplateController.download.bind(lockedTemplateController)));
+router.put("/locked/:id/placeholders", asyncHandler(lockedTemplateController.updatePlaceholders.bind(lockedTemplateController)));
+router.delete("/locked/:id", asyncHandler(lockedTemplateController.delete.bind(lockedTemplateController)));
 
 
 router.get(

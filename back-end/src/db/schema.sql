@@ -280,6 +280,28 @@ COMMENT ON COLUMN "template".is_published   IS 'Whether the template is availabl
 
 
 -- -------------------------------------------------------------
+-- Locked high-fidelity templates
+-- -------------------------------------------------------------
+CREATE TABLE IF NOT EXISTS "locked_template" (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    name TEXT NOT NULL,
+    original_filename TEXT NOT NULL,
+    template_blob BYTEA NOT NULL,
+    placeholders JSONB NOT NULL DEFAULT '[]',
+    created_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP WITHOUT TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS locked_template_user_id_idx    ON "locked_template"(user_id);
+CREATE INDEX IF NOT EXISTS locked_template_created_at_idx ON "locked_template"(created_at DESC);
+
+COMMENT ON TABLE "locked_template" IS 'User-saved high-fidelity templates that preserve original DOCX binary for locked preview mode';
+COMMENT ON COLUMN "locked_template".template_blob IS 'Raw source DOCX content uploaded by the user';
+COMMENT ON COLUMN "locked_template".placeholders IS 'JSON placeholder configuration used by the high-fidelity import page';
+
+
+-- -------------------------------------------------------------
 -- Triggers
 -- -------------------------------------------------------------
 CREATE OR REPLACE FUNCTION update_last_login_timestamp()

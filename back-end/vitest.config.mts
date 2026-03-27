@@ -1,6 +1,10 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  //bundle external deps as part of Docker test env.
+  ssr: {
+    noExternal: ["helmet", "validator", "docx"]
+  },
   test: {
     globals: true,
     environment: "node",
@@ -10,7 +14,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       reporter: ["text", "json", "html", "lcov"],
-      reportsDirectory: "/tmp/coverage",
+      reportsDirectory: "./coverage",
     },
     pool: 'forks',
     poolOptions: {

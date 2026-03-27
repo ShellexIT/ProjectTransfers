@@ -23,6 +23,7 @@ vi.mock("../config/logger.config", () => ({
 // would be in the TDZ when the factories execute.
 const {
   mockTemplateController,
+  mockLockedTemplateController,
   mockAuthController,
   mockAzureAdController,
   mockDocumentController,
@@ -134,8 +135,18 @@ const {
     getAuditLogs: vi.fn((req: any, res: any) => res.status(200).send([])),
   };
 
+  const mockLockedTemplateController = {
+    create: vi.fn((req: any, res: any) => res.status(201).json({})),
+    getAll: vi.fn((req: any, res: any) => res.status(200).json({ templates: [] })),
+    getById: vi.fn((req: any, res: any) => res.status(200).json({})),
+    download: vi.fn((req: any, res: any) => res.status(200).send(Buffer.from("docx"))),
+    updatePlaceholders: vi.fn((req: any, res: any) => res.status(200).json({})),
+    delete: vi.fn((req: any, res: any) => res.status(200).json({})),
+  };
+
   return {
     mockTemplateController,
+    mockLockedTemplateController,
     mockAuthController,
     mockAzureAdController,
     mockDocumentController,
@@ -164,6 +175,7 @@ vi.mock("../container", () => ({
     archiveController: mockArchiveController,
     projectFolderController: mockProjectFolderController,
     templateController: mockTemplateController,
+    lockedTemplateController: mockLockedTemplateController,
     adminController: mockAdminController,
     systemSettingsController: mockSystemSettingsController,
     resolve: vi.fn((service: string) => {

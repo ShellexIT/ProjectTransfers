@@ -758,6 +758,9 @@
         },
         "actions": {
             "new_template": "Nouveau modèle",
+            "import_template": "Importer un modèle",
+            "import_editable": "Importer modifiable",
+            "import_locked": "Importer haute fidélité",
             "create_template": "Créer un modèle",
             "edit": "Modifier",
             "duplicate": "Dupliquer",
@@ -800,6 +803,95 @@
         },
         "confirm": {
             "delete": "Êtes-vous sûr de vouloir supprimer ce modèle ?"
+        },
+        "warnings": {
+            "editable_may_lose": "L'importation modifiable peut perdre une mise en forme avancée. Utilisez l'importation haute fidélité pour préserver la mise en page."
+        },
+        "errors": {
+            "only_docx": "Seuls les fichiers .docx sont pris en charge",
+            "import_failed": "Échec de l'importation du modèle"
+        }
+    },
+    "HighFidelityImport": {
+        "title": "Importation de modèle haute fidélité",
+        "subtitle": "Le mode verrouillé préserve la mise en page Word tout en permettant d'enregistrer des profils de champs.",
+        "fields": {
+            "template_name": "Nom du modèle",
+            "target_folder": "Dossier cible",
+            "target_folder_placeholder": "personnalise/finance",
+            "label": "Libellé",
+            "type": "Type",
+            "required": "Obligatoire",
+            "dropdown_options": "Options de liste (séparées par des virgules)",
+            "value": "Valeur",
+            "source_text": "Texte source : \"{{value}}\""
+        },
+        "types": {
+            "text": "Texte",
+            "number": "Nombre",
+            "date": "Date",
+            "dropdown": "Liste"
+        },
+        "sections": {
+            "saved_locked_templates": "Modèles verrouillés enregistrés",
+            "placeholders": "Champs"
+        },
+        "actions": {
+            "actions": "Actions",
+            "close_menu": "Fermer le menu des actions",
+            "upload_docx": "Téléverser .docx",
+            "save_locked": "Enregistrer verrouillé",
+            "update_locked": "Mettre à jour verrouillé",
+            "refresh_preview": "Rafraîchir l'aperçu",
+            "download_updated": "Télécharger le .docx mis à jour",
+            "update_templates": "Mettre à jour /templates",
+            "load": "Charger",
+            "delete": "Supprimer",
+            "create_from_selection": "Créer un champ depuis la sélection"
+        },
+        "hints": {
+            "selection": "Sélectionnez du texte dans l'aperçu, puis convertissez-le en champ virtuel."
+        },
+        "status": {
+            "extracting_placeholders": "Extraction des champs...",
+            "rendering_preview": "Rendu de l'aperçu..."
+        },
+        "empty": {
+            "no_saved_templates": "Aucun modèle enregistré pour le moment.",
+            "no_placeholders": "Aucun champ détecté pour l'instant. Téléversez un modèle pour commencer."
+        },
+        "prompts": {
+            "placeholder_key": "Clé du champ"
+        },
+        "validation": {
+            "required": "Ce champ est obligatoire.",
+            "number": "La valeur doit être un nombre valide.",
+            "date": "La valeur doit être une date valide.",
+            "dropdown": "La valeur doit correspondre à une option de la liste."
+        },
+        "confirm": {
+            "overwrite": "Un modèle nommé \"{{fileName}}\" existe déjà dans /{{folder}}. Voulez-vous l'écraser ?"
+        },
+        "success": {
+            "template_library_updated": "Bibliothèque de modèles mise à jour : {{path}}"
+        },
+        "errors": {
+            "only_docx": "Seuls les fichiers .docx sont pris en charge.",
+            "load_preview_failed": "Échec du chargement de l'aperçu du modèle. Veuillez essayer un autre fichier.",
+            "load_saved_failed": "Impossible de charger le modèle enregistré.",
+            "upload_before_save": "Téléversez un modèle avant d'enregistrer.",
+            "template_name_required": "Le nom du modèle est requis.",
+            "save_locked_failed": "Impossible d'enregistrer le modèle verrouillé.",
+            "delete_locked_failed": "Impossible de supprimer le modèle verrouillé.",
+            "select_text_first": "Sélectionnez d'abord du texte dans l'aperçu.",
+            "placeholder_exists": "Un champ avec cette clé existe déjà.",
+            "sign_in_preview": "Vous devez être connecté pour générer un aperçu haute fidélité.",
+            "fix_validation_preview": "Veuillez corriger les erreurs de validation des champs avant l'aperçu.",
+            "preview_failed": "Impossible de générer l'aperçu avec les valeurs des champs.",
+            "sign_in_generate": "Vous devez être connecté pour générer un document mis à jour.",
+            "fix_validation_generate": "Veuillez corriger les erreurs de validation des champs.",
+            "download_failed": "Impossible de télécharger le fichier mis à jour.",
+            "update_templates_failed": "Impossible de mettre à jour la bibliothèque /templates."
         }
     },
     "Admin": {
