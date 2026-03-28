@@ -172,8 +172,19 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
     // Save selection before window.prompt steals editor focus and clears the selection
     const { from, to } = editor.state.selection;
     const url = window.prompt("Enter URL:");
-    if (url) {
-      const href = url.match(/^https?:\/\//) ? url : `https://${url}`;
+    if (!url) return;
+    const href = url.match(/^https?:\/\//) ? url : `https://${url}`;
+    if (from === to) {
+      // No text selected — insert the URL as plain text, select it, then apply the link mark
+      editor.chain()
+        .focus()
+        .setTextSelection({ from, to })
+        .insertContent(href)
+        .setTextSelection({ from, to: from + href.length })
+        .setLink({ href })
+        .run();
+    } else {
+      // Apply link to selected text
       editor.chain().focus().setTextSelection({ from, to }).setLink({ href }).run();
     }
   };
