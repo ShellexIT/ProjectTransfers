@@ -105,8 +105,8 @@
   margin: 8px 0;
 }
 
-.tiptap a.tiptap-link { color: hsl(var(--primary)); text-decoration: underline; cursor: pointer; }
-.tiptap a.tiptap-link:hover { opacity: 0.8; }
+.tiptap a.tiptap-link { color: #0000EE; text-decoration: underline; cursor: pointer; }
+.tiptap a.tiptap-link:hover { color: #0000EE; opacity: 0.8; }
 
 .ProseMirror-selectednode .placeholder-chip,
 .tiptap .ProseMirror-selectednode {
