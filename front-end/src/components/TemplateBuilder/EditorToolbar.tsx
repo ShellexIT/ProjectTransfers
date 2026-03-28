@@ -169,8 +169,13 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   };
 
   const addLink = () => {
+    // Save selection before window.prompt steals editor focus and clears the selection
+    const { from, to } = editor.state.selection;
     const url = window.prompt("Enter URL:");
-    if (url) editor.chain().focus().setLink({ href: url }).run();
+    if (url) {
+      const href = url.match(/^https?:\/\//) ? url : `https://${url}`;
+      editor.chain().focus().setTextSelection({ from, to }).setLink({ href }).run();
+    }
   };
 
   return (
