@@ -105,8 +105,10 @@
   margin: 8px 0;
 }
 
-.tiptap a.tiptap-link { color: #0000EE; text-decoration: underline; cursor: pointer; }
-.tiptap a.tiptap-link:hover { color: #0000EE; opacity: 0.8; }
+.tiptap a, .tiptap a.tiptap-link,
+.tiptap a span, .tiptap a.tiptap-link span { color: #0000EE !important; text-decoration: underline; cursor: pointer; }
+.tiptap a:hover, .tiptap a.tiptap-link:hover,
+.tiptap a:hover span, .tiptap a.tiptap-link:hover span { color: #0000EE !important; opacity: 0.8; }
 
 .ProseMirror-selectednode .placeholder-chip,
 .tiptap .ProseMirror-selectednode {
