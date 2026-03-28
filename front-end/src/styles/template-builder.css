@@ -10,6 +10,20 @@
 }
 
 
+/* Ensure the TipTap NodeViewWrapper for inline nodes doesn't break cursor positioning */
+.tiptap [data-node-view-wrapper] {
+  display: inline !important;
+  vertical-align: baseline;
+  line-height: inherit;
+}
+
+/* ProseMirror adds a trailing <br> after inline atoms to anchor the cursor, but it
+   causes the cursor to visually jump to the next line. Hide it when it directly
+   follows an inline NodeView — the chip itself keeps the line visible. */
+.tiptap span.react-renderer + br.ProseMirror-trailingBreak {
+  display: none;
+}
+
 .placeholder-chip {
   display: inline-flex;
   align-items: center;
