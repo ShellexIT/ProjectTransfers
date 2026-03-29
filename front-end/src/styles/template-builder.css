@@ -10,8 +10,9 @@
 }
 
 
-/* Ensure the TipTap NodeViewWrapper for inline nodes doesn't break cursor positioning */
-.tiptap [data-node-view-wrapper] {
+/* Ensure the TipTap NodeViewWrapper for INLINE nodes doesn't break cursor positioning.
+   Target only span wrappers (inline nodes like placeholders) — not div wrappers (block nodes like images). */
+.tiptap span[data-node-view-wrapper] {
   display: inline !important;
   vertical-align: baseline;
   line-height: inherit;
