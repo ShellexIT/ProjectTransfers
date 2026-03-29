@@ -239,14 +239,14 @@ export default function ShellexDashboard() {
                     recentDocuments.map((doc) => (
                       <div
                         key={doc.id}
-                        className="group flex items-center justify-between p-4 bg-card border dark:border-2 border-border rounded-lg"
+                        className="group flex items-center justify-between p-4 bg-card gap-4 border dark:border-2 border-border rounded-lg"
                       >
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-center min-w-0 gap-4 flex-1">
                           <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center group-hover:bg-primary/20 transition-colors">
                             <FileText className="w-5 h-5 text-primary" />
                           </div>
-                          <div>
-                            <p className="font-medium text-foreground group-hover:text-primary transition-colors">
+                          <div className="min-w-0">
+                            <p className="font-medium text-foreground truncate group-hover:text-primary transition-colors">
                               {doc.documentName}
                             </p>
                             <div className="flex items-center gap-2 text-xs text-muted-foreground mt-0.5">
@@ -258,14 +258,14 @@ export default function ShellexDashboard() {
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 shrink-0">
                           {doc.userId === userData.id ? (
                             <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400">
                               {t("Dashboard.recent.stored")}
                             </span>
                           ) :
                             (
-                              <span id="shared-badge" className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400"
+                              <span id="shared-badge" className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400 whitespace-nowrap shrink-0"
                               >Shared with Me</span>
                             )}
                         </div>
