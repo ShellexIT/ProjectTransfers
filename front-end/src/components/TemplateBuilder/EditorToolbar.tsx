@@ -1,5 +1,6 @@
 // components/TemplateBuilder/EditorToolbar.tsx
-import { useState, useRef, type ChangeEvent, type ReactNode } from "react";
+import { useState, type ChangeEvent, type ReactNode } from "react";
+import { handleToolbarImageUpload } from "./ImageUploadExtension";
 import { useEditorState, type Editor } from "@tiptap/react";
 import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
@@ -88,7 +89,6 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
   const [showHighlightMenu, setShowHighlightMenu] = useState(false);
   const [showTableMenu, setShowTableMenu] = useState(false);
   const [tableHover, setTableHover] = useState<[number, number]>([0, 0]);
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const TABLE_GRID_SIZE = 8; // max grid dimensions for the picker
 
   const editorState = useEditorState({
@@ -157,20 +157,30 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
 
   const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
-    if (!file || !editor) return;
-    import("../../api/templateImageApi").then(({ uploadTemplateImage }) => {
-      const baseUrl = "";
-      uploadTemplateImage(file).then((result) => {
-        const fullUrl = result.url.startsWith("http") ? result.url : `${baseUrl}${result.url}`;
-        editor.chain().focus().setImage({ src: fullUrl }).run();
-      });
-    });
     event.target.value = "";
+    if (!file || !editor) return;
+    handleToolbarImageUpload(file, editor);
   };
 
   const addLink = () => {
+    // Save selection before window.prompt steals editor focus and clears the selection
+    const { from, to } = editor.state.selection;
     const url = window.prompt("Enter URL:");
-    if (url) editor.chain().focus().setLink({ href: url }).run();
+    if (!url) return;
+    const href = url.match(/^https?:\/\//) ? url : `https://${url}`;
+    if (from === to) {
+      // No text selected — insert the URL as plain text, select it, then apply the link mark
+      editor.chain()
+        .focus()
+        .setTextSelection({ from, to })
+        .insertContent(href)
+        .setTextSelection({ from, to: from + href.length })
+        .setLink({ href })
+        .run();
+    } else {
+      // Apply link to selected text
+      editor.chain().focus().setTextSelection({ from, to }).setLink({ href }).run();
+    }
   };
 
   return (
@@ -335,10 +345,13 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
       <ToolbarButton onClick={addLink} isActive={editorState?.isLink ?? false} title="Insert Link">
         <Link className="w-4 h-4" />
       </ToolbarButton>
-      <ToolbarButton onClick={() => fileInputRef.current?.click()} title="Insert Image">
+      <label
+        title="Insert Image"
+        className="p-1.5 rounded transition-colors text-muted-foreground hover:bg-muted hover:text-foreground cursor-pointer"
+      >
         <Image className="w-4 h-4" />
-      </ToolbarButton>
-      <input ref={fileInputRef} type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+        <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+      </label>
 
       <div className="relative">
         <button type="button" onClick={() => toggleMenu("table")} className="p-1.5 rounded hover:bg-muted transition-colors text-muted-foreground hover:text-foreground" title="Table">

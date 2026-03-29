@@ -28,9 +28,7 @@ export async function uploadTemplateImage(file: File): Promise<ImageUploadResult
   const formData = new FormData();
   formData.append("image", file);
 
-  const res = await api.post("/templates/images/upload", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
+  const res = await api.post("/templates/images/upload", formData);
 
   return res.data;
 }

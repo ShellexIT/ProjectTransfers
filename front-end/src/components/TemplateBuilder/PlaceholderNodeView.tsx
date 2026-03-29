@@ -51,7 +51,7 @@ export default function PlaceholderNodeView({ node, selected }: NodeViewProps) {
   const iconPath = FIELD_TYPE_ICONS[fieldType] || FIELD_TYPE_ICONS.text;
 
   return (
-    <NodeViewWrapper as="span" className="inline">
+    <NodeViewWrapper as="span">
       <span
         contentEditable={false}
         style={{

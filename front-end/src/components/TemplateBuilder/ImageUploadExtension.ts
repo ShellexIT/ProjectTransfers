@@ -15,6 +15,30 @@ import { uploadTemplateImage } from "../../api/templateImageApi";
 const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "image/svg+xml"];
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
 
+function insertImageNode(editor: any, src: string, alt: string, insertPos?: number) {
+  const imageType = editor.state.schema.nodes['image'];
+  if (!imageType) {
+    console.error("Image node type not found in schema");
+    return;
+  }
+  const imageNode = imageType.create({ src, alt });
+
+  // Use a TipTap chain so focus + insertion happen in one coordinated step.
+  // .command() receives the state *after* focus has restored the selection,
+  // and replaceSelectionWith correctly splits a paragraph to fit a block node.
+  if (insertPos !== undefined) {
+    editor.chain().focus().command(({ tr }: any) => {
+      tr.insert(insertPos, imageNode);
+      return true;
+    }).run();
+  } else {
+    editor.chain().focus().command(({ tr }: any) => {
+      tr.replaceSelectionWith(imageNode);
+      return true;
+    }).run();
+  }
+}
+
 async function handleImageUpload(
   file: File,
   editor: any,
@@ -30,59 +54,16 @@ async function handleImageUpload(
     return;
   }
 
-  // Show a temporary placeholder while uploading
-  const placeholderSrc = URL.createObjectURL(file);
-
-  // Insert temporary image immediately for visual feedback
-  if (pos !== undefined) {
-    editor.chain().focus().insertContentAt(pos, {
-      type: "image",
-      attrs: { src: placeholderSrc, alt: "Uploading..." },
-    }).run();
-  } else {
-    editor.chain().focus().setImage({ src: placeholderSrc, alt: "Uploading..." }).run();
-  }
+  // Capture insertion position before the async upload (cursor may move after await)
+  const insertPos = pos ?? editor.state.selection.from;
 
   try {
-    // Upload to backend → get permanent URL
     const result = await uploadTemplateImage(file);
-
-    // Build the full URL (relative → absolute for the editor)
-    const baseUrl = "";
-    const fullUrl = result.url.startsWith("http") ? result.url : `${baseUrl}${result.url}`;
-
-    // Replace the placeholder with the real URL
-    const { doc, tr } = editor.state;
-    doc.descendants((node: any, nodePos: number) => {
-      if (node.type.name === "image" && node.attrs.src === placeholderSrc) {
-        tr.setNodeMarkup(nodePos, undefined, {
-          ...node.attrs,
-          src: fullUrl,
-          alt: file.name || "",
-        });
-        return false; // stop traversal
-      }
-    });
-
-    editor.view.dispatch(tr);
-    URL.revokeObjectURL(placeholderSrc);
-
-    console.log(
-      `Image uploaded: ${result.filename} (${result.compressionRatio} smaller)`
-    );
+    const fullUrl = result.url.startsWith("http") ? result.url : result.url;
+    insertImageNode(editor, fullUrl, file.name || "", insertPos);
+    console.log(`Image uploaded: ${result.filename} (${result.compressionRatio} smaller)`);
   } catch (error) {
     console.error("Image upload failed:", error);
-
-    // Remove the placeholder image on failure
-    const { doc, tr } = editor.state;
-    doc.descendants((node: any, nodePos: number) => {
-      if (node.type.name === "image" && node.attrs.src === placeholderSrc) {
-        tr.delete(nodePos, nodePos + node.nodeSize);
-        return false;
-      }
-    });
-    editor.view.dispatch(tr);
-    URL.revokeObjectURL(placeholderSrc);
   }
 }
 
@@ -109,7 +90,6 @@ export const ImageUploadExtension = Extension.create({
 
             event.preventDefault();
 
-            // Get drop position
             const pos = view.posAtCoords({
               left: event.clientX,
               top: event.clientY,
