@@ -23,3 +23,6 @@ coverage.*
 .vscode/
 
 .DS_STORE
+
+# ignore files created in load testing
+sharedFiles/load-test-*

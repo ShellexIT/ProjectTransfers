@@ -1,5 +1,7 @@
 # To run this container: 
-# 1. Run the project: 'docker compose --profile dev up --build -d'
+# 1. Run the project: 
+#           in DEV: 'docker compose --profile dev up --build -d' OR
+#           in STAGING: 'docker compose --profile staging up --build -d'
 # 2. Run the test: 'docker compose -f docker-compose.load-test.yml up --abort-on-container-exit' (more detailed outputs)
 #               or 'docker compose -f docker-compose.load-test.yml run --rm sda-load-testing' 
 #          --> if the tests did not run succesfuly, run : 'docker compose exec sda-back-end find /sharedFiles -name "load-test-template-*.docx" -delete' for the cleanup
