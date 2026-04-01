@@ -3,16 +3,18 @@ import {check} from 'k6';
 
 const BASE_URL = __ENV.BASE_URL_BACKEND  || 'http://sda-back-end:3000/api/auth';
 
-export function login() {
-        const res = http.post( `${BASE_URL}/login`,
-        JSON.stringify({
-            email: 'test@local',
-            password: 'localpass'
-        }),
-        {headers: {
-            'Content-Type': 'application/json',
-            'x-load-testing': true,
-        }}
+export function login(jar) {
+    const params = jar ? {jar} : {};
+    const res = http.post( 
+        `${BASE_URL}/login`,
+        JSON.stringify({ email: 'test@local', password: 'localpass' }),
+        {   
+            headers: {
+                'Content-Type': 'application/json',
+                'x-load-testing': true,
+            },
+            ...params
+        }
     )
         return check (res, 
         {

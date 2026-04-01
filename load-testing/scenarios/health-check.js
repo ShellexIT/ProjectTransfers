@@ -3,12 +3,6 @@
 import http from 'k6/http';
 import { check, sleep} from 'k6';
 
-export const options = {
-    vus: 3, // 3 virtual users 
-    duration : '10s',
-};
-
-
 export function run () {
     const res = http.get('http://sda-back-end:3000/health');
 
