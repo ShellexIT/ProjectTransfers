@@ -123,14 +123,14 @@ const DocumentList: React.FC<DocumentListProps> = ({
     } else {
       // Root level
       if (activeTab === 'archived') {
-        // Only root-level archived docs (no parentId = default project)
-        locationDocs = tabDocs.filter(doc => doc.type === 'document' && !doc.parentId);
+        // Only root-level archived docs (no parentId = default project) or shared docs
+        locationDocs = tabDocs.filter(doc => doc.type === 'document' && (!doc.parentId || (doc as any).permission === 'viewer'));
       } else if (activeTab === 'shared') {
         locationDocs = tabDocs.filter(doc => doc.type === 'document');
       } else {
         // 'all' and 'active': synthetic folder rows + root-level docs
         const folders = documents.filter(doc => doc.type === 'folder');
-        const rootDocs = tabDocs.filter(doc => doc.type === 'document' && !doc.parentId);
+        const rootDocs = tabDocs.filter(doc => doc.type === 'document' && (!doc.parentId || (doc as any).permission === 'viewer'));
         locationDocs = [...folders, ...rootDocs];
       }
     }
