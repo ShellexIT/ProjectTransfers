@@ -7,121 +7,160 @@ import { useLanguageContext } from "../../context/LanguageContext";
 import { useAuthContext } from "../../context/authContext";
 import { useAvatar } from "../../context/avatarContext";
 import LogoutConfirmModal from "./LogoutConfirmModal";
+import shellexLogo from "../../assets/favicon.png";
 
+/* ─────────────────────────────────────────────
+   ShellexLogo
+   Uses the real PNG asset inside a clean
+   container that works in both light + dark.
+───────────────────────────────────────────── */
 function ShellexLogo({ onClick }: { onClick: () => void }) {
   return (
     <button
       onClick={onClick}
-      className="group flex items-center gap-2.5 focus:outline-none"
+      className="flex-shrink-0 rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
       aria-label="Go to dashboard"
     >
       <div
-        className="relative w-9 h-9 rounded-lg flex items-center justify-center overflow-hidden"
-        style={{
-          background: "var(--primary)",
-          boxShadow: "0 2px 8px oklch(0.6198 0.1098 99.6696 / 0.3)",
-        }}
+        className="w-[34px] h-[34px] rounded-lg overflow-hidden block"
+        style={{ border: "1px solid var(--border)" }}
       >
-        {/* Decorative diagonal sheen */}
-        <div
-          className="absolute inset-0 opacity-20"
-          style={{
-            background:
-              "linear-gradient(135deg, transparent 40%, rgba(255,255,255,0.4) 50%, transparent 60%)",
-          }}
+        <img
+          src={shellexLogo}
+          alt="Shellex"
+          className="w-full h-full object-cover block select-none"
+          draggable={false}
         />
-        <span
-          className="relative text-base font-bold tracking-tight"
-          style={{
-            color: "var(--primary-foreground)",
-            fontFamily: "var(--font-mono)",
-          }}
-        >
-          Sx
-        </span>
       </div>
     </button>
   );
 }
 
+/* ─────────────────────────────────────────────
+   IconButton
+   Reusable header action button — CSS-only
+   hover, no inline mouse handlers anywhere.
+───────────────────────────────────────────── */
+type IconButtonVariant = "default" | "destructive";
+
+function IconButton({
+  onClick,
+  title,
+  variant = "default",
+  children,
+}: {
+  onClick: () => void;
+  title: string;
+  variant?: IconButtonVariant;
+  children: React.ReactNode;
+}) {
+  const base =
+    "relative w-[32px] h-[32px] rounded-lg flex items-center justify-center transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 focus-visible:ring-offset-background";
+
+  const variants: Record<IconButtonVariant, string> = {
+    default:
+      "text-muted-foreground hover:bg-muted hover:text-foreground",
+    destructive:
+      "text-muted-foreground hover:bg-destructive/10 hover:text-destructive",
+  };
+
+  return (
+    <button
+      onClick={onClick}
+      title={title}
+      aria-label={title}
+      className={`${base} ${variants[variant]}`}
+    >
+      {children}
+    </button>
+  );
+}
+
+/* ─────────────────────────────────────────────
+   getInitials helper
+───────────────────────────────────────────── */
+function getInitials(username?: string): string {
+  if (!username?.trim()) return "?";
+  const parts = username.trim().split(" ").filter(Boolean);
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+}
+
+/* ─────────────────────────────────────────────
+   Header
+───────────────────────────────────────────── */
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
+
   const navigate = useNavigate();
   const { t } = useLanguageContext();
   const { user } = useAuthContext();
-  const { avatarUrl, isLoading } = useAvatar();
-
+  const { avatarUrl, isLoading: avatarLoading } = useAvatar();
 
   const handleLogout = async () => {
+    setLogoutLoading(true);
+    setLogoutError(false);
     try {
       await logoutUser();
       navigate("/login");
     } catch (error) {
       console.error("Logout failed:", error);
-    }
-  };
-
-  const handleHome = () => {
-    navigate("/dashboard");
-  };
-
-  const openSettingsModal = () => {
-    setSettingsOpen(true);
-  };
-
-  const handleHelpClick = () => {
-    navigate("/help");
-  };
-
-  const getInitials = () => {
-    if (!user?.username) return "SA";
-    const nameParts = user.username.trim().split(" ");
-    if (nameParts.length === 1) {
-      return nameParts[0].charAt(0).toUpperCase();
-    } else {
-      return (
-        nameParts[0].charAt(0) + nameParts[nameParts.length - 1].charAt(0)
-      ).toUpperCase();
+      setLogoutError(true);
+      setLogoutLoading(false);
     }
   };
 
   return (
     <>
-      <header
-        className="border-b bg-background"
-        style={{
-          borderColor: "var(--border)",
-          backdropFilter: "blur(12px)",
-        }}
-      >
-        <div className="w-full px-6 py-3 flex items-center justify-between">
-          {/* Left: Logo + Breadcrumb */}
-          <div className="flex items-center gap-3">
-            <ShellexLogo onClick={handleHome} />
+      {/* ── Header bar ───────────────────────────────── */}
+      <header className="relative border-b bg-background" style={{ borderColor: "var(--border)" }}>
 
-            <div className="flex flex-col justify-center" style={{ minHeight: "2.25rem" }}>
-              {/* Breadcrumb */}
-              <div className="flex items-center gap-1">
-                <span
-                  className="text-lg font-semibold tracking-tight cursor-pointer hover:opacity-80 transition-opacity"
+        {/* Brand accent line — olive gradient bleeding under the border.
+            Subtle but gives the header a signature finish. */}
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 left-0 right-0 h-px pointer-events-none"
+          style={{
+            background:
+              "linear-gradient(90deg, transparent 0%, var(--action-primary) 20%, color-mix(in oklch, var(--action-primary) 40%, transparent) 55%, transparent 100%)",
+            opacity: 0.55,
+          }}
+        />
+
+        <div className="w-full px-6 flex items-center justify-between" style={{ height: "56px" }}>
+
+          {/* ── Left: Logo + Breadcrumb ─────────────────── */}
+          <div className="flex items-center gap-3">
+            <ShellexLogo onClick={() => navigate("/dashboard")} />
+
+            <div className="flex flex-col justify-center gap-0">
+              {/* Breadcrumb row */}
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => navigate("/dashboard")}
+                  className="text-[15px] font-bold tracking-tight leading-none transition-opacity hover:opacity-70 focus:outline-none focus-visible:underline"
                   style={{
                     color: "var(--foreground)",
                     fontFamily: "var(--font-sans)",
+                    letterSpacing: "-0.025em",
                   }}
-                  onClick={handleHome}
                 >
                   Shellex
-                </span>
+                </button>
+
                 {location && (
                   <>
-                    <ChevronRight
-                      className="w-3.5 h-3.5 mx-0.5"
-                      style={{ color: "var(--muted-foreground)" }}
-                      strokeWidth={2}
-                    />
                     <span
-                      className="text-sm font-medium"
+                      className="text-[13px] leading-none select-none"
+                      style={{ color: "var(--border)", fontWeight: 300 }}
+                    >
+                      /
+                    </span>
+                    <span
+                      className="text-[12.5px] font-medium leading-none"
                       style={{
                         color: "var(--muted-foreground)",
                         fontFamily: "var(--font-sans)",
@@ -135,119 +174,82 @@ export default function Header({ location }: { location?: string }) {
 
               {/* Subtitle */}
               <p
-                className="text-xs leading-tight mt-0.5"
+                className="text-[10px] leading-none mt-[5px]"
                 style={{
                   color: "var(--muted-foreground)",
                   fontFamily: "var(--font-sans)",
-                  letterSpacing: "0.01em",
+                  letterSpacing: "0.015em",
+                  opacity: 0.7,
                 }}
               >
                 {t("Header.title")}
               </p>
             </div>
           </div>
-          {/* Right: Actions */}
-          <div className="flex items-center gap-1">
+
+          {/* ── Right: Actions ──────────────────────────── */}
+          <div className="flex items-center gap-0.5">
+
             {/* Help */}
-            <button
-              className="relative p-2 rounded-lg transition-all duration-200"
-              onClick={handleHelpClick}
-              title="Help & Walkthrough"
-              style={{ color: "var(--muted-foreground)" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = "var(--muted)";
-                e.currentTarget.style.color = "var(--foreground)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "transparent";
-                e.currentTarget.style.color = "var(--muted-foreground)";
-              }}
-            >
-              <HelpCircle className="w-[1.125rem] h-[1.125rem]" strokeWidth={1.75} />
-            </button>
+            <IconButton onClick={() => navigate("/help")} title="Help & Walkthrough">
+              <HelpCircle className="w-[15px] h-[15px]" strokeWidth={1.8} />
+            </IconButton>
 
             {/* Settings */}
-            <button
-              className="relative p-2 rounded-lg transition-all duration-200"
-              onClick={openSettingsModal}
-              title="Settings"
-              style={{ color: "var(--muted-foreground)" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor = "var(--muted)";
-                e.currentTarget.style.color = "var(--foreground)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "transparent";
-                e.currentTarget.style.color = "var(--muted-foreground)";
-              }}
-            >
-              <Settings className="w-[1.125rem] h-[1.125rem]" strokeWidth={1.75} />
-            </button>
+            <IconButton onClick={() => setSettingsOpen(true)} title="Settings">
+              <Settings className="w-[15px] h-[15px]" strokeWidth={1.8} />
+            </IconButton>
 
             {/* Logout */}
-            <button
+            <IconButton
               onClick={() => setLogoutOpen(true)}
-              className="relative p-2 rounded-lg transition-all duration-200"
               title="Logout"
-              style={{ color: "var(--muted-foreground)" }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.backgroundColor =
-                  "oklch(0.5800 0.2202 24.9604 / 0.1)";
-                e.currentTarget.style.color = "var(--destructive)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.backgroundColor = "transparent";
-                e.currentTarget.style.color = "var(--muted-foreground)";
-              }}
+              variant="destructive"
             >
-              <LogOut className="w-[1.125rem] h-[1.125rem]" strokeWidth={1.75} />
-            </button>
+              <LogOut className="w-[15px] h-[15px]" strokeWidth={1.8} />
+            </IconButton>
 
             {/* Divider */}
             <div
-              className="w-px h-6 mx-2"
+              className="w-px h-[18px] mx-[6px] flex-shrink-0"
               style={{ backgroundColor: "var(--border)" }}
+              aria-hidden="true"
             />
 
-            {/* Avatar with loading state */}
+            {/* Avatar */}
             <button
               onClick={() => navigate("/profile")}
-              className="relative rounded-full transition-all duration-200 focus:outline-none"
-              style={{
-                boxShadow: "0 0 0 2px var(--card), 0 0 0 3px var(--border)",
-              }}
-              onMouseEnter={(e) => {
-                e.currentTarget.style.boxShadow =
-                  "0 0 0 2px var(--card), 0 0 0 3px var(--primary)";
-              }}
-              onMouseLeave={(e) => {
-                e.currentTarget.style.boxShadow =
-                  "0 0 0 2px var(--card), 0 0 0 3px var(--border)";
-              }}
               title={user?.username || "Profile"}
+              aria-label={`Go to profile — ${user?.username ?? "user"}`}
+              className="relative rounded-full flex-shrink-0 focus:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background group"
             >
               <div
-                className="w-8 h-8 rounded-full overflow-hidden flex items-center justify-center"
-                style={{ background: "var(--primary)" }}
+                className="w-[30px] h-[30px] rounded-full overflow-hidden flex items-center justify-content-center transition-shadow duration-150"
+                style={{
+                  background: "var(--action-primary)",
+                  outline: "2px solid var(--background)",
+                  outlineOffset: "1.5px",
+                  boxShadow: "0 0 0 3.5px color-mix(in oklch, var(--action-primary) 30%, transparent)",
+                }}
               >
-                {isLoading ? (
-                  <div className="w-full h-full animate-pulse bg-primary/50" />
+                {avatarLoading ? (
+                  <div className="w-full h-full animate-pulse" style={{ background: "var(--action-primary)" }} />
                 ) : avatarUrl ? (
                   <img
                     src={avatarUrl}
-                    alt="Profile"
-                    className="w-full h-full object-cover"
+                    alt={user?.username ?? "Profile"}
+                    className="w-full h-full object-cover block"
+                    draggable={false}
                   />
                 ) : (
                   <span
-                    className="text-xs font-semibold"
+                    className="w-full h-full flex items-center justify-center text-[10.5px] font-bold tracking-wider select-none"
                     style={{
-                      color: "var(--primary-foreground)",
+                      color: "var(--action-primary-foreground)",
                       fontFamily: "var(--font-sans)",
-                      letterSpacing: "0.03em",
                     }}
                   >
-                    {getInitials()}
+                    {getInitials(user?.username)}
                   </span>
                 )}
               </div>
@@ -255,18 +257,28 @@ export default function Header({ location }: { location?: string }) {
           </div>
         </div>
       </header>
-      <div>
-        <SettingsModal
-          isOpen={settingsOpen}
-          onClose={() => setSettingsOpen(false)}
-        />
-      </div>
+
+      {/* ── Modals ───────────────────────────────────── */}
+      <SettingsModal
+        isOpen={settingsOpen}
+        onClose={() => setSettingsOpen(false)}
+      />
+
       <LogoutConfirmModal
         isOpen={logoutOpen}
-        onClose={() => setLogoutOpen(false)}
+        onClose={() => {
+          setLogoutOpen(false);
+          setLogoutError(false);
+        }}
         onConfirm={handleLogout}
+        loading={logoutLoading}
+        error={logoutError}
         title={t("Header.logout_confirm.title")}
-        message={t("Header.logout_confirm.message")}
+        message={
+          logoutError
+            ? t("Header.logout_confirm.error") ?? "Logout failed. Please try again."
+            : t("Header.logout_confirm.message")
+        }
         confirmLabel={t("Header.logout_confirm.confirm")}
         cancelLabel={t("Header.logout_confirm.cancel")}
       />

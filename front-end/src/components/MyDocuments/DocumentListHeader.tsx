@@ -1,5 +1,6 @@
 import React from 'react';
 import { useLanguageContext } from '../../context/LanguageContext';
+import { cn } from '../../lib/utils';
 
 export type ViewMode = 'list' | 'tile';
 
@@ -9,90 +10,58 @@ export interface DocumentListHeaderProps {
   onSelectAll?: () => void;
 }
 
+
 const DocumentListHeader: React.FC<DocumentListHeaderProps> = ({
   showCheckbox = false,
   allSelected = false,
-  onSelectAll
+  onSelectAll,
 }) => {
   const { t } = useLanguageContext();
-  
+
+  const headCell = 'bg-muted/40 text-muted-foreground text-xs font-semibold uppercase tracking-wide px-3 py-2.5 font-sans';
+
   return (
-    <div className="w-full h-10 bg-muted/30 px-6 sm:px-7 flex items-center mb-4">
-      {/* Select All Checkbox */}
+    <div className="w-full flex items-center border-b-2 border-border/60 mb-0 select-none">
+
+      {/* Checkbox */}
       {showCheckbox && (
-        <div className="w-8 mr-2 flex items-center justify-center">
+        <div className={cn(headCell, 'w-10 flex items-center justify-center')}>
           <input
             type="checkbox"
             checked={allSelected === true}
-            ref={(input) => {
-              if (input) {
-                input.indeterminate = allSelected === 'indeterminate';
-              }
-            }}
+            ref={(el) => { if (el) el.indeterminate = allSelected === 'indeterminate'; }}
             onChange={onSelectAll}
-            className="w-4 h-4 rounded border-border cursor-pointer accent-[#9B9A30]"
+            className="w-4 h-4 rounded cursor-pointer accent-[color:var(--tab-highlight)]"
             title={t('DocumentsPage.table.select_all')}
+            aria-label={t('DocumentsPage.table.select_all')}
           />
         </div>
       )}
-      
-      {/* File Name */}
-      <div className="flex-[2] px-6 min-w-0 ">
-        <span 
-          className="font-semibold text-base text-foreground block truncate" 
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          {t('DocumentsPage.table.name')}
-        </span>
+      {!showCheckbox && <div className={cn(headCell, 'w-10')} />}
+
+      <div className={cn(headCell, 'flex-[2] min-w-0 pl-6')}>
+        {t('DocumentsPage.table.name')}
       </div>
 
-      {/* File Type */}
-      <div className="flex-1 min-w-0 text-center">
-        <span 
-          className="font-semibold text-base text-foreground block truncate" 
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          {t('DocumentsPage.table.type')}
-        </span>
+      {/* Type */}
+      <div className={cn(headCell, 'flex-1 min-w-0 text-center')}>
+        {t('DocumentsPage.table.type')}
       </div>
 
-      {/* File Size */}
-      <div className="flex-1 min-w-0 text-center">
-        <span 
-          className="font-semibold text-base text-foreground block truncate" 
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          {t('DocumentsPage.table.size')}
-        </span>
+      <div className={cn(headCell, 'flex-1 min-w-0 text-center')}>
+        {t('DocumentsPage.table.size')}
       </div>
 
-      <div className="w-24 text-center">
-        <span
-          className="font-semibold text-base text-foreground block truncate"
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          {t('DocumentsPage.table.preview')}
-        </span>
+      <div className={cn(headCell, 'w-24 text-center')}>
+        {t('DocumentsPage.table.preview')}
       </div>
 
-      {/* Download */}
-      <div className="w-24 text-center">
-        <span
-          className="font-semibold text-base text-foreground block truncate"
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          {t('DocumentsPage.table.download')}
-        </span>
+      <div className={cn(headCell, 'w-24 text-center')}>
+        {t('DocumentsPage.table.download')}
       </div>
 
-      {/* Actions */}
-      <div className="w-24 text-center">
-        <span 
-          className="font-semibold text-base text-foreground block truncate" 
-          style={{ fontFamily: 'Inter, sans-serif' }}
-        >
-          {t('DocumentsPage.table.actions')}
-        </span>
+      <div className={cn(headCell, 'w-24 text-center')}>
+        {t('DocumentsPage.table.actions')}
       </div>
     </div>
   );

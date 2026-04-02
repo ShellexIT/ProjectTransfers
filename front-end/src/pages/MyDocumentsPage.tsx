@@ -8,25 +8,14 @@ const MyDocumentsPage: React.FC = () => {
   const { setUser } = useAuthContext();
 
   useEffect(() => {
-    if (userData) {
-      setUser(userData);
-    }
+    if (userData) setUser(userData);
   }, [userData, setUser]);
 
+  // Single wrapper — bg/color come from global CSS variables via Tailwind.
+  // Removed the empty sidebar placeholder div and duplicate inline styles.
   return (
-    <div
-      className="flex flex-row min-h-screen"
-      style={{ backgroundColor: 'var(--background)', color: 'var(--foreground)' }}
-    >
-      <div className="flex min-h-screen">
-      </div>
-
-      <div
-        className="flex-1 w-full min-h-screen min-w-0 overflow-x-auto"
-        style={{ backgroundColor: 'var(--background)', color: 'var(--foreground)' }}
-      >
-        <DocumentCreationWizard />
-      </div>
+    <div className="w-full min-h-screen bg-background text-foreground">
+      <DocumentCreationWizard />
     </div>
   );
 };

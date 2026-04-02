@@ -1,6 +1,8 @@
 import React from 'react';
+import { Search, X } from 'lucide-react';
 import type { FilterBarProps } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
+import { cn } from '../../lib/utils';
 import type { ViewMode } from './DocumentListHeader';
 
 interface FilterBarPropsWithActions extends FilterBarProps {
@@ -15,7 +17,14 @@ interface FilterBarPropsWithActions extends FilterBarProps {
   onViewModeChange?: (mode: ViewMode) => void;
 }
 
-const FilterBar: React.FC<FilterBarPropsWithActions> = ({
+const TABS = [
+  { key: 'all',      label: 'DocumentsPage.tabs.all' },
+  { key: 'active',   label: 'DocumentsPage.tabs.active' },
+  { key: 'archived', label: 'DocumentsPage.tabs.archived' },
+  { key: 'shared',   label: 'DocumentsPage.tabs.shared' },
+] as const;
+
+const FilterBar: React.FC<FilterBarPropsWithViewMode> = ({
   searchTerm,
   setSearchTerm,
   selectedFileType,
@@ -23,136 +32,114 @@ const FilterBar: React.FC<FilterBarPropsWithActions> = ({
   activeTab,
   setActiveTab,
   viewMode,
-  onViewModeChange
+  onViewModeChange,
 }) => {
   const { t } = useLanguageContext();
 
-  const isActive = 'border-b-2 border-blue-500 text-foreground bg-card';
-  const inactive = 'border-b-2 border-muted text-foreground hover:bg-muted';
-
   return (
-    <div className="w-full py-0.25 px-3 gap-3.25 flex flex-col sm:flex-row items-start sm:items-center justify-start mb-8">
-      {/* Filter Tabs Container */}
-      <div className="w-full sm:w-80 h-9 border-b border-border mb-2 sm:mb-0 sm:mr-6">
-        <div className="flex items-center h-full">
+    <div className="w-full flex flex-col sm:flex-row items-start sm:items-center gap-3 mb-6 font-sans">
+
+      {/* Tab pills */}
+      <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1 shrink-0">
+        {TABS.map(({ key, label }) => (
           <button
-            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'all'
-              ? isActive
-              : inactive
-              }`}
-            style={{ fontFamily: 'Inter, sans-serif' }}
-            onClick={() => setActiveTab('all')}
+            key={key}
+            onClick={() => setActiveTab(key as typeof activeTab)}
+            className={cn(
+              'px-3 py-1.5 rounded-md text-sm font-medium transition-all duration-200',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tab-highlight)]',
+              activeTab === key
+                ? 'bg-card text-[color:var(--tab-highlight)] shadow-sm'
+                : 'text-muted-foreground hover:text-foreground'
+            )}
           >
-            {t("DocumentsPage.tabs.all")}
+            {t(label)}
           </button>
-          <button
-            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'active'
-              ? isActive
-              : inactive
-              }`}
-            style={{ fontFamily: 'Inter, sans-serif' }}
-            onClick={() => setActiveTab('active')}
-          >
-            {t("DocumentsPage.tabs.active")}
-          </button>
-          <button
-            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'archived'
-              ? isActive
-              : inactive
-              }`}
-            style={{ fontFamily: 'Inter, sans-serif' }}
-            onClick={() => setActiveTab('archived')}
-          >
-            {t("DocumentsPage.tabs.archived")}
-          </button>
-          <button
-            className={`flex-1 h-9 rounded-tl rounded-tr py-1 px-3 font-normal text-base flex items-center justify-center transition-colors ${activeTab === 'shared'
-              ? isActive
-              : inactive
-              }`}
-            style={{ fontFamily: 'Inter, sans-serif' }}
-            onClick={() => setActiveTab('shared')}
-          >
-            {t("DocumentsPage.tabs.shared")}
-          </button>
-          
-        </div>
+        ))}
       </div>
 
-      {/* Search Input - Made wider */}
-      <div className="w-full sm:flex-1 max-w-lg sm:mr-6">
+      {/* Search */}
+      <div className="flex flex-1 items-center gap-2 bg-muted/40 border border-border rounded-lg px-3 py-1.5 focus-within:ring-2 focus-within:ring-[color:var(--tab-highlight)]/30 focus-within:border-[color:var(--tab-highlight)]/50 transition-all duration-200 min-w-0">
+        <Search
+          size={15}
+          className={cn(
+            'flex-shrink-0 transition-colors duration-150',
+            searchTerm ? 'text-[color:var(--tab-highlight)]' : 'text-muted-foreground'
+          )}
+        />
         <input
           type="text"
-          placeholder={t("DocumentsPage.search_placeholder")}
+          placeholder={t('DocumentsPage.search_placeholder')}
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="w-full h-9 rounded-lg border border-border bg-card px-4 py-3 text-foreground text-base opacity-90 focus:outline-none focus:ring-2 focus:ring-ring focus:border-transparent placeholder:text-muted-foreground"
-          style={{ fontFamily: 'Inter, sans-serif' }}
+          className="w-full bg-transparent outline-none text-sm text-foreground placeholder:text-muted-foreground/60"
         />
+        {searchTerm && (
+          <button
+            onClick={() => setSearchTerm('')}
+            aria-label="Clear search"
+            className="text-muted-foreground hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tab-highlight)] rounded"
+          >
+            <X size={14} />
+          </button>
+        )}
       </div>
 
-      {/* File Types Dropdown */}
+      {/* File type filter */}
       <select
         value={selectedFileType}
         onChange={(e) => setSelectedFileType(e.target.value)}
-        className="w-full sm:w-42 h-9 rounded-lg border border-border bg-card py-1.25 px-4 font-normal text-base text-foreground focus:outline-none focus:ring-2 focus:ring-ring mr-6"
-        style={{ fontFamily: 'Inter, sans-serif' }}
+        className="h-9 rounded-lg border border-border bg-card px-3 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-[color:var(--tab-highlight)]/40 focus:border-[color:var(--tab-highlight)]/50 transition-all duration-200 shrink-0"
       >
-        <option value="">{t("DocumentsPage.filters.all")}</option>
-        <option value="docx">{t("DocumentsPage.filters.documents")}</option>
-        <option value="folder">{t("DocumentsPage.filters.folders")}</option>
+        <option value="">{t('DocumentsPage.filters.all')}</option>
+        <option value="docx">{t('DocumentsPage.filters.documents')}</option>
+        <option value="folder">{t('DocumentsPage.filters.folders')}</option>
       </select>
 
-      {/* View Toggle Buttons */}
+      {/* View toggle */}
       {viewMode && onViewModeChange && (
-        <div className="flex items-center gap-1 bg-muted rounded-md p-1">
+        <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1 shrink-0">
           <button
             onClick={() => onViewModeChange('list')}
-            className={`p-1.5 rounded transition-colors ${viewMode === 'list'
-                ? 'bg-card text-foreground shadow-sm'
+            title="List view"
+            className={cn(
+              'p-1.5 rounded-md transition-all duration-200',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tab-highlight)]',
+              viewMode === 'list'
+                ? 'bg-card text-[color:var(--tab-highlight)] shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
-              }`}
-            title="List View"
+            )}
           >
             <ListIcon />
           </button>
           <button
             onClick={() => onViewModeChange('tile')}
-            className={`p-1.5 rounded transition-colors ${viewMode === 'tile'
-                ? 'bg-card text-foreground shadow-sm'
+            title="Tile view"
+            className={cn(
+              'p-1.5 rounded-md transition-all duration-200',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tab-highlight)]',
+              viewMode === 'tile'
+                ? 'bg-card text-[color:var(--tab-highlight)] shadow-sm'
                 : 'text-muted-foreground hover:text-foreground'
-              }`}
-            title="Tile View"
+            )}
           >
             <GridIcon />
           </button>
         </div>
       )}
-
     </div>
   );
 };
 
-// View Toggle Icons
 const ListIcon: React.FC = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M4 6h16M4 12h16M4 18h16"
-    />
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
   </svg>
 );
 
 const GridIcon: React.FC = () => (
-  <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-    <path
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-      d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"
-    />
+  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
   </svg>
 );
 
