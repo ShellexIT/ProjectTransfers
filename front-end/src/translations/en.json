@@ -437,6 +437,9 @@
             "subtext": "Specify a subfolder path if you want to organize templates "
         },
         "upload_button": "Upload Template(s)",
+        "upload_count_button": "Upload {{count}} Templates",
+        "upload_success": "Successfully uploaded {{count}} template(s)!",
+        "uploaded_status": "Uploaded",
         "upload_instructions": {
             "title": "Upload Instructions",
             "instructions": [

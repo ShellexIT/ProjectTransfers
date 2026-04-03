@@ -420,12 +420,12 @@
         }
     },
     "UploadPage": {
-        "location": "Télécharger un Modèle",
-        "title": "Télécharger des Fichiers de Modèle",
+        "location": "Téléverser un Modèle",
+        "title": "Téléverser des Fichiers de Modèle",
         "clear_all": "Tout Effacer",
         "files_selected": "{{count}} fichier(s) sélectionné(s)",
         "add_more_files": "Ajouter Plus de Fichiers",
-        "uploading": "Téléchargement en cours...",
+        "uploading": "Téléversement en cours...",
         "drag_drop": {
             "main": "Glissez et déposez vos fichiers ici, ou clickez pour parcourir",
             "subtitle": "Fichiers .docx et .docx supportés jusqu'à 50MB",
@@ -436,14 +436,17 @@
             "placeholder": "Ex: invoices/2024",
             "subtext": "Spécifiez un chemin de sous-dossier si vous souhaitez organiser vos modèles dans des dossiers spécifiques."
         },
-        "upload_button": "Télécharger le(s) Modèle(s)",
+        "upload_button": "Téléverser le(s) Modèle(s)",
+        "upload_count_button": "Téléverser {{count}} Modèles",
+        "upload_success": "{{count}} modèle(s) téléversé(s) avec succès !",
+        "uploaded_status": "Téléversé",
         "upload_instructions": {
-            "title": "Instructions de Téléchargement",
+            "title": "Instructions de Téléversement",
             "instructions": [
                 "Seuls les documents Word et les feuilles de calcul Excel sont pris en charge.",
                 "La taille maximale du fichier est de 50 Mo",
                 "Vous pouvez spécifier le chemin d'un sous-dossier",
-                "Téléchargements multiples pris en charge",
+                "Téléversements multiples pris en charge",
                 "Les modèles deviennent disponibles sur la page Modèles"
             ]
         },
@@ -492,7 +495,7 @@
         "dashboard": "Tableau de bord",
         "templates": "Modèles",
         "documents": "Mes Documents",
-        "upload": "Télécharger un Modèle",
+        "upload": "Téléverser un Modèle",
         "theme_toggle": {
             "light": "Mode Clair",
             "dark": "Mode Sombre"
