@@ -164,25 +164,59 @@ export class DocumentRepository {
   }
 
   public async deleteDocument(id: number, userId: number): Promise<Document | null> {
-    const query = `
-      DELETE 
-      FROM "document"
-      WHERE id = $1 AND user_id = $2
-      RETURNING id, user_id, document_name, mime_type, file_size, created_at
-    `;
+    const ownerCheck = await this.pool.query(
+      'SELECT id, document_name, mime_type, file_size, created_at FROM "document" WHERE id = $1 AND user_id = $2',
+      [id, userId]
+    );
 
-    const result = await this.pool.query(query, [id, userId]);
-    if (result.rows.length === 0) return null;
+    if (ownerCheck.rows.length > 0) {
+      const query = `
+        DELETE 
+        FROM "document"
+        WHERE id = $1 AND user_id = $2
+        RETURNING id, user_id, document_name, mime_type, file_size, created_at
+      `;
 
-    const row = result.rows[0];
-    return {
-      id: row.id,
-      userId: row.user_id,
-      documentName: row.document_name,
-      mimeType: row.mime_type,
-      fileSize: row.file_size,
-      createdAt: row.created_at
+      const result = await this.pool.query(query, [id, userId]);
+      if (result.rows.length === 0) return null;
+
+      const row = result.rows[0];
+      return {
+        id: row.id,
+        userId: row.user_id,
+        documentName: row.document_name,
+        mimeType: row.mime_type,
+        fileSize: row.file_size,
+        createdAt: row.created_at
+      };
+    } else {
+      const shareCheck = await this.pool.query(
+        `SELECT d.id, d.document_name, d.mime_type, d.file_size, d.created_at
+         FROM "document_share" ds
+         JOIN "document" d ON ds.document_id = d.id
+         WHERE ds.document_id = $1 AND ds.shared_with_user_id = $2`,
+        [id, userId]
+      );
+
+      if (shareCheck.rows.length > 0) {
+        await this.pool.query(
+          'DELETE FROM "document_share" WHERE document_id = $1 AND shared_with_user_id = $2',
+          [id, userId]
+        );
+        
+        const row = shareCheck.rows[0];
+        return {
+          id: row.id,
+          userId: userId,
+          documentName: row.document_name,
+          mimeType: row.mime_type,
+          fileSize: row.file_size,
+          createdAt: row.created_at
+        };
+      }
     }
+
+    return null;
   }
 
   // Archive-related methods
