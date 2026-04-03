@@ -104,15 +104,12 @@ export class DocumentRepository {
           WHEN d.user_id = $1 THEN 'owner'
           ELSE ds.permission
         END as permission,
-        CASE 
-          WHEN d.user_id = $1 THEN d.created_at
-          ELSE ds.shared_at
-        END as sort_date
+        d.created_at as sort_date
       FROM "document" d
       LEFT JOIN "document_share" ds ON d.id = ds.document_id AND ds.shared_with_user_id = $1
       WHERE (d.user_id = $1 OR ds.shared_with_user_id = $1) 
         AND d.archived = FALSE
-      ORDER BY sort_date DESC
+      ORDER BY d.created_at DESC
     `;
 
     const params = [userId];
@@ -372,7 +369,7 @@ export class DocumentRepository {
       FROM "document" d
       INNER JOIN "document_share" ds ON d.id = ds.document_id
       WHERE ds.shared_with_user_id = $1 AND d.archived = FALSE
-      ORDER BY ds.shared_at DESC
+      ORDER BY d.created_at DESC
     `;
 
     const params = [userId];

@@ -86,7 +86,7 @@ const DocumentList: React.FC<DocumentListProps> = ({
       const allDocs = [...documents, ...archivedDocuments];
       tabDocs = allDocs.filter(doc =>
         (doc as any).permission === 'viewer' && doc.type === 'document'
-      );
+      ).sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
     } else {
       // 'all' — merge; archived entry wins for status flag
       const map = new Map<string, GeneratedDocument>();
