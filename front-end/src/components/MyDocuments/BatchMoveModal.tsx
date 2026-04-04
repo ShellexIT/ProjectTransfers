@@ -52,7 +52,7 @@ export const BatchMoveModal: React.FC<BatchMoveModalProps> = ({
                 if (result.failed > 0) {
                     alert(`Moved ${result.success} document(s). Failed: ${result.failed}.`);
                 } else {
-                    alert(t('DocumentsPage.move_modal.batch_success', { count: allBackendIds.length }));
+                    alert(t('DocumentsPage.move_modal.batch_success', { count: allBackendIds.length.toString() }));
                 }
                 onMoveSuccess();
                 onClose();
@@ -72,7 +72,7 @@ export const BatchMoveModal: React.FC<BatchMoveModalProps> = ({
             <div className="bg-card rounded-lg shadow-xl max-w-md w-full border border-border">
                 <div className="flex items-center justify-between p-4 border-b border-border">
                     <h3 className="text-lg font-semibold text-foreground">
-                        {t('DocumentsPage.move_modal.batch_title', { count: documents.length })}
+                        {t('DocumentsPage.move_modal.batch_title', { count: documents.length.toString() })}
                     </h3>
                     <button onClick={onClose} className="p-1 hover:bg-muted rounded">
                         <X className="w-5 h-5" />
@@ -81,7 +81,7 @@ export const BatchMoveModal: React.FC<BatchMoveModalProps> = ({
 
                 <div className="p-4">
                     <p className="text-sm text-muted-foreground mb-4">
-                        {t('DocumentsPage.move_modal.batch_description', { count: documents.length })}
+                        {t('DocumentsPage.move_modal.batch_description', { count: documents.length.toString() })}
                     </p>
 
                     <label className="block text-sm font-medium text-foreground mb-2">
