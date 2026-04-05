@@ -47,6 +47,15 @@
   width: 100%;
   margin: 16px 0;
   table-layout: fixed;
+  overflow: hidden; /* prevents border-collapse borders from disappearing on hover in Chrome/Safari */
+}
+
+/* Keep cell borders visible in all hover/interaction states */
+.tiptap table td:hover,
+.tiptap table th:hover,
+.tiptap table tr:hover td,
+.tiptap table tr:hover th {
+  border: 1px solid var(--border, #e5e7eb);
 }
 
 .tiptap table td,
