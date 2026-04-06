@@ -491,7 +491,7 @@ describe("DocumentRepository", () => {
     });
 
     describe("deleteDocument", () => {
-      it("should delete a document and return the deleted document", async () => {
+      it("should delete a document as an owner and return the deleted document", async () => {
         const documentId = 1;
         const userId = 1;
 
@@ -504,6 +504,12 @@ describe("DocumentRepository", () => {
           created_at: new Date(),
         };
 
+        // Mock 1: ownerCheck
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [mockRow],
+        });
+
+        // Mock 2: Actual DELETE
         (pool.query as any).mockResolvedValueOnce({
           rows: [mockRow],
         });
@@ -525,10 +531,79 @@ describe("DocumentRepository", () => {
         );
       });
 
-      it("should return null when no rows are returned (document not found)", async () => {
+      it("should remove the share record if user is a share recipient and return the simulated document", async () => {
+        const documentId = 1;
+        const userId = 2; // Not the owner
+
+        const mockShareRow = {
+          id: documentId,
+          document_name: "Test Shared Document",
+          mime_type: "application/pdf",
+          file_size: 2048,
+          created_at: new Date(),
+        };
+
+        // Mock 1: ownerCheck (fails)
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [],
+        });
+
+        // Mock 2: shareCheck (succeeds)
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [mockShareRow],
+        });
+
+        // Mock 3: Actual DELETE from document_share
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [],
+        });
+
+        const result = await documentRepository.deleteDocument(documentId, userId);
+
+        expect(result).toEqual({
+          id: documentId,
+          userId: userId,
+          documentName: mockShareRow.document_name,
+          mimeType: mockShareRow.mime_type,
+          fileSize: mockShareRow.file_size,
+          createdAt: mockShareRow.created_at,
+        });
+
+        expect(pool.query).toHaveBeenCalledWith(
+          expect.stringContaining('DELETE FROM "document_share"'),
+          [documentId, userId]
+        );
+      });
+
+      it("should return null when document is not owned and not shared (document not found)", async () => {
         const documentId = 999;
         const userId = 1;
 
+        // Mock 1: ownerCheck fails
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [],
+        });
+
+        // Mock 2: shareCheck fails
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [],
+        });
+
+        const result = await documentRepository.deleteDocument(documentId, userId);
+
+        expect(result).toBeNull();
+      });
+
+      it("should return null when owner check passes but delete query returns no rows", async () => {
+        const documentId = 1;
+        const userId = 1;
+
+        // Mock 1: ownerCheck passes
+        (pool.query as any).mockResolvedValueOnce({
+          rows: [{ id: documentId }],
+        });
+
+        // Mock 2: Actual DELETE returns nothing
         (pool.query as any).mockResolvedValueOnce({
           rows: [],
         });
@@ -547,20 +622,6 @@ describe("DocumentRepository", () => {
 
         await expect(documentRepository.deleteDocument(documentId, userId))
           .rejects.toThrow("Database constraint error");
-      });
-
-      it("should only delete document with matching id AND user_id", async () => {
-        const documentId = 1;
-        const userId = 1;
-
-        (pool.query as any).mockResolvedValueOnce({
-          rows: [],
-        });
-
-        await documentRepository.deleteDocument(documentId, userId);
-
-        const queryCall = (pool.query as any).mock.calls[0][0];
-        expect(queryCall).toContain("WHERE id = $1 AND user_id = $2");
       });
     });
   });

@@ -193,7 +193,7 @@ export default function UploadTemplatePage() {
 
     if (results.failed === 0) {
       setUploadStatus("success");
-      setUploadMessage(`Successfully uploaded ${results.success} template(s)!`);
+      setUploadMessage(t("UploadPage.upload_success", { count: results.success.toString() }));
     } else {
       setUploadStatus("error");
       setUploadMessage(`Some uploads failed. ${results.errors.join("; ")}`);
@@ -338,11 +338,11 @@ export default function UploadTemplatePage() {
                               {formatFileSize(fileWithStatus.file.size)}
 
                               {fileWithStatus.status === "uploading" && (
-                                <span className="ml-2">• Uploading...</span>
+                                <span className="ml-2">• {t("UploadPage.uploading")}</span>
                               )}
 
                               {fileWithStatus.status === "success" && (
-                                <span className="ml-2 text-chart-3">• Uploaded</span>
+                                <span className="ml-2 text-chart-3">• {t("UploadPage.uploaded_status")}</span>
                               )}
 
                               {fileWithStatus.status === "error" &&
@@ -452,9 +452,7 @@ export default function UploadTemplatePage() {
                     <>
                       <Upload className="w-4 h-4" />
                       {selectedFiles.length > 1
-                        ? `Upload ${selectedFiles.filter((f) => f.status === "pending")
-                          .length
-                        } Templates`
+                        ? t("UploadPage.upload_count_button", { count: selectedFiles.filter((f) => f.status === "pending").length.toString() })
                         : t("UploadPage.upload_button")}
                     </>
                   )}
