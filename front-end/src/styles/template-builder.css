@@ -1,4 +1,3 @@
-
 .tiptap { outline: none; }
 
 .tiptap p.is-editor-empty:first-child::before {
@@ -42,30 +41,71 @@
 }
 
 
+/* ═══════════════════════════════════════════════════════════════════
+   TABLE STYLES
+   ═══════════════════════════════════════════════════════════════════
+   FIX 1 – Borders disappearing on hover
+   ────────────────────────────────────────
+   Root cause: border-collapse: collapse uses a shared-border model.
+   When prosemirror-tables' columnResizing plugin injects <colgroup>/
+   <col> elements on first mouse-enter (to track column widths),
+   those new DOM nodes participate in the collapsed-border resolution
+   algorithm, which can suppress cell borders.  Tailwind's `prose`
+   class on the editor element also styles tables with row-level
+   borders only (no cell borders) and can win during re-renders.
+
+   Fix: border-collapse: separate; border-spacing: 0  — every cell
+   owns its own border, no resolution algorithm, no colgroup or
+   prose interference.  Inner double-borders are eliminated by
+   zeroing the top border on non-first rows and the left border on
+   non-first columns.
+
+   FIX 2 – Column resize handles visible but non-functional
+   ─────────────────────────────────────────────────────────
+   Root cause: the .column-resize-handle had pointer-events: auto
+   (the default).  prosemirror-tables' resize logic listens for
+   mousedown on the TABLE element — the handle is purely visual.
+   With the handle intercepting clicks, mousedown never reached the
+   table and resize never started.
+
+   Fix: pointer-events: none on .column-resize-handle (matches the
+   tiptap documentation's recommended CSS).
+   ═══════════════════════════════════════════════════════════════════ */
+
 .tiptap table {
-  border-collapse: collapse;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  /* table-layout: fixed; */
   width: 100%;
   margin: 16px 0;
-  table-layout: fixed;
-  overflow: hidden; /* prevents border-collapse borders from disappearing on hover in Chrome/Safari */
+  overflow: hidden;
 }
 
-/* Keep cell borders visible in all hover/interaction states */
-.tiptap table td:hover,
-.tiptap table th:hover,
-.tiptap table tr:hover td,
-.tiptap table tr:hover th {
-  border: 1px solid var(--border, #e5e7eb);
-}
-
+/* Cell borders — !important overrides Tailwind prose table resets */
 .tiptap table td,
 .tiptap table th {
-  border: 1px solid var(--border, #e5e7eb);
+  border: 1px solid var(--border, #e5e7eb) !important;
   padding: 8px 12px;
   position: relative;
   min-width: 40px;
   vertical-align: top;
   box-sizing: border-box;
+}
+
+/* Collapse inner doubles: remove top border from rows after the first,
+   and left border from columns after the first.  The outer edges keep
+   their full 1 px border so the table has a clean frame. */
+.tiptap table tr + tr > td,
+.tiptap table tr + tr > th,
+.tiptap table thead + tbody > tr:first-child > td,
+.tiptap table thead + tbody > tr:first-child > th {
+  border-top-width: 0 !important;
+}
+.tiptap table td + td,
+.tiptap table th + th,
+.tiptap table th + td,
+.tiptap table td + th {
+  border-left-width: 0 !important;
 }
 
 .tiptap table th {
@@ -77,19 +117,22 @@
   background-color: hsl(var(--primary) / 0.1);
 }
 
+/* Column resize handle — visual only; the actual drag logic lives in
+   prosemirror-tables' columnResizing plugin which listens on the
+   TABLE element, so the handle MUST NOT capture pointer events. */
 .tiptap .column-resize-handle {
   position: absolute;
   right: -2px;
   top: 0;
-  bottom: 0;
+  bottom: -2px;
   width: 4px;
   background-color: hsl(var(--primary) / 0.4);
   cursor: col-resize;
   z-index: 10;
   border-radius: 2px;
   transition: background-color 0.15s;
+  pointer-events: none;           /* ← critical fix for resize */
 }
-.tiptap .column-resize-handle:hover { background-color: hsl(var(--primary)); }
 .tiptap.resize-cursor { cursor: col-resize; }
 
 
