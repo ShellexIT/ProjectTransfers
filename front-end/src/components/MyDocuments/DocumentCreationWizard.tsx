@@ -243,12 +243,15 @@ const DocumentCreationWizard: React.FC = () => {
     globalThis.addEventListener('document-unarchived', refresh);
     globalThis.addEventListener('documents-archived', refresh);
     globalThis.addEventListener('documents-unarchived', refresh);
+    globalThis.addEventListener('documents-deleted', refresh);
+
     return () => {
       globalThis.removeEventListener('document-moved', refresh);
       globalThis.removeEventListener('document-archived', refresh);
       globalThis.removeEventListener('document-unarchived', refresh);
       globalThis.removeEventListener('documents-archived', refresh);
       globalThis.removeEventListener('documents-unarchived', refresh);
+      globalThis.removeEventListener('documents-deleted', refresh);
     };
   }, [fetchUserDocuments, fetchArchivedDocuments]);
 
