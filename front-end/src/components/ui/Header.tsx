@@ -82,8 +82,6 @@ function getInitials(username?: string): string {
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
-  const [logoutLoading, setLogoutLoading] = useState(false);
-  const [logoutError, setLogoutError] = useState(false);
 
   const navigate = useNavigate();
   const { t } = useLanguageContext();
@@ -91,15 +89,11 @@ export default function Header({ location }: { location?: string }) {
   const { avatarUrl, isLoading: avatarLoading } = useAvatar();
 
   const handleLogout = async () => {
-    setLogoutLoading(true);
-    setLogoutError(false);
     try {
       await logoutUser();
       navigate("/login");
     } catch (error) {
       console.error("Logout failed:", error);
-      setLogoutError(true);
-      setLogoutLoading(false);
     }
   };
 
@@ -256,19 +250,10 @@ export default function Header({ location }: { location?: string }) {
 
       <LogoutConfirmModal
         isOpen={logoutOpen}
-        onClose={() => {
-          setLogoutOpen(false);
-          setLogoutError(false);
-        }}
+        onClose={() => setLogoutOpen(false)}
         onConfirm={handleLogout}
-        loading={logoutLoading}
-        error={logoutError}
         title={t("Header.logout_confirm.title")}
-        message={
-          logoutError
-            ? t("Header.logout_confirm.error") ?? "Logout failed. Please try again."
-            : t("Header.logout_confirm.message")
-        }
+        message={t("Header.logout_confirm.message")}
         confirmLabel={t("Header.logout_confirm.confirm")}
         cancelLabel={t("Header.logout_confirm.cancel")}
       />
