@@ -1,6 +1,5 @@
-import http from 'k6/http';
 import {check} from 'k6';
-
+import http from 'k6/http';
 const BASE_URL = __ENV.BASE_URL_BACKEND  || 'http://sda-back-end:3000/api/auth';
 
 export function login(jar) {

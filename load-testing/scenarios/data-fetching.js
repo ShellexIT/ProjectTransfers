@@ -1,11 +1,17 @@
-import http from 'k6/http';
+import http,{CookieJar} from 'k6/http';
 import { check, sleep } from 'k6';
-import { CookieJar } from 'k6/http';
+
 import { login, logout } from '../lib/http.js';
 
-const BASE_URL = 'http://sda-back-end:3000/api/data-fetching';
-const DOCX_FILENAME = '../fixtures/Load-testing-template-file.docx';
-const fileBytes = open(DOCX_FILENAME, 'b');
+const BASE_URL = `${__ENV.BACK_END_URL}/data-fetching` || 'http://sda-back-end:3000/api/data-fetching';
+const testFiles = [
+    open('../fixtures/Load-testing-template-1.docx', 'b'),
+    open('../fixtures/Load-testing-template-2.docx', 'b'),
+    open('../fixtures/Load-testing-template-3.docx', 'b'),
+    open('../fixtures/Load-testing-template-4.docx', 'b'),
+    open('../fixtures/Load-testing-template-5.docx', 'b'),
+]
+
 
 const jar = new CookieJar()
 let loggedIn = false;
@@ -23,11 +29,11 @@ export function run() {
 
     const params = {jar};
 
-    console.log(`VU ${__VU} iteration ${__ITER} loggedIn: ${loggedIn}`);
+    // console.log(`VU ${__VU} iteration ${__ITER} loggedIn: ${loggedIn}`);
 
     // GET /templates 
     const templatesRes = http.get(`${BASE_URL}/templates`, params)
-    console.log(`templates status: ${templatesRes.status} body: ${templatesRes.body.substring(0, 100)}`);
+    // console.log(`templates status: ${templatesRes.status} body: ${templatesRes.body.substring(0, 100)}`);
     
     check(templatesRes, {
         'GET /templates 200 OK': r => r.status === 200,
@@ -41,7 +47,12 @@ export function run() {
             }
         },
     })
+    
+    sleep(Math.random() * 3 + 1);
 
+    const fileIndex = Math.floor(Math.random() * testFiles.length);
+    const fileBytes = testFiles[fileIndex];
+    const filename = `load-test-template-${fileIndex + 1}.docx`;
 
     const uploadRes = http.post(
         `${BASE_URL}/upload-doc`,
@@ -67,13 +78,15 @@ export function run() {
             }
         });
 
-    //POST /extract-placholders test with a file containing 8 placeholders 
+    sleep(Math.random() * 3 + 1);
+
+    // POST /extract-placholders test with a file containing 8 placeholders 
     const placeholdersRes = http.post(
         `${BASE_URL}/extract-placeholders`,
         {
             file: http.file(
                 fileBytes,
-                DOCX_FILENAME,
+                filename,
                 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
             )
         },
@@ -92,5 +105,6 @@ export function run() {
         }
     )
 
-    sleep(1);
+    // console.log(placeholdersRes);
+    sleep(Math.random() * 3 + 1);
 }
