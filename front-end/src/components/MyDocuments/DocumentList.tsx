@@ -40,6 +40,13 @@ type BackendDocument = GeneratedDocument & {
 
 interface DocumentListPropsExtended extends DocumentListProps {
   isLoadingArchived?: boolean;
+  archivedDocuments: GeneratedDocument[];
+  archivedDocIds: Set<number>;
+  // eslint-disable-next-line no-unused-vars
+  onArchivedDocumentsChange: React.Dispatch<React.SetStateAction<GeneratedDocument[]>>;
+  // eslint-disable-next-line no-unused-vars
+  onArchivedDocIdsChange: React.Dispatch<React.SetStateAction<Set<number>>>;
+  onRefreshArchived: () => void | Promise<void>;
 }
 
 const DocumentList: React.FC<DocumentListPropsExtended> = ({

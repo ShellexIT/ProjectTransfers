@@ -639,6 +639,11 @@ const DocumentCreationWizard: React.FC = () => {
             folderNavigation={folderNavigation}
             onBreadcrumbClick={handleBreadcrumbClick}
             onDeleteDocument={handleDeleteDocument}
+            archivedDocuments={[]}
+            archivedDocIds={new Set<number>()}
+            onArchivedDocumentsChange={() => {}}
+            onArchivedDocIdsChange={() => {}}
+            onRefreshArchived={() => {}}
           />
         )}
 

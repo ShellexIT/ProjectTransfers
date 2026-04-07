@@ -7,6 +7,8 @@ export interface CreateDocumentRequest {
   userId: number;
   projectId?: string;
   parentId?: string;
+  replacementRules?: Array<{ from: string; to: string; occurrence: number }>;
+  previewOnly?: boolean;
 }
 
 // interface for move document request

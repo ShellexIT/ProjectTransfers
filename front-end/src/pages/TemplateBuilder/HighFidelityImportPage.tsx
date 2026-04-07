@@ -83,7 +83,7 @@ const formatLabel = (key: string): string =>
     .replaceAll(/([A-Z])/g, " $1")
     .trim()
     .replaceAll(/\s+/g, " ")
-    .replace(/^./, (s) => s.toUpperCase());
+    .replace(/^./, (s: string) => s.toUpperCase());
 
 /**
  * Safe translation helper. When a key is missing, most i18n libs
@@ -612,7 +612,7 @@ export default function HighFidelityImportPage() {
 
     try {
       const imported = await importTemplate(file);
-      const next = mergeWithSaved(imported.placeholders.map((key) => toDefaultPlaceholder(key)));
+      const next = mergeWithSaved(imported.placeholders.map((key: string) => toDefaultPlaceholder(key)));
 
       setActiveTemplateId(null);
       setSourceStorage(null);
@@ -1423,6 +1423,7 @@ export default function HighFidelityImportPage() {
                     key: item.key,
                     label: item.label,
                     type: item.type,
+                    fieldType: item.type,
                     required: item.required,
                     defaultValue: "",
                     options: item.options || [],

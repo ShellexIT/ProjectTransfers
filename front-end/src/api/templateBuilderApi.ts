@@ -76,6 +76,15 @@ export async function deleteTemplate(id: number): Promise<void> {
   await api.delete(`/templates/${id}`);
 }
 
+export async function importTemplate(file: File): Promise<{ placeholders: string[] }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await api.post("/templates/import", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return res.data;
+}
+
 // ─── ACTIONS ──────────────────────────────────────────────────────────
 
 export async function duplicateTemplate(id: number, name?: string): Promise<TemplateData> {

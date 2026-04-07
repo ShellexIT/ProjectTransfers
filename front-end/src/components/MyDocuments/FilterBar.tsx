@@ -5,7 +5,7 @@ import { useLanguageContext } from '../../context/LanguageContext';
 import { cn } from '../../lib/utils';
 import type { ViewMode } from './DocumentListHeader';
 
-interface FilterBarPropsWithActions extends FilterBarProps {
+interface FilterBarPropsWithViewMode extends FilterBarProps {
   showNewButtons?: boolean;
   // eslint-disable-next-line no-unused-vars
   setShowNewButtons?: (show: boolean) => void;
