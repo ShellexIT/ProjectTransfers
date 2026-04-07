@@ -143,7 +143,8 @@
             "unarchive_selected": "Désarchiver la Sélection",
             "unarchiving": "Désarchivage...",
             "delete_selected": "Supprimer la Sélection",
-            "deleting": "Suppression..."
+            "deleting": "Suppression...",
+            "move_selected": "Déplacer la sélection"
         },
         "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {
@@ -187,7 +188,10 @@
             "cancel": "Annuler",
             "move": "Déplacer",
             "moving": "Déplacement...",
-            "success": "Document déplacé avec succès"
+            "success": "Document déplacé avec succès",
+            "batch_title": "Déplacer {{count}} documents",
+            "batch_description": "Sélectionnez un dossier de destination pour les {{count}} documents sélectionnés.",
+            "batch_success": "{{count}} document(s) déplacé(s) avec succès."
         },
         "delete_project_modal": {
             "title": "Supprimer le Dossier du Projet",
@@ -214,7 +218,10 @@
             "bulk_more": "...et {{count}} de plus",
             "confirmation_checkbox": "Je comprends que cela ne peut pas être annulé",
             "bulk_confirm_button": "Supprimer les Documents",
-            "bulk_cancel_button": "Annuler"
+            "bulk_cancel_button": "Annuler",
+            "bulk_title_active": "Supprimer définitivement les documents",
+            "bulk_question_active": "Êtes-vous sûr de vouloir supprimer définitivement {{count}} document(s) ?",
+            "bulk_warning_active": "Cette action est irréversible. Les documents seront définitivement supprimés de votre compte."
         },
         "empty_folder_state": {
             "title": "{{folderName}} est vide",
@@ -300,7 +307,8 @@
                 "no_valid_documents_for_archive": "Aucun document valide sélectionné pour l'archivage.",
                 "archive_failed": "Échec de l'archivage des documents. Veuillez réessayer.",
                 "delete_handler_not_available": "Gestionnaire de suppression non disponible",
-                "delete_failed_prefix": "Échec de la suppression"
+                "delete_failed_prefix": "Échec de la suppression",
+                "no_valid_documents_for_move": "Aucun document valide sélectionné pour le déplacement."
             }
         },
         "placeholder_form": {
@@ -420,12 +428,12 @@
         }
     },
     "UploadPage": {
-        "location": "Télécharger un Modèle",
-        "title": "Télécharger des Fichiers de Modèle",
+        "location": "Téléverser un Modèle",
+        "title": "Téléverser des Fichiers de Modèle",
         "clear_all": "Tout Effacer",
         "files_selected": "{{count}} fichier(s) sélectionné(s)",
         "add_more_files": "Ajouter Plus de Fichiers",
-        "uploading": "Téléchargement en cours...",
+        "uploading": "Téléversement en cours...",
         "drag_drop": {
             "main": "Glissez et déposez vos fichiers ici, ou clickez pour parcourir",
             "subtitle": "Fichiers .docx et .docx supportés jusqu'à 50MB",
@@ -436,14 +444,17 @@
             "placeholder": "Ex: invoices/2024",
             "subtext": "Spécifiez un chemin de sous-dossier si vous souhaitez organiser vos modèles dans des dossiers spécifiques."
         },
-        "upload_button": "Télécharger le(s) Modèle(s)",
+        "upload_button": "Téléverser le(s) Modèle(s)",
+        "upload_count_button": "Téléverser {{count}} Modèles",
+        "upload_success": "{{count}} modèle(s) téléversé(s) avec succès !",
+        "uploaded_status": "Téléversé",
         "upload_instructions": {
-            "title": "Instructions de Téléchargement",
+            "title": "Instructions de Téléversement",
             "instructions": [
                 "Seuls les documents Word et les feuilles de calcul Excel sont pris en charge.",
                 "La taille maximale du fichier est de 50 Mo",
                 "Vous pouvez spécifier le chemin d'un sous-dossier",
-                "Téléchargements multiples pris en charge",
+                "Téléversements multiples pris en charge",
                 "Les modèles deviennent disponibles sur la page Modèles"
             ]
         },
@@ -492,7 +503,7 @@
         "dashboard": "Tableau de bord",
         "templates": "Modèles",
         "documents": "Mes Documents",
-        "upload": "Télécharger un Modèle",
+        "upload": "Téléverser un Modèle",
         "theme_toggle": {
             "light": "Mode Clair",
             "dark": "Mode Sombre"

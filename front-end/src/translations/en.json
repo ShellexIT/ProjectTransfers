@@ -120,7 +120,8 @@
             "download_failed": "Failed to download document. Please try again.",
             "no_valid_documents_for_delete": "No valid documents selected for deletion.",
             "move_failed": "Failed to move document. Please try again.",
-            "no_backend_id": "Cannot move document: missing backend ID"
+            "no_backend_id": "Cannot move document: missing backend ID",
+            "no_valid_documents_for_move": "No valid documents selected for moving."
         },
         "search_placeholder": "Search through your projects...",
         "filters": {
@@ -129,14 +130,14 @@
             "folders": "Folders"
         },
         "preview_modal": {
-           "title": "Document Preview",
+            "title": "Document Preview",
             "loading": "Loading preview...",
             "unsupported": "Preview is only available for Word documents.",
             "unsupported_download": "Preview is only supported for Word documents.",
             "error": "Failed to load preview.",
             "error_generic": "Failed to preview document.",
             "loading_for_document": "Loading {{documentName}}...",
-            "preview_document": "Preview {{documentName}}" 
+            "preview_document": "Preview {{documentName}}"
         },
         "document_list": {
             "previous": "Previous",
@@ -177,7 +178,10 @@
             "bulk_more": "...and {{count}} more",
             "confirmation_checkbox": "I understand this cannot be undone",
             "bulk_confirm_button": "Delete Documents",
-            "bulk_cancel_button": "Cancel"
+            "bulk_cancel_button": "Cancel",
+            "bulk_title_active": "Permanently Delete Documents",
+            "bulk_question_active": "Are you sure you want to permanently delete {{count}} document(s)?",
+            "bulk_warning_active": "This action cannot be undone. The documents will be permanently removed from your account."
         },
         "move_modal": {
             "title": "Move Document",
@@ -187,7 +191,10 @@
             "cancel": "Cancel",
             "move": "Move",
             "moving": "Moving...",
-            "success": "Document moved successfully"
+            "success": "Document moved successfully",
+            "batch_title": "Move {{count}} documents",
+            "batch_description": "Select a destination folder for the {{count}} selected documents.",
+            "batch_success": "Successfully moved {{count}} document(s)."
         },
         "empty_folder_state": {
             "title": "{{folderName}} is empty",
@@ -206,10 +213,10 @@
             "unarchive_selected": "Unarchive Selected",
             "unarchiving": "Unarchiving...",
             "delete_selected": "Delete Selected",
-            "deleting": "Deleting..."
+            "deleting": "Deleting...",
+            "move_selected": "Move Selected"
         },
         "loading_archived_documents": "Loading archived documents...",
-        
         "table": {
             "name": "Document Name",
             "type": "File Type",
@@ -437,6 +444,9 @@
             "subtext": "Specify a subfolder path if you want to organize templates "
         },
         "upload_button": "Upload Template(s)",
+        "upload_count_button": "Upload {{count}} Templates",
+        "upload_success": "Successfully uploaded {{count}} template(s)!",
+        "uploaded_status": "Uploaded",
         "upload_instructions": {
             "title": "Upload Instructions",
             "instructions": [

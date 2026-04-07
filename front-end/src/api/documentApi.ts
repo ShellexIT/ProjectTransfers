@@ -108,20 +108,27 @@ export async function moveDocument(documentId: number, projectId: number | null)
 
 // Move multiple documents to a different folder/project (batch operation)
 export async function moveMultipleDocuments(documentIds: number[], projectId: number | null): Promise<any> {
-    try {
-        console.log(`Moving ${documentIds.length} documents to project:`, projectId);
-        
-        const response = await api.post("/api/documents/move-batch", {
-            documentIds,
-            projectId
-        });
-        
-        return response.data;
-    } catch (error: unknown) {
-        const message = extractErrorMessage(error, "Failed to move documents.");
-        console.error('Batch move documents error:', error);
-        throw new Error(message);
+  try {
+    console.log(`Moving ${documentIds.length} documents to project:`, projectId);
+    
+    // Execute individual moves in parallel
+    const results = await Promise.allSettled(
+      documentIds.map(id => moveDocument(id, projectId))
+    );
+    
+    const succeeded = results.filter(r => r.status === 'fulfilled').length;
+    const failed = results.filter(r => r.status === 'rejected').length;
+    
+    if (failed > 0) {
+      console.warn(`${failed} documents failed to move`);
     }
+    
+    return { success: succeeded, failed };
+  } catch (error: unknown) {
+    const message = extractErrorMessage(error, "Failed to move documents.");
+    console.error('Batch move documents error:', error);
+    throw new Error(message);
+  }
 }
 
 //Get available projects/folders for moving documents

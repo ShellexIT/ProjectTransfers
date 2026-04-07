@@ -143,9 +143,7 @@ export async function deleteMultipleDocuments(
   documentIds: number[]
 ): Promise<BatchDeleteResult> {
   try {
-    const response = await api.delete("/api/documents/delete-batch", {
-      data: { documentIds }
-    });
+    const response = await api.post("/api/documents/delete-batch", { documentIds }); 
     return response.data.data as BatchDeleteResult;
   } catch (error: unknown) {
     const message = extractErrorMessage(error, "Failed to delete documents.");
