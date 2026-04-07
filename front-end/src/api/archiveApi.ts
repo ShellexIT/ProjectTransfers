@@ -143,9 +143,7 @@ export async function deleteMultipleDocuments(
   documentIds: number[]
 ): Promise<BatchDeleteResult> {
   try {
-    const response = await api.delete("/api/documents/delete-batch", {
-      data: { documentIds }
-    });
+    const response = await api.post("/api/documents/delete-batch", { documentIds }); 
     return response.data.data as BatchDeleteResult;
   } catch (error: unknown) {
     const message = extractErrorMessage(error, "Failed to delete documents.");
@@ -182,7 +180,12 @@ export async function downloadArchivedDocument(documentId: number): Promise<void
     });
 
     const contentDisposition = response.headers["content-disposition"];
-    let filename = `archived_document_${documentId}.docx`;
+    const mimeType = response.headers["content-type"] || "application/octet-stream";
+    let extension = '.docx';
+    if (mimeType.includes('csv')) extension = '.csv';
+    else if (mimeType.includes('ms-excel')) extension = '.xls';
+    else if (mimeType.includes('spreadsheetml')) extension = '.xlsx';
+    let filename = `archived_document_${documentId}${extension}`;
 
     if (contentDisposition) {
       const match = contentDisposition.match(/filename="(.+)"/);

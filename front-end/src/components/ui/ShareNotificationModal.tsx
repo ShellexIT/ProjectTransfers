@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { FileText } from 'lucide-react';
 import type { UnseenShare } from '../../api/documentApi';
+import { useLanguageContext } from '../../context/LanguageContext';
 
 interface ShareNotificationModalProps {
   isOpen: boolean;
@@ -10,6 +11,7 @@ interface ShareNotificationModalProps {
 
 export default function ShareNotificationModal({ isOpen, onClose, shares }: ShareNotificationModalProps) {
   const navigate = useNavigate();
+  const { t } = useLanguageContext();
 
   if (!isOpen) return null;
 
@@ -34,12 +36,12 @@ export default function ShareNotificationModal({ isOpen, onClose, shares }: Shar
               className="text-xl font-bold text-foreground text-center mb-2"
               style={{ fontFamily: 'Inter, sans-serif' }}
             >
-              New documents shared with you
+              {t('Dashboard.notifications.shared_title')}
             </h2>
             <p className="text-sm text-center" style={{ color: 'var(--muted-foreground)' }}>
               {shares.length === 1
-                ? '1 new document has been shared with you.'
-                : `${shares.length} new documents have been shared with you.`}
+                ? t('Dashboard.notifications.shared_subtitle_one')
+                : t('Dashboard.notifications.shared_subtitle_other', { count: String(shares.length) })}
             </p>
           </div>
           <ul className="space-y-3 mb-8 max-h-60 overflow-y-auto">
@@ -62,7 +64,7 @@ export default function ShareNotificationModal({ isOpen, onClose, shares }: Shar
                     {share.documentName}
                   </p>
                   <p className="text-xs mt-0.5" style={{ color: 'var(--muted-foreground)' }}>
-                    Shared by {share.ownerUsername}
+                    {t('Dashboard.notifications.shared_by', { email: share.ownerUsername })}
                   </p>
                 </div>
               </li>
@@ -75,7 +77,7 @@ export default function ShareNotificationModal({ isOpen, onClose, shares }: Shar
               className="flex-1 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors"
               style={{ fontFamily: 'Inter, sans-serif' }}
             >
-              Dismiss
+              {t('Dashboard.notifications.dismiss')}
             </button>
             <button
               type="button"
@@ -92,7 +94,7 @@ export default function ShareNotificationModal({ isOpen, onClose, shares }: Shar
                 e.currentTarget.style.opacity = '1';
               }}
             >
-              View Documents
+              {t('Dashboard.notifications.view_documents')}
             </button>
           </div>
         </div>

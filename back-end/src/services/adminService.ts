@@ -79,29 +79,52 @@ export class AdminService {
      */
     async updateUserRole(
         userId: number,
-        newRole: "admin" | "user",
+        newRole: "admin" | "user" | "superadmin",
         adminId: number
     ): Promise<User> {
-        // Prevent self-demotion
-        if (userId === adminId && newRole === "user") {
-            throw new Error("Cannot demote yourself from admin role");
+        const client = await this.pool.connect();
+        try {
+            await client.query("BEGIN");
+
+            // Prevent self-demotion from superadmin/admin if not allowed, but here we just prevent any self-demotion
+            if (userId === adminId && newRole !== "superadmin") {
+                throw new Error("Cannot demote yourself");
+            }
+
+            // Get the old role
+            const oldUserResult = await client.query('SELECT role FROM "user" WHERE id = $1', [userId]);
+            if (oldUserResult.rowCount === 0) {
+                throw new Error("User not found");
+            }
+            const oldRole = oldUserResult.rows[0].role;
+
+            // Update user role
+            const updateQuery = `
+              UPDATE "user"
+              SET role = $1
+              WHERE id = $2
+              RETURNING id, email, username, email_verified, auth_provider, azure_ad_id,
+                        display_name, role, last_login_at, created_at
+            `;
+            const result = await client.query(updateQuery, [newRole, userId]);
+
+            // Only insert audit log if role actually changed
+            if (oldRole !== newRole) {
+                const auditQuery = `
+                  INSERT INTO "user_role_audit" (user_id, old_role, new_role, changed_by)
+                  VALUES ($1, $2, $3, $4)
+                `;
+                await client.query(auditQuery, [userId, oldRole, newRole, adminId]);
+            }
+
+            await client.query("COMMIT");
+            return this.mapRowToUser(result.rows[0]);
+        } catch (error) {
+            await client.query("ROLLBACK");
+            throw error;
+        } finally {
+            client.release();
         }
-
-        const query = `
-      UPDATE "user"
-      SET role = $1
-      WHERE id = $2
-      RETURNING id, email, username, email_verified, auth_provider, azure_ad_id,
-                display_name, role, last_login_at, created_at
-    `;
-
-        const result = await this.pool.query(query, [newRole, userId]);
-
-        if (result.rowCount === 0) {
-            throw new Error("User not found");
-        }
-
-        return this.mapRowToUser(result.rows[0]);
     }
 
     /**
@@ -111,7 +134,7 @@ export class AdminService {
         const query = `
       SELECT 
         COUNT(DISTINCT u.id) as total_users,
-        COUNT(DISTINCT u.id) FILTER (WHERE u.role = 'admin') as admin_users,
+        COUNT(DISTINCT u.id) FILTER (WHERE u.role IN ('admin', 'superadmin')) as admin_users,
         COUNT(DISTINCT u.id) FILTER (WHERE u.role = 'user') as regular_users,
         COUNT(DISTINCT u.id) FILTER (WHERE u.auth_provider = 'local') as local_auth_users,
         COUNT(DISTINCT u.id) FILTER (WHERE u.auth_provider = 'azure_ad') as azure_ad_users,
@@ -346,6 +369,69 @@ export class AdminService {
         return {
             id: result.rows[0].id,
             documentName: result.rows[0].document_name,
+        };
+    }
+
+    /**
+     * Get role change audit logs with user and changer details
+     */
+    async getUserRoleAuditLogs(limit = 50, offset = 0): Promise<{
+        logs: Array<{
+            id: number;
+            userId: number;
+            userEmail: string;
+            userUsername: string;
+            userDisplayName?: string;
+            oldRole: string;
+            newRole: string;
+            changedById: number;
+            changedByEmail: string;
+            changedByUsername: string;
+            changedAt: string;
+        }>;
+        total: number;
+    }> {
+        const logsQuery = `
+            SELECT
+                a.id,
+                a.user_id,
+                u.email        AS user_email,
+                u.username     AS user_username,
+                u.display_name AS user_display_name,
+                a.old_role,
+                a.new_role,
+                a.changed_by,
+                cb.email       AS changed_by_email,
+                cb.username    AS changed_by_username,
+                a.changed_at
+            FROM "user_role_audit" a
+            JOIN "user" u  ON a.user_id    = u.id
+            JOIN "user" cb ON a.changed_by = cb.id
+            ORDER BY a.changed_at DESC
+            LIMIT $1 OFFSET $2
+        `;
+        const countQuery = `SELECT COUNT(*) FROM "user_role_audit"`;
+
+        const [logsResult, countResult] = await Promise.all([
+            this.pool.query(logsQuery, [limit, offset]),
+            this.pool.query(countQuery),
+        ]);
+
+        return {
+            logs: logsResult.rows.map(row => ({
+                id: row.id,
+                userId: row.user_id,
+                userEmail: row.user_email,
+                userUsername: row.user_username,
+                userDisplayName: row.user_display_name || undefined,
+                oldRole: row.old_role,
+                newRole: row.new_role,
+                changedById: row.changed_by,
+                changedByEmail: row.changed_by_email,
+                changedByUsername: row.changed_by_username,
+                changedAt: row.changed_at,
+            })),
+            total: Number.parseInt(countResult.rows[0].count, 10),
         };
     }
 }

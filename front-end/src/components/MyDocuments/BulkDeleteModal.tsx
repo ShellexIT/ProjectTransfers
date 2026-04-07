@@ -8,6 +8,9 @@ interface BulkDeleteModalProps {
   onConfirmDelete: () => Promise<void>;
   selectedCount: number;
   documentNames: string[];
+  titleKey?: string;
+  warningKey?: string;
+  isActiveDelete?: boolean;
 }
 
 const BulkDeleteModal: React.FC<BulkDeleteModalProps> = ({
@@ -15,7 +18,10 @@ const BulkDeleteModal: React.FC<BulkDeleteModalProps> = ({
   onClose,
   onConfirmDelete,
   selectedCount,
-  documentNames
+  documentNames,
+  titleKey,
+  warningKey,
+  isActiveDelete = false,
 }) => {
   const [isDeleting, setIsDeleting] = useState(false);
   const [confirmationChecked, setConfirmationChecked] = useState(false);
@@ -30,11 +36,7 @@ const BulkDeleteModal: React.FC<BulkDeleteModalProps> = ({
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
-    if (!confirmationChecked) {
-      return;
-    }
-
+    if (!confirmationChecked) return;
     setIsDeleting(true);
     try {
       await onConfirmDelete();
@@ -42,13 +44,22 @@ const BulkDeleteModal: React.FC<BulkDeleteModalProps> = ({
       console.error('Delete failed:', error);
       setIsDeleting(false);
     }
-    // Note: Modal will be closed by parent component after successful deletion
   };
 
   if (!isOpen) return null;
 
   const displayedDocuments = documentNames.slice(0, 5);
   const remainingCount = Math.max(0, documentNames.length - 5);
+
+  const title = titleKey
+    ? t(titleKey)
+    : t('DocumentsPage.delete_document_modal.bulk_title');
+  const question = warningKey
+    ? t(warningKey, { count: selectedCount.toString() })
+    : t('DocumentsPage.delete_document_modal.bulk_question', { count: selectedCount.toString() });
+  const warningText = isActiveDelete
+    ? t('DocumentsPage.delete_document_modal.bulk_warning_active')
+    : t('DocumentsPage.delete_document_modal.bulk_warning');
 
   return (
     <>
@@ -68,21 +79,10 @@ const BulkDeleteModal: React.FC<BulkDeleteModalProps> = ({
               <AlertTriangle className="w-8 h-8 text-red-600 dark:text-red-400" />
             </div>
           </div>
-
-          {/* Title */}
-          <h2
-            className="text-xl font-bold text-foreground text-center mb-4"
-            style={{ fontFamily: 'Inter, sans-serif' }}
-          >
-            {t('DocumentsPage.delete_document_modal.bulk_title')}
+          <h2 className="text-xl font-bold text-foreground text-center mb-4" style={{ fontFamily: 'Inter, sans-serif' }}>
+            {title}
           </h2>
-
-          {/* Warning Message */}
-          <p className="text-foreground/80 text-center mb-4">
-            {t('DocumentsPage.delete_document_modal.bulk_question', { count: selectedCount.toString() })}
-          </p>
-
-          {/* Document List */}
+          <p className="text-foreground/80 text-center mb-4">{question}</p>
           <div className="mb-4 p-4 bg-muted/30 rounded-lg">
             <p className="text-sm font-semibold text-foreground mb-2">
               {t('DocumentsPage.delete_document_modal.bulk_list_label')}
@@ -102,7 +102,7 @@ const BulkDeleteModal: React.FC<BulkDeleteModalProps> = ({
           {/* Warning Banner */}
           <div className="mb-6 p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800 rounded-lg">
             <p className="text-sm text-red-800 dark:text-red-300 font-medium text-center">
-              ⚠️ {t('DocumentsPage.delete_document_modal.bulk_warning')}
+              ⚠️ {warningText}
             </p>
           </div>
 

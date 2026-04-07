@@ -9,3 +9,4 @@ from .templates import router as templates_router  # noqa: F401
 from .placeholders import router as placeholders_router  # noqa: F401
 from .download import router as download_router  # noqa: F401
 from .delete import router as delete_router  # noqa: F401
+from .convert_docx import router as convert_router  # noqa: F401

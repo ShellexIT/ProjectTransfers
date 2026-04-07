@@ -1,0 +1,42 @@
+# To run this container: 
+# 1. Run the project: 'docker compose --profile dev up --build -d'
+# 2. Run the test: 'docker compose -f docker-compose.load-test.yml up --abort-on-container-exit' (more detailed outputs)
+#               or 'docker compose -f docker-compose.load-test.yml run --rm sda-load-testing' 
+#          --> if the tests did not run succesfuly, run : 'docker compose exec sda-back-end find /sharedFiles -name "load-test-template-*.docx" -delete' for the cleanup
+
+
+#to run a specfic scenario (from files in /scenarios) run :
+#     'K6_SCENARIO=[SCENARIO NAME] docker compose -f docker-compose.load-test.yml run --rm sda-load-testing'
+#             where [SCENARIO NAME] is the name of the scenario as defined in main.js
+
+services: 
+
+  sda-load-testing:
+    # Image: grafana/k6:latest
+    image: grafana/k6@sha256:6a3a6bc75c7f409f327c6d6e3c1ed1168545487a542885b6994a5b1a6c263651
+    container_name: sda-load-testing
+    volumes:
+      - ./load-testing:/scripts:ro
+    command: run --out experimental-prometheus-rw /scripts/main.js
+    networks:
+      - shellexdocumentautomation_loki
+    environment:
+      - K6_SCENARIO=${K6_SCENARIO}
+      - K6_PROMETHEUS_RW_SERVER_URL=http://sda-monitoring-prometheus:9090/api/v1/write
+      - K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM=true
+
+
+
+  sda-load-testing-cleanup:
+    image: alpine@sha256:25109184c71bdad752c8312a8623239686a9a2071e8825f20acb8f2198c3f659
+    container_name: da-load-testing-cleanup
+    volumes: 
+    - ./sharedFiles:/sharedFiles
+    command: find /sharedFiles -name "load-test-template-*.docx" -delete
+    depends_on:
+      sda-load-testing:
+        condition: service_completed_successfully
+
+networks:
+  shellexdocumentautomation_loki:
+    external: true 

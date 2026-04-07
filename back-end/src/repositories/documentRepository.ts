@@ -65,11 +65,12 @@ export class DocumentRepository {
     projectId: number | null,
     parentId: number | null,
     fileContent: Buffer,
-    fileSize: number
+    fileSize: number,
+    mimeType?: string
   ): Promise<Document> {
     const query = `
-      INSERT INTO "document" (user_id, project_id, parent_id, document_name, file_content, file_size)
-      VALUES ($1, $2, $3, $4, $5, $6)
+      INSERT INTO "document" (user_id, project_id, parent_id, document_name, file_content, file_size, mime_type)
+      VALUES ($1, $2, $3, $4, $5, $6, COALESCE($7, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'))
       RETURNING id, user_id, project_id, parent_id, document_name, mime_type, file_size, created_at
     `;
 
@@ -79,7 +80,8 @@ export class DocumentRepository {
       parentId,
       documentName,
       fileContent,
-      fileSize
+      fileSize,
+      mimeType
     ]);
 
     return {
@@ -102,15 +104,12 @@ export class DocumentRepository {
           WHEN d.user_id = $1 THEN 'owner'
           ELSE ds.permission
         END as permission,
-        CASE 
-          WHEN d.user_id = $1 THEN d.created_at
-          ELSE ds.shared_at
-        END as sort_date
+        d.created_at as sort_date
       FROM "document" d
       LEFT JOIN "document_share" ds ON d.id = ds.document_id AND ds.shared_with_user_id = $1
       WHERE (d.user_id = $1 OR ds.shared_with_user_id = $1) 
         AND d.archived = FALSE
-      ORDER BY sort_date DESC
+      ORDER BY d.created_at DESC
     `;
 
     const params = [userId];
@@ -162,25 +161,59 @@ export class DocumentRepository {
   }
 
   public async deleteDocument(id: number, userId: number): Promise<Document | null> {
-    const query = `
-      DELETE 
-      FROM "document"
-      WHERE id = $1 AND user_id = $2
-      RETURNING id, user_id, document_name, mime_type, file_size, created_at
-    `;
+    const ownerCheck = await this.pool.query(
+      'SELECT id, document_name, mime_type, file_size, created_at FROM "document" WHERE id = $1 AND user_id = $2',
+      [id, userId]
+    );
 
-    const result = await this.pool.query(query, [id, userId]);
-    if (result.rows.length === 0) return null;
+    if (ownerCheck.rows.length > 0) {
+      const query = `
+        DELETE 
+        FROM "document"
+        WHERE id = $1 AND user_id = $2
+        RETURNING id, user_id, document_name, mime_type, file_size, created_at
+      `;
 
-    const row = result.rows[0];
-    return {
-      id: row.id,
-      userId: row.user_id,
-      documentName: row.document_name,
-      mimeType: row.mime_type,
-      fileSize: row.file_size,
-      createdAt: row.created_at
+      const result = await this.pool.query(query, [id, userId]);
+      if (result.rows.length === 0) return null;
+
+      const row = result.rows[0];
+      return {
+        id: row.id,
+        userId: row.user_id,
+        documentName: row.document_name,
+        mimeType: row.mime_type,
+        fileSize: row.file_size,
+        createdAt: row.created_at
+      };
+    } else {
+      const shareCheck = await this.pool.query(
+        `SELECT d.id, d.document_name, d.mime_type, d.file_size, d.created_at
+         FROM "document_share" ds
+         JOIN "document" d ON ds.document_id = d.id
+         WHERE ds.document_id = $1 AND ds.shared_with_user_id = $2`,
+        [id, userId]
+      );
+
+      if (shareCheck.rows.length > 0) {
+        await this.pool.query(
+          'DELETE FROM "document_share" WHERE document_id = $1 AND shared_with_user_id = $2',
+          [id, userId]
+        );
+        
+        const row = shareCheck.rows[0];
+        return {
+          id: row.id,
+          userId: userId,
+          documentName: row.document_name,
+          mimeType: row.mime_type,
+          fileSize: row.file_size,
+          createdAt: row.created_at
+        };
+      }
     }
+
+    return null;
   }
 
   // Archive-related methods
@@ -282,6 +315,16 @@ export class DocumentRepository {
     };
   }
 
+  public async countUserDocuments(userId: number): Promise<number> {
+    const query = `
+      SELECT COUNT(*) as count
+      FROM "document"
+      WHERE user_id = $1 AND archived = FALSE
+    `;
+    const result = await this.pool.query(query, [userId]);
+    return Number.parseInt(result.rows[0].count, 10);
+  }
+
   public async getOldDocuments(userId: number, olderThanDays: number): Promise<Document[]> {
     const query = `
       SELECT id, user_id, document_name, mime_type, file_size, created_at
@@ -326,7 +369,7 @@ export class DocumentRepository {
       FROM "document" d
       INNER JOIN "document_share" ds ON d.id = ds.document_id
       WHERE ds.shared_with_user_id = $1 AND d.archived = FALSE
-      ORDER BY ds.shared_at DESC
+      ORDER BY d.created_at DESC
     `;
 
     const params = [userId];

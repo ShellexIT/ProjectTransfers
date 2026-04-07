@@ -4,7 +4,7 @@ export interface UserWithStats {
     id: number;
     email: string;
     username: string;
-    role: string;
+    role: "admin" | "user" | "superadmin" | string;
     emailVerified: boolean;
     authProvider: string;
     displayName?: string;
@@ -63,7 +63,7 @@ export async function getAllUsers(): Promise<UserWithStats[]> {
  */
 export async function updateUserRole(
     userId: number,
-    role: "admin" | "user"
+    role: "admin" | "user" | "superadmin"
 ): Promise<void> {
     await api.patch(`/api/admin/users/${userId}/role`, { role });
 }
@@ -174,4 +174,86 @@ export async function adminArchiveDocument(documentId: number): Promise<void> {
  */
 export async function adminUnarchiveDocument(documentId: number): Promise<void> {
     await api.post(`/api/admin/documents/${documentId}/unarchive`);
+}
+
+// --- System Settings API ---
+
+export interface SystemSetting {
+    setting_key: string;
+    setting_value: any;
+    description: string;
+    updated_at: string;
+    updated_by: number | null;
+}
+
+export interface SystemSettingAuditLog {
+    id: number;
+    setting_key: string;
+    old_value: any;
+    new_value: any;
+    changed_by_email?: string;
+    changed_by_username?: string;
+    changed_at: string;
+}
+
+/**
+ * Get all system settings (admin only)
+ */
+export async function getSystemSettings(): Promise<SystemSetting[]> {
+    const response = await api.get("/api/admin/settings");
+    return response.data.settings;
+}
+
+/**
+ * Update system settings (admin only)
+ * @param settings An object where keys are setting keys and values are the new setting values.
+ */
+export async function updateSystemSettings(settings: Record<string, any>): Promise<void> {
+    await api.put("/api/admin/settings", { settings });
+}
+
+/**
+ * Get system settings audit logs (admin only)
+ */
+export async function getSystemSettingsAuditLogs(limit = 50, offset = 0): Promise<{ logs: SystemSettingAuditLog[]; count: number }> {
+    const response = await api.get("/api/admin/settings/audit", {
+        params: { limit, offset }
+    });
+    return {
+        logs: response.data.logs,
+        count: response.data.pagination.count
+    };
+}
+
+// --- Role Audit Logs API ---
+
+export interface RoleAuditLog {
+    id: number;
+    userId: number;
+    userEmail: string;
+    userUsername: string;
+    userDisplayName?: string;
+    oldRole: string;
+    newRole: string;
+    changedById: number;
+    changedByEmail: string;
+    changedByUsername: string;
+    changedAt: string;
+}
+
+/**
+ * Get user role change audit logs (admin only)
+ */
+export async function getUserRoleAuditLogs(
+    limit = 50,
+    offset = 0
+): Promise<{ logs: RoleAuditLog[]; total: number; hasMore: boolean }> {
+    const response = await api.get("/api/admin/users/role-audit", {
+        params: { limit, offset },
+    });
+    return {
+        logs: response.data.logs,
+        total: response.data.total,
+        hasMore: response.data.pagination.hasMore,
+    };
 }

@@ -1,11 +1,12 @@
 // pages/TemplateBuilder/MyTemplatesPage.tsx
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLanguageContext } from "../../context/LanguageContext";
 import {
-  getTemplates, deleteTemplate, duplicateTemplate, publishTemplate, unpublishTemplate,
+  getTemplates, deleteTemplate, duplicateTemplate, publishTemplate, unpublishTemplate, importTemplate,
 } from "../../api/templateBuilderApi";
 import type { TemplateData } from "../../api/templateBuilderApi";
+import logger from "../../utils/logger";
 import {
   Plus, Search, MoreVertical, Pencil, Copy, Trash2, Upload, FileX,
   FileText, Loader2, LayoutGrid, List,
@@ -56,6 +57,37 @@ export default function MyTemplatesPage() {
   const [sortBy, setSortBy] = useState<SortKey>("updated");
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
+  const [importMode, setImportMode] = useState<"editable" | "locked">("editable");
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileImport = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.name.endsWith(".docx")) {
+      alert(t("MyTemplates.errors.only_docx"));
+      return;
+    }
+
+    if (importMode === "locked") {
+      navigate("/template-import-hifi", { state: { importFile: file } });
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const data = await importTemplate(file);
+      // Pass imported data to the template builder
+      navigate("/template-builder", { state: { importedData: data } });
+    } catch (err: any) {
+      logger.error("Failed to import template", err instanceof Error ? err : new Error(String(err)));
+      alert(err.response?.data?.detail || t("MyTemplates.errors.import_failed"));
+    } finally {
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      setLoading(false);
+    }
+  };
 
   useEffect(() => { loadTemplates(); }, []);
 
@@ -118,10 +150,33 @@ export default function MyTemplatesPage() {
                 {templates.length !== 1 ? t("MyTemplates.stats.count_plural", { count: String(templates.length) }) : t("MyTemplates.stats.count", { count: String(templates.length) })} · {t("MyTemplates.stats.published", { count: String(templates.filter((tpl) => tpl.isPublished).length) })}
               </p>
             </div>
-            <button onClick={() => navigate("/template-builder")}
-              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors">
-              <Plus className="w-4 h-4" /> {t("MyTemplates.actions.new_template")}
-            </button>
+            <div className="flex gap-3">
+              <input type="file" ref={fileInputRef} className="hidden" accept=".docx" onChange={handleFileImport} />
+              <button
+                onClick={() => {
+                  setImportMode("editable");
+                  fileInputRef.current?.click();
+                }}
+                disabled={loading}
+                 className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-input dark:border-2 bg-background dark:bg-card text-foreground hover:bg-accent hover:text-accent-foreground transition-colors">
+                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} {t("MyTemplates.actions.import_editable")}
+              </button>
+              <button
+                onClick={() => {
+                  setImportMode("locked");
+                  fileInputRef.current?.click();
+                }}
+                disabled={loading}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-input dark:border-2 bg-background dark:bg-card text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+                title={t("MyTemplates.warnings.editable_may_lose")}
+              >
+                <FileText className="w-4 h-4" /> {t("MyTemplates.actions.import_locked")}
+              </button>
+              <button onClick={() => navigate("/template-builder")}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors">
+                <Plus className="w-4 h-4" /> {t("MyTemplates.actions.new_template")}
+              </button>
+            </div>
           </div>
 
           {/* Controls */}

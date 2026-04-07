@@ -1,11 +1,6 @@
-// templateController.test.ts — FIXED
-// Root cause: container.ts runs `new TemplateController()` at module-load time.
-// When the module graph resolves, this fails because templateController.ts is
-// mid-initialisation. Fix: mock the entire container module so the DI graph
-// never executes, then directly instantiate TemplateController in tests.
+
 import { describe, it, expect, vi, beforeEach } from "vitest";
 
-// ─── Mock must come before any import that resolves container.ts ───────────
 vi.mock("../../container", () => ({
   container: {
     templateService: {
@@ -18,6 +13,7 @@ vi.mock("../../container", () => ({
       publishTemplate: vi.fn(),
       unpublishTemplate: vi.fn(),
       getTemplateStats: vi.fn(),
+      getPlaceholdersByDocxFilename: vi.fn(),
     },
   },
 }));
@@ -26,21 +22,34 @@ import { TemplateController } from "../../controllers/templateController";
 import type { Template } from "../../repositories/templateRepository";
 import type { PlaceholderField } from "../../dto/templateDTO";
 
-// ─── Fixtures ──────────────────────────────────────────────────────────────
 
 const validPlaceholder: PlaceholderField = {
-  key: "clientName", label: "Client Name", type: "text",
-  required: true, defaultValue: "", options: [],
+  key: "clientName",
+  label: "Client Name",
+  type: "text",
+  required: true,
+  defaultValue: "",
+  options: [],
 };
 
 const sampleTemplate: Template = {
-  id: 1, userId: 42, name: "Invoice", description: "desc",
-  category: "finance", contentJson: { type: "doc", content: [] },
-  placeholders: [validPlaceholder], isPublished: false,
-  createdAt: new Date("2024-01-01"), updatedAt: new Date("2024-01-02"),
+  id: 1,
+  userId: 42,
+  name: "Invoice",
+  description: "desc",
+  category: "finance",
+  contentJson: { type: "doc", content: [] },
+  placeholders: [validPlaceholder],
+  isPublished: false,
+  createdAt: new Date("2024-01-01"),
+  updatedAt: new Date("2024-01-02"),
 };
 
-function makeReq(overrides?: { params?: any; body?: any; userId?: number | null }): any {
+function makeReq(overrides?: {
+  params?: any;
+  body?: any;
+  userId?: number | null;
+}): any {
   return {
     userId: overrides?.userId !== undefined ? overrides.userId : 42,
     params: overrides?.params ?? {},
@@ -75,6 +84,7 @@ describe("TemplateController", () => {
     svc.publishTemplate.mockResolvedValue({ ...sampleTemplate, isPublished: true });
     svc.unpublishTemplate.mockResolvedValue({ ...sampleTemplate, isPublished: false });
     svc.getTemplateStats.mockResolvedValue({ total: 3, published: 1, draft: 2 });
+    svc.getPlaceholdersByDocxFilename.mockResolvedValue([validPlaceholder]);
 
     controller = new TemplateController();
   });
@@ -90,22 +100,41 @@ describe("TemplateController", () => {
 
     it("returns 201 with template on success", async () => {
       const res = makeRes();
-      await controller.create(makeReq({ body: { name: "Invoice", contentJson: {}, placeholders: [] } }), res);
+      await controller.create(
+        makeReq({ body: { name: "Invoice", contentJson: {}, placeholders: [] } }),
+        res
+      );
       expect(res.status).toHaveBeenCalledWith(201);
-      expect(res.json).toHaveBeenCalledWith({ message: "Template created successfully", template: sampleTemplate });
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Template created successfully",
+        template: sampleTemplate,
+      });
     });
 
     it("passes body fields to the service", async () => {
       const res = makeRes();
-      const body = { name: "T", description: "D", category: "legal", contentJson: {}, placeholders: [], isPublished: true };
+      const body = {
+        name: "T",
+        description: "D",
+        category: "legal",
+        contentJson: {},
+        placeholders: [],
+        isPublished: true,
+      };
       await controller.create(makeReq({ body }), res);
-      expect(svc.createTemplate).toHaveBeenCalledWith(42, expect.objectContaining({ name: "T", description: "D", isPublished: true }));
+      expect(svc.createTemplate).toHaveBeenCalledWith(
+        42,
+        expect.objectContaining({ name: "T", description: "D", isPublished: true })
+      );
     });
 
     it("defaults placeholders to [] when not provided in body", async () => {
       const res = makeRes();
       await controller.create(makeReq({ body: { name: "T", contentJson: {} } }), res);
-      expect(svc.createTemplate).toHaveBeenCalledWith(42, expect.objectContaining({ placeholders: [] }));
+      expect(svc.createTemplate).toHaveBeenCalledWith(
+        42,
+        expect.objectContaining({ placeholders: [] })
+      );
     });
 
     it("returns 400 with error message on service error", async () => {
@@ -220,9 +249,15 @@ describe("TemplateController", () => {
 
     it("returns 200 with updated template", async () => {
       const res = makeRes();
-      await controller.update(makeReq({ params: { id: "1" }, body: { name: "Updated" } }), res);
+      await controller.update(
+        makeReq({ params: { id: "1" }, body: { name: "Updated" } }),
+        res
+      );
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith({ message: "Template updated successfully", template: sampleTemplate });
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Template updated successfully",
+        template: sampleTemplate,
+      });
     });
 
     it("returns 400 on service error", async () => {
@@ -258,7 +293,10 @@ describe("TemplateController", () => {
       const res = makeRes();
       await controller.delete(makeReq({ params: { id: "1" } }), res);
       expect(res.status).toHaveBeenCalledWith(200);
-      expect(res.json).toHaveBeenCalledWith({ message: "Template deleted successfully", template: sampleTemplate });
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Template deleted successfully",
+        template: sampleTemplate,
+      });
     });
 
     it("returns 500 on service error", async () => {
@@ -285,7 +323,10 @@ describe("TemplateController", () => {
 
     it("returns 201 with duplicated template", async () => {
       const res = makeRes();
-      await controller.duplicate(makeReq({ params: { id: "1" }, body: { name: "Copy" } }), res);
+      await controller.duplicate(
+        makeReq({ params: { id: "1" }, body: { name: "Copy" } }),
+        res
+      );
       expect(res.status).toHaveBeenCalledWith(201);
       expect(res.json).toHaveBeenCalledWith({
         message: "Template duplicated successfully",
@@ -295,7 +336,10 @@ describe("TemplateController", () => {
 
     it("passes custom name from body to service", async () => {
       const res = makeRes();
-      await controller.duplicate(makeReq({ params: { id: "1" }, body: { name: "My Copy" } }), res);
+      await controller.duplicate(
+        makeReq({ params: { id: "1" }, body: { name: "My Copy" } }),
+        res
+      );
       expect(svc.duplicateTemplate).toHaveBeenCalledWith(1, 42, "My Copy");
     });
 
@@ -411,6 +455,98 @@ describe("TemplateController", () => {
       const res = makeRes();
       await controller.getStats(makeReq(), res);
       expect(res.status).toHaveBeenCalledWith(500);
+    });
+  });
+
+  // ── getPlaceholdersByFilename ──────────────────────────────────────────────
+  describe("getPlaceholdersByFilename", () => {
+    it("returns 401 when userId is missing", async () => {
+      const res = makeRes();
+      await controller.getPlaceholdersByFilename(
+        makeReq({ userId: null, params: { filename: "invoice.docx" } }),
+        res
+      );
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(res.json).toHaveBeenCalledWith({ error: "Unauthorized" });
+      expect(svc.getPlaceholdersByDocxFilename).not.toHaveBeenCalled();
+    });
+
+    it("returns 200 with found:true when service returns placeholders", async () => {
+      const res = makeRes();
+      await controller.getPlaceholdersByFilename(
+        makeReq({ params: { filename: "invoice.docx" } }),
+        res
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith({
+        found: true,
+        isBuilderTemplate: true,
+        placeholders: [validPlaceholder],
+      });
+    });
+
+    it("returns 200 with found:false when service returns null", async () => {
+      svc.getPlaceholdersByDocxFilename.mockResolvedValueOnce(null);
+      const res = makeRes();
+      await controller.getPlaceholdersByFilename(
+        makeReq({ params: { filename: "unknown.docx" } }),
+        res
+      );
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith({
+        found: false,
+        isBuilderTemplate: false,
+        placeholders: [],
+      });
+    });
+
+    it("URI-decodes the filename before passing it to the service", async () => {
+      const res = makeRes();
+      await controller.getPlaceholdersByFilename(
+        makeReq({ params: { filename: "my%20invoice.docx" } }),
+        res
+      );
+      expect(svc.getPlaceholdersByDocxFilename).toHaveBeenCalledWith(42, "my invoice.docx");
+    });
+
+    it("passes a plain (non-encoded) filename unchanged", async () => {
+      const res = makeRes();
+      await controller.getPlaceholdersByFilename(
+        makeReq({ params: { filename: "report.docx" } }),
+        res
+      );
+      expect(svc.getPlaceholdersByDocxFilename).toHaveBeenCalledWith(42, "report.docx");
+    });
+
+    it("passes the correct userId to the service", async () => {
+      const res = makeRes();
+      await controller.getPlaceholdersByFilename(
+        makeReq({ userId: 77, params: { filename: "contract.docx" } }),
+        res
+      );
+      expect(svc.getPlaceholdersByDocxFilename).toHaveBeenCalledWith(77, "contract.docx");
+    });
+
+    it("returns 500 with the error message when service throws an Error", async () => {
+      svc.getPlaceholdersByDocxFilename.mockRejectedValueOnce(new Error("DB failure"));
+      const res = makeRes();
+      await controller.getPlaceholdersByFilename(
+        makeReq({ params: { filename: "invoice.docx" } }),
+        res
+      );
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({ error: "DB failure" });
+    });
+
+    it("returns 500 with 'Unknown error' for non-Error throws", async () => {
+      svc.getPlaceholdersByDocxFilename.mockRejectedValueOnce("oops");
+      const res = makeRes();
+      await controller.getPlaceholdersByFilename(
+        makeReq({ params: { filename: "invoice.docx" } }),
+        res
+      );
+      expect(res.status).toHaveBeenCalledWith(500);
+      expect(res.json).toHaveBeenCalledWith({ error: "Unknown error" });
     });
   });
 });

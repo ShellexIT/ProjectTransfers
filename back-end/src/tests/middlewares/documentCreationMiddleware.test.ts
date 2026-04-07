@@ -23,7 +23,19 @@ vi.mock("http-proxy-middleware", () => {
   };
 });
 
-import { documentCreationProxy } from "../../middlewares/documentCreationMiddleware";
+import { documentCreationProxy, checkDocumentLimit } from "../../middlewares/documentCreationMiddleware";
+import { container } from "../../container";
+
+vi.mock("../../container", () => ({
+  container: {
+    systemSettingsService: {
+      getSetting: vi.fn(),
+    },
+    documentRepository: {
+      countUserDocuments: vi.fn(),
+    }
+  }
+}));
 
 describe("documentCreationProxy middleware", () => {
   beforeEach(() => {
@@ -61,7 +73,7 @@ describe("documentCreationProxy middleware", () => {
 
   describe("onProxyReq callback", () => {
     it("logs forwarding request with method and URL", () => {
-      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => { });
 
       const req = { method: "POST", originalUrl: "/document-creation/generate" };
       const proxyReq = {};
@@ -73,7 +85,7 @@ describe("documentCreationProxy middleware", () => {
     });
 
     it("logs GET requests", () => {
-      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => { });
 
       const req = { method: "GET", originalUrl: "/document-creation/templates" };
       const proxyReq = {};
@@ -85,7 +97,7 @@ describe("documentCreationProxy middleware", () => {
     });
 
     it("logs requests with different URLs", () => {
-      const logSpy = vi.spyOn(console, "log").mockImplementation(() => {});
+      const logSpy = vi.spyOn(console, "log").mockImplementation(() => { });
 
       const req = { method: "DELETE", originalUrl: "/document-creation/foo/bar" };
       const proxyReq = {};
@@ -99,7 +111,7 @@ describe("documentCreationProxy middleware", () => {
 
   describe("onError callback", () => {
     it("logs error and sends 500 status with error message", () => {
-      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
 
       const err = new Error("Connection timeout");
       const req = { method: "POST", originalUrl: "/document-creation/create" };
@@ -122,7 +134,7 @@ describe("documentCreationProxy middleware", () => {
     });
 
     it("handles different error messages", () => {
-      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
 
       const err = new Error("Service unavailable");
       const req = { method: "GET", originalUrl: "/document-creation/status" };
@@ -145,7 +157,7 @@ describe("documentCreationProxy middleware", () => {
     });
 
     it("handles network errors", () => {
-      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
+      const errorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
 
       const err = new Error("ECONNREFUSED");
       const req = { method: "POST", originalUrl: "/document-creation/upload" };
@@ -198,5 +210,76 @@ describe("documentCreationProxy middleware", () => {
 
       expect(mockNext).toHaveBeenCalled();
     });
+  });
+});
+
+describe("checkDocumentLimit middleware", () => {
+  let req: Partial<Request>;
+  let res: Partial<Response>;
+  let next: any;
+  let jsonMock: any;
+  let statusMock: any;
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    jsonMock = vi.fn();
+    statusMock = vi.fn().mockReturnValue({ json: jsonMock });
+    req = {};
+    res = { status: statusMock };
+    next = vi.fn();
+  });
+
+  it("should block request if user has reached MAX_DOCUMENTS_PER_USER limit", async () => {
+    (req as any).userId = 1;
+    (req as any).userRole = "user";
+
+    (container.systemSettingsService.getSetting as any).mockResolvedValue("5"); // 5 docs max
+    (container.documentRepository.countUserDocuments as any).mockResolvedValue(5); // user has 5 docs
+
+    await checkDocumentLimit(req as any, res as any, next);
+
+    expect(statusMock).toHaveBeenCalledWith(507);
+    expect(jsonMock).toHaveBeenCalledWith({
+      success: false,
+      errorCode: "DOCUMENT_LIMIT_REACHED",
+      currentCount: 5,
+      maxDocs: 5,
+      message: "You have reached your document limit. You currently have 5 documents and your account allows a maximum of 5. Please delete some documents to create new ones."
+    });
+    expect(next).not.toHaveBeenCalled();
+  });
+
+  it("should allow request if MAX_DOCUMENTS_PER_USER is 0 (unlimited)", async () => {
+    (req as any).userId = 1;
+    (req as any).userRole = "user";
+
+    (container.systemSettingsService.getSetting as any).mockResolvedValue("0");
+
+    await checkDocumentLimit(req as any, res as any, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(statusMock).not.toHaveBeenCalled();
+  });
+
+  it("should allow request if user is admin, ignoring limit", async () => {
+    (req as any).userId = 1;
+    (req as any).userRole = "admin";
+
+    await checkDocumentLimit(req as any, res as any, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(container.systemSettingsService.getSetting).not.toHaveBeenCalled();
+  });
+
+  it("should fail-open and call next() if error is thrown", async () => {
+    (req as any).userId = 1;
+    (req as any).userRole = "user";
+
+    (container.systemSettingsService.getSetting as any).mockRejectedValue(new Error("DB failure"));
+
+    await checkDocumentLimit(req as any, res as any, next);
+
+    expect(next).toHaveBeenCalled();
+    expect(statusMock).not.toHaveBeenCalled();
   });
 });

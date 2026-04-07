@@ -7,7 +7,7 @@ import { useConfirm } from "../ui/ConfirmDialog";
 interface PlaceholderField {
   key: string;
   label: string;
-  fieldType: string;
+  type: string;
   required: boolean;
   defaultValue: string;
   options: string[];
@@ -104,7 +104,7 @@ export default function PlaceholderList({
   return (
     <div className="p-3 space-y-2">
       {placeholders.map((field) => {
-        const config = TYPE_CONFIG[field.fieldType] || TYPE_CONFIG.text;
+        const config = TYPE_CONFIG[field.type] || TYPE_CONFIG.text;
         const accentColor = `hsl(${config.hue})`;
         const displayHelpText = sanitizeHelpText(field.helpText);
 

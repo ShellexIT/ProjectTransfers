@@ -121,6 +121,9 @@ describe('requestMonitoringMiddleware', () => {
     mockRequest.body = {
       username: 'john',
       password: 'secret123',
+      confirmPassword: 'secret123',
+      newPassword: 'newSecret456',
+      currentPassword: 'oldSecret789',
       token: 'abc123',
     };
 
@@ -136,6 +139,9 @@ describe('requestMonitoringMiddleware', () => {
         body: {
           username: 'john',
           password: '[REDACTED]',
+          confirmPassword: '[REDACTED]',
+          newPassword: '[REDACTED]',
+          currentPassword: '[REDACTED]',
           token: '[REDACTED]',
         },
       })

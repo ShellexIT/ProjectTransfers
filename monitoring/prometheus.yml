@@ -29,3 +29,8 @@ scrape_configs:
 
     static_configs:
          - targets: ['sda-monitoring-cadvisor:8080']
+  
+  - job_name: 'k6'
+    scrape_interval: 5s
+    static_configs:
+      - targets: ['sda-load-testing:6565']

@@ -4,6 +4,7 @@ import { useLoaderData } from "react-router-dom";
 import { Button } from "../components/ui/button";
 import { useAuthContext, type User } from "../context/authContext";
 import { useLanguageContext } from "../context/LanguageContext";
+import FolderPicker from "../components/Upload/FolderPicker";
 
 interface FileWithStatus {
   file: File;
@@ -28,14 +29,18 @@ export default function UploadTemplatePage() {
     useState<"idle" | "success" | "error">("idle");
   const [uploadMessage, setUploadMessage] = useState<string>("");
   const [relativePath, setRelativePath] = useState<string>("");
+  const [refreshFolderPicker, setRefreshFolderPicker] = useState<number>(0);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const validateFile = (file: File): string | null => {
     if (
       !file.name.toLowerCase().endsWith(".doc") &&
-      !file.name.toLowerCase().endsWith(".docx")
+      !file.name.toLowerCase().endsWith(".docx") &&
+      !file.name.toLowerCase().endsWith(".csv") &&
+      !file.name.toLowerCase().endsWith(".xls") &&
+      !file.name.toLowerCase().endsWith(".xlsx")
     ) {
-      return "Only .doc and .docx files are supported";
+      return "Only .doc, .docx, .csv, .xls and .xlsx files are supported";
     }
 
     const maxSize = 50 * 1024 * 1024;
@@ -182,9 +187,13 @@ export default function UploadTemplatePage() {
         }
     }
 
+    if (results.success > 0) {
+      setRefreshFolderPicker(prev => prev + 1);
+    }
+
     if (results.failed === 0) {
       setUploadStatus("success");
-      setUploadMessage(`Successfully uploaded ${results.success} template(s)!`);
+      setUploadMessage(t("UploadPage.upload_success", { count: results.success.toString() }));
     } else {
       setUploadStatus("error");
       setUploadMessage(`Some uploads failed. ${results.errors.join("; ")}`);
@@ -259,7 +268,7 @@ export default function UploadTemplatePage() {
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept=".doc,.docx"
+                  accept=".doc,.docx,.csv,.xls,.xlsx"
                   multiple
                   onChange={handleFileInputChange}
                   className="hidden"
@@ -329,11 +338,11 @@ export default function UploadTemplatePage() {
                               {formatFileSize(fileWithStatus.file.size)}
 
                               {fileWithStatus.status === "uploading" && (
-                                <span className="ml-2">• Uploading...</span>
+                                <span className="ml-2">• {t("UploadPage.uploading")}</span>
                               )}
 
                               {fileWithStatus.status === "success" && (
-                                <span className="ml-2 text-chart-3">• Uploaded</span>
+                                <span className="ml-2 text-chart-3">• {t("UploadPage.uploaded_status")}</span>
                               )}
 
                               {fileWithStatus.status === "error" &&
@@ -384,13 +393,10 @@ export default function UploadTemplatePage() {
                   {t("UploadPage.optional.label")}
                 </label>
 
-                <input
-                  id="relative-path"
-                  type="text"
+                <FolderPicker 
                   value={relativePath}
-                  onChange={(e) => setRelativePath(e.target.value)}
-                  placeholder={t("UploadPage.optional.placeholder")}
-                  className="w-full px-3 py-2 border border-border hover:border-hovering-border rounded-md bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-primary"
+                  onChange={(path) => setRelativePath(path)}
+                  refreshTrigger={refreshFolderPicker}
                 />
 
                 <p className="text-xs text-muted-foreground mt-1">
@@ -446,9 +452,7 @@ export default function UploadTemplatePage() {
                     <>
                       <Upload className="w-4 h-4" />
                       {selectedFiles.length > 1
-                        ? `Upload ${selectedFiles.filter((f) => f.status === "pending")
-                          .length
-                        } Templates`
+                        ? t("UploadPage.upload_count_button", { count: selectedFiles.filter((f) => f.status === "pending").length.toString() })
                         : t("UploadPage.upload_button")}
                     </>
                   )}

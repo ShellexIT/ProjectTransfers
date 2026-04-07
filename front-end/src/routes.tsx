@@ -17,6 +17,7 @@ import { requireAdminLoader } from './loaders/adminLoader';
 import AdminDashboard from './pages/Admin/AdminDashboard';
 import UserManagement from './pages/Admin/UserManagement';
 import DocumentAccessControl from './pages/Admin/DocumentAccessControl';
+import SystemSettings from './pages/Admin/SystemSettings';
 
 // Layout
 import DashboardLayout from './components/layouts/DashboardLayout';
@@ -24,6 +25,7 @@ import DashboardLayout from './components/layouts/DashboardLayout';
 // Template Builder Pages
 import TemplateBuilderPage from './pages/TemplateBuilder/TemplateBuilderPage';
 import MyTemplatesPage from './pages/TemplateBuilder/MyTemplatesPage';
+import HighFidelityImportPage from './pages/TemplateBuilder/HighFidelityImportPage';
 
 export const router = createBrowserRouter([
   {
@@ -107,6 +109,12 @@ export const router = createBrowserRouter([
             element: <MyTemplatesPage />,
             errorElement: <RouteErrorBoundary />,
           },
+          {
+            path: "/template-import-hifi",
+            loader: requireAuthLoader,
+            element: <HighFidelityImportPage />,
+            errorElement: <RouteErrorBoundary />,
+          },
           // Admin Routes (From staging)
           {
             path: "/admin",
@@ -124,6 +132,12 @@ export const router = createBrowserRouter([
             path: "/admin/documents",
             loader: requireAdminLoader,
             element: <DocumentAccessControl />,
+            errorElement: <RouteErrorBoundary />,
+          },
+          {
+            path: "/admin/settings",
+            loader: requireAdminLoader,
+            element: <SystemSettings />,
             errorElement: <RouteErrorBoundary />,
           },
         ],

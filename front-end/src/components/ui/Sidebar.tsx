@@ -16,6 +16,7 @@ import {
   Moon,
   Wand2,  // ← NEW IMPORT
   Shield,
+  ScanText,
 } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useViewTransitionNavigate } from "../../hooks/useViewTransitionNavigate";
@@ -136,6 +137,14 @@ export default function Sidebar() {
         >
           <Wand2 className="w-5 h-5 shrink-0" />
           {isOpen && <span className="px-2">Template Builder</span>}
+        </div>
+
+        <div
+          className={linkStyling("/template-import-hifi")}
+          onClick={() => navigateWithTransition("/template-import-hifi")}
+        >
+          <ScanText className="w-5 h-5 shrink-0" />
+          {isOpen && <span className="px-2">High-Fidelity Import</span>}
         </div>
 
         <div

@@ -95,6 +95,33 @@ export class TemplateRepository {
     return result.rows.map((row) => this.mapRowToTemplate(row));
   }
 
+ 
+  public async findPublishedByName(userId: number, name: string): Promise<Template | null> {
+    // Try exact match first
+    const exactQuery = `
+      SELECT * FROM "template"
+      WHERE user_id = $1 AND name = $2 AND is_published = TRUE
+      LIMIT 1
+    `;
+    const exactResult = await this.pool.query(exactQuery, [userId, name]);
+    if (exactResult.rows.length > 0) {
+      return this.mapRowToTemplate(exactResult.rows[0]);
+    }
+
+    // If no exact match, try case-insensitive match
+    const ciQuery = `
+      SELECT * FROM "template"
+      WHERE user_id = $1 AND LOWER(name) = LOWER($2) AND is_published = TRUE
+      LIMIT 1
+    `;
+    const ciResult = await this.pool.query(ciQuery, [userId, name]);
+    if (ciResult.rows.length > 0) {
+      return this.mapRowToTemplate(ciResult.rows[0]);
+    }
+
+    return null;
+  }
+
   public async update(
     id: number,
     userId: number,

@@ -66,6 +66,13 @@ vi.mock("../../middlewares/documentCreationMiddleware.js", () => {
       // Simulate successful proxy
       res.status(200).json({ proxied: true, service: "document-creation" });
     },
+    checkDocumentLimit: (
+      req: Request,
+      res: Response,
+      next: NextFunction
+    ) => {
+      next();
+    },
   };
 });
 

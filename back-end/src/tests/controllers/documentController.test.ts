@@ -19,6 +19,10 @@ vi.mock("../../container", () => ({
       getSharedDocuments: vi.fn(),
       getUnseenSharedDocuments: vi.fn(),
       markSharedDocumentsAsSeen: vi.fn(),
+      countUserDocuments: vi.fn(),
+    },
+    systemSettingsService: {
+      getSetting: vi.fn(),
     },
   },
 }));
@@ -93,7 +97,8 @@ describe("DocumentController", () => {
         documentName,
         null,
         null,
-        fileBuffer
+        fileBuffer,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       );
       expect(mockResponse.status).toHaveBeenCalledWith(201);
       expect(mockResponse.json).toHaveBeenCalledWith({
@@ -137,7 +142,8 @@ describe("DocumentController", () => {
         documentName,
         null,
         null,
-        fileBuffer
+        fileBuffer,
+        "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
       );
       expect(mockResponse.status).toHaveBeenCalledWith(201);
     });
@@ -265,6 +271,65 @@ describe("DocumentController", () => {
         message: "Failed to store document",
         error: "Database error",
       });
+    });
+
+    it("should reject storage when MAX_DOCUMENTS_PER_USER limit is met", async () => {
+      const userId = 1;
+      const documentName = "Overlimit Document";
+
+      mockRequest.body = { documentName };
+      mockRequest.file = {
+        buffer: Buffer.from("test"),
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+      (mockRequest as any).userId = userId;
+      (mockRequest as any).userRole = 'user';
+
+      // Mock setting to '1'
+      (container.systemSettingsService.getSetting as any).mockResolvedValueOnce('1');
+      // Mock existing documents count to '1' (which is >= limit)
+      (container.documentRepository.countUserDocuments as any).mockResolvedValueOnce(1);
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(507);
+      expect(mockResponse.json).toHaveBeenCalledWith({
+        success: false,
+        errorCode: 'DOCUMENT_LIMIT_REACHED',
+        message: "You have reached the maximum of 1 document allowed per user. Please delete some documents before creating new ones.",
+      });
+      // Should not have called actual store
+      expect(container.documentService.storeGeneratedDocument).not.toHaveBeenCalled();
+    });
+
+    it("should allow storage hitting MAX_DOCUMENTS_PER_USER if user is admin", async () => {
+      const userId = 1;
+      const documentName = "Admin Overlimit Document";
+      mockRequest.body = { documentName };
+      mockRequest.file = {
+        buffer: Buffer.from("test"),
+        originalname: "test.docx",
+        mimetype: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      } as any;
+      (mockRequest as any).userId = userId;
+      (mockRequest as any).userRole = 'admin';
+
+      (container.systemSettingsService.getSetting as any).mockResolvedValueOnce('1');
+      // Even if countUserDocuments would return > 1, admin bypasses it. Actually, counter isn't even called.
+      const mockDocument = { id: 1, documentName };
+      (container.documentService.storeGeneratedDocument as any).mockResolvedValueOnce(mockDocument);
+
+      await documentController.storeDocument(
+        mockRequest as Request,
+        mockResponse as Response
+      );
+
+      expect(mockResponse.status).toHaveBeenCalledWith(201);
+      expect(container.documentService.storeGeneratedDocument).toHaveBeenCalled();
     });
   });
 
@@ -978,7 +1043,7 @@ describe("DocumentController", () => {
     });
   });
 
-    describe("shareDocument", () => {
+  describe("shareDocument", () => {
     it("should successfully share a document with a single user", async () => {
       const userId = 1;
       const documentId = 1;

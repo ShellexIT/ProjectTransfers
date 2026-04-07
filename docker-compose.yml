@@ -11,23 +11,57 @@
 
 services:
   # ---------------------
+  # Database (PostgreSQL 17)
+  # ---------------------
+  sda-db:
+  # Image: postgres:17
+    image: postgres@sha256:b994732fcf33f73776c65d3a5bf1f80c00120ba5007e8ab90307b1a743c1fc16
+    container_name: sda-db
+    environment:
+      POSTGRES_USER: ${DB_USER}
+      POSTGRES_PASSWORD: ${DB_PASSWORD}
+      POSTGRES_DB: ${DB_NAME}
+    ports:
+      - "5438:5432" # We are exposing this port for development and testing purposes. In production, we will not expose this port to the host.
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./back-end/src/db/schema.sql:/docker-entrypoint-initdb.d/01_schema.sql:ro
+      - ./back-end/src/db/seed_dev.sql:/docker-entrypoint-initdb.d/02_seed_dev.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER} -d ${DB_NAME}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    profiles:
+      - back-end-dev
+      - dev
+      - prod
+      - staging
+      - win
+    networks:
+      - loki
+    restart: unless-stopped
+
+  # ---------------------
   # Back-end (Node.js / TypeScript)
   # ---------------------
   sda-back-end:
     build:
       context: ./back-end
       target: dev
-      args:
-        DATABASE_URL: ${DATABASE_URL}
-        RESEND_API_KEY: ${RESEND_API_KEY}
     container_name: sda-back-end
     ports:
       - "3000:3000"
+    depends_on:
+      sda-db:
+        condition: service_healthy
     environment:
       - NODE_ENV=development
       - PORT=3000
       - DATABASE_URL=${DATABASE_URL}
       - RESEND_API_KEY=${RESEND_API_KEY}
+      - APP_ORIGINS=${APP_ORIGINS}
     volumes:
       - ./back-end/src:/app/src
       - ./back-end/tsconfig.json:/app/tsconfig.json
@@ -119,6 +153,7 @@ services:
       - "7000:7000"
     volumes:
       - ./front-end:/app
+      - /app/node_modules
       - ./sharedFiles:/app/public/sharedFiles
     healthcheck:
       test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:7000/healthz',res=>{process.exit(res.statusCode===200?0:1)}).on('error',()=>process.exit(1))\""]
@@ -203,7 +238,7 @@ services:
       - sda-monitoring-loki
 
   sda-monitoring-prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus@sha256:4a61322ac1103a0e3aea2a61ef1718422a48fa046441f299d71e660a3bc71ae9
     container_name: sda-monitoring-prometheus
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -219,7 +254,7 @@ services:
     restart: unless-stopped
 
   sda-monitoring-cadvisor:
-    image: gcr.io/cadvisor/cadvisor:latest
+    image: gcr.io/cadvisor/cadvisor@sha256:3de2bd5203120b866d74a9b283b2ffb8ec382fbf9dc321814700c6ea6f44ec57
     container_name: sda-monitoring-cadvisor
     # ports:
     #   - "9101:8080"
@@ -241,6 +276,8 @@ networks:
     driver: bridge
 
 volumes:
+  postgres-data:
+    driver: local
   loki-data:
     driver: local
   grafana-data:

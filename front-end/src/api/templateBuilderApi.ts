@@ -76,14 +76,6 @@ export async function deleteTemplate(id: number): Promise<void> {
   await api.delete(`/templates/${id}`);
 }
 
-export async function importTemplate(file: File): Promise<{ placeholders: string[] }> {
-  const formData = new FormData();
-  formData.append("file", file);
-  const res = await api.post("/templates/import", formData, {
-    headers: { "Content-Type": "multipart/form-data" },
-  });
-  return res.data;
-}
 
 // ─── ACTIONS ──────────────────────────────────────────────────────────
 
@@ -109,4 +101,80 @@ export async function getTemplateStats(): Promise<{
 }> {
   const res = await api.get("/templates/stats");
   return res.data;
+}
+
+export interface ImportTemplateResponse {
+  body_html: string;
+  header_html: string;
+  footer_html: string;
+  placeholders: string[];
+  message: string;
+}
+
+export interface LockedPlaceholderField {
+  key: string;
+  label: string;
+  type: "text" | "number" | "date" | "dropdown";
+  required: boolean;
+  options: string[];
+  value?: string;
+  sourceText?: string;
+}
+
+export interface LockedTemplateData {
+  id: number;
+  userId?: number;
+  name: string;
+  originalFilename: string;
+  placeholders: LockedPlaceholderField[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export async function importTemplate(file: File): Promise<ImportTemplateResponse> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const response = await api.post("/data-fetching/convert-template", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+  return response.data;
+}
+
+export async function createLockedTemplate(name: string, file: File, placeholders: LockedPlaceholderField[]): Promise<LockedTemplateData> {
+  const formData = new FormData();
+  formData.append("name", name);
+  formData.append("file", file);
+  formData.append("placeholders", JSON.stringify(placeholders));
+
+  const response = await api.post("/templates/locked", formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+  });
+
+  return response.data.template;
+}
+
+export async function getLockedTemplates(): Promise<LockedTemplateData[]> {
+  const response = await api.get("/templates/locked");
+  return response.data.templates;
+}
+
+export async function getLockedTemplate(id: number): Promise<LockedTemplateData> {
+  const response = await api.get(`/templates/locked/${id}`);
+  return response.data.template;
+}
+
+export async function downloadLockedTemplateBlob(id: number): Promise<Blob> {
+  const response = await api.get(`/templates/locked/${id}/download`, {
+    responseType: "blob",
+  });
+  return response.data;
+}
+
+export async function updateLockedTemplatePlaceholders(id: number, placeholders: LockedPlaceholderField[]): Promise<LockedTemplateData> {
+  const response = await api.put(`/templates/locked/${id}/placeholders`, { placeholders });
+  return response.data.template;
+}
+
+export async function deleteLockedTemplate(id: number): Promise<void> {
+  await api.delete(`/templates/locked/${id}`);
 }

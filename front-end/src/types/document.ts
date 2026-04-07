@@ -1,3 +1,13 @@
+export interface PlaceholderFieldMeta {
+  key: string;
+  label: string;
+  fieldType: "text" | "number" | "date" | "dropdown" | "checkbox" | "textarea";
+  required: boolean;
+  defaultValue: string;
+  options: string[];   // For dropdown type
+  helpText: string;
+}
+
 export interface DocumentFormData {
   fileName: string;
   fileType: string;
@@ -99,6 +109,14 @@ export interface DocumentListProps {
   onBreadcrumbClick: (breadcrumbIndex: number) => void;
   // eslint-disable-next-line no-unused-vars
   onDeleteDocument?: (doc: GeneratedDocument) => void;
+  // Archived state lifted to wizard so it survives navigation (unmount/remount)
+  archivedDocuments: GeneratedDocument[];
+  archivedDocIds: Set<number>;
+  // eslint-disable-next-line no-unused-vars
+  onArchivedDocumentsChange: (updater: (prev: GeneratedDocument[]) => GeneratedDocument[]) => void;
+  // eslint-disable-next-line no-unused-vars
+  onArchivedDocIdsChange: (updater: (prev: Set<number>) => Set<number>) => void;
+  onRefreshArchived: () => Promise<void>;
 }
 
 export interface FilterBarProps {
@@ -146,6 +164,7 @@ export interface DocumentProcessingState {
   document: SourceDocument;
   isSelected: boolean;
   placeholders: string[];
+  placeholderMeta: PlaceholderFieldMeta[] | null;
   placeholderData: Record<string, string>;
   showForm: boolean;
   isExtracting: boolean;

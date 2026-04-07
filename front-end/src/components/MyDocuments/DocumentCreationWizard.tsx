@@ -18,12 +18,12 @@ import { Draft } from "../../services/draftService";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { renderAsync } from "docx-preview";
 import DocumentPreviewModal from "./DocumentPreviewModal";
-import {
-  getArchivedDocuments,
-} from '../../api/archiveApi';
+import { getArchivedDocuments } from '../../api/archiveApi';
+import { AlertTriangle, X } from "lucide-react";
+import { formatBytes, extractApiError } from "../../utils/documentUtils";
 
 const DocumentCreationWizard: React.FC = () => {
-  const userData = useLoaderData() as User;
+  const userData: User = useLoaderData();
   const { t } = useLanguageContext();
 
   const [currentStep, setCurrentStep] = useState<"idle" | "initial">("idle");
@@ -38,9 +38,7 @@ const DocumentCreationWizard: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedFileType, setSelectedFileType] = useState("");
   const [selectedProject, setSelectedProject] = useState("default");
-  const [activeTab, setActiveTab] = useState<"all" | "active" | "archived" | "shared">(
-    "all"
-  );
+  const [activeTab, setActiveTab] = useState<"all" | "active" | "archived" | "shared">("all");
   const [showNewProjectModal, setShowNewProjectModal] = useState(false);
   const [draftToResume, setDraftToResume] = useState<Draft | null>(null);
 
@@ -60,6 +58,8 @@ const DocumentCreationWizard: React.FC = () => {
     projectName: '',
     documentCount: 0
   });
+  const [archivedDocuments, setArchivedDocuments] = useState<GeneratedDocument[]>([]);
+  const [archivedDocIds, setArchivedDocIds] = useState<Set<number>>(new Set());
 
   const {
     projects,
@@ -83,18 +83,24 @@ const DocumentCreationWizard: React.FC = () => {
     html: ""
   });
 
-  // for file size display
-  const formatBytes = (bytes: number): string => {
-    if (bytes === 0) return "0 B";
-    const k = 1024;
-    const sizes = ["B", "KB", "MB", "GB"];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return (
-      Number.parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + " " + sizes[i]
-    );
+  const [errorModal, setErrorModal] = useState<{
+    isOpen: boolean;
+    title: string;
+    message: string;
+  }>({
+    isOpen: false,
+    title: "",
+    message: ""
+  });
+
+  const showError = (title: string, message: string) => {
+    setErrorModal({ isOpen: true, title, message });
   };
 
-  // Listen for archive/unarchive events to refresh documents
+  const closeErrorModal = () => {
+    setErrorModal(prev => ({ ...prev, isOpen: false }));
+  };
+
   const defaultProject = useMemo(() => {
     return projects.find((p) => p.isDefault) || projects.find((p) => p.id === "default");
   }, [projects]);
@@ -109,7 +115,7 @@ const DocumentCreationWizard: React.FC = () => {
       const projectId = doc.projectId || defaultProjectId;
       const size = doc.fileSize ?? 0;
       sizeByProjectId.set(projectId, (sizeByProjectId.get(projectId) || 0) + size);
-    })
+    });
 
     return projects
       .filter((p) => !p.isDefault)
@@ -134,6 +140,43 @@ const DocumentCreationWizard: React.FC = () => {
     return map;
   }, [projects]);
 
+  // Fetch archived 
+  const fetchArchivedDocuments = useCallback(async () => {
+    try {
+      const archived = await getArchivedDocuments();
+      const ids = new Set<number>(archived.map((doc: any) => doc.id));
+      setArchivedDocIds(ids);
+
+      const transformed: GeneratedDocument[] = archived.map((doc: any) => {
+        const projectId = doc.projectId?.toString() || defaultProjectId;
+        const projectName = projectById.get(projectId)?.name || defaultProjectName;
+        const parentId = projectId !== defaultProjectId ? `folder-${projectId}` : undefined;
+
+        return {
+          id: doc.id.toString(),
+          fileName: doc.documentName,
+          fileType: 'docx',
+          documentType: 'document',
+          projectId,
+          projectName,
+          createdAt: new Date(doc.createdAt),
+          fileSize: doc.fileSize ?? 0,
+          type: 'document' as const,
+          parentId,
+          backendId: doc.id,
+          sizeFormatted: formatBytes(doc.fileSize ?? 0),
+          archived: true,
+          archivedAt: doc.archivedAt,
+          isCompressed: doc.isCompressed,
+          permission: doc.userId === userData.id ? 'owner' : 'viewer',
+        };
+      });
+      setArchivedDocuments(transformed);
+    } catch (error) {
+      console.error('Failed to fetch archived documents', error);
+    }
+  }, [defaultProjectId, defaultProjectName, projectById, userData.id]);
+
   const fetchUserDocuments = useCallback(async () => {
     try {
       const [storedDocuments, sharedDocs] = await Promise.all([
@@ -148,20 +191,18 @@ const DocumentCreationWizard: React.FC = () => {
 
       const allStoredDocuments = Array.from(mergedDocsMap.values());
 
-      // fetch archived documents to know their status
-      let archivedIds = new Set<number>();
-      try {
-        const archived = await getArchivedDocuments();
-        archivedIds = new Set(archived.map((doc: any) => doc.id));
-      } catch (error) {
-        console.error("Failed to fetch archived documents", error);
-      }
+      const transformedDocuments: GeneratedDocument[] = allStoredDocuments.map((doc: any) => {
+        let fileType = 'docx';
+        const mime = (doc.mimeType || '').toLowerCase();
+        if (mime.includes('csv')) fileType = 'csv';
+        else if (mime.includes('ms-excel')) fileType = 'xls';
+        else if (mime.includes('spreadsheetml')) fileType = 'xlsx';
+        else if (mime.includes('pdf')) fileType = 'pdf';
 
-      const transformedDocuments: GeneratedDocument[] = allStoredDocuments.map(
-        (doc: any) => ({
+        return {
           id: doc.id.toString(),
           fileName: doc.documentName,
-          fileType: "docx",
+          fileType,
           documentType: "document",
           projectId: doc.projectId ? doc.projectId.toString() : defaultProjectId,
           projectName: projectById.get(doc.projectId?.toString() || defaultProjectId)?.name || defaultProjectName,
@@ -172,78 +213,59 @@ const DocumentCreationWizard: React.FC = () => {
           fileSize: doc.fileSize ?? 0,
           sizeFormatted: doc.fileSize ? formatBytes(doc.fileSize) : "N/A",
           permission: doc.userId === userData.id ? 'owner' : 'viewer',
-          archived: archivedIds.has(doc.id),
-        })
-      );
-      console.log("fetchUserDocuments()", transformedDocuments);
+          archived: false,
+        };
+      });
+
       setDocuments(transformedDocuments);
     } catch (error) {
       console.error(t("DocumentsPage.errors.fetch_failed"), error);
     }
   }, [defaultProjectId, defaultProjectName, projectById, userData.id, t]);
+
+  // Initial load
   useEffect(() => {
     fetchUserDocuments();
   }, [fetchUserDocuments]);
 
   useEffect(() => {
-    const handleDocumentMoved = (event: Event) => {
-      const customEvent = event as CustomEvent;
-      console.log('Document moved, refreshing list...', customEvent.detail);
-      fetchUserDocuments();
-    };
+    fetchArchivedDocuments();
+  }, [fetchArchivedDocuments]);
 
-    window.addEventListener('document-moved', handleDocumentMoved);
-
-    return () => {
-      window.removeEventListener('document-moved', handleDocumentMoved);
-    };
-  }, [fetchUserDocuments]);
-
+  // Refresh both lists on archive/move/unarchive events from DocumentList
   useEffect(() => {
-    const handleDocumentArchived = () => {
-      console.log('Document archived, refreshing list...');
+    const refresh = () => {
       fetchUserDocuments();
+      fetchArchivedDocuments();
     };
-
-    const handleDocumentUnarchived = () => {
-      console.log('Document unarchived, refreshing list...');
-      fetchUserDocuments();
-    };
-
-    const handleDocumentsArchived = () => {
-      console.log('Multiple documents archived, refreshing list...');
-      fetchUserDocuments();
-    };
-
-    window.addEventListener('document-archived', handleDocumentArchived);
-    window.addEventListener('document-unarchived', handleDocumentUnarchived);
-    window.addEventListener('documents-archived', handleDocumentsArchived);
+    globalThis.addEventListener('document-moved', refresh);
+    globalThis.addEventListener('document-archived', refresh);
+    globalThis.addEventListener('document-unarchived', refresh);
+    globalThis.addEventListener('documents-archived', refresh);
+    globalThis.addEventListener('documents-unarchived', refresh);
+    globalThis.addEventListener('documents-deleted', refresh);
 
     return () => {
-      window.removeEventListener('document-archived', handleDocumentArchived);
-      window.removeEventListener('document-unarchived', handleDocumentUnarchived);
-      window.removeEventListener('documents-archived', handleDocumentsArchived);
+      globalThis.removeEventListener('document-moved', refresh);
+      globalThis.removeEventListener('document-archived', refresh);
+      globalThis.removeEventListener('document-unarchived', refresh);
+      globalThis.removeEventListener('documents-archived', refresh);
+      globalThis.removeEventListener('documents-unarchived', refresh);
+      globalThis.removeEventListener('documents-deleted', refresh);
     };
-  }, [fetchUserDocuments]);
+  }, [fetchUserDocuments, fetchArchivedDocuments]);
 
   const combinedDocuments = useMemo(() => {
     const normalized = documents.map((doc) => {
       const projectId = doc.projectId || defaultProjectId;
       const projectName = projectById.get(projectId)?.name || defaultProjectName;
-      const parentId = doc.parentId || (projectId !== defaultProjectId ? `folder-${projectId}` : undefined);
-      return {
-        ...doc,
-        projectId,
-        projectName,
-        parentId
-      };
+      const parentId = doc.parentId || (projectId === defaultProjectId ? undefined : `folder-${projectId}`);
+      return { ...doc, projectId, projectName, parentId };
     });
     return [...projectFolderDocuments, ...normalized];
   }, [documents, projectFolderDocuments, projectById, defaultProjectId, defaultProjectName]);
 
-  const handleCreateProject = () => {
-    setShowNewProjectModal(true);
-  };
+  const handleCreateProject = () => setShowNewProjectModal(true);
 
   const handleSaveNewProject = async (projectName: string) => {
     try {
@@ -251,21 +273,20 @@ const DocumentCreationWizard: React.FC = () => {
       setSelectedProject(newProject.id);
       setFormData((prev) => ({ ...prev, projectId: newProject.id }));
     } catch (err) {
-      alert(err instanceof Error ? err.message : t("DocumentsPage.errors.project_creation_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     }
   };
 
   const handleBreadcrumbClick = (breadcrumbIndex: number) => {
-    const newBreadcrumbs = folderNavigation.breadcrumbs.slice(
-      0,
-      breadcrumbIndex + 1
-    );
-    const targetFolderId = newBreadcrumbs[newBreadcrumbs.length - 1].id;
+    const newBreadcrumbs = folderNavigation.breadcrumbs.slice(0, breadcrumbIndex + 1);
+    const targetFolderId = newBreadcrumbs.at(-1)!.id;
+    setFolderNavigation({ currentFolderId: targetFolderId, breadcrumbs: newBreadcrumbs });
+  };
 
-    setFolderNavigation({
-      currentFolderId: targetFolderId,
-      breadcrumbs: newBreadcrumbs,
-    });
+  const handleSetActiveTab = (tab: "all" | "active" | "archived" | "shared") => {
+    setActiveTab(tab);
+
   };
 
   const handleNewDocument = (): void => {
@@ -279,19 +300,10 @@ const DocumentCreationWizard: React.FC = () => {
       if (currentFolder) projectId = currentFolder.projectId;
     }
 
-    setFormData({
-      fileName: '',
-      fileType: '',
-      documentType: '',
-      projectId,
-      parentId
-    });
-
-    // Clear any previous draft state to prevent "ghost drafts"
+    setFormData({ fileName: '', fileType: '', documentType: '', projectId, parentId });
     setDraftToResume(null);
   };
 
-  // If navigated here with a startAction in location.state, trigger it
   const location = useLocation();
 
   React.useEffect(() => {
@@ -313,7 +325,7 @@ const DocumentCreationWizard: React.FC = () => {
 
     // Clear the navigation state so the action isn't retriggered on refresh/navigation
     try {
-      window.history.replaceState({}, document.title);
+      globalThis.history.replaceState({}, document.title);
     } catch (err) {
       console.error("Failed to clear navigation state:", err);
     }
@@ -329,10 +341,7 @@ const DocumentCreationWizard: React.FC = () => {
     if (folder.type === "folder") {
       setFolderNavigation((prev) => ({
         currentFolderId: folder.id,
-        breadcrumbs: [
-          ...prev.breadcrumbs,
-          { id: folder.id, name: folder.fileName },
-        ],
+        breadcrumbs: [...prev.breadcrumbs, { id: folder.id, name: folder.fileName }],
       }));
     }
   };
@@ -362,61 +371,41 @@ const DocumentCreationWizard: React.FC = () => {
       }
 
       fetchUserDocuments();
-
-      if (selectedProject === deleteProjectModal.projectId) {
-        setSelectedProject(defaultProjectId);
-      }
-
+      fetchArchivedDocuments();
+      if (selectedProject === deleteProjectModal.projectId) setSelectedProject(defaultProjectId);
       if (formData.projectId === deleteProjectModal.projectId) {
         setFormData(prev => ({ ...prev, projectId: defaultProjectId }));
       }
 
     } catch (err) {
-      alert(err instanceof Error ? err.message : t("DocumentsPage.errors.project_deletion_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     } finally {
-      setDeleteProjectModal({
-        isOpen: false,
-        projectId: null,
-        projectName: '',
-        documentCount: 0
-      });
+      setDeleteProjectModal({ isOpen: false, projectId: null, projectName: '', documentCount: 0 });
     }
   };
 
   const handleCancelDeleteProject = () => {
-    setDeleteProjectModal({
-      isOpen: false,
-      projectId: null,
-      projectName: '',
-      documentCount: 0
-    });
+    setDeleteProjectModal({ isOpen: false, projectId: null, projectName: '', documentCount: 0 });
   };
 
   const handleDeleteDocument = async (document: GeneratedDocument) => {
     try {
       // try to delete using the document.id
-      const documentId = parseInt(document.id);
+      const documentId = Number.parseInt(document.id);
 
-      if (!isNaN(documentId) && documentId > 0) {
-        console.log('Attempting to delete with ID:', documentId);
+      if (!Number.isNaN(documentId) && documentId > 0) {
         try {
           await documentApiService.deleteDocument(documentId);
-          console.log('Backend delete successful');
         } catch (deleteError) {
           console.warn('Backend delete failed:', deleteError);
         }
-      } else {
-        console.warn('Document ID cannot be parsed as number:', document.id);
       }
-
-      // remove from frontend state
       setDocuments(prev => prev.filter(doc => doc.id !== document.id));
-
-      console.log('Delete completed');
-
     } catch (error) {
       console.error(t("DocumentsPage.errors.delete_failed"), error);
-      alert(t("DocumentsPage.errors.delete_failed"));
+      const { title, message } = extractApiError(error);
+      showError(title, message);
     }
   };
 
@@ -431,19 +420,8 @@ const DocumentCreationWizard: React.FC = () => {
       const targetProjectId = effectiveFormData.projectId;
       const targetParentId = effectiveFormData.parentId;
 
-      // Create formData with placeholder data
-      const documentFormData: DocumentFormData = {
-        ...effectiveFormData,
-        placeholderData: placeholderData,
-      };
-
-      console.log("Creating single document with form data:", documentFormData);
-      console.log("Placeholder data:", placeholderData);
-
-      const createdDocument = await createDocument(
-        documentFormData,
-        sourceDocument
-      );
+      const documentFormData: DocumentFormData = { ...effectiveFormData, placeholderData };
+      const createdDocument = await createDocument(documentFormData, sourceDocument);
       incrementProjectDocumentCount(targetProjectId);
 
       const project = projects.find((p) => p.id === targetProjectId);
@@ -459,16 +437,14 @@ const DocumentCreationWizard: React.FC = () => {
       };
 
       setDocuments((prev) => [documentWithProject, ...prev]);
-
-      // Refresh the list from backend to ensure consistency
       await fetchUserDocuments();
-
+      await fetchArchivedDocuments();
       setCurrentStep("idle");
-      // Clear draft state after successful creation
       setDraftToResume(null);
     } catch (err) {
       console.error("Document creation failed:", err);
-      alert(t("DocumentsPage.errors.document_creation_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     }
   };
 
@@ -481,27 +457,15 @@ const DocumentCreationWizard: React.FC = () => {
     }>
   ) => {
     try {
-      console.log("Creating multiple documents:", documentsToCreate.length);
-
       const createdDocuments: GeneratedDocument[] = [];
 
       for (const docData of documentsToCreate) {
-        console.log("Creating document:", docData.sourceDocument.fileName);
-
         const createdDocument = await createDocument(
-          {
-            ...docData.formData,
-            placeholderData: docData.placeholderData,
-          },
+          { ...docData.formData, placeholderData: docData.placeholderData },
           docData.sourceDocument
         );
-
         incrementProjectDocumentCount(docData.formData.projectId);
-
-        const project = projects.find(
-          (p) => p.id === docData.formData.projectId
-        );
-
+        const project = projects.find((p) => p.id === docData.formData.projectId);
         createdDocuments.push({
           ...createdDocument,
           projectId: docData.formData.projectId,
@@ -516,43 +480,35 @@ const DocumentCreationWizard: React.FC = () => {
       setDocuments(prev => {
         const existingDocs = new Map();
         prev.forEach(doc => existingDocs.set(`${doc.id}-${doc.fileName}-${doc.projectId}`, true));
-
         return [
           ...createdDocuments.filter(doc => !existingDocs.has(`${doc.id}-${doc.fileName}-${doc.projectId}`)),
           ...prev
         ];
       });
 
-      // Refresh the list from backend to ensure consistency
       await fetchUserDocuments();
-
+      await fetchArchivedDocuments();
       setCurrentStep("idle");
-      // Clear draft state after successful creation
       setDraftToResume(null);
-
-      console.log(`Successfully created ${createdDocuments.length} documents`);
     } catch (err) {
       console.error("Multiple document creation failed:", err);
-      alert(t("DocumentsPage.errors.multiple_document_creation_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     }
   };
 
   const handleDownload = async (document: GeneratedDocument) => {
     try {
-      // Check if this is a backend document (has backendId)
       if ((document as any).backendId) {
-        await documentApiService.downloadDocumentFromBackend(
-          (document as any).backendId
-        );
+        await documentApiService.downloadDocumentFromBackend((document as any).backendId);
       } else if (document.blob) {
-        // Fallback to blob download for newly created documents
         await downloadDocument(document);
       } else {
         throw new Error("No document content available for download");
       }
     } catch (err) {
-      console.error("Download failed:", err);
-      alert(t("DocumentsPage.errors.download_failed"));
+      const { title, message } = extractApiError(err);
+      showError(title, message);
     }
   };
 
@@ -561,35 +517,19 @@ const DocumentCreationWizard: React.FC = () => {
     setDraftToResume(null);
   };
 
-  const closePreview = () => {
-    setPreviewState((prev) => ({ ...prev, isOpen: false }));
-  };
+  const closePreview = () => setPreviewState((prev) => ({ ...prev, isOpen: false }));
 
   const handlePreview = async (document: GeneratedDocument) => {
     if ((document as any).archived) {
-      setPreviewState({
-        isOpen: true,
-        isLoading: false,
-        error: "Preview is not available for archived documents.",
-        title: document.fileName,
-        html: ""
-      });
+      setPreviewState({ isOpen: true, isLoading: false, error: "Preview is not available for archived documents.", title: document.fileName, html: "" });
       return;
     }
 
-    const container = window.document.createElement("div");
-
-    setPreviewState({
-      isOpen: true,
-      isLoading: true,
-      error: null,
-      title: document.fileName,
-      html: ""
-    });
+    const container = globalThis.document.createElement("div");
+    setPreviewState({ isOpen: true, isLoading: true, error: null, title: document.fileName, html: "" });
 
     try {
       let blob: Blob;
-
       if ((document as any).backendId) {
         const result = await documentApiService.getDocumentBlobFromBackend((document as any).backendId);
         blob = result.blob;
@@ -599,6 +539,14 @@ const DocumentCreationWizard: React.FC = () => {
         throw new Error("No document content available for preview");
       }
 
+      const isDocx = document.fileName.toLowerCase().endsWith('.docx') ||
+        document.fileType === 'docx' ||
+        blob.type === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+
+      if (!isDocx) {
+        setPreviewState((prev) => ({ ...prev, isLoading: false, error: t("DocumentsPage.preview_modal.unsupported_download"), html: "" }));
+        return;
+      }
 
       await renderAsync(blob, container, undefined, { inWrapper: false });
       setPreviewState((prev) => ({ ...prev, html: container.innerHTML }));
@@ -613,8 +561,6 @@ const DocumentCreationWizard: React.FC = () => {
 
   return (
     <div className="w-full min-h-screen bg-background text-foreground">
-
-      {/* Main Content */}
       <main className="w-full h-full px-6 py-4">
         {currentStep === "idle" && (
           <DocumentList
@@ -628,7 +574,7 @@ const DocumentCreationWizard: React.FC = () => {
             setSelectedProject={setSelectedProject}
             setSelectedFileType={setSelectedFileType}
             activeTab={activeTab}
-            setActiveTab={setActiveTab}
+            setActiveTab={handleSetActiveTab}
             onNewDocument={handleNewDocument}
             onDownload={handleDownload}
             onPreview={handlePreview}
@@ -639,11 +585,11 @@ const DocumentCreationWizard: React.FC = () => {
             folderNavigation={folderNavigation}
             onBreadcrumbClick={handleBreadcrumbClick}
             onDeleteDocument={handleDeleteDocument}
-            archivedDocuments={[]}
-            archivedDocIds={new Set<number>()}
-            onArchivedDocumentsChange={() => {}}
-            onArchivedDocIdsChange={() => {}}
-            onRefreshArchived={() => {}}
+            archivedDocuments={archivedDocuments}
+            archivedDocIds={archivedDocIds}
+            onArchivedDocumentsChange={setArchivedDocuments}
+            onArchivedDocIdsChange={setArchivedDocIds}
+            onRefreshArchived={fetchArchivedDocuments}
           />
         )}
 
@@ -652,11 +598,10 @@ const DocumentCreationWizard: React.FC = () => {
             onNext={handleDocumentSelect}
             onCancel={handleCancel}
             projects={projects}
-            currentFolderId={folderNavigation.currentFolderId}
             getFolderIdForProject={getFolderIdForProject}
             formData={formData}
             setFormData={setFormData}
-            currentFolderName={folderNavigation.breadcrumbs.length > 1 ? folderNavigation.breadcrumbs[folderNavigation.breadcrumbs.length - 1].name : null}
+            currentFolderName={folderNavigation.breadcrumbs.length > 1 ? folderNavigation.breadcrumbs.at(-1)?.name : null}
             onNextMultiple={handleMultipleDocumentsSelect}
             resumeDraft={draftToResume}
           />
@@ -664,13 +609,10 @@ const DocumentCreationWizard: React.FC = () => {
 
         {isLoading && (
           <div className="fixed inset-0 flex items-center justify-center z-50">
-            <div
-              className="absolute inset-0 backdrop-blur-sm"
-              style={{ backgroundColor: 'rgba(var(--foreground), 0.1)' }}
-            ></div>
+            <div className="absolute inset-0 backdrop-blur-sm" style={{ backgroundColor: 'rgba(var(--foreground), 0.1)' }} />
             <div className="bg-card rounded-lg shadow-xl p-8 max-w-md w-full mx-4 relative z-10 border border-border">
               <div className="flex flex-col items-center text-center">
-                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary mb-4"></div>
+                <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-primary mb-4" />
                 <h3 className="text-lg font-semibold mb-2">{t("DocumentsPage.creating_document")}</h3>
               </div>
             </div>
@@ -683,7 +625,6 @@ const DocumentCreationWizard: React.FC = () => {
           onCreateProject={handleSaveNewProject}
         />
 
-        {/* DELETE PROJECT MODAL */}
         <DeleteProjectModal
           isOpen={deleteProjectModal.isOpen}
           onClose={handleCancelDeleteProject}
@@ -701,6 +642,38 @@ const DocumentCreationWizard: React.FC = () => {
           onClose={closePreview}
         />
 
+        {errorModal.isOpen && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center">
+            <button
+              type="button"
+              className="absolute inset-0 w-full h-full bg-black/50 backdrop-blur-sm cursor-default border-none outline-none"
+              onClick={closeErrorModal}
+              aria-label="Close modal"
+            />
+            <div className="relative bg-card border border-border rounded-xl shadow-2xl p-6 max-w-md w-full mx-4">
+              <button onClick={closeErrorModal} className="absolute top-4 right-4 text-muted-foreground hover:text-foreground transition-colors">
+                <X size={20} />
+              </button>
+              <div className="flex items-start gap-4">
+                <div className="flex-shrink-0 w-10 h-10 rounded-full bg-destructive/10 flex items-center justify-center">
+                  <AlertTriangle size={20} className="text-destructive" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <h3 className="text-base font-semibold text-foreground mb-1">{errorModal.title}</h3>
+                  <p className="text-sm text-muted-foreground">{errorModal.message}</p>
+                </div>
+              </div>
+              <div className="mt-5 flex justify-end">
+                <button
+                  onClick={closeErrorModal}
+                  className="px-4 py-2 text-sm font-medium bg-primary text-primary-foreground rounded-lg hover:opacity-90 transition-opacity"
+                >
+                  OK
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </main>
     </div>
   );

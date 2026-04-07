@@ -30,6 +30,13 @@ import { AdminController } from "./controllers/adminController";
 import { TemplateRepository } from "./repositories/templateRepository";
 import { TemplateService } from "./services/templateService";
 import { TemplateController } from "./controllers/templateController";
+import { LockedTemplateRepository } from "./repositories/lockedTemplateRepository";
+import { LockedTemplateService } from "./services/lockedTemplateService";
+import { LockedTemplateController } from "./controllers/lockedTemplateController";
+
+// System Settings
+import { SystemSettingsService } from "./services/systemSettingsService";
+import { SystemSettingsController } from "./controllers/systemSettingsController";
 
 // Repositories
 const userRepository = new UserRepository(pool);
@@ -41,6 +48,7 @@ const profileRepository = new ProfileRepository(pool);
 const projectFolderRepository = new ProjectFolderRepository(pool);
 const draftRepository = new DraftRepository(pool);
 const templateRepository = new TemplateRepository(pool);  // ← NEW
+const lockedTemplateRepository = new LockedTemplateRepository(pool);
 
 // Service
 const authService = new AuthService(
@@ -54,7 +62,9 @@ const archiveService = new ArchiveService(documentRepository);
 const templateFavoriteService = new TemplateFavoriteService(documentRepository);
 const draftService = new DraftService(draftRepository);
 const templateService = new TemplateService(templateRepository);  // ← NEW
+const lockedTemplateService = new LockedTemplateService(lockedTemplateRepository);
 const adminService = new AdminService(pool);
+const systemSettingsService = new SystemSettingsService(pool);
 
 // Azure AD Authentication Service
 let azureAdService: AzureAdService;
@@ -78,7 +88,9 @@ const projectFolderController = new ProjectFolderController();
 const templateFavoriteController = new TemplateFavoriteController();
 const draftController = new DraftController();
 const templateController = new TemplateController();  // ← NEW
+const lockedTemplateController = new LockedTemplateController();
 const adminController = new AdminController();
+const systemSettingsController = new SystemSettingsController();
 
 // Azure AD Controller
 let azureAdController: AzureAdController;
@@ -137,6 +149,7 @@ export const container = {
   draftRepository,
   draftService,
   adminService,
+  systemSettingsService,
 
   // Controllers
   draftController,
@@ -146,7 +159,11 @@ export const container = {
   templateRepository,
   templateService,
   templateController,
+  lockedTemplateRepository,
+  lockedTemplateService,
+  lockedTemplateController,
   adminController,
+  systemSettingsController,
 };
 
 // Log container initialization status

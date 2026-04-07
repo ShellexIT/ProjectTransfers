@@ -110,6 +110,25 @@ $$ LANGUAGE plpgsql;
 
 COMMIT;
 
+-- Locked high-fidelity templates migration
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS "locked_template" (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  original_filename TEXT NOT NULL,
+  template_blob BYTEA NOT NULL,
+  placeholders JSONB NOT NULL DEFAULT '[]',
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS locked_template_user_id_idx ON "locked_template"(user_id);
+CREATE INDEX IF NOT EXISTS locked_template_created_at_idx ON "locked_template"(created_at DESC);
+
+COMMIT;
+
 -- Project Folder Table
 BEGIN;
 DO $$
@@ -197,3 +216,43 @@ COMMIT;
 -- Share notification migration: track when a recipient has seen a shared document notification
 ALTER TABLE "document_share" ADD COLUMN IF NOT EXISTS seen_at TIMESTAMP NULL;
 COMMENT ON COLUMN "document_share".seen_at IS 'Timestamp when the recipient acknowledged the share notification. NULL means unseen.';
+
+-- System Settings Migration
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS "system_settings" (
+    setting_key TEXT PRIMARY KEY,
+    setting_value JSONB NOT NULL,
+    description TEXT,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_by INTEGER REFERENCES "user"(id) ON DELETE SET NULL
+);
+
+CREATE TABLE IF NOT EXISTS "system_settings_audit" (
+    id SERIAL PRIMARY KEY,
+    setting_key TEXT NOT NULL,
+    old_value JSONB,
+    new_value JSONB NOT NULL,
+    changed_by INTEGER REFERENCES "user"(id) ON DELETE SET NULL,
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS system_settings_audit_key_idx ON "system_settings_audit"(setting_key);
+
+COMMIT;
+
+-- User Role Audit Migration
+BEGIN;
+
+CREATE TABLE IF NOT EXISTS "user_role_audit" (
+    id SERIAL PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES "user"(id) ON DELETE CASCADE,
+    old_role TEXT,
+    new_role TEXT NOT NULL,
+    changed_by INTEGER REFERENCES "user"(id) ON DELETE SET NULL,
+    changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE INDEX IF NOT EXISTS user_role_audit_user_id_idx ON "user_role_audit"(user_id);
+
+COMMIT;

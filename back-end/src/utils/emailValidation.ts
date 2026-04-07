@@ -1,4 +1,9 @@
+import validator from "validator";
+
 export function verifyEmailInput(email: string): boolean {
-  const emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
-  return emailRegex.test(email) && email.length < 256;
+  //validator check for RFC standard of email formats  
+  // maximmal total length 254 
+  // maximal local length on 64 
+  // maximal domain length is 
+  return validator.isEmail(email)
 }

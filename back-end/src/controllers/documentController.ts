@@ -39,6 +39,25 @@ export class DocumentController {
         });
       }
 
+      // Check MAX_DOCUMENTS_PER_USER limit (0 = unlimited, admin bypass)
+      if (!isInternalService) {
+        const maxDocsSetting = await container.systemSettingsService.getSetting('MAX_DOCUMENTS_PER_USER');
+        const maxDocs = Number(maxDocsSetting);
+        if (maxDocs > 0) {
+          const userRole = (req as any).userRole;
+          if (userRole !== 'admin' && userRole !== 'superadmin') {
+            const currentCount = await container.documentRepository.countUserDocuments(userId);
+            if (currentCount >= maxDocs) {
+              return res.status(507).json({
+                success: false,
+                errorCode: 'DOCUMENT_LIMIT_REACHED',
+                message: `You have reached the maximum of ${maxDocs} document${maxDocs === 1 ? '' : 's'} allowed per user. Please delete some documents before creating new ones.`
+              });
+            }
+          }
+        }
+      }
+
       console.info(`Storing document for user ${userId}: ${documentName}`);
 
       const parsedProjectId = projectId ? Number.parseInt(projectId) : null;
@@ -49,7 +68,8 @@ export class DocumentController {
         documentName,
         Number.isNaN(parsedProjectId) ? null : parsedProjectId,
         Number.isNaN(parsedParentId) ? null : parsedParentId,
-        file.buffer
+        file.buffer,
+        file.mimetype
       );
 
       console.info(` Document stored successfully: ${document.id}`);
@@ -122,10 +142,19 @@ export class DocumentController {
         });
       }
 
-      // Fix: Check if documentName already ends with .docx
-      const filename = document.documentName.endsWith('.docx')
+      // Map mime types to extensions
+      const mimeTypeMap: Record<string, string> = {
+        'text/csv': '.csv',
+        'application/vnd.ms-excel': '.xls',
+        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet': '.xlsx',
+        'application/msword': '.doc',
+        'application/vnd.openxmlformats-officedocument.wordprocessingml.document': '.docx'
+      };
+      
+      const ext = mimeTypeMap[document.mimeType] || '.docx';
+      const filename = document.documentName.toLowerCase().endsWith(ext)
         ? document.documentName
-        : `${document.documentName}.docx`;
+        : `${document.documentName}${ext}`;
 
       res.setHeader('Content-Type', document.mimeType);
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

@@ -15,3 +15,10 @@ python-dotenv==1.0.0
 python-multipart
 anyio
 python-docx  # For parsing Word documents to extract placeholders
+openpyxl
+xlutils
+xlrd
+xlwt
+mammoth
+beautifulsoup4
+lxml

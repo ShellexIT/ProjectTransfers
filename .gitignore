@@ -21,3 +21,5 @@ htmlcov/
 coverage.*
 # Ignore IDE specific files
 .vscode/
+
+.DS_STORE

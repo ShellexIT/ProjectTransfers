@@ -5,9 +5,9 @@ import logger from "../config/logger.config";
 
 
 export class AzureAdController {
-  constructor(private readonly azureAdService: AzureAdService) {}
+  constructor(private readonly azureAdService: AzureAdService) { }
 
-  
+
   public async login(req: Request, res: Response): Promise<void> {
     try {
       // Check if Azure AD is configured
@@ -19,9 +19,9 @@ export class AzureAdController {
       }
 
       const returnTo = req.query.returnTo as string | undefined;
-      
+
       // Generate state parameter (can include return URL)
-      const state = returnTo 
+      const state = returnTo
         ? Buffer.from(JSON.stringify({ returnTo })).toString('base64')
         : undefined;
 
@@ -35,8 +35,8 @@ export class AzureAdController {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
       logger.error('[Azure AD] Login initiation failed:', message);
-      
-      res.status(500).json({ 
+
+      res.status(500).json({
         error: "Failed to initiate Azure AD login",
         details: process.env.NODE_ENV === 'development' ? message : undefined
       });
@@ -56,7 +56,7 @@ export class AzureAdController {
       // Handle OAuth errors
       if (error) {
         logger.error('[Azure AD] OAuth error:', error, error_description);
-        
+
         // Redirect to frontend with error
         const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:7000';
         const errorMessage = encodeURIComponent(error_description as string || 'Authentication failed');
@@ -77,6 +77,19 @@ export class AzureAdController {
         code,
         state as string | undefined
       );
+
+      // Check for maintenance mode
+      const containerModule = await import('../container');
+      const { systemSettingsService, sessionRepository } = containerModule.container;
+      const maintenanceMode = await systemSettingsService.getSetting('MAINTENANCE_MODE');
+      if (maintenanceMode && result.user.role !== 'admin' && result.user.role !== 'superadmin') {
+        logger.warn(`[Azure AD] Blocked login for user ${result.user.email} due to Maintenance Mode`);
+        await sessionRepository.deleteById(result.sessionToken);
+        const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:7000';
+        const errorMessage = encodeURIComponent("System is in maintenance mode. Only administrators can log in right now.");
+        res.redirect(`${frontendUrl}/login?error=${errorMessage}`);
+        return;
+      }
 
       // Set session cookie with proper expiration
       setSessionCookie(res, result.sessionToken);
@@ -100,7 +113,7 @@ export class AzureAdController {
       //build redirect URL
       const frontendUrl = process.env.FRONTEND_URL || 'http://localhost:7000';
       const redirectUrl = new URL(returnTo, frontendUrl);
-      
+
       //add success query params
       redirectUrl.searchParams.set('login', 'success');
       if (result.isNewUser) {
@@ -109,7 +122,7 @@ export class AzureAdController {
 
       //redirect to frontend
       res.redirect(redirectUrl.toString());
-      
+
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
       logger.error('[Azure AD] Callback failed:', message);
@@ -131,11 +144,12 @@ export class AzureAdController {
     try {
       // Get session token
       const token = req.cookies["session"];
-      
+
       // Delete session from database if exists
       if (token) {
         try {
-          const { sessionRepository } = require('../container');
+          const logoutContainerModule = await import('../container');
+          const { sessionRepository } = logoutContainerModule.container;
           await sessionRepository.deleteById(token);
           logger.info('[Azure AD] Session deleted successfully');
         } catch (error) {
@@ -162,8 +176,8 @@ export class AzureAdController {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
       logger.error('[Azure AD] Logout failed:', message);
-      
-      res.status(500).json({ 
+
+      res.status(500).json({
         error: "Failed to logout",
         details: process.env.NODE_ENV === 'development' ? message : undefined
       });
@@ -181,7 +195,7 @@ export class AzureAdController {
   public async getProfile(req: Request, res: Response): Promise<void> {
     try {
       const token = req.cookies["session"];
-      
+
       // No token provided
       if (!token) {
         res.status(401).json({ error: "Not authenticated" });
@@ -189,7 +203,8 @@ export class AzureAdController {
       }
 
       // Get user from session
-      const { sessionRepository, userRepository } = require('../container');
+      const getProfileContainerModule = await import('../container');
+      const { sessionRepository, userRepository } = getProfileContainerModule.container;
       const session = await sessionRepository.findById(token);
 
       if (!session) {
@@ -204,7 +219,7 @@ export class AzureAdController {
       if (session.expiresAt < nowSec) {
         logger.warn('[Azure AD] Session expired - clearing cookie');
         await sessionRepository.deleteById(token);
-        clearSessionCookie(res); 
+        clearSessionCookie(res);
         res.status(401).json({ error: "Session expired" });
         return;
       }
@@ -222,10 +237,19 @@ export class AzureAdController {
 
       // Only return Azure AD user info
       if (user.authProvider !== 'azure_ad') {
-        res.status(400).json({ 
+        res.status(400).json({
           error: "User is not an Azure AD user",
           authProvider: user.authProvider
         });
+        return;
+      }
+
+      const getProfileBaseContainerModule = await import('../container');
+      const { systemSettingsService } = getProfileBaseContainerModule.container;
+      const maintenanceMode = await systemSettingsService.getSetting('MAINTENANCE_MODE');
+      if (maintenanceMode && user.role !== 'admin' && user.role !== 'superadmin') {
+        logger.warn(`[Azure AD - getProfile] Blocked user ${user.email} due to Maintenance Mode. Access denied.`);
+        res.status(503).json({ error: "System is in maintenance mode. Please try again later." });
         return;
       }
 
@@ -249,8 +273,8 @@ export class AzureAdController {
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
       logger.error('[Azure AD] Failed to get profile:', message);
-      
-      res.status(500).json({ 
+
+      res.status(500).json({
         error: "Failed to get profile",
         details: process.env.NODE_ENV === 'development' ? message : undefined
       });
@@ -272,7 +296,7 @@ export class AzureAdController {
       }
 
       const config = this.azureAdService.getConfigurationDetails();
-      
+
       res.status(200).json({
         configuration: config,
         timestamp: new Date().toISOString()
@@ -280,7 +304,7 @@ export class AzureAdController {
 
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
-      res.status(500).json({ 
+      res.status(500).json({
         error: "Failed to get configuration",
         details: message
       });
@@ -293,13 +317,13 @@ export class AzureAdController {
    */
   public async health(req: Request, res: Response): Promise<void> {
     const isConfigured = AzureAdService.isConfigured();
-    
+
     res.status(200).json({
       status: "ok",
       service: "Azure AD Authentication",
       azureAdConfigured: isConfigured,
-      message: isConfigured 
-        ? "Azure AD is properly configured" 
+      message: isConfigured
+        ? "Azure AD is properly configured"
         : "Azure AD is not configured - missing required environment variables",
       timestamp: new Date().toISOString()
     });

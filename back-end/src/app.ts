@@ -1,5 +1,6 @@
 import express, { Application } from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import morgan from 'morgan';
 import routes from './routes/index';
 import { errorMiddleware } from './middlewares/errorMiddleware';
@@ -12,11 +13,34 @@ import { container } from './container';
 
 const app: Application = express();
 
+// Use Helmet to set security-related HTTP headers
+app.use(helmet());
+
+// Necessary for some security features when behind a reverse proxy (VPS)
+app.set('trust proxy', 1);
+
 app.disable('x-powered-by');
 
-// CORS configuration - Allow all origins for development
+// CORS configuration - Restrict to known origins for security
+const allowedOrigins = (process.env.APP_ORIGINS || '')
+  .split(',')
+  .map((origin) => origin.trim())
+  .filter(Boolean);
+
+if (allowedOrigins.length === 0) {
+  logger.warn('APP_ORIGINS is empty; no explicit CORS origins configured');
+}
+
 app.use(cors({
-  origin: true, // Allow all origins
+  origin: (origin, callback) => {
+    // allow requests with no origin (like mobile apps or curl)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.indexOf(origin) === -1) {
+      const msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
+    }
+    return callback(null, true);
+  },
   credentials: true,
   methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS", "PATCH"],
   allowedHeaders: ["Content-Type", "Authorization", "X-Requested-With"],

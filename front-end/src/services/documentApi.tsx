@@ -32,6 +32,9 @@ class DocumentApiService {
     if (request.parentId) {
       formData.append('parentId', request.parentId);
     }
+    if(request.previewOnly) {
+      formData.append('previewOnly', 'true');
+    }
 
     logger.debug('Sending document creation request', {
       url: `${this.baseUrl}/document/create`,
@@ -57,9 +60,18 @@ class DocumentApiService {
       });
 
       if (!response.ok) {
-        const errorText = await response.text();
-        logger.error('Document creation API error', { status: response.status, error: errorText });
-        throw new Error(`Failed to create document: ${response.status} ${response.statusText}`);
+        // Try to parse structured error from our backend (e.g. DOCUMENT_LIMIT_REACHED)
+        let errorData: any = {};
+        try {
+          errorData = await response.json();
+        } catch {
+          errorData = { message: `${response.status} ${response.statusText}` };
+        }
+        logger.error('Document creation API error', { status: response.status, errorData });
+        // Throw an axios-like shaped error so extractApiError in the wizard can handle it
+        const err: any = new Error(errorData.message || `Failed to create document: ${response.status}`);
+        err.response = { status: response.status, data: errorData };
+        throw err;
       }
 
       const blob = await response.blob();
@@ -155,7 +167,11 @@ class DocumentApiService {
     const blob = await response.blob();
     const contentDisposition = response.headers.get('Content-Disposition');
     const mimeType = response.headers.get('Content-Type') || 'application/octet-stream';
-    let filename = `document_${documentId}.docx`;
+    let extension = '.docx';
+    if (mimeType.includes('csv')) extension = '.csv';
+    else if (mimeType.includes('ms-excel')) extension = '.xls';
+    else if (mimeType.includes('spreadsheetml')) extension = '.xlsx';
+    let filename = `document_${documentId}${extension}`;
 
     if (contentDisposition) {
       const match = contentDisposition.match(/filename="(.+)"/);

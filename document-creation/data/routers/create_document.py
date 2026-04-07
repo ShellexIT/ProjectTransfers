@@ -8,6 +8,8 @@ import httpx
 from typing import Optional
 from log.monitoring import write_log
 import aiofiles
+from typing import Annotated
+from fastapi import Form
 
 
 router = APIRouter(prefix="/document")
@@ -34,11 +36,20 @@ async def send_document_to_backend(
             # Use aiofiles for async file reading
             async with aiofiles.open(file_path, 'rb') as f:
                 file_content = await f.read()
+                ext = os.path.splitext(file_path)[1].lower() or '.docx'
+                mime_type = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                if ext == '.csv':
+                    mime_type = 'text/csv'
+                elif ext == '.xls':
+                    mime_type = 'application/vnd.ms-excel'
+                elif ext == '.xlsx':
+                    mime_type = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+                    
                 files = {
                     'file': (
-                        f'{document_name}.docx', 
+                        f'{document_name}{ext}', 
                         file_content, 
-                        'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+                        mime_type
                     )
                 }
                 data = {'documentName': document_name, 'userId': str(userId)}
@@ -69,7 +80,8 @@ async def send_document_to_backend(
         return False
 
 @router.post("/create")
-async def create_document(request: Request, document_name: str = Form(...), file: UploadFile = File(...), data: str = Form(...), userId: int = Form(...), projectId: Optional[str] = Form(None), parentId: Optional[str] = Form(None)):
+async def create_document(request: Request, document_name: Annotated[str, Form(...)], file:  Annotated[UploadFile, File(...)], data: Annotated[str, Form(...)], userId: Annotated[int, Form(...)], projectId: Annotated[Optional[str], Form()] = None, parentId: Annotated[Optional[str], Form()] = None, 
+previewOnly: Annotated[bool, Form()] = False):
     """
     This endpoint accepts:
     - A document name (string) 
@@ -90,11 +102,12 @@ async def create_document(request: Request, document_name: str = Form(...), file
             )
 
         # Validate file type
-        if not file.filename.endswith(('.docx')):
-            write_log("ERROR", f"Unsupported file type '{file.filename}'. Only .docx is accepted.")
+        valid_extensions = ('.docx', '.csv', '.xls', '.xlsx')
+        if not file.filename.lower().endswith(valid_extensions):
+            write_log("ERROR", f"Unsupported file type '{file.filename}'. Accepts: {', '.join(valid_extensions)}.")
             raise HTTPException(
                 status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-                detail=f"Unsupported file type '{file.filename}'. Only .docx is accepted."
+                detail=f"Unsupported file type '{file.filename}'. Accepts: {', '.join(valid_extensions)}."
             )
 
         # Process the document and populate fields
@@ -109,26 +122,39 @@ async def create_document(request: Request, document_name: str = Form(...), file
                 status_code=status.HTTP_404_NOT_FOUND,
                 detail="Temp file not found"
             )
+
+        if not previewOnly:
+            # Extract cookies from the request and send to backend
+            cookies = dict(request.cookies)
+            write_log("INFO", f"Forwarding cookies to backend: {list(cookies.keys())}")
+
+            # Send document to backend for storage (don't fail if storage fails)
+            storage_success = await send_document_to_backend(tmp_file_path, document_name, userId, cookies, projectId, parentId)
+
+            if not storage_success:
+                write_log("WARNING", "Document not stored in backend.")
+        else:
+            write_log("INFO", "Preview-only request: skipping backend storage.") 
         
-        # Extract cookies from the request and send to backend
-        cookies = dict(request.cookies)
-        write_log("INFO", f"Forwarding cookies to backend: {list(cookies.keys())}")
-        
-        # Send document to backend for storage (don't fail if storage fails)
-        storage_success = await send_document_to_backend(tmp_file_path, document_name, userId, cookies, projectId, parentId)
-        
-        if not storage_success:
-            write_log("WARNING", "Document generated but not saved to backend. User can still download it.")
 
         # The file will be deleted after sending it to the user
         background_tasks = BackgroundTasks()
         background_tasks.add_task(os.remove, tmp_file_path)
         write_log("INFO", f"Document created successfully. Scheduling temporary file deletion: {tmp_file_path}")
 
+        ext = os.path.splitext(file.filename)[1].lower()
+        mime_type = "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+        if ext == '.csv':
+            mime_type = "text/csv"
+        elif ext == '.xls':
+            mime_type = "application/vnd.ms-excel"
+        elif ext == '.xlsx':
+            mime_type = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
         return FileResponse(
             path=tmp_file_path,
-            media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",  # Correct MIME type
-            filename=f"{document_name}.docx",
+            media_type=mime_type,
+            filename=f"{document_name}{ext}",
             background=background_tasks
         )
     except HTTPException:

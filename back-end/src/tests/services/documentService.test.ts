@@ -55,7 +55,8 @@ describe("DocumentService", () => {
         projectId,
         parentId,
         fileBuffer,
-        expectedFileSize
+        expectedFileSize,
+        undefined
       );
       expect(result).toEqual(mockDocument);
     });
@@ -93,7 +94,8 @@ describe("DocumentService", () => {
         projectId,
         parentId,
         fileBuffer,
-        expectedFileSize
+        expectedFileSize,
+        undefined
       );
     });
 
@@ -129,7 +131,8 @@ describe("DocumentService", () => {
         projectId,
         parentId,
         fileBuffer,
-        0
+        0,
+        undefined
       );
       expect(result).toEqual(mockDocument);
     });

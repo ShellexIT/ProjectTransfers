@@ -1,5 +1,13 @@
 import logger from '../utils/logger';
 
+import { DocumentFormData } from '../types/document';
+
+export interface DraftTemplate {
+    id: string;
+    name: string;
+    formData?: DocumentFormData;
+}
+
 export interface Draft {
     id: number;
     userId: number;
@@ -16,7 +24,7 @@ export interface UpdateDraftPayload {
 }
 
 class DraftApiService {
-    private baseUrl = '/api/drafts';
+    private readonly baseUrl = '/api/drafts';
 
     async createDraft(request: CreateDraftPayload): Promise<Draft> {
         logger.debug('Creating draft', { formData: request.formData });

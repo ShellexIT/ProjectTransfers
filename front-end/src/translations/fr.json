@@ -34,6 +34,14 @@
         },
         "drafts": {
             "title": "Reprendre mon travail"
+        },
+        "notifications": {
+            "shared_title": "Nouveaux documents partagés avec vous",
+            "shared_subtitle_one": "1 nouveau document a été partagé avec vous.",
+            "shared_subtitle_other": "{{count}} nouveaux documents ont été partagés avec vous.",
+            "shared_by": "Partagé par {{email}}",
+            "dismiss": "Ignorer",
+            "view_documents": "Voir les Documents"
         }
     },
     "TemplatesPage": {
@@ -45,12 +53,17 @@
         "add_template": "Ajouter un Nouveau Modèle",
         "search_placeholder": "Rechercher des Modèles...",
         "total_templates": "fichiers de modèles disponibles",
+        "selection_form": {
+            "loading_templates": "Chargement des modèles..."
+        },
         "table": {
             "name": "Nom du Modèle",
             "last_modified": "Dernière Modification",
             "type": "Type",
             "size": "Taille",
             "language": "Langue",
+            "language_english": "Anglais",
+            "language_french": "Français",
             "actions": "Actions",
             "download": "Télécharger le modèle",
             "delete": "Supprimer le modèle",
@@ -130,7 +143,8 @@
             "unarchive_selected": "Désarchiver la Sélection",
             "unarchiving": "Désarchivage...",
             "delete_selected": "Supprimer la Sélection",
-            "deleting": "Suppression..."
+            "deleting": "Suppression...",
+            "move_selected": "Déplacer la sélection"
         },
         "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {
@@ -174,7 +188,10 @@
             "cancel": "Annuler",
             "move": "Déplacer",
             "moving": "Déplacement...",
-            "success": "Document déplacé avec succès"
+            "success": "Document déplacé avec succès",
+            "batch_title": "Déplacer {{count}} documents",
+            "batch_description": "Sélectionnez un dossier de destination pour les {{count}} documents sélectionnés.",
+            "batch_success": "{{count}} document(s) déplacé(s) avec succès."
         },
         "delete_project_modal": {
             "title": "Supprimer le Dossier du Projet",
@@ -201,7 +218,10 @@
             "bulk_more": "...et {{count}} de plus",
             "confirmation_checkbox": "Je comprends que cela ne peut pas être annulé",
             "bulk_confirm_button": "Supprimer les Documents",
-            "bulk_cancel_button": "Annuler"
+            "bulk_cancel_button": "Annuler",
+            "bulk_title_active": "Supprimer définitivement les documents",
+            "bulk_question_active": "Êtes-vous sûr de vouloir supprimer définitivement {{count}} document(s) ?",
+            "bulk_warning_active": "Cette action est irréversible. Les documents seront définitivement supprimés de votre compte."
         },
         "empty_folder_state": {
             "title": "{{folderName}} est vide",
@@ -211,6 +231,16 @@
         "keyboard_shortcuts": {
             "select_all": "pour tout sélectionner",
             "clear_selection": "pour effacer la sélection"
+        },
+        "preview_modal": {
+            "title": "Aperçu du document",
+            "loading": "Chargement de l’aperçu...",
+            "unsupported": "L’aperçu est disponible uniquement pour les fichiers .docx.",
+            "unsupported_download": "L’aperçu est pris en charge uniquement pour les documents Word (.docx).",
+            "error": "Échec du chargement de l’aperçu.",
+            "error_generic": "Impossible d’afficher l’aperçu du document.",
+            "loading_for_document": "Chargement de {{documentName}}...",
+            "preview_document": "Aperçu de {{documentName}}"
         },
         "table": {
             "name": "Nom du Document",
@@ -277,7 +307,8 @@
                 "no_valid_documents_for_archive": "Aucun document valide sélectionné pour l'archivage.",
                 "archive_failed": "Échec de l'archivage des documents. Veuillez réessayer.",
                 "delete_handler_not_available": "Gestionnaire de suppression non disponible",
-                "delete_failed_prefix": "Échec de la suppression"
+                "delete_failed_prefix": "Échec de la suppression",
+                "no_valid_documents_for_move": "Aucun document valide sélectionné pour le déplacement."
             }
         },
         "placeholder_form": {
@@ -397,12 +428,12 @@
         }
     },
     "UploadPage": {
-        "location": "Télécharger un Modèle",
-        "title": "Télécharger des Fichiers de Modèle",
-        "clear": "Tout Effacer",
+        "location": "Téléverser un Modèle",
+        "title": "Téléverser des Fichiers de Modèle",
+        "clear_all": "Tout Effacer",
         "files_selected": "{{count}} fichier(s) sélectionné(s)",
         "add_more_files": "Ajouter Plus de Fichiers",
-        "uploading": "Téléchargement en cours...",
+        "uploading": "Téléversement en cours...",
         "drag_drop": {
             "main": "Glissez et déposez vos fichiers ici, ou clickez pour parcourir",
             "subtitle": "Fichiers .docx et .docx supportés jusqu'à 50MB",
@@ -413,16 +444,28 @@
             "placeholder": "Ex: invoices/2024",
             "subtext": "Spécifiez un chemin de sous-dossier si vous souhaitez organiser vos modèles dans des dossiers spécifiques."
         },
-        "upload_button": "Télécharger le(s) Modèle(s)",
+        "upload_button": "Téléverser le(s) Modèle(s)",
+        "upload_count_button": "Téléverser {{count}} Modèles",
+        "upload_success": "{{count}} modèle(s) téléversé(s) avec succès !",
+        "uploaded_status": "Téléversé",
         "upload_instructions": {
-            "title": "Instructions de Téléchargement",
+            "title": "Instructions de Téléversement",
             "instructions": [
-                "Seuls les fichiers .doc et .docx sont pris en charge",
+                "Seuls les documents Word et les feuilles de calcul Excel sont pris en charge.",
                 "La taille maximale du fichier est de 50 Mo",
                 "Vous pouvez spécifier le chemin d'un sous-dossier",
-                "Téléchargements multiples pris en charge",
+                "Téléversements multiples pris en charge",
                 "Les modèles deviennent disponibles sur la page Modèles"
             ]
+        },
+        "folder_picker": {
+            "root": "Racine",
+            "empty": "Ce dossier est vide",
+            "new_folder": "Nouveau Dossier",
+            "cancel": "Annuler",
+            "create": "Créer",
+            "folder_name": "Nom du Dossier",
+            "loading": "Chargement des dossiers..."
         },
         "LoginPage": {},
         "AccountPage": {}
@@ -460,7 +503,7 @@
         "dashboard": "Tableau de bord",
         "templates": "Modèles",
         "documents": "Mes Documents",
-        "upload": "Télécharger un Modèle",
+        "upload": "Téléverser un Modèle",
         "theme_toggle": {
             "light": "Mode Clair",
             "dark": "Mode Sombre"
@@ -726,6 +769,9 @@
         },
         "actions": {
             "new_template": "Nouveau modèle",
+            "import_template": "Importer un modèle",
+            "import_editable": "Importer modifiable",
+            "import_locked": "Importer haute fidélité",
             "create_template": "Créer un modèle",
             "edit": "Modifier",
             "duplicate": "Dupliquer",
@@ -768,6 +814,95 @@
         },
         "confirm": {
             "delete": "Êtes-vous sûr de vouloir supprimer ce modèle ?"
+        },
+        "warnings": {
+            "editable_may_lose": "L'importation modifiable peut perdre une mise en forme avancée. Utilisez l'importation haute fidélité pour préserver la mise en page."
+        },
+        "errors": {
+            "only_docx": "Seuls les fichiers .docx sont pris en charge",
+            "import_failed": "Échec de l'importation du modèle"
+        }
+    },
+    "HighFidelityImport": {
+        "title": "Importation de modèle haute fidélité",
+        "subtitle": "Le mode verrouillé préserve la mise en page Word tout en permettant d'enregistrer des profils de champs.",
+        "fields": {
+            "template_name": "Nom du modèle",
+            "target_folder": "Dossier cible",
+            "target_folder_placeholder": "personnalise/finance",
+            "label": "Libellé",
+            "type": "Type",
+            "required": "Obligatoire",
+            "dropdown_options": "Options de liste (séparées par des virgules)",
+            "value": "Valeur",
+            "source_text": "Texte source : \"{{value}}\""
+        },
+        "types": {
+            "text": "Texte",
+            "number": "Nombre",
+            "date": "Date",
+            "dropdown": "Liste"
+        },
+        "sections": {
+            "saved_locked_templates": "Modèles verrouillés enregistrés",
+            "placeholders": "Champs"
+        },
+        "actions": {
+            "actions": "Actions",
+            "close_menu": "Fermer le menu des actions",
+            "upload_docx": "Téléverser .docx",
+            "save_locked": "Enregistrer verrouillé",
+            "update_locked": "Mettre à jour verrouillé",
+            "refresh_preview": "Rafraîchir l'aperçu",
+            "download_updated": "Télécharger le .docx mis à jour",
+            "update_templates": "Mettre à jour /templates",
+            "load": "Charger",
+            "delete": "Supprimer",
+            "create_from_selection": "Créer un champ depuis la sélection"
+        },
+        "hints": {
+            "selection": "Sélectionnez du texte dans l'aperçu, puis convertissez-le en champ virtuel."
+        },
+        "status": {
+            "extracting_placeholders": "Extraction des champs...",
+            "rendering_preview": "Rendu de l'aperçu..."
+        },
+        "empty": {
+            "no_saved_templates": "Aucun modèle enregistré pour le moment.",
+            "no_placeholders": "Aucun champ détecté pour l'instant. Téléversez un modèle pour commencer."
+        },
+        "prompts": {
+            "placeholder_key": "Clé du champ"
+        },
+        "validation": {
+            "required": "Ce champ est obligatoire.",
+            "number": "La valeur doit être un nombre valide.",
+            "date": "La valeur doit être une date valide.",
+            "dropdown": "La valeur doit correspondre à une option de la liste."
+        },
+        "confirm": {
+            "overwrite": "Un modèle nommé \"{{fileName}}\" existe déjà dans /{{folder}}. Voulez-vous l'écraser ?"
+        },
+        "success": {
+            "template_library_updated": "Bibliothèque de modèles mise à jour : {{path}}"
+        },
+        "errors": {
+            "only_docx": "Seuls les fichiers .docx sont pris en charge.",
+            "load_preview_failed": "Échec du chargement de l'aperçu du modèle. Veuillez essayer un autre fichier.",
+            "load_saved_failed": "Impossible de charger le modèle enregistré.",
+            "upload_before_save": "Téléversez un modèle avant d'enregistrer.",
+            "template_name_required": "Le nom du modèle est requis.",
+            "save_locked_failed": "Impossible d'enregistrer le modèle verrouillé.",
+            "delete_locked_failed": "Impossible de supprimer le modèle verrouillé.",
+            "select_text_first": "Sélectionnez d'abord du texte dans l'aperçu.",
+            "placeholder_exists": "Un champ avec cette clé existe déjà.",
+            "sign_in_preview": "Vous devez être connecté pour générer un aperçu haute fidélité.",
+            "fix_validation_preview": "Veuillez corriger les erreurs de validation des champs avant l'aperçu.",
+            "preview_failed": "Impossible de générer l'aperçu avec les valeurs des champs.",
+            "sign_in_generate": "Vous devez être connecté pour générer un document mis à jour.",
+            "fix_validation_generate": "Veuillez corriger les erreurs de validation des champs.",
+            "download_failed": "Impossible de télécharger le fichier mis à jour.",
+            "update_templates_failed": "Impossible de mettre à jour la bibliothèque /templates."
         }
     },
     "Admin": {
@@ -827,6 +962,7 @@
                 "local": "Locale",
                 "role_admin": "Admin",
                 "role_user": "Utilisateur",
+                "role_superadmin": "Superadmin",
                 "no_users": "Aucun utilisateur ne correspond à votre recherche",
                 "no_users_empty": "Aucun utilisateur trouvé"
             },
@@ -841,12 +977,26 @@
                 "promoting": "Promotion…",
                 "demoting": "Rétrogradation…",
                 "promote_btn": "Promouvoir en Admin",
-                "demote_btn": "Rétrograder en Utilisateur"
+                "demote_btn": "Rétrograder en Utilisateur",
+                "promote_superadmin_title": "Promouvoir en Superadmin",
+                "demote_admin_title": "Rétrograder en Administrateur",
+                "this_grants_superadmin": "Cela accordera les privilèges de superadmin de plus haut niveau, y compris la gestion d'autres administrateurs.",
+                "this_removes_superadmin": "Cela supprimera les privilèges de superadmin, ramenant l'utilisateur à un administrateur standard.",
+                "promoting_superadmin": "Promotion en Superadmin…",
+                "demoting_admin": "Rétrogradation en Admin…",
+                "promote_superadmin_btn": "Promouvoir en Superadmin",
+                "demote_admin_btn": "Rétrograder en Admin"
             },
             "status": {
                 "active": "Actif",
                 "inactive": "Inactif"
-            }
+            },
+            "role_history_btn": "Historique des rôles",
+            "hide_role_history_btn": "Masquer l'historique",
+            "role_history_title": "Historique des changements de rôle",
+            "role_history_empty": "Aucun changement de rôle enregistré.",
+            "role_history_by": "par",
+            "no_privilege_error": "Vous n'avez pas les privilèges nécessaires pour modifier les rôles des utilisateurs."
         },
         "documents": {
             "title": "Gestion des Documents",
@@ -922,6 +1072,50 @@
                 "loading": "Chargement de l'aperçu…",
                 "unsupported": "L'aperçu est uniquement disponible pour les fichiers .docx.",
                 "error": "Échec du chargement de l'aperçu."
+            }
+        },
+        "settings": {
+            "title": "Paramètres Système",
+            "subtitle": "Gérez la configuration et le comportement de l'application",
+            "viewAudit": "Voir l'Historique des Modifications",
+            "hideAudit": "Masquer l'Historique",
+            "errorTitle": "Erreur",
+            "auditLoadError": "Échec du chargement de l'historique",
+            "loadError": "Échec du chargement des paramètres système",
+            "noSettings": "Aucun paramètre trouvé.",
+            "allSaved": "Toutes les modifications sont enregistrées",
+            "unsavedChanges": "Vous avez des modifications non enregistrées",
+            "reset": "Annuler les Modifications",
+            "save": "Enregistrer",
+            "saveError": "Échec de l'enregistrement des paramètres. Veuillez réessayer.",
+            "saveSuccess": "Paramètres enregistrés avec succès.",
+            "auditTitle": "Historique des Modifications",
+            "closeAudit": "Fermer",
+            "setting": "Paramètre",
+            "oldValue": "Ancienne Valeur",
+            "newValue": "Nouvelle Valeur",
+            "changedBy": "Modifié Par",
+            "date": "Date",
+            "noLogs": "Aucun changement enregistré.",
+            "lastUpdated": "Dernière mise à jour",
+            "enabled": "Activé",
+            "disabled": "Désactivé",
+            "back": "Retour au tableau de bord",
+            "privilege_title": "Accès superadmin requis",
+            "privilege_message": "Vous avez besoin de privilèges Superadmin pour modifier les paramètres système. Contactez votre administrateur.",
+            "keys": {
+                "MAINTENANCE_MODE": {
+                    "label": "Mode Maintenance",
+                    "description": "Lorsqu'il est activé, l'application sera en mode maintenance et les utilisateurs ne pourront pas accéder au système."
+                },
+                "MAX_DOCUMENTS_PER_USER": {
+                    "label": "Nombre maximal de documents par utilisateur",
+                    "description": "Le nombre maximal de documents qu'un seul utilisateur est autorisé à stocker."
+                },
+                "MAX_UPLOAD_SIZE_MB": {
+                    "label": "Taille maximale de téléchargement (Mo)",
+                    "description": "La taille maximale de fichier autorisée lors du téléchargement d'un modèle, exprimée en mégaoctets."
+                }
             }
         }
     }

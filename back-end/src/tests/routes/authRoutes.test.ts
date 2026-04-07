@@ -16,9 +16,6 @@ vi.mock("../../middlewares/rateLimitMiddleware", () => ({
   registerRateLimiter: (req: Request, res: Response, next: NextFunction): void => next(),
 }));
 
-
-import { container } from "../../container.js";
-
 const mockAuthController = {
   register: vi.fn(async (req: Request, res: Response): Promise<void> => {
     res.status(201).send("Registered");
@@ -46,7 +43,20 @@ const mockAuthController = {
   }),
 };
 
-container.authController = mockAuthController;
+const mockUserRepo = {
+  getAllUsers: vi.fn().mockResolvedValue([]),
+};
+
+vi.mock("../../container.js", () => ({
+  container: {
+    authController: mockAuthController,
+    userRepository: mockUserRepo,
+  },
+  authController: mockAuthController,
+  userRepository: mockUserRepo,
+}));
+
+import { container } from "../../container.js";
 
 let app: express.Application;
 
@@ -57,9 +67,9 @@ beforeAll(async () => {
   app = express();
   app.use(express.json());
 
-  
+
   app.use((req: Request, res: Response, next: NextFunction) => {
-    req.session = {} as any; 
+    req.session = {} as any;
     next();
   });
 
@@ -125,5 +135,11 @@ describe("Auth Routes", () => {
     const response = await request(app).get("/me");
     expect(response.status).toBe(200);
     expect(mockAuthController.me).toHaveBeenCalled();
+  });
+
+  test("GET /users should call userRepository.getAllUsers", async () => {
+    const response = await request(app).get("/users");
+    expect(response.status).toBe(200);
+    expect(mockUserRepo.getAllUsers).toHaveBeenCalled();
   });
 });

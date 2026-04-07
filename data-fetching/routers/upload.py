@@ -11,7 +11,7 @@ router = APIRouter()
 
 @router.post("/upload-doc")
 async def upload_doc(file: UploadFile = File(...), relative_path: Optional[str] = Form(None)):
-    """Upload a .doc or .docx file and write it to the network drive (simulated).
+    """Upload a template file and write it to the network drive (simulated).
 
     Environmental configuration:
     - NETWORK_DRIVE_PATH: path to write files (defaults to ./simulated_network_drive)
@@ -19,11 +19,11 @@ async def upload_doc(file: UploadFile = File(...), relative_path: Optional[str] 
     """
     # Validate file extension
     filename = os.path.basename(file.filename or "")
-    if not filename.lower().endswith(('.doc', '.docx')):
-        write_log("ERROR", f"Unsupported file type '{filename}'. Only .doc/.docx accepted.")
+    if not filename.lower().endswith(('.doc', '.docx', '.csv', '.xls', '.xlsx')):
+        write_log("ERROR", f"Unsupported file type '{filename}'. Only .doc, .docx, .csv, .xls, .xlsx accepted.")
         raise HTTPException(
             status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
-            detail=f"Unsupported file type '{filename}'. Only .doc/.docx accepted."
+            detail=f"Unsupported file type '{filename}'. Only .doc, .docx, .csv, .xls, .xlsx accepted."
         )
 
     # Determine network drive path; allow tests to override via env var
