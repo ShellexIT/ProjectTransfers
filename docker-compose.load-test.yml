@@ -11,6 +11,8 @@
 #     'K6_SCENARIO=[SCENARIO NAME] docker compose -f docker-compose.load-test.yml run --rm sda-load-testing'
 #             where [SCENARIO NAME] is the name of the scenario as defined in main.js
 
+# if all the drafts were not deleted: docker exec -it sda-db psql -U sda_user  -d sda_db -c "DELETE FROM draft WHERE user_id=1;"
+# if did not complete succesfuly: docker compose exec sda-back-end find /sharedFiles -name "load-test-template-*.docx" -delete
 services: 
 
   sda-load-testing:
