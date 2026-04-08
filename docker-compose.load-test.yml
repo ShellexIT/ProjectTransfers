@@ -1,14 +1,18 @@
-# To run this container: 
-# 1. Run the project: 'docker compose --profile dev up --build -d'
-# 2. Run the test: 'docker compose -f docker-compose.load-test.yml up --abort-on-container-exit' (more detailed outputs)
-#               or 'docker compose -f docker-compose.load-test.yml run --rm sda-load-testing' 
-#          --> if the tests did not run succesfuly, run : 'docker compose exec sda-back-end find /sharedFiles -name "load-test-template-*.docx" -delete' for the cleanup
+# For load testing in DEV (faster iteration):
+#   docker compose --profile dev --profile monitoring up --build -d
+#   docker compose -f docker-compose.load-test.yml up --abort-on-container-exit
+#
+# For load testing against PROD build (accurate performance data):
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml --profile prod --profile monitoring up --build -d
+#   docker compose -f docker-compose.load-test.yml up --abort-on-container-exit
 
 
 #to run a specfic scenario (from files in /scenarios) run :
 #     'K6_SCENARIO=[SCENARIO NAME] docker compose -f docker-compose.load-test.yml run --rm sda-load-testing'
 #             where [SCENARIO NAME] is the name of the scenario as defined in main.js
 
+# if all the drafts were not deleted: docker exec -it sda-db psql -U sda_user  -d sda_db -c "DELETE FROM draft WHERE user_id=1;"
+# if did not complete succesfuly: docker compose exec sda-back-end find /sharedFiles -name "load-test-template-*.docx" -delete
 services: 
 
   sda-load-testing:
@@ -24,12 +28,13 @@ services:
       - K6_SCENARIO=${K6_SCENARIO}
       - K6_PROMETHEUS_RW_SERVER_URL=http://sda-monitoring-prometheus:9090/api/v1/write
       - K6_PROMETHEUS_RW_TREND_AS_NATIVE_HISTOGRAM=true
+      - BACK_END_URL=${BACK_END_URL:-http://sda-back-end:3000/api}
 
 
 
   sda-load-testing-cleanup:
     image: alpine@sha256:25109184c71bdad752c8312a8623239686a9a2071e8825f20acb8f2198c3f659
-    container_name: da-load-testing-cleanup
+    container_name: sda-load-testing-cleanup
     volumes: 
     - ./sharedFiles:/sharedFiles
     command: find /sharedFiles -name "load-test-template-*.docx" -delete
