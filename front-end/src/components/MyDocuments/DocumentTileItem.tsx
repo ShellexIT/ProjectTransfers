@@ -130,7 +130,7 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
       <div
         onClick={isFolder ? () => onFolderClick(document) : undefined}
         className={cn(
-          'bg-card border border-border rounded-xl p-4 flex flex-col items-center hover:shadow-md transition-all duration-200',
+          'bg-card border border-border rounded-xl p-4 flex flex-col items-center hover:shadow-md transition-all duration-200 min-w-0 w-full',
           isFolder && 'cursor-pointer hover:border-[color:var(--action-primary)]/60'
         )}
       >
@@ -173,7 +173,7 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
         </div>
 
         {/* Action footer */}
-        <div className="w-full flex justify-center gap-1.5 pt-3 border-t border-border/60">
+        <div className="w-full flex flex-wrap justify-center gap-1.5 pt-3 border-t border-border/60">
           {isFolder ? (
             <button
               onClick={(e) => { e.stopPropagation(); onDeleteFolder?.(document); }}
