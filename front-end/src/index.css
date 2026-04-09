@@ -297,34 +297,43 @@ html.theme-transitioning * {
 }
 
 /* ============================================================
-   Document preview — centered white paper look
-   The rendered .docx should always appear as a white "sheet of
-   paper" centered in its container, even in dark mode.
+   Document preview — flat white paper look, no nested card.
+   The rendered .docx fills its scrollable container and always
+   shows content in its original document colours.
    ============================================================ */
 .preview-docx {
-  max-width: 850px;
-  margin: 0 auto;
-  background: #ffffff;
-  color: #1a1a1a;
+  /* Reset CSS variables so any var()-based child rules stay light */
+  --foreground: #1a1a1a;
+  --card-foreground: #1a1a1a;
+  --popover-foreground: #1a1a1a;
+  --muted-foreground: #6b7280;
+  --muted: #f3f4f6;
+  --border: #e5e7eb;
+  background: #ffffff !important;
+  color: #1a1a1a !important;
   padding: 2rem 2.5rem;
-  border-radius: 0.5rem;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
   min-height: 400px;
+  max-width: 860px;
+  margin: 1.5rem auto;
   cursor: text;
 }
 
-/* Keep paper white even in dark mode — documents should look like real paper */
+/* In dark mode keep the sheet white and ensure default (uncoloured) text stays
+   dark — only target elements that don't carry their own inline color so the
+   document's original text colours are preserved */
 .dark .preview-docx {
-  background: #ffffff;
-  color: #1a1a1a;
-  box-shadow:
-    0 2px 16px rgba(0, 0, 0, 0.35),
-    0 0 0 1px rgba(255, 255, 255, 0.06);
+  --foreground: #1a1a1a;
+  --card-foreground: #1a1a1a;
+  --muted-foreground: #6b7280;
+  background: #ffffff !important;
+  color: #1a1a1a !important;
 }
 
-/* Ensure all docx-preview child elements inherit paper colors */
-.preview-docx * {
-  color: inherit;
+/* Force dark text on elements that have no explicit inline color.
+   Elements with style="color:…" keep their document-defined colour. */
+.preview-docx :not([style*="color"]),
+.dark .preview-docx :not([style*="color"]) {
+  color: #1a1a1a !important;
 }
 
 /* Document preview: styled selection highlight
@@ -334,6 +343,13 @@ html.theme-transitioning * {
 }
 .preview-docx ::-moz-selection {
   background: var(--selection-highlight);
+}
+
+/* Placeholder token spans injected by applyVirtualTextBindings — always dark
+   text so they're visible on the white preview sheet in both light and dark mode */
+.preview-docx .hifi-ph-token {
+  color: #1a1a1a !important;
+  font-weight: 600;
 }
 
 /* Visual highlight applied to bound placeholders in preview */

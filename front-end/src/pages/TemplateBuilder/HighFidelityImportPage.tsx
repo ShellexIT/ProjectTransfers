@@ -344,7 +344,7 @@ export default function HighFidelityImportPage() {
             sourceOccurrence: entry.sourceOccurrence || 1,
           })
         : "",
-      chipColor: "",
+      chipColor: "#000000",
     };
   }, [editingPlaceholderKey, placeholders]);
 
@@ -364,7 +364,7 @@ export default function HighFidelityImportPage() {
             sourceOccurrence: selectedOccurrence,
           })
         : "",
-      chipColor: "",
+      chipColor: "#000000",
     };
   }, [selectedText, selectedOccurrence]);
 
@@ -478,14 +478,32 @@ export default function HighFidelityImportPage() {
 
       if (startNodeIndex === -1 || endNodeIndex === -1) return false;
 
+      const makeTokenSpan = (text: string): HTMLSpanElement => {
+        const span = globalThis.document.createElement("span");
+        span.className = "hifi-ph-token";
+        span.textContent = text;
+        return span;
+      };
+
       if (startNodeIndex === endNodeIndex) {
-        const original = nodeMeta[startNodeIndex].node.textContent || "";
-        nodeMeta[startNodeIndex].node.textContent = `${original.slice(0, startOffset)}${replacement}${original.slice(endOffset)}`;
+        const node = nodeMeta[startNodeIndex].node;
+        const original = node.textContent || "";
+        const before = original.slice(0, startOffset);
+        const after = original.slice(endOffset);
+        const parent = node.parentNode;
+        if (!parent) return false;
+        node.textContent = before;
+        const tokenSpan = makeTokenSpan(replacement);
+        parent.insertBefore(tokenSpan, node.nextSibling);
+        parent.insertBefore(globalThis.document.createTextNode(after), tokenSpan.nextSibling);
         return true;
       }
 
-      const startOriginal = nodeMeta[startNodeIndex].node.textContent || "";
-      nodeMeta[startNodeIndex].node.textContent = `${startOriginal.slice(0, startOffset)}${replacement}`;
+      const startNode = nodeMeta[startNodeIndex].node;
+      const startOriginal = startNode.textContent || "";
+      startNode.textContent = startOriginal.slice(0, startOffset);
+      const tokenSpan = makeTokenSpan(replacement);
+      startNode.parentNode?.insertBefore(tokenSpan, startNode.nextSibling);
 
       for (let i = startNodeIndex + 1; i < endNodeIndex; i += 1) {
         nodeMeta[i].node.textContent = "";
@@ -702,8 +720,13 @@ export default function HighFidelityImportPage() {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const validatePlaceholders = (): boolean => {
-    return placeholders.every((p) => p.key.trim().length > 0);
+  const validatePlaceholders = (): string | null => {
+    for (const p of placeholders) {
+      if (!p.key.trim()) return tSafe(t, "HighFidelityImport.errors.placeholder_key_required", "All placeholders must have a key");
+      if (p.type === "dropdown" && (!p.options || p.options.length === 0))
+        return tSafe(t, "HighFidelityImport.errors.dropdown_needs_options", `Dropdown "${p.key}" must have at least one option`);
+    }
+    return null;
   };
 
   const loadSavedTemplate = async (id: number) => {
@@ -979,8 +1002,9 @@ export default function HighFidelityImportPage() {
       return;
     }
 
-    if (!validatePlaceholders()) {
-      addToast(tSafe(t, "HighFidelityImport.errors.fix_validation_preview", "Fix placeholder validation errors"), "warning");
+    const validationError = validatePlaceholders();
+    if (validationError) {
+      addToast(validationError, "warning");
       return;
     }
 
@@ -1012,8 +1036,9 @@ export default function HighFidelityImportPage() {
       return null;
     }
 
-    if (!validatePlaceholders()) {
-      addToast(tSafe(t, "HighFidelityImport.errors.fix_validation_generate", "Fix placeholder validation errors"), "warning");
+    const validationError = validatePlaceholders();
+    if (validationError) {
+      addToast(validationError, "warning");
       return null;
     }
 
@@ -1150,8 +1175,8 @@ export default function HighFidelityImportPage() {
           {/* Primary row */}
           <div className="flex items-center justify-between px-6 py-3 gap-3">
             <div className="min-w-0 flex-1">
-              <h1 className="text-xl font-semibold truncate">{t("HighFidelityImport.title")}</h1>
-              <p className="text-sm text-muted-foreground mt-0.5 truncate">{t("HighFidelityImport.subtitle")}</p>
+              <h1 className="text-xl font-semibold truncate">{tSafe(t, "HighFidelityImport.title", "Import from Document")}</h1>
+              <p className="text-sm text-muted-foreground mt-0.5 truncate">{tSafe(t, "HighFidelityImport.subtitle", "Upload a Word document, select text to define dynamic fields, then save as a reusable template")}</p>
             </div>
 
             <div className="flex items-center gap-1.5 lg:gap-2 flex-shrink-0">
@@ -1173,7 +1198,7 @@ export default function HighFidelityImportPage() {
                 className="inline-flex items-center gap-2 px-2.5 lg:px-3 py-2 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {savingTemplate ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span className="hidden lg:inline">{activeTemplateId ? t("HighFidelityImport.actions.update_template") : t("HighFidelityImport.actions.save_template")}</span>
+                <span className="hidden lg:inline">{activeTemplateId ? tSafe(t, "HighFidelityImport.actions.update_locked", "Save") : tSafe(t, "HighFidelityImport.actions.save_locked", "Save")}</span>
               </button>
 
               <button
@@ -1341,28 +1366,28 @@ export default function HighFidelityImportPage() {
               )}
             </div>
 
-            {/* Document preview */}
-            <div className="flex-1 min-h-0 mx-6 mt-4 mb-6 border border-border rounded-lg bg-muted/30 p-6 overflow-auto relative">
-              {/* Selection hint + manual create button */}
-              <div className="mb-3 flex items-center justify-between gap-2">
-                <p className="text-xs text-muted-foreground">
-                  {selectedText
-                    ? tSafe(t, "HighFidelityImport.hints.selection_active", "Text selected — use the floating toolbar or button to create a field")
-                    : tSafe(t, "HighFidelityImport.hints.selection", "Select text in the preview to create a placeholder field")}
-                </p>
-                <button
-                  onClick={openCreatePlaceholderDialog}
-                  disabled={!selectedText}
-                  className="inline-flex items-center gap-2 px-3 py-1.5 text-xs rounded-md border border-input hover:bg-accent disabled:opacity-50 transition-colors flex-shrink-0"
-                >
-                  <ScanSearch className="w-3.5 h-3.5" />
-                  {tSafe(t, "HighFidelityImport.actions.create_from_selection", "Create from selection")}
-                </button>
-              </div>
+            {/* Selection hint bar */}
+            <div className="mx-6 mt-3 flex items-center justify-between gap-2 px-3 py-2 rounded-md bg-muted/40 border border-border/60">
+              <p className="text-xs text-muted-foreground">
+                {selectedText
+                  ? tSafe(t, "HighFidelityImport.hints.selection_active", "Text selected — use the floating toolbar or button below to create a field")
+                  : tSafe(t, "HighFidelityImport.hints.selection", "Select any text in the preview to mark it as a dynamic field")}
+              </p>
+              <button
+                onClick={openCreatePlaceholderDialog}
+                disabled={!selectedText}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border bg-card text-foreground hover:bg-muted disabled:opacity-40 transition-colors flex-shrink-0"
+              >
+                <ScanSearch className="w-3.5 h-3.5" />
+                {tSafe(t, "HighFidelityImport.actions.create_from_selection", "Create field")}
+              </button>
+            </div>
 
+            {/* Document preview — plain scrollable area, no nested card */}
+            <div className="flex-1 min-h-0 mx-6 mt-3 mb-6 overflow-auto relative rounded-md bg-muted/20 border border-border/40">
               {/* Loading overlay */}
               {(rendering || extracting) && (
-                <div className="absolute inset-0 z-10 flex items-center justify-center bg-card/60 backdrop-blur-[2px] rounded-lg">
+                <div className="absolute inset-0 z-10 flex items-center justify-center bg-background/60 backdrop-blur-[2px] rounded-md">
                   <div className="flex items-center gap-3 px-4 py-3 rounded-xl bg-card border border-border shadow-lg">
                     <Loader2 className="w-5 h-5 animate-spin text-primary" />
                     <span className="text-sm font-medium text-foreground">

@@ -1023,6 +1023,15 @@ export default function TemplatePage() {
               )}
             </div>
 
+            <Button
+              variant="outline"
+              onClick={() => navigate("/template-import-hifi")}
+              className="shrink-0 flex items-center gap-2"
+            >
+              <Download size={15} strokeWidth={2.5} />
+              <span className="hidden sm:inline">Import</span>
+            </Button>
+
             {/* FIX #10 — Add Template only for admins */}
             {isAdmin && (
               <Button
