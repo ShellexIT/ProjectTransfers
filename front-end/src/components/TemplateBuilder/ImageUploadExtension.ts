@@ -16,54 +16,41 @@ const ALLOWED_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp", "im
 const MAX_SIZE = 10 * 1024 * 1024; // 10MB
 
 function insertImageNode(editor: any, src: string, alt: string, insertPos?: number) {
-  const imageType = editor.state.schema.nodes['image'];
-  if (!imageType) {
-    console.error("Image node type not found in schema");
-    return;
-  }
-  const imageNode = imageType.create({ src, alt });
+  // Use TipTap's high-level insertContentAt / insertContent so it correctly
+  // handles block-level image nodes (inline: false) by splitting the containing
+  // paragraph — raw tr.insert() at a cursor position inside a paragraph silently
+  // fails for block nodes because it violates the ProseMirror schema.
+  const content = { type: "image", attrs: { src, alt } };
 
-  // Use a TipTap chain so focus + insertion happen in one coordinated step.
-  // .command() receives the state *after* focus has restored the selection,
-  // and replaceSelectionWith correctly splits a paragraph to fit a block node.
   if (insertPos !== undefined) {
-    editor.chain().focus().command(({ tr }: any) => {
-      tr.insert(insertPos, imageNode);
-      return true;
-    }).run();
+    editor.chain().focus().insertContentAt(insertPos, content).run();
   } else {
-    editor.chain().focus().command(({ tr }: any) => {
-      tr.replaceSelectionWith(imageNode);
-      return true;
-    }).run();
+    editor.chain().focus().insertContent(content).run();
   }
 }
 
 async function handleImageUpload(
   file: File,
   editor: any,
-  pos?: number
+  pos?: number,
+  onError?: (msg: string) => void,
 ): Promise<void> {
   if (!ALLOWED_TYPES.includes(file.type)) {
-    console.warn("Unsupported image type:", file.type);
+    onError?.(`Unsupported image type: ${file.type}`);
     return;
   }
 
   if (file.size > MAX_SIZE) {
-    console.warn("Image too large:", file.size);
+    onError?.("Image is too large (max 10 MB)");
     return;
   }
 
-  // Capture insertion position before the async upload (cursor may move after await)
-  const insertPos = pos ?? editor.state.selection.from;
-
   try {
     const result = await uploadTemplateImage(file);
-    const fullUrl = result.url.startsWith("http") ? result.url : result.url;
-    insertImageNode(editor, fullUrl, file.name || "", insertPos);
-    console.log(`Image uploaded: ${result.filename} (${result.compressionRatio} smaller)`);
+    insertImageNode(editor, result.url, file.name || "", pos);
   } catch (error) {
     console.error("Image upload failed:", error);
+    onError?.("Image upload failed — please try again");
   }
 }
 
@@ -134,10 +121,14 @@ export const ImageUploadExtension = Extension.create({
 /**
  * Helper for toolbar "Insert Image" button.
  * Call this from the toolbar's file input onChange handler.
+ * Returns an error message string on failure, null on success.
  */
 export async function handleToolbarImageUpload(
   file: File,
-  editor: any
-): Promise<void> {
-  return handleImageUpload(file, editor);
+  editor: any,
+): Promise<string | null> {
+  return new Promise((resolve) => {
+    handleImageUpload(file, editor, undefined, (msg) => resolve(msg))
+      .then(() => resolve(null));
+  });
 }
