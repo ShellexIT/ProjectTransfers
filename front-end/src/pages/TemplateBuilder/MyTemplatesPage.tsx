@@ -2,11 +2,11 @@
 import { useState, useEffect, useMemo, useRef, type ChangeEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import { useLanguageContext } from "../../context/LanguageContext";
+import { useToast } from "../../components/ui/Toaster";
 import {
-  getTemplates, deleteTemplate, duplicateTemplate, publishTemplate, unpublishTemplate, importTemplate,
+  getTemplates, deleteTemplate, duplicateTemplate, publishTemplate, unpublishTemplate,
 } from "../../api/templateBuilderApi";
 import type { TemplateData } from "../../api/templateBuilderApi";
-import logger from "../../utils/logger";
 import {
   Plus, Search, MoreVertical, Pencil, Copy, Trash2, Upload, FileX,
   FileText, Loader2, LayoutGrid, List,
@@ -57,10 +57,10 @@ export default function MyTemplatesPage() {
   const [sortBy, setSortBy] = useState<SortKey>("updated");
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
-  const [importMode, setImportMode] = useState<"editable" | "locked">("editable");
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const { addToast } = useToast();
 
-  const handleFileImport = async (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFileImport = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -69,24 +69,8 @@ export default function MyTemplatesPage() {
       return;
     }
 
-    if (importMode === "locked") {
-      navigate("/template-import-hifi", { state: { importFile: file } });
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      return;
-    }
-
-    try {
-      setLoading(true);
-      const data = await importTemplate(file);
-      // Pass imported data to the template builder
-      navigate("/template-builder", { state: { importedData: data } });
-    } catch (err: any) {
-      logger.error("Failed to import template", err instanceof Error ? err : new Error(String(err)));
-      alert(err.response?.data?.detail || t("MyTemplates.errors.import_failed"));
-    } finally {
-      if (fileInputRef.current) fileInputRef.current.value = "";
-      setLoading(false);
-    }
+    navigate("/template-import-hifi", { state: { importFile: file } });
+    if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
   useEffect(() => { loadTemplates(); }, []);
@@ -116,22 +100,39 @@ export default function MyTemplatesPage() {
 
   const handleDelete = async (id: number) => {
     if (!confirm(t("MyTemplates.confirm.delete"))) return;
-    try { setDeleting(id); await deleteTemplate(id); setTemplates((prev) => prev.filter((t) => t.id !== id)); }
-    catch { /* ignore */ }
-    finally { setDeleting(null); setOpenMenuId(null); }
+    try {
+      setDeleting(id);
+      await deleteTemplate(id);
+      setTemplates((prev) => prev.filter((tpl) => tpl.id !== id));
+    } catch (err) {
+      console.error("Delete template failed:", err);
+      addToast(t("MyTemplates.errors.delete_failed") || "Failed to delete template", "error");
+    } finally {
+      setDeleting(null);
+      setOpenMenuId(null);
+    }
   };
 
   const handleDuplicate = async (id: number, name: string) => {
-    try { const dup = await duplicateTemplate(id, `${name} (copy)`); setTemplates((prev) => [dup, ...prev]); setOpenMenuId(null); }
-    catch { /* ignore */ }
+    try {
+      const dup = await duplicateTemplate(id, `${name} (copy)`);
+      setTemplates((prev) => [dup, ...prev]);
+      setOpenMenuId(null);
+    } catch (err) {
+      console.error("Duplicate template failed:", err);
+      addToast(t("MyTemplates.errors.duplicate_failed") || "Failed to duplicate template", "error");
+    }
   };
 
-  const handleTogglePublish = async (t: TemplateData) => {
+  const handleTogglePublish = async (tpl: TemplateData) => {
     try {
-      const updated = t.isPublished ? await unpublishTemplate(t.id) : await publishTemplate(t.id);
-      setTemplates((prev) => prev.map((x) => (x.id === t.id ? updated : x)));
+      const updated = tpl.isPublished ? await unpublishTemplate(tpl.id) : await publishTemplate(tpl.id);
+      setTemplates((prev) => prev.map((x) => (x.id === tpl.id ? updated : x)));
       setOpenMenuId(null);
-    } catch { /* ignore */ }
+    } catch (err) {
+      console.error("Publish/unpublish template failed:", err);
+      addToast(t("MyTemplates.errors.publish_failed") || "Failed to update template status", "error");
+    }
   };
 
   const formatDate = (d: string) => new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
@@ -153,24 +154,10 @@ export default function MyTemplatesPage() {
             <div className="flex gap-3">
               <input type="file" ref={fileInputRef} className="hidden" accept=".docx" onChange={handleFileImport} />
               <button
-                onClick={() => {
-                  setImportMode("editable");
-                  fileInputRef.current?.click();
-                }}
-                disabled={loading}
-                 className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-input dark:border-2 bg-background dark:bg-card text-foreground hover:bg-accent hover:text-accent-foreground transition-colors">
-                {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Upload className="w-4 h-4" />} {t("MyTemplates.actions.import_editable")}
-              </button>
-              <button
-                onClick={() => {
-                  setImportMode("locked");
-                  fileInputRef.current?.click();
-                }}
-                disabled={loading}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-input dark:border-2 bg-background dark:bg-card text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
-                title={t("MyTemplates.warnings.editable_may_lose")}
+                onClick={() => fileInputRef.current?.click()}
+                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md border border-input bg-background text-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
               >
-                <FileText className="w-4 h-4" /> {t("MyTemplates.actions.import_locked")}
+                <Upload className="w-4 h-4" /> Import
               </button>
               <button onClick={() => navigate("/template-builder")}
                 className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors">
