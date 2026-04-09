@@ -8,7 +8,7 @@ function isLoadTesting(req: Request): boolean {
 }
 // Login rate limiter
 const loginLimiter = new RateLimiterMemory({
-  points: 10000, // temporarily disabled for testing
+  points: 10,
   duration: 10 * 60,
 });
 
@@ -32,7 +32,7 @@ export const loginRateLimiter = async (req: Request, res: Response, next: NextFu
 
 // Register rate limiter
 const registerLimiter = new RateLimiterMemory({
-  points: 10000, // temporarily disabled for testing
+  points: 5,
   duration: 10 * 60,
 });
 
@@ -55,7 +55,7 @@ export const registerRateLimiter = async (req: Request, res: Response, next: Nex
 
 // Password reset rate limiter
 const passwordResetLimiter = new RateLimiterMemory({
-  points: 10000, // temporarily disabled for testing
+  points: 3,
   duration: 30 * 60,
 });
 
