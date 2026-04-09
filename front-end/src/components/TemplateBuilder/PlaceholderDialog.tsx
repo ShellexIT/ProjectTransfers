@@ -30,7 +30,7 @@ export interface PlaceholderConfig {
 interface PlaceholderDialogProps {
   isOpen: boolean;
   onClose: () => void;
-  onSubmit: (config: PlaceholderConfig) => void;
+  onSubmit: (_config: PlaceholderConfig) => void;
   initialData?: Partial<PlaceholderConfig>;
   existingKeys?: string[];
 }

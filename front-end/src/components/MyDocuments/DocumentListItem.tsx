@@ -29,17 +29,17 @@ type BackendDocument = GeneratedDocument & { backendId?: number; archived?: bool
 
 export interface DocumentListItemProps {
   document: GeneratedDocument;
-  onDownload: (doc: GeneratedDocument) => void;
-  onPreview: (doc: GeneratedDocument) => void;
-  onFolderClick: (folder: GeneratedDocument) => void;
-  onDeleteFolder?: (folder: GeneratedDocument) => void;
-  onDeleteDocument?: (doc: GeneratedDocument) => void;
-  onArchiveSuccess?: (documentId: string) => void;
-  onUnarchiveSuccess?: (documentId: string) => void;
-  onMove?: (document: GeneratedDocument) => void;
+  onDownload: (_doc: GeneratedDocument) => void;
+  onPreview: (_doc: GeneratedDocument) => void;
+  onFolderClick: (_folder: GeneratedDocument) => void;
+  onDeleteFolder?: (_folder: GeneratedDocument) => void;
+  onDeleteDocument?: (_doc: GeneratedDocument) => void;
+  onArchiveSuccess?: (_documentId: string) => void;
+  onUnarchiveSuccess?: (_documentId: string) => void;
+  onMove?: (_document: GeneratedDocument) => void;
   isArchived?: boolean;
   isSelected?: boolean;
-  onSelectionChange?: (documentId: string) => void;
+  onSelectionChange?: (_documentId: string) => void;
   showCheckbox?: boolean;
 }
 
@@ -337,7 +337,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
 
 const KebabItem: React.FC<{
   icon: React.ReactNode; label: string; disabled?: boolean; danger?: boolean;
-  onClick: (e: React.MouseEvent) => void;
+  onClick: (_e: React.MouseEvent) => void;
 }> = ({ icon, label, disabled, danger, onClick }) => (
   <button onClick={onClick} disabled={disabled}
     className={cn(

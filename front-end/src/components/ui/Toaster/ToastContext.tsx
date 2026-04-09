@@ -12,8 +12,8 @@ export interface Toast {
 
 interface ToastContextValue {
   toasts: Toast[];
-  addToast: (message: string, variant?: ToastVariant, duration?: number) => void;
-  removeToast: (id: string) => void;
+  addToast: (_message: string, _variant?: ToastVariant, _duration?: number) => void;
+  removeToast: (_id: string) => void;
 }
 
 const ToastContext = createContext<ToastContextValue | undefined>(undefined);

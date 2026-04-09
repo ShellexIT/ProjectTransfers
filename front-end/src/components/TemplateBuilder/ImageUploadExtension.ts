@@ -33,7 +33,7 @@ async function handleImageUpload(
   file: File,
   editor: any,
   pos?: number,
-  onError?: (msg: string) => void,
+  onError?: (_msg: string) => void,
 ): Promise<void> {
   if (!ALLOWED_TYPES.includes(file.type)) {
     onError?.(`Unsupported image type: ${file.type}`);

@@ -1,3 +1,4 @@
+import React from "react";
 import { Settings, LogOut, HelpCircle } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";

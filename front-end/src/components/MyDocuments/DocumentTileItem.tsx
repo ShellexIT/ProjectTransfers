@@ -32,13 +32,13 @@ type BackendDocument = GeneratedDocument & { backendId?: number; archived?: bool
 
 export interface DocumentTileItemProps {
   document: GeneratedDocument;
-  onDownload: (doc: GeneratedDocument) => void;
-  onPreview: (doc: GeneratedDocument) => void;
-  onFolderClick: (folder: GeneratedDocument) => void;
-  onDeleteFolder?: (folder: GeneratedDocument) => void;
-  onDeleteDocument?: (doc: GeneratedDocument) => void;
-  onArchiveSuccess?: (documentId: string) => void;
-  onUnarchiveSuccess?: (documentId: string) => void;
+  onDownload: (_doc: GeneratedDocument) => void;
+  onPreview: (_doc: GeneratedDocument) => void;
+  onFolderClick: (_folder: GeneratedDocument) => void;
+  onDeleteFolder?: (_folder: GeneratedDocument) => void;
+  onDeleteDocument?: (_doc: GeneratedDocument) => void;
+  onArchiveSuccess?: (_documentId: string) => void;
+  onUnarchiveSuccess?: (_documentId: string) => void;
   isArchived?: boolean;
 }
 
@@ -279,7 +279,7 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
 
 const KebabItem: React.FC<{
   icon: React.ReactNode; label: string; disabled?: boolean; danger?: boolean;
-  onClick: (e: React.MouseEvent) => void;
+  onClick: (_e: React.MouseEvent) => void;
 }> = ({ icon, label, disabled, danger, onClick }) => (
   <button onClick={onClick} disabled={disabled}
     className={cn(

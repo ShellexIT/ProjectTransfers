@@ -5,7 +5,7 @@ import { ToastItem } from './ToastItem';
 
 interface ToastContainerProps {
   toasts: Toast[];
-  onDismiss: (id: string) => void;
+  onDismiss: (_id: string) => void;
 }
 
 export function ToastContainer({ toasts, onDismiss }: ToastContainerProps) {

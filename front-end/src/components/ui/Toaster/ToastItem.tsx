@@ -3,7 +3,7 @@ import type { Toast, ToastVariant } from './ToastContext';
 
 interface ToastItemProps {
   toast: Toast;
-  onDismiss: (id: string) => void;
+  onDismiss: (_id: string) => void;
 }
 
 const variantConfig: Record<

@@ -91,7 +91,7 @@ const formatLabel = (key: string): string =>
  * helper detects that and falls back to the provided default.
  */
 const tSafe = (
-  t: (key: string, params?: Record<string, string>) => string,
+  t: (_key: string, _params?: Record<string, string>) => string,
   key: string,
   fallback: string,
   params?: Record<string, string>,

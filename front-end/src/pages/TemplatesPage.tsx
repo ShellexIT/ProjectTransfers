@@ -185,7 +185,7 @@ function BreadcrumbRow({
   selectedTemplates: Set<string>;
   isAdmin: boolean;
   onNavigateUp: () => void;
-  onSelectAll: (files: SourceDocument[]) => void;
+  onSelectAll: (_files: SourceDocument[]) => void;
 }) {
   const allSelected =
     files.length > 0 && files.every((f) => selectedTemplates.has(f.id));
@@ -232,8 +232,8 @@ function FolderRow({
   name: string;
   child: FolderNode;
   currentPath: string[];
-  onNavigate: (name: string) => void;
-  t: (key: string) => string;
+  onNavigate: (_name: string) => void;
+  t: (_key: string) => string;
 }) {
   // FIX #8 — keyboard navigation for folder rows
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -283,7 +283,7 @@ function StarButton({
   label,
 }: {
   isFav: boolean;
-  onToggle: (e: React.MouseEvent) => void;
+  onToggle: (_e: React.MouseEvent) => void;
   label: string;
 }) {
   const [isPopping, setIsPopping] = useState(false);
@@ -333,11 +333,11 @@ function FileRow({
   isAdmin: boolean;
   isDownloading: Set<string>;
   isDeleting: string | null;
-  onToggleFavorite: (template: SourceDocument, e: React.MouseEvent) => void;
-  onDownload: (template: SourceDocument, e: React.MouseEvent) => void;
-  onDelete: (template: SourceDocument) => void;
-  onSelect: (id: string) => void;
-  t: (key: string) => string;
+  onToggleFavorite: (_template: SourceDocument, _e: React.MouseEvent) => void;
+  onDownload: (_template: SourceDocument, _e: React.MouseEvent) => void;
+  onDelete: (_template: SourceDocument) => void;
+  onSelect: (_id: string) => void;
+  t: (_key: string) => string;
 }) {
   const isThisDownloading = isDownloading.has(row.id);
   const isThisDeleting = isDeleting === row.id;

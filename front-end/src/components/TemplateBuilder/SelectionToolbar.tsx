@@ -11,7 +11,7 @@
 //   The position calculation already used getBoundingClientRect
 //   so the switch to fixed + viewport coords is minimal.
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ScanSearch, X } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";

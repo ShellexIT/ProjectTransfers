@@ -16,8 +16,8 @@ interface PlaceholderField {
 
 interface PlaceholderListProps {
   readonly placeholders: PlaceholderField[];
-  readonly onEdit: (key: string) => void;
-  readonly onRemove: (key: string) => void;
+  readonly onEdit: (_key: string) => void;
+  readonly onRemove: (_key: string) => void;
   /** When true, show skeleton cards instead of content */
   readonly loading?: boolean;
 }

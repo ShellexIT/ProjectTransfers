@@ -20,7 +20,7 @@ interface ConfirmOptions {
   variant?: "default" | "destructive" | "warning";
 }
 
-type ConfirmFn = (options: ConfirmOptions) => Promise<boolean>;
+type ConfirmFn = (_options: ConfirmOptions) => Promise<boolean>;
 
 /* ── FIX #3 — Guard against raw i18n keys leaking into UI ── */
 
@@ -81,7 +81,7 @@ const ConfirmContext = createContext<ConfirmFn | null>(null);
 export function ConfirmProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<{
     options: ConfirmOptions;
-    resolve: (value: boolean) => void;
+    resolve: (_value: boolean) => void;
   } | null>(null);
 
   const overlayRef = useRef<HTMLDivElement>(null);
