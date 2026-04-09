@@ -270,7 +270,8 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                 ref={kebabBtnRef}
                 onClick={handleKebabOpen}
                 aria-label={t('DocumentsPage.table.actions')}
-                title={t('DocumentsPage.table.actions')}
+                title="More options"
+                data-testid="more-options-button"
                 className="p-1.5 rounded-md flex items-center justify-center transition-all duration-150 text-muted-foreground hover:text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tab-highlight)] cursor-pointer"
               >
                 <MoreVertical size={15} />
@@ -295,6 +296,7 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
                   <KebabItem icon={<ShareIcon />}
                     label={isOwner ? t('DocumentsPage.table.share') : t('DocumentsPage.document_list_item.tooltips.disabled_share_document')}
                     disabled={isArchived || !isOwner}
+                    data-testid="kebab-menu-share-button"
                     onClick={(e) => { e.stopPropagation(); setShowKebabMenu(false); if (!isArchived && isOwner) setShowSharingModal(true); }} />
                   <KebabItem icon={<DeleteIcon />} label={t('DocumentsPage.document_list_item.tooltips.delete_document')} danger
                     onClick={(e) => { e.stopPropagation(); setShowKebabMenu(false); onDeleteDocument?.(document); }} />
@@ -337,9 +339,10 @@ const DocumentListItem: React.FC<DocumentListItemProps> = ({
 
 const KebabItem: React.FC<{
   icon: React.ReactNode; label: string; disabled?: boolean; danger?: boolean;
+  'data-testid'?: string;
   onClick: (_e: React.MouseEvent) => void;
-}> = ({ icon, label, disabled, danger, onClick }) => (
-  <button onClick={onClick} disabled={disabled}
+}> = ({ icon, label, disabled, danger, 'data-testid': dataTestId, onClick }) => (
+  <button onClick={onClick} disabled={disabled} data-testid={dataTestId}
     className={cn(
       'w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors duration-100 disabled:opacity-50 disabled:cursor-not-allowed',
       danger ? 'text-destructive hover:bg-destructive/10' : 'text-foreground hover:bg-muted'

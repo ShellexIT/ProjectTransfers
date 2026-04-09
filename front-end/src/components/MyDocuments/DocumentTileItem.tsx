@@ -213,7 +213,8 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
                 <button
                   ref={kebabBtnRef}
                   onClick={handleKebabOpen}
-                  title={t('DocumentsPage.table.actions')}
+                  title="More options"
+                  data-testid="more-options-button"
                   className="flex items-center justify-center w-8 h-8 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--tab-highlight)]"
                 >
                   <MoreVertical size={14} />
@@ -234,6 +235,7 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
                     <KebabItem icon={<ShareIcon />}
                       label={isOwner ? t('DocumentsPage.table.share') : t('DocumentsPage.document_list_item.tooltips.disabled_share_document')}
                       disabled={isArchived || !isOwner}
+                      data-testid="kebab-menu-share-button"
                       onClick={(e) => { e.stopPropagation(); setShowKebabMenu(false); if (!isArchived && isOwner) setShowSharingModal(true); }} />
                     <KebabItem icon={<DeleteIcon />} label={t('DocumentsPage.document_list_item.tooltips.delete_document')} danger
                       onClick={(e) => { e.stopPropagation(); setShowKebabMenu(false); onDeleteDocument?.(document); }} />
@@ -279,9 +281,10 @@ const DocumentTileItem: React.FC<DocumentTileItemProps> = ({
 
 const KebabItem: React.FC<{
   icon: React.ReactNode; label: string; disabled?: boolean; danger?: boolean;
+  'data-testid'?: string;
   onClick: (_e: React.MouseEvent) => void;
-}> = ({ icon, label, disabled, danger, onClick }) => (
-  <button onClick={onClick} disabled={disabled}
+}> = ({ icon, label, disabled, danger, 'data-testid': dataTestId, onClick }) => (
+  <button onClick={onClick} disabled={disabled} data-testid={dataTestId}
     className={cn(
       'w-full px-4 py-2 text-left text-sm flex items-center gap-2 transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
       danger ? 'text-destructive hover:bg-destructive/10' : 'text-foreground hover:bg-muted'
