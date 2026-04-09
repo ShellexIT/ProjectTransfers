@@ -32,8 +32,11 @@ class DocumentApiService {
     if (request.parentId) {
       formData.append('parentId', request.parentId);
     }
-    if(request.previewOnly) {
+    if (request.previewOnly) {
       formData.append('previewOnly', 'true');
+    }
+    if (request.replacementRules && request.replacementRules.length > 0) {
+      formData.append('replacementRules', JSON.stringify(request.replacementRules));
     }
 
     logger.debug('Sending document creation request', {

@@ -224,16 +224,33 @@
   flex-direction: column;
   align-items: center;
   padding: 24px 0 48px;
+  background: #e8eaed;
+  min-height: 100%;
 }
 
 .paginated-editor-wrapper {
-  background: var(--card, #ffffff);
-  border: 1px solid var(--border, #e5e7eb);
+  /* Reset all theme CSS variables to light-mode values so dark mode doesn't bleed in */
+  --foreground: #1a1a1a;
+  --card-foreground: #1a1a1a;
+  --card: #ffffff;              /* prevents active HF zone editor area going dark */
+  --popover-foreground: #1a1a1a;
+  --muted-foreground: #6b7280;
+  --muted: #f3f4f6;
+  --border: #e5e7eb;
+  background: #ffffff;
+  color: #1a1a1a;
+  border: 1px solid #e5e7eb;
   border-radius: 8px;
-  box-shadow: 0 1px 3px rgba(0,0,0,0.06), 0 4px 12px rgba(0,0,0,0.04);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08), 0 4px 16px rgba(0,0,0,0.06);
   display: flex;
   flex-direction: column;
   overflow: hidden;
+}
+
+.paginated-editor-wrapper .ProseMirror,
+.paginated-editor-wrapper .tiptap {
+  color: #1a1a1a !important;
+  caret-color: #1a1a1a;
 }
 
 .paginated-body {
@@ -513,6 +530,40 @@
   background: var(--muted, #f3f4f6);
 }
 
+
+
+/* ── HF zone chrome follows the user's theme in dark mode ──────────────────────
+   The document canvas is locked to light mode for document fidelity.
+   The header/footer UI chrome (collapsed strip, info bar, close button) are
+   app UI — they should adapt to the current theme.
+   We re-scope the relevant CSS vars for those elements under .dark so they
+   override the light-mode reset on .paginated-editor-wrapper.
+   ─────────────────────────────────────────────────────────────────────────── */
+.dark .paginated-editor-wrapper .hf-zone--collapsed {
+  --muted: #1a2026;
+  --muted-foreground: oklch(0.7498 0.0198 222.2419);
+  --border: #ffffff1a;
+  --foreground: oklch(0.9779 0 254.47);
+}
+
+.dark .paginated-editor-wrapper .hf-zone__bar {
+  --muted: #1a2026;
+  --muted-foreground: oklch(0.7498 0.0198 222.2419);
+  --border: #ffffff1a;
+  --foreground: oklch(0.9779 0 254.47);
+}
+
+.dark .paginated-editor-wrapper .hf-zone__close-btn {
+  --card: #212830;
+  --muted: #1a2026;
+  --muted-foreground: oklch(0.7498 0.0198 222.2419);
+  --border: #ffffff1a;
+  --foreground: oklch(0.9779 0 254.47);
+}
+
+.dark .paginated-editor-wrapper .hf-zone__empty {
+  --muted-foreground: oklch(0.7498 0.0198 222.2419);
+}
 
 
 @media print {
