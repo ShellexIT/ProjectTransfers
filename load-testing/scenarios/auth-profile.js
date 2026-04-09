@@ -1,11 +1,12 @@
-import {login, logout} from '../lib/http.js';
-import {check, sleep} from 'k6';
+import { login, logout } from '../lib/http.js';
+import { check, sleep } from 'k6';
 import http from 'k6/http';
 
 
 const BASE_URL = 'http://sda-back-end:3000/api';
 
 export function run() {
+
     if (!login()) { sleep(1); return; }
  
   const meRes = http.get(`${BASE_URL}/auth/me`);

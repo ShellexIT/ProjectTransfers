@@ -240,6 +240,9 @@ services:
   sda-monitoring-prometheus:
     image: prom/prometheus@sha256:4a61322ac1103a0e3aea2a61ef1718422a48fa046441f299d71e660a3bc71ae9
     container_name: sda-monitoring-prometheus
+    command: 
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--web.enable-remote-write-receiver'
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       # - ./monitoring/prometheus-data:/prometheus For now, we are not persisting Prometheus data

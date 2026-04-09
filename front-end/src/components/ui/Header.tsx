@@ -9,11 +9,7 @@ import { useAvatar } from "../../context/avatarContext";
 import LogoutConfirmModal from "./LogoutConfirmModal";
 import shellexLogo from "../../assets/favicon.png";
 
-/* ─────────────────────────────────────────────
-   ShellexLogo
-   Uses the real PNG asset inside a clean
-   container that works in both light + dark.
-───────────────────────────────────────────── */
+
 function ShellexLogo({ onClick }: { onClick: () => void }) {
   return (
     <button
@@ -36,11 +32,7 @@ function ShellexLogo({ onClick }: { onClick: () => void }) {
   );
 }
 
-/* ─────────────────────────────────────────────
-   IconButton
-   Reusable header action button — CSS-only
-   hover, no inline mouse handlers anywhere.
-───────────────────────────────────────────── */
+
 type IconButtonVariant = "default" | "destructive";
 
 function IconButton({
@@ -76,9 +68,7 @@ function IconButton({
   );
 }
 
-/* ─────────────────────────────────────────────
-   getInitials helper
-───────────────────────────────────────────── */
+
 function getInitials(username?: string): string {
   if (!username?.trim()) return "?";
   const parts = username.trim().split(" ").filter(Boolean);
@@ -86,9 +76,6 @@ function getInitials(username?: string): string {
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 }
 
-/* ─────────────────────────────────────────────
-   Header
-───────────────────────────────────────────── */
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
