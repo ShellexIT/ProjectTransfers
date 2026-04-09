@@ -12,6 +12,7 @@ import {
   ChevronDown,
   ToggleLeft,
   AlignLeft,
+  Palette,
 } from "lucide-react";
 import { useLanguageContext } from "../../context/LanguageContext";
 
@@ -103,7 +104,7 @@ export default function PlaceholderDialog({
     defaultValue: "",
     options: [],
     helpText: "",
-    chipColor: "",
+    chipColor: "#000000",
   });
   const [optionsText, setOptionsText] = useState("");
   const [error, setError] = useState("");
@@ -121,7 +122,7 @@ export default function PlaceholderDialog({
           defaultValue: initialData.defaultValue || "",
           options: initialData.options || [],
           helpText: initialData.helpText || "",
-          chipColor: initialData.chipColor || "",
+          chipColor: initialData.chipColor || "#000000",
         });
         setOptionsText((initialData.options || []).join("\n"));
       } else {
@@ -133,7 +134,7 @@ export default function PlaceholderDialog({
           defaultValue: "",
           options: [],
           helpText: "",
-          chipColor: "",
+          chipColor: "#000000",
         });
         setOptionsText("");
       }
@@ -388,6 +389,78 @@ export default function PlaceholderDialog({
                   </button>
                 );
               })}
+            </div>
+          </div>
+
+          {/* Chip Colour */}
+          <div>
+            <div className="flex items-center gap-2 mb-3">
+              <Palette className="w-4 h-4 text-muted-foreground" />
+              <label className="text-sm font-semibold text-foreground">
+                {t("TemplateBuilder.placeholder_dialog.chip_color") || "Chip colour"}
+              </label>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {/* Preset swatches — black is first (default) */}
+              {[
+                "#000000", // black (default)
+                "#3b82f6", // blue
+                "#10b981", // emerald
+                "#f59e0b", // amber
+                "#8b5cf6", // violet
+                "#ef4444", // red
+                "#06b6d4", // cyan
+                "#f97316", // orange
+                "#6b7280", // gray
+              ].map((color) => (
+                <button
+                  key={color}
+                  type="button"
+                  onClick={() => setConfig((prev) => ({ ...prev, chipColor: color }))}
+                  title={color}
+                  className={`w-8 h-8 rounded-lg border-2 transition-all
+                    ${config.chipColor === color ? "border-foreground scale-110 shadow-md" : "border-border hover:border-muted-foreground"}`}
+                  style={{ backgroundColor: color }}
+                  aria-pressed={config.chipColor === color}
+                />
+              ))}
+              {/* Custom colour picker */}
+              <label
+                className="w-8 h-8 rounded-lg border-2 border-dashed border-border hover:border-muted-foreground
+                           flex items-center justify-center cursor-pointer transition-all overflow-hidden"
+                title={t("TemplateBuilder.placeholder_dialog.chip_color_custom") || "Custom colour"}
+              >
+                <input
+                  type="color"
+                  value={config.chipColor || "#000000"}
+                  onChange={(e) => setConfig((prev) => ({ ...prev, chipColor: e.target.value }))}
+                  className="opacity-0 absolute w-px h-px"
+                />
+                <Palette className="w-4 h-4 text-muted-foreground pointer-events-none" />
+              </label>
+              {/* Show selected custom colour if not a preset */}
+              {config.chipColor && !["#000000", "#3b82f6", "#10b981", "#f59e0b", "#8b5cf6", "#ef4444", "#06b6d4", "#f97316", "#6b7280"].includes(config.chipColor) && (
+                <span
+                  className="w-8 h-8 rounded-lg border-2 border-foreground scale-110 shadow-md inline-block"
+                  style={{ backgroundColor: config.chipColor }}
+                  title={config.chipColor}
+                />
+              )}
+            </div>
+            {/* Preview */}
+            <div className="mt-3 flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                {t("TemplateBuilder.placeholder_dialog.chip_color_preview") || "Preview:"}
+              </span>
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-semibold"
+                style={{
+                  backgroundColor: config.chipColor || "#000000",
+                  color: "#ffffff",
+                }}
+              >
+                {"{" + (config.key || "field") + "}"}
+              </span>
             </div>
           </div>
 

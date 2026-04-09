@@ -227,8 +227,8 @@ export default function TemplateBuilderPage() {
     return isDark ? "dark" : "light";
   });
 
-  // Get default text color based on theme
-  const getDefaultTextColor = () => currentTheme === "dark" ? "#ffffff" : "#000000";
+  // Document canvas is always white — default text must always be dark for readability
+  const getDefaultTextColor = () => "#1a1a1a";
 
   // Listen for theme changes
   useEffect(() => {
@@ -634,20 +634,53 @@ export default function TemplateBuilderPage() {
 
   const handlePlaceholderSubmit = (config: PlaceholderConfig) => {
     if (!editor) return;
-    editor.chain().focus().insertPlaceholder({
+    const newAttrs = {
       key: config.key, label: config.label, fieldType: config.fieldType,
       required: config.required, defaultValue: config.defaultValue,
       options: config.options, helpText: config.helpText,
-    }).run();
+      chipColor: config.chipColor,
+    };
+
+    if (editingPlaceholder?.key) {
+      // Update every occurrence of this placeholder across all editor zones
+      const allEditors = [editor, headerEditor, footerEditor, firstPageHeaderEditor, firstPageFooterEditor].filter(Boolean);
+      for (const ed of allEditors) {
+        if (!ed?.view) continue;
+        const { doc, tr } = ed.state;
+        let changed = false;
+        doc.descendants((node: any, pos: number) => {
+          if (node.type.name === "placeholder" && node.attrs.key === editingPlaceholder.key) {
+            tr.setNodeMarkup(pos, null, newAttrs);
+            changed = true;
+          }
+        });
+        if (changed) ed.view.dispatch(tr);
+      }
+    } else {
+      editor.chain().focus().insertPlaceholder(newAttrs).run();
+    }
   };
 
   const handleEditPlaceholder = (key: string) => {
-    const f = placeholders.find((p) => p.key === key);
-    if (f) {
+    // Read attrs directly from the node so chipColor and other attrs are preserved
+    const allEditors = [editor, headerEditor, footerEditor, firstPageHeaderEditor, firstPageFooterEditor].filter(Boolean);
+    let nodeAttrs: any = null;
+    for (const ed of allEditors) {
+      if (!ed?.view) continue;
+      ed.state.doc.descendants((node: any) => {
+        if (node.type.name === "placeholder" && node.attrs.key === key) {
+          nodeAttrs = node.attrs;
+          return false;
+        }
+      });
+      if (nodeAttrs) break;
+    }
+    if (nodeAttrs) {
       setEditingPlaceholder({
-        key: f.key, label: f.label, fieldType: f.type as any,
-        required: f.required, defaultValue: f.defaultValue,
-        options: f.options, helpText: f.helpText || "",
+        key: nodeAttrs.key, label: nodeAttrs.label, fieldType: nodeAttrs.fieldType,
+        required: nodeAttrs.required, defaultValue: nodeAttrs.defaultValue,
+        options: nodeAttrs.options || [], helpText: nodeAttrs.helpText || "",
+        chipColor: nodeAttrs.chipColor || "#000000",
       });
       setDialogOpen(true);
     }
