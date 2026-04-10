@@ -60,6 +60,14 @@ export default function MyTemplatesPage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { addToast } = useToast();
 
+  const handleEditTemplate = (tpl: TemplateData) => {
+    if (tpl.category === "high_fidelity") {
+      navigate("/template-import-hifi", { state: { templateId: tpl.id } });
+      return;
+    }
+    navigate(`/template-builder?id=${tpl.id}`);
+  };
+
   const handleFileImport = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -269,7 +277,7 @@ export default function MyTemplatesPage() {
                           <>
                             <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
                             <div className="absolute right-0 top-full mt-1 w-44 bg-card rounded-lg shadow-xl border border-border z-20 py-1">
-                              <button onClick={() => { navigate(`/template-builder?id=${tpl.id}`); setOpenMenuId(null); }}
+                              <button onClick={() => { handleEditTemplate(tpl); setOpenMenuId(null); }}
                                 className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"><Pencil className="w-4 h-4" /> {t("MyTemplates.actions.edit")}</button>
                               <button onClick={() => handleDuplicate(tpl.id, tpl.name)}
                                 className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"><Copy className="w-4 h-4" /> {t("MyTemplates.actions.duplicate")}</button>
@@ -338,7 +346,7 @@ export default function MyTemplatesPage() {
                       <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(tpl.updatedAt)}</td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => navigate(`/template-builder?id=${tpl.id}`)} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title={t("MyTemplates.tooltips.edit")}>
+                          <button onClick={() => handleEditTemplate(tpl)} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title={t("MyTemplates.tooltips.edit")}>
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button onClick={() => handleDuplicate(tpl.id, tpl.name)} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title={t("MyTemplates.tooltips.duplicate")}>

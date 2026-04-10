@@ -294,6 +294,7 @@ export default function HighFidelityImportPage() {
   const { addToast } = useToast();
   const confirm = useConfirm();
   const initialFile = (location.state as { importFile?: File } | null)?.importFile ?? null;
+  const initialTemplateId = (location.state as { templateId?: number } | null)?.templateId ?? null;
 
   /* ---- State ---- */
   const [sourceFile, setSourceFile] = useState<File | null>(initialFile);
@@ -657,6 +658,12 @@ export default function HighFidelityImportPage() {
   useEffect(() => {
     void loadSavedTemplates();
   }, []);
+
+  useEffect(() => {
+    if (!initialTemplateId) return;
+    void loadSavedTemplate(initialTemplateId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTemplateId]);
 
   useEffect(() => {
     if (!sourceFile) return;
