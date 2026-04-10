@@ -230,7 +230,7 @@
             "archive": "Archive",
             "delete": "Delete",
             "share": "Share",
-            "actions": "More options",
+            "actions": "Options",
             "badge_archived": "Archived",
             "badge_shared": "Shared with Me",
             "empty_shared": {
