@@ -348,12 +348,7 @@ export default function HighFidelityImportPage() {
       required: entry.required,
       defaultValue: "",
       options: entry.options,
-      helpText: entry.sourceText
-        ? JSON.stringify({
-            sourceText: entry.sourceText,
-            sourceOccurrence: entry.sourceOccurrence || 1,
-          })
-        : "",
+      helpText: "",
       chipColor: "#000000",
     };
   }, [editingPlaceholderKey, placeholders]);
@@ -368,12 +363,7 @@ export default function HighFidelityImportPage() {
       required: false,
       defaultValue: "",
       options: [],
-      helpText: selected
-        ? JSON.stringify({
-            sourceText: selected,
-            sourceOccurrence: selectedOccurrence,
-          })
-        : "",
+      helpText: "",
       chipColor: "#000000",
     };
   }, [selectedText, selectedOccurrence]);
@@ -447,9 +437,23 @@ export default function HighFidelityImportPage() {
       let count = 0;
       let searchStart = 0;
       let matchStart = -1;
+
+      const isAlreadyWrappedPlaceholder = (index: number): boolean => {
+        if (index < 2) return false;
+        const hasPrefix = fullText.slice(index - 2, index) === "${";
+        const hasSuffix = fullText[index + target.length] === "}";
+        return hasPrefix && hasSuffix;
+      };
+
       while (count < nth) {
         const idx = fullText.indexOf(target, searchStart);
         if (idx === -1) return false;
+
+        if (isAlreadyWrappedPlaceholder(idx)) {
+          searchStart = idx + target.length;
+          continue;
+        }
+
         count += 1;
         if (count === nth) {
           matchStart = idx;
@@ -535,7 +539,11 @@ export default function HighFidelityImportPage() {
 
   /* ---- Render ---- */
 
-  const renderBlob = async (blob: Blob, placeholderOverrides?: PlaceholderEntry[]) => {
+  const renderBlob = async (
+    blob: Blob,
+    placeholderOverrides?: PlaceholderEntry[],
+    options?: { applyBindings?: boolean },
+  ) => {
     if (!previewContainerRef.current) return;
 
     setRendering(true);
@@ -545,7 +553,10 @@ export default function HighFidelityImportPage() {
         className: "preview-docx",
         inWrapper: false,
       });
-      applyVirtualTextBindings(previewContainerRef.current, placeholderOverrides || placeholders);
+      const shouldApplyBindings = options?.applyBindings ?? true;
+      if (shouldApplyBindings) {
+        applyVirtualTextBindings(previewContainerRef.current, placeholderOverrides || placeholders);
+      }
     } finally {
       setRendering(false);
     }
@@ -1056,7 +1067,7 @@ export default function HighFidelityImportPage() {
         previewOnly: true,
       });
 
-      await renderBlob(blob);
+      await renderBlob(blob, undefined, { applyBindings: false });
       if (showSuccessToast) {
         addToast(tSafe(t, "HighFidelityImport.toast.preview_refreshed", "Preview refreshed"), "success");
       }
