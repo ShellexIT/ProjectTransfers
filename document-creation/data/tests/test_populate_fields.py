@@ -5,7 +5,12 @@ from unittest.mock import patch
 # # Ensure the 'data' directory is on the import path so imports in the service/router work
 # sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data")))
 
-from services.populate_fields import populate_fields, _replace_keep_formatting, _scan_table
+from services.populate_fields import (
+    populate_fields,
+    apply_replacement_rules,
+    _replace_keep_formatting,
+    _scan_table,
+)
 from fastapi import HTTPException
 from docx import Document
 import csv
@@ -554,3 +559,61 @@ async def test_populate_fields_replaces_in_header_and_footer(tmp_path):
 
     # Cleanup
     os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_apply_replacement_rules_replaces_nth_occurrence(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Client Name appears once")
+    doc.add_paragraph("Client Name appears twice")
+    tmp_doc = tmp_path / "replacement_rules_nth.docx"
+    doc.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "replacement_rules_nth.docx")
+    replacement_rules = [
+        {"from": "Client Name", "to": "${client_name}", "occurrence": 2}
+    ]
+
+    result = await apply_replacement_rules(upload, replacement_rules)
+    tmp_file = next(iter(result))
+
+    doc2 = Document(tmp_file)
+    texts = [p.text for p in doc2.paragraphs]
+    assert texts[0] == "Client Name appears once"
+    assert texts[1] == "${client_name} appears twice"
+
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_apply_replacement_rules_replaces_in_header_and_footer(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Body untouched")
+    section = doc.sections[0]
+    section.header.paragraphs[0].text = "Header Client Name"
+    section.footer.paragraphs[0].text = "Footer Client Name"
+    tmp_doc = tmp_path / "replacement_rules_header_footer.docx"
+    doc.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "replacement_rules_header_footer.docx")
+    replacement_rules = [
+        {"from": "Header Client Name", "to": "Header ${client_name}", "occurrence": 1},
+        {"from": "Footer Client Name", "to": "Footer ${client_name}", "occurrence": 1},
+    ]
+
+    result = await apply_replacement_rules(upload, replacement_rules)
+    tmp_file = next(iter(result))
+
+    doc2 = Document(tmp_file)
+    assert "${client_name}" in doc2.sections[0].header.paragraphs[0].text
+    assert "${client_name}" in doc2.sections[0].footer.paragraphs[0].text
+
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_apply_replacement_rules_non_docx_raises_415():
+    upload = DummyUploadFile(b"a,b\n1,2", "table.csv")
+    with pytest.raises(HTTPException) as excinfo:
+        await apply_replacement_rules(upload, [{"from": "a", "to": "${a}", "occurrence": 1}])
+    assert excinfo.value.status_code == 415

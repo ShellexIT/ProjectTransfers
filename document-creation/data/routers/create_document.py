@@ -1,7 +1,7 @@
 from fastapi import APIRouter, File, UploadFile, Form, HTTPException, status, Request
 from fastapi.responses import FileResponse, JSONResponse
 import json
-from services.populate_fields import populate_fields
+from services.populate_fields import populate_fields, apply_replacement_rules
 import os
 from fastapi import BackgroundTasks
 import httpx
@@ -10,6 +10,15 @@ from log.monitoring import write_log
 import aiofiles
 from typing import Annotated
 from fastapi import Form
+
+
+class TempUploadFile:
+    def __init__(self, filename: str, content: bytes):
+        self.filename = filename
+        self._content = content
+
+    async def read(self):
+        return self._content
 
 
 router = APIRouter(prefix="/document")
@@ -80,8 +89,8 @@ async def send_document_to_backend(
         return False
 
 @router.post("/create")
-async def create_document(request: Request, document_name: Annotated[str, Form(...)], file:  Annotated[UploadFile, File(...)], data: Annotated[str, Form(...)], userId: Annotated[int, Form(...)], projectId: Annotated[Optional[str], Form()] = None, parentId: Annotated[Optional[str], Form()] = None, 
-previewOnly: Annotated[bool, Form()] = False):
+async def create_document(request: Request, document_name: Annotated[str, Form(...)], file:  Annotated[UploadFile, File(...)], data: Annotated[str, Form(...)], userId: Annotated[int, Form(...)], projectId: Annotated[Optional[str], Form()] = None, parentId: Annotated[Optional[str], Form()] = None,
+previewOnly: Annotated[bool, Form()] = False, replacementRules: Annotated[Optional[str], Form()] = None):
     """
     This endpoint accepts:
     - A document name (string) 
@@ -110,11 +119,69 @@ previewOnly: Annotated[bool, Form()] = False):
                 detail=f"Unsupported file type '{file.filename}'. Accepts: {', '.join(valid_extensions)}."
             )
 
-        # Process the document and populate fields
-        tmp_file_path = await populate_fields(file, data_dict)
-        if isinstance(tmp_file_path, set):
-            # If populate_fields returns a set, get the first element
-            tmp_file_path = next(iter(tmp_file_path), None)
+        replacement_rules = []
+        if replacementRules:
+            try:
+                parsed = json.loads(replacementRules)
+                if not isinstance(parsed, list):
+                    raise ValueError("replacementRules must be an array")
+
+                for idx, rule in enumerate(parsed):
+                    if not isinstance(rule, dict):
+                        raise ValueError(f"replacementRules[{idx}] must be an object")
+
+                    from_value = rule.get("from")
+                    to_value = rule.get("to")
+                    occurrence_value = rule.get("occurrence", 1)
+
+                    if not isinstance(from_value, str) or not from_value.strip():
+                        raise ValueError(f"replacementRules[{idx}].from must be a non-empty string")
+                    if not isinstance(to_value, str):
+                        raise ValueError(f"replacementRules[{idx}].to must be a string")
+
+                    occurrence_int = int(occurrence_value)
+                    if occurrence_int < 1:
+                        raise ValueError(f"replacementRules[{idx}].occurrence must be >= 1")
+
+                    replacement_rules.append({
+                        "from": from_value,
+                        "to": to_value,
+                        "occurrence": occurrence_int,
+                    })
+            except (json.JSONDecodeError, ValueError, TypeError) as err:
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail=f"Invalid replacementRules: {str(err)}"
+                )
+
+        file_to_process = file
+        replacement_tmp_file_path = None
+        try:
+            if replacement_rules:
+                replacement_result = await apply_replacement_rules(file, replacement_rules)
+                if isinstance(replacement_result, set):
+                    replacement_tmp_file_path = next(iter(replacement_result), None)
+                else:
+                    replacement_tmp_file_path = replacement_result
+
+                if not replacement_tmp_file_path or not os.path.exists(replacement_tmp_file_path):
+                    raise HTTPException(
+                        status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
+                        detail="Failed to apply replacement rules"
+                    )
+
+                async with aiofiles.open(replacement_tmp_file_path, "rb") as replaced_file:
+                    replaced_content = await replaced_file.read()
+                file_to_process = TempUploadFile(file.filename, replaced_content)
+
+            # Process the document and populate fields
+            tmp_file_path = await populate_fields(file_to_process, data_dict)
+            if isinstance(tmp_file_path, set):
+                # If populate_fields returns a set, get the first element
+                tmp_file_path = next(iter(tmp_file_path), None)
+        finally:
+            if replacement_tmp_file_path and os.path.exists(replacement_tmp_file_path):
+                os.remove(replacement_tmp_file_path)
 
         if not tmp_file_path or not os.path.exists(tmp_file_path):
             write_log("ERROR", "Temporary file not found after processing.")

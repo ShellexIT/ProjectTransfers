@@ -536,3 +536,78 @@ async def test_create_document_preview_only_skips_backend_storage(mock_request):
     finally:
         if os.path.exists(tmp_path):
             os.remove(tmp_path)
+
+
+@pytest.mark.asyncio
+async def test_create_document_applies_replacement_rules_before_populate(mock_request):
+    good_json = json.dumps({"field": "value"})
+    replacement_rules = json.dumps([
+        {"from": "Client Name", "to": "${client_name}", "occurrence": 1}
+    ])
+    file = DummyUploadFile("template.docx", b"dummy docx content")
+
+    with tempfile.NamedTemporaryFile(mode='wb', suffix='.docx', delete=False) as replaced_tmp:
+        replaced_tmp_path = replaced_tmp.name
+        replaced_tmp.write(b"intermediate content")
+
+    with tempfile.NamedTemporaryFile(mode='wb', suffix='.docx', delete=False) as output_tmp:
+        output_tmp_path = output_tmp.name
+        output_tmp.write(b"final content")
+
+    try:
+        with patch("routers.create_document.apply_replacement_rules") as mock_apply:
+            mock_apply.return_value = {replaced_tmp_path}
+
+            with patch("routers.create_document.populate_fields") as mock_populate:
+                mock_populate.return_value = output_tmp_path
+
+                with patch("routers.create_document.os.path.exists") as mock_exists:
+                    mock_exists.return_value = True
+
+                    with patch("routers.create_document.send_document_to_backend") as mock_send:
+                        mock_send.return_value = True
+
+                        response = await create_document(
+                            request=mock_request,
+                            document_name="output_doc",
+                            file=file,
+                            data=good_json,
+                            userId=123,
+                            replacementRules=replacement_rules,
+                        )
+
+                        assert isinstance(response, FileResponse)
+                        assert response.path == output_tmp_path
+
+                        mock_apply.assert_called_once()
+                        apply_args = mock_apply.call_args[0]
+                        assert apply_args[1] == [{"from": "Client Name", "to": "${client_name}", "occurrence": 1}]
+
+                        mock_populate.assert_called_once()
+                        populate_upload = mock_populate.call_args[0][0]
+                        assert getattr(populate_upload, "filename", "") == "template.docx"
+
+    finally:
+        if os.path.exists(replaced_tmp_path):
+            os.remove(replaced_tmp_path)
+        if os.path.exists(output_tmp_path):
+            os.remove(output_tmp_path)
+
+
+@pytest.mark.asyncio
+async def test_create_document_invalid_replacement_rules_raises_400(mock_request):
+    good_json = json.dumps({"field": "value"})
+    file = DummyUploadFile("template.docx", b"dummy docx content")
+
+    with pytest.raises(HTTPException) as excinfo:
+        await create_document(
+            request=mock_request,
+            document_name="output_doc",
+            file=file,
+            data=good_json,
+            userId=123,
+            replacementRules="{invalid-json",
+        )
+
+    assert excinfo.value.status_code == 400
+    assert "Invalid replacementRules" in excinfo.value.detail
