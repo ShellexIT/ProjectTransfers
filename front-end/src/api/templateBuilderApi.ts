@@ -72,6 +72,13 @@ export async function updateTemplate(id: number, data: UpdateTemplatePayload): P
   return res.data.template;
 }
 
+export async function exportTemplate(id: number, relativePath?: string): Promise<TemplateData> {
+  const res = await api.post(`/templates/${id}/export`, {
+    relativePath,
+  });
+  return res.data.template;
+}
+
 export async function deleteTemplate(id: number): Promise<void> {
   await api.delete(`/templates/${id}`);
 }

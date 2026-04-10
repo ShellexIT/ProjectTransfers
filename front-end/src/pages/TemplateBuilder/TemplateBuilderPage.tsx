@@ -40,7 +40,7 @@ import {
   toPaginationPlusConfig,
 } from "../../components/TemplateBuilder/pageSettings";
 import {
-  createTemplate, updateTemplate, getTemplate, publishTemplate,
+  createTemplate, updateTemplate, getTemplate, exportTemplate,
 } from "../../api/templateBuilderApi";
 import type { PlaceholderField } from "../../api/templateBuilderApi";
 
@@ -252,7 +252,8 @@ export default function TemplateBuilderPage() {
   const [templateName, setTemplateName] = useState("");
   const [templateDescription, setTemplateDescription] = useState("");
   const [templateCategory, setTemplateCategory] = useState("general");
-  const [isPublished, setIsPublished] = useState(false);
+  const [isExported, setIsExported] = useState(false);
+  const [targetFolder, setTargetFolder] = useState("custom");
   const [templateId, setTemplateId] = useState<number | null>(editId ? parseInt(editId) : null);
 
   // Page format
@@ -265,7 +266,7 @@ export default function TemplateBuilderPage() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingPlaceholder, setEditingPlaceholder] = useState<Partial<PlaceholderConfig> | undefined>();
   const [saving, setSaving] = useState(false);
-  const [publishing, setPublishing] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [loadingTemplate, setLoadingTemplate] = useState(!!editId);
   const [editorsReady, setEditorsReady] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
@@ -557,7 +558,7 @@ export default function TemplateBuilderPage() {
       setTemplateName(template.name);
       setTemplateDescription(template.description || "");
       setTemplateCategory(template.category);
-      setIsPublished(template.isPublished);
+      setIsExported(template.isPublished);
       setTemplateId(template.id);
 
       const content = template.contentJson;
@@ -572,62 +573,88 @@ export default function TemplateBuilderPage() {
     finally { setLoadingTemplate(false); }
   };
 
-  const handleSave = async (publish = false) => {
+  const buildTemplatePayload = () => {
+    if (!editor) return null;
+
+    let contentJson = editor.getJSON();
+    let headerJson = headerEditor?.getJSON() || null;
+    let footerJson = footerEditor?.getJSON() || null;
+    let firstPageHeaderJson = firstPageDifferent ? (firstPageHeaderEditor?.getJSON() || null) : null;
+    let firstPageFooterJson = firstPageDifferent ? (firstPageFooterEditor?.getJSON() || null) : null;
+
+    contentJson = normalizeColorsForDocument(contentJson);
+    if (headerJson) headerJson = normalizeColorsForDocument(headerJson);
+    if (footerJson) footerJson = normalizeColorsForDocument(footerJson);
+    if (firstPageHeaderJson) firstPageHeaderJson = normalizeColorsForDocument(firstPageHeaderJson);
+    if (firstPageFooterJson) firstPageFooterJson = normalizeColorsForDocument(firstPageFooterJson);
+
+    (contentJson as any).pageSettings = pageSettings;
+    (contentJson as any).headerJson = headerJson;
+    (contentJson as any).footerJson = footerJson;
+    (contentJson as any).firstPageDifferent = firstPageDifferent;
+    (contentJson as any).firstPageHeaderJson = firstPageHeaderJson;
+    (contentJson as any).firstPageFooterJson = firstPageFooterJson;
+
+    return {
+      name: templateName.trim(),
+      description: templateDescription.trim() || undefined,
+      category: templateCategory,
+      contentJson,
+      placeholders,
+      pageSettings,
+    };
+  };
+
+  const upsertTemplate = async () => {
+    const payload = buildTemplatePayload();
+    if (!payload) return null;
+
+    if (templateId) {
+      const updated = await updateTemplate(templateId, payload);
+      return updated;
+    }
+
+    const created = await createTemplate(payload);
+    setTemplateId(created.id);
+    globalThis.history.replaceState(null, "", `/template-builder?id=${created.id}`);
+    return created;
+  };
+
+  const handleSave = async () => {
     if (!editor) return;
     if (!templateName.trim()) { setSaveMessage(t("TemplateBuilder.messages.enter_name")); return; }
 
-    publish ? setPublishing(true) : setSaving(true);
+    setSaving(true);
 
     try {
-      // Get JSON content from all editors
-      let contentJson = editor.getJSON();
-      let headerJson = headerEditor?.getJSON() || null;
-      let footerJson = footerEditor?.getJSON() || null;
-      let firstPageHeaderJson = firstPageDifferent ? (firstPageHeaderEditor?.getJSON() || null) : null;
-      let firstPageFooterJson = firstPageDifferent ? (firstPageFooterEditor?.getJSON() || null) : null;
-
-      // Normalize colors to ensure document output is theme-independent
-      // This removes white/light colors that come from dark mode editing
-      contentJson = normalizeColorsForDocument(contentJson);
-      if (headerJson) headerJson = normalizeColorsForDocument(headerJson);
-      if (footerJson) footerJson = normalizeColorsForDocument(footerJson);
-      if (firstPageHeaderJson) firstPageHeaderJson = normalizeColorsForDocument(firstPageHeaderJson);
-      if (firstPageFooterJson) firstPageFooterJson = normalizeColorsForDocument(firstPageFooterJson);
-
-      // Attach page settings and header/footer content
-      (contentJson as any).pageSettings = pageSettings;
-      (contentJson as any).headerJson = headerJson;
-      (contentJson as any).footerJson = footerJson;
-      (contentJson as any).firstPageDifferent = firstPageDifferent;
-      (contentJson as any).firstPageHeaderJson = firstPageHeaderJson;
-      (contentJson as any).firstPageFooterJson = firstPageFooterJson;
-
-      const payload = {
-        name: templateName.trim(), description: templateDescription.trim() || undefined,
-        category: templateCategory, contentJson, placeholders,
-        isPublished: publish || isPublished,
-        pageSettings,
-      };
-
-      let saved;
-      if (templateId) {
-        saved = await updateTemplate(templateId, payload);
-        if (publish && !isPublished) {
-          saved = await publishTemplate(templateId);
-          setIsPublished(true);
-        }
-      } else {
-        saved = await createTemplate({ ...payload, isPublished: publish });
-        setTemplateId(saved.id);
-        if (publish) setIsPublished(true);
-        globalThis.history.replaceState(null, "", `/template-builder?id=${saved.id}`);
-      }
-
-      setSaveMessage(publish ? t("TemplateBuilder.messages.template_published") : t("TemplateBuilder.messages.template_saved"));
+      await upsertTemplate();
+      setSaveMessage(t("TemplateBuilder.messages.template_saved"));
       setTimeout(() => setSaveMessage(""), 3000);
     } catch (error: any) {
       setSaveMessage(String(error?.response?.data?.error || error?.message || t("TemplateBuilder.messages.save_failed")));
-    } finally { setSaving(false); setPublishing(false); }
+    } finally { setSaving(false); }
+  };
+
+  const handleExport = async () => {
+    if (!editor) return;
+    if (!templateName.trim()) { setSaveMessage(t("TemplateBuilder.messages.enter_name")); return; }
+
+    setExporting(true);
+    try {
+      const saved = await upsertTemplate();
+      if (!saved?.id) {
+        throw new Error(t("TemplateBuilder.messages.save_failed"));
+      }
+
+      await exportTemplate(saved.id, targetFolder.trim() || "custom");
+      setIsExported(true);
+      setSaveMessage(t("TemplateBuilder.messages.template_exported"));
+      setTimeout(() => setSaveMessage(""), 3000);
+    } catch (error: any) {
+      setSaveMessage(String(error?.response?.data?.error || error?.message || t("TemplateBuilder.messages.export_failed")));
+    } finally {
+      setExporting(false);
+    }
   };
 
   const handleInsertPlaceholder = () => { setEditingPlaceholder(undefined); setDialogOpen(true); };
@@ -757,16 +784,16 @@ export default function TemplateBuilderPage() {
               <Settings className="w-4 h-4" />
             </button>
 
-            <button onClick={() => handleSave(false)} disabled={saving}
+            <button onClick={handleSave} disabled={saving}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50">
               {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
               {t("TemplateBuilder.actions.save")}
             </button>
 
-            <button onClick={() => handleSave(true)} disabled={publishing}
+            <button onClick={handleExport} disabled={exporting}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors disabled:opacity-50">
-              {publishing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
-              {isPublished ? t("TemplateBuilder.actions.update_publish") : t("TemplateBuilder.actions.publish")}
+              {exporting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Upload className="w-3.5 h-3.5" />}
+              {isExported ? t("TemplateBuilder.actions.update_export") : t("TemplateBuilder.actions.export")}
             </button>
           </div>
         </div>
@@ -802,6 +829,16 @@ export default function TemplateBuilderPage() {
                     <input type="text" value={templateDescription} onChange={(e) => setTemplateDescription(e.target.value)}
                       placeholder={t("TemplateBuilder.settings.description_placeholder")}
                       className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-muted-foreground mb-1">{t("TemplateBuilder.settings.target_folder")}</label>
+                    <input
+                      type="text"
+                      value={targetFolder}
+                      onChange={(e) => setTargetFolder(e.target.value)}
+                      placeholder={t("TemplateBuilder.settings.target_folder_placeholder")}
+                      className="w-full px-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
                   </div>
                 </div>
 

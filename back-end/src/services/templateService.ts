@@ -4,12 +4,11 @@ import type { Template } from "../repositories/templateRepository";
 import type { CreateTemplateDTO, UpdateTemplateDTO, PlaceholderField } from "../dto/templateDTO";
 import { validateCreateTemplateDTO } from "../dto/templateDTO";
 import { generateDocxFromTipTap } from "../utils/docxGenerator";
-import fs from "fs";
-import path from "path";
 import logger from "../config/logger.config";
+import { requestToDataFetching } from "../utils/dataFetchingClient";
 
-// The custom templates folder inside sharedFiles
-const CUSTOM_TEMPLATES_DIR = process.env.CUSTOM_TEMPLATES_PATH || "/sharedFiles/custom";
+const DATA_FETCHING_URL = "http://sda-data-fetching:5000";
+const DEFAULT_EXPORT_FOLDER = "custom";
 
 export class TemplateService {
   constructor(private readonly templateRepository: TemplateRepository) {}
@@ -33,11 +32,6 @@ export class TemplateService {
       mergedPlaceholders,
       dto.isPublished ?? false
     );
-
-    // If published, generate and save the .docx to sharedFiles/custom
-    if (template.isPublished) {
-      await this.generateAndSaveDocx(template);
-    }
 
     return template;
   }
@@ -76,16 +70,6 @@ export class TemplateService {
       isPublished: dto.isPublished,
     });
 
-    // If published (or updated while published), regenerate the .docx
-    if (template && template.isPublished) {
-      await this.generateAndSaveDocx(template);
-    }
-
-    // If unpublished, remove the .docx from sharedFiles/custom
-    if (template && !template.isPublished) {
-      this.removeDocxFile(template);
-    }
-
     return template;
   }
 
@@ -116,6 +100,19 @@ export class TemplateService {
 
   public async getTemplateStats(userId: number) {
     return this.templateRepository.getStats(userId);
+  }
+
+  public async exportTemplate(templateId: number, userId: number, relativePath?: string): Promise<Template | null> {
+    const template = await this.templateRepository.findById(templateId, userId);
+    if (!template) {
+      return null;
+    }
+
+    const targetFolder = this.sanitizeRelativePath(relativePath);
+    await this.generateAndSaveDocx(template, targetFolder);
+
+    const updated = await this.templateRepository.update(templateId, userId, { isPublished: true });
+    return updated ?? template;
   }
 
   /**
@@ -181,14 +178,8 @@ export class TemplateService {
   /**
    * Generate .docx from template content and save to /sharedFiles/custom/
    */
-  private async generateAndSaveDocx(template: Template): Promise<void> {
+  private async generateAndSaveDocx(template: Template, relativePath: string = DEFAULT_EXPORT_FOLDER): Promise<void> {
     try {
-      // Ensure the custom directory exists
-      const customDir = CUSTOM_TEMPLATES_DIR;
-      if (!fs.existsSync(customDir)) {
-        fs.mkdirSync(customDir, { recursive: true });
-      }
-
       const buffer = await generateDocxFromTipTap({
         contentJson: template.contentJson,
         placeholders: template.placeholders,
@@ -196,10 +187,27 @@ export class TemplateService {
       });
 
       const filename = this.sanitizeFilename(template.name) + ".docx";
-      const filePath = path.join(customDir, filename);
+      const form = new FormData();
+      const blob = new Blob([buffer], {
+        type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      });
+      form.append("file", blob, filename);
+      form.append("relative_path", relativePath);
 
-      fs.writeFileSync(filePath, buffer);
-      logger.info(`Template docx generated and saved: ${filePath}`);
+      const response = await fetch(`${DATA_FETCHING_URL}/upload-doc`, {
+        method: "POST",
+        headers: {
+          "x-internal-service": "sda-back-end",
+        },
+        body: form,
+      });
+
+      if (!response.ok) {
+        const errorText = await response.text();
+        throw new Error(`Upload failed (${response.status}): ${errorText}`);
+      }
+
+      logger.info(`Template docx generated and uploaded: ${relativePath}/${filename}`);
     } catch (error) {
       logger.error(`Failed to generate docx for template ${template.id}:`, error);
       // Don't throw - the template is saved in DB, docx generation is a side effect
@@ -212,15 +220,29 @@ export class TemplateService {
   private removeDocxFile(template: Template): void {
     try {
       const filename = this.sanitizeFilename(template.name) + ".docx";
-      const filePath = path.join(CUSTOM_TEMPLATES_DIR, filename);
-
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-        logger.info(`Template docx removed: ${filePath}`);
-      }
+      requestToDataFetching("/delete-doc", "DELETE", {
+        filename,
+        relative_path: DEFAULT_EXPORT_FOLDER,
+      }).catch((error) => {
+        logger.error(`Failed to remove exported docx for template ${template.id}:`, error);
+      });
     } catch (error) {
       logger.error(`Failed to remove docx for template ${template.id}:`, error);
     }
+  }
+
+  private sanitizeRelativePath(relativePath?: string): string {
+    const fallback = DEFAULT_EXPORT_FOLDER;
+    if (!relativePath || typeof relativePath !== "string") {
+      return fallback;
+    }
+
+    const trimmed = relativePath.trim().replace(/\\+/g, "/").replace(/^\/+|\/+$/g, "");
+    if (!trimmed || trimmed.includes("..") || trimmed.startsWith("/")) {
+      return fallback;
+    }
+
+    return trimmed;
   }
 
   /**

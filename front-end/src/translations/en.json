@@ -633,6 +633,8 @@
         },
         "actions": {
             "save": "Save",
+            "export": "Export",
+            "update_export": "Update & Export",
             "publish": "Publish",
             "update_publish": "Update & Publish",
             "back": "Back to Templates",
@@ -640,7 +642,9 @@
         },
         "messages": {
             "template_saved": "Template saved!",
+            "template_exported": "Template exported!",
             "template_published": "Template published!",
+            "export_failed": "Export failed",
             "save_failed": "Save failed",
             "loading_template": "Failed to load template",
             "enter_name": "Please enter a template name"
@@ -650,7 +654,9 @@
             "template_name_placeholder": "e.g. Invoice Template",
             "category": "Category",
             "description": "Description",
-            "description_placeholder": "Brief description of this template"
+            "description_placeholder": "Brief description of this template",
+            "target_folder": "Target Folder",
+            "target_folder_placeholder": "custom"
         },
         "categories": {
             "general": "General",
@@ -769,6 +775,7 @@
         "stats": {
             "count": "{{count}} template",
             "count_plural": "{{count}} templates",
+            "exported": "{{count}} exported",
             "published": "{{count}} published"
         },
         "actions": {
@@ -779,6 +786,7 @@
             "create_template": "Create Template",
             "edit": "Edit",
             "duplicate": "Duplicate",
+            "export": "Export",
             "publish": "Publish",
             "unpublish": "Unpublish",
             "delete": "Delete"
@@ -786,6 +794,7 @@
         "search_placeholder": "Search templates...",
         "filters": {
             "all": "All",
+            "exported": "Exported",
             "published": "Published",
             "draft": "Draft"
         },
@@ -795,6 +804,7 @@
             "status": "Status"
         },
         "status": {
+            "exported": "Exported",
             "published": "Published",
             "draft": "Draft"
         },
@@ -824,6 +834,7 @@
         },
         "errors": {
             "only_docx": "Only .docx files are supported",
+            "export_failed": "Failed to export template",
             "import_failed": "Failed to import template"
         }
     },
