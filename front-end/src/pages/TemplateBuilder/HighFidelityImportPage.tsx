@@ -324,6 +324,7 @@ export default function HighFidelityImportPage() {
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const skipExtractRef = useRef(false);
   const renderPlaceholdersOverrideRef = useRef<PlaceholderEntry[] | null>(null);
+  const autoRefreshTimeoutRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
 
   /* ---- Derived ---- */
 
@@ -1003,19 +1004,37 @@ export default function HighFidelityImportPage() {
         occurrence: p.sourceOccurrence || 1,
       }));
 
-  const refreshPreviewWithValues = async () => {
+  const refreshPreviewWithValues = useCallback(async (opts?: {
+    showSuccessToast?: boolean;
+    showAuthToast?: boolean;
+    showValidationToast?: boolean;
+    setPreviewError?: boolean;
+  }) => {
+    const {
+      showSuccessToast = true,
+      showAuthToast = true,
+      showValidationToast = true,
+      setPreviewError = true,
+    } = opts || {};
+
     if (!sourceFile || !user?.id) {
-      addToast(tSafe(t, "HighFidelityImport.errors.sign_in_preview", "Sign in to preview"), "warning");
-      return;
+      if (showAuthToast) {
+        addToast(tSafe(t, "HighFidelityImport.errors.sign_in_preview", "Sign in to preview"), "warning");
+      }
+      return false;
     }
 
     const validationError = validatePlaceholders();
     if (validationError) {
-      addToast(validationError, "warning");
-      return;
+      if (showValidationToast) {
+        addToast(validationError, "warning");
+      }
+      return false;
     }
 
-    setError(null);
+    if (setPreviewError) {
+      setError(null);
+    }
 
     try {
       const replacementRules = buildReplacementRules();
@@ -1030,11 +1049,53 @@ export default function HighFidelityImportPage() {
       });
 
       await renderBlob(blob);
-      addToast(tSafe(t, "HighFidelityImport.toast.preview_refreshed", "Preview refreshed"), "success");
+      if (showSuccessToast) {
+        addToast(tSafe(t, "HighFidelityImport.toast.preview_refreshed", "Preview refreshed"), "success");
+      }
+      return true;
     } catch (err) {
       logger.error("Failed to generate high-fidelity preview", err instanceof Error ? err : new Error(String(err)));
-      addToast(tSafe(t, "HighFidelityImport.toast.preview_failed", "Preview generation failed"), "error");
+      if (setPreviewError) {
+        setError(tSafe(t, "HighFidelityImport.errors.preview_failed", "Could not generate preview with placeholder values."));
+      }
+      if (showValidationToast) {
+        addToast(tSafe(t, "HighFidelityImport.toast.preview_failed", "Preview generation failed"), "error");
+      }
+      return false;
     }
+  }, [addToast, sourceFile, t, user?.id, placeholders]);
+
+  useEffect(() => {
+    if (!sourceFile || extracting || rendering) return;
+
+    if (autoRefreshTimeoutRef.current) {
+      globalThis.clearTimeout(autoRefreshTimeoutRef.current);
+    }
+
+    autoRefreshTimeoutRef.current = globalThis.setTimeout(() => {
+      autoRefreshTimeoutRef.current = null;
+      void refreshPreviewWithValues({
+        showSuccessToast: false,
+        showAuthToast: false,
+        showValidationToast: false,
+        setPreviewError: false,
+      });
+    }, 700);
+
+    return () => {
+      if (autoRefreshTimeoutRef.current) {
+        globalThis.clearTimeout(autoRefreshTimeoutRef.current);
+        autoRefreshTimeoutRef.current = null;
+      }
+    };
+  }, [sourceFile, placeholders, extracting, refreshPreviewWithValues]);
+
+  const handleManualRefreshPreview = () => {
+    if (autoRefreshTimeoutRef.current) {
+      globalThis.clearTimeout(autoRefreshTimeoutRef.current);
+      autoRefreshTimeoutRef.current = null;
+    }
+    void refreshPreviewWithValues();
   };
 
   const generateUpdatedBlob = async (): Promise<Blob | null> => {
@@ -1205,17 +1266,7 @@ export default function HighFidelityImportPage() {
                 className="inline-flex items-center gap-2 px-2.5 lg:px-3 py-2 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {savingTemplate ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span className="hidden lg:inline">{activeTemplateId ? tSafe(t, "HighFidelityImport.actions.update_locked", "Save") : tSafe(t, "HighFidelityImport.actions.save_locked", "Save")}</span>
-              </button>
-
-              <button
-                onClick={refreshPreviewWithValues}
-                disabled={!sourceFile || rendering || extracting}
-                title={tSafe(t, "HighFidelityImport.actions.refresh_preview", "Refresh preview")}
-                className="inline-flex items-center gap-2 px-2.5 lg:px-3 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {rendering ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-                <span className="hidden lg:inline">{tSafe(t, "HighFidelityImport.actions.refresh_preview", "Refresh preview")}</span>
+                <span className="hidden lg:inline">{tSafe(t, "HighFidelityImport.actions.save_template", "Save template")}</span>
               </button>
 
               {/* Actions dropdown */}
@@ -1236,6 +1287,17 @@ export default function HighFidelityImportPage() {
                       aria-hidden="true"
                     />
                     <div className="absolute right-0 top-full mt-2 z-20 w-[320px] rounded-xl border border-border bg-card shadow-xl p-3 space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                      <button
+                        onClick={() => { handleManualRefreshPreview(); setShowActionsMenu(false); }}
+                        disabled={!sourceFile || rendering || extracting}
+                        className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium rounded-lg hover:bg-muted transition-colors disabled:opacity-50 text-left"
+                      >
+                        {rendering ? <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" /> : <FileText className="w-4 h-4 flex-shrink-0" />}
+                        <div className="min-w-0">
+                          <div className="truncate">{tSafe(t, "HighFidelityImport.actions.refresh_preview", "Refresh preview")}</div>
+                          <div className="text-xs text-muted-foreground truncate">{tSafe(t, "HighFidelityImport.actions.refresh_preview_desc", "Regenerate the preview with current placeholders")}</div>
+                        </div>
+                      </button>
                       <button
                         onClick={() => { downloadUpdatedTemplate(); setShowActionsMenu(false); }}
                         disabled={!sourceFile || downloadingUpdated}
