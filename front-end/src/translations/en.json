@@ -861,6 +861,7 @@
             "dropdown": "Dropdown"
         },
         "sections": {
+            "saved_templates": "High Fidelity Saved Templates",
             "saved_locked_templates": "Saved Locked Templates",
             "placeholders": "Placeholders"
         },

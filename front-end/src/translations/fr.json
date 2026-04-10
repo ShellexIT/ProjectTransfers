@@ -857,6 +857,7 @@
             "dropdown": "Liste"
         },
         "sections": {
+            "saved_templates": "High Fidelity Saved Templates",
             "saved_locked_templates": "Modèles verrouillés enregistrés",
             "placeholders": "Champs"
         },
