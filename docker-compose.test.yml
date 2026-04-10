@@ -61,6 +61,8 @@ services:
     environment:
       - CYPRESS_baseUrl=http://sda-front-end:7000
       - VITE_API_BASE_URL=http://sda-back-end-test:3000
+      # WSL2 has no D-Bus system socket — tell Chrome/Electron to skip it
+      - DBUS_SESSION_BUS_ADDRESS=/dev/null
 
   # Add the frontend service to test compose as sda-e2e-test depends on it
   sda-front-end:

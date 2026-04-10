@@ -76,6 +76,7 @@ export async function deleteTemplate(id: number): Promise<void> {
   await api.delete(`/templates/${id}`);
 }
 
+
 // ─── ACTIONS ──────────────────────────────────────────────────────────
 
 export async function duplicateTemplate(id: number, name?: string): Promise<TemplateData> {

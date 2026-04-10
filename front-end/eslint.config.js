@@ -35,6 +35,17 @@ export default [
         "warn",
         { allowConstantExport: true },
       ],
+      // Ignore identifiers prefixed with _ (intentionally unused)
+      "no-unused-vars": ["error", {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "destructuredArrayIgnorePattern": "^_",
+      }],
+      "@typescript-eslint/no-unused-vars": ["error", {
+        "argsIgnorePattern": "^_",
+        "varsIgnorePattern": "^_",
+        "destructuredArrayIgnorePattern": "^_",
+      }],
     },
   },
 ];

@@ -8,8 +8,8 @@ function isLoadTesting(req: Request): boolean {
 }
 // Login rate limiter
 const loginLimiter = new RateLimiterMemory({
-  points: 10, // 10 requests
-  duration: 10 * 60, // per 10 minutes
+  points: 10,
+  duration: 10 * 60,
 });
 
 export const loginRateLimiter = async (req: Request, res: Response, next: NextFunction) => {

@@ -1,3 +1,4 @@
+import React from "react";
 import { Settings, LogOut, HelpCircle } from "lucide-react";
 import { logoutUser } from "../../api/authApi";
 import { useNavigate } from "react-router-dom";
@@ -44,7 +45,6 @@ function IconButton({
   onClick: () => void;
   title: string;
   variant?: IconButtonVariant;
-  // eslint-disable-next-line no-undef
   children: React.ReactNode;
 }) {
   const base =
@@ -69,6 +69,7 @@ function IconButton({
   );
 }
 
+
 function getInitials(username?: string): string {
   if (!username?.trim()) return "?";
   const parts = username.trim().split(" ").filter(Boolean);
@@ -76,12 +77,11 @@ function getInitials(username?: string): string {
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 }
 
-/* ─────────────────────────────────────────────
-   Header
-───────────────────────────────────────────── */
 export default function Header({ location }: { location?: string }) {
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [logoutOpen, setLogoutOpen] = useState(false);
+  const [logoutLoading, setLogoutLoading] = useState(false);
+  const [logoutError, setLogoutError] = useState(false);
 
   const navigate = useNavigate();
   const { t } = useLanguageContext();
@@ -89,11 +89,15 @@ export default function Header({ location }: { location?: string }) {
   const { avatarUrl, isLoading: avatarLoading } = useAvatar();
 
   const handleLogout = async () => {
+    setLogoutLoading(true);
+    setLogoutError(false);
     try {
       await logoutUser();
       navigate("/login");
     } catch (error) {
       console.error("Logout failed:", error);
+      setLogoutError(true);
+      setLogoutLoading(false);
     }
   };
 
@@ -250,10 +254,19 @@ export default function Header({ location }: { location?: string }) {
 
       <LogoutConfirmModal
         isOpen={logoutOpen}
-        onClose={() => setLogoutOpen(false)}
+        onClose={() => {
+          setLogoutOpen(false);
+          setLogoutError(false);
+        }}
         onConfirm={handleLogout}
+        loading={logoutLoading}
+        error={logoutError}
         title={t("Header.logout_confirm.title")}
-        message={t("Header.logout_confirm.message")}
+        message={
+          logoutError
+            ? t("Header.logout_confirm.error") ?? "Logout failed. Please try again."
+            : t("Header.logout_confirm.message")
+        }
         confirmLabel={t("Header.logout_confirm.confirm")}
         cancelLabel={t("Header.logout_confirm.cancel")}
       />

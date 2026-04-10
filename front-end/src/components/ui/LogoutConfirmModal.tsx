@@ -8,6 +8,8 @@ interface LogoutConfirmModalProps {
   message: string;
   confirmLabel: string;
   cancelLabel: string;
+  loading?: boolean;
+  error?: boolean;
 }
 
 const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
@@ -18,8 +20,11 @@ const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
   message,
   confirmLabel,
   cancelLabel,
+  loading = false,
+  error: _error = false,
 }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const busy = isSubmitting || loading;
 
   useEffect(() => {
     if (isOpen) {
@@ -70,7 +75,7 @@ const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
               onClick={onClose}
               className="flex-1 h-10 border border-border rounded-lg bg-card text-foreground font-medium hover:bg-muted transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center"
               style={{ fontFamily: "Inter, sans-serif" }}
-              disabled={isSubmitting}
+              disabled={busy}
             >
               {cancelLabel}
             </button>
@@ -79,9 +84,9 @@ const LogoutConfirmModal: React.FC<LogoutConfirmModalProps> = ({
               onClick={handleConfirm}
               className="flex-1 h-10 bg-red-600 text-white rounded-lg font-medium hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
               style={{ fontFamily: "Inter, sans-serif" }}
-              disabled={isSubmitting}
+              disabled={busy}
             >
-              {isSubmitting ? (
+              {busy ? (
                 <>
                   <svg
                     className="animate-spin h-4 w-4 text-white"

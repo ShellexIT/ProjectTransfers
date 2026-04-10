@@ -549,7 +549,9 @@ async function extractRuns(content: any[]): Promise<(TextRun | ImageRun)[]> {
 
     } else if (inline.type === "placeholder") {
       const key = inline.attrs?.key || inline.attrs?.id || "unknown";
-      runs.push(new TextRun({ text: `\${${key}}`, bold: true, color: "2563EB" }));
+      const rawChipColor = inline.attrs?.chipColor;
+      const placeholderColor = cssColorToDocxHex(rawChipColor) ?? "000000";
+      runs.push(new TextRun({ text: `\${${key}}`, bold: true, color: placeholderColor }));
 
     } else if (inline.type === "image") {
       const src = inline.attrs?.src;

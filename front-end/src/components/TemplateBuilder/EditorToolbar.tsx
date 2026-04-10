@@ -2,6 +2,7 @@
 import { useState, type ChangeEvent, type ReactNode } from "react";
 import { handleToolbarImageUpload } from "./ImageUploadExtension";
 import { useEditorState, type Editor } from "@tiptap/react";
+import { useToast } from "../ui/Toaster";
 import {
   Bold, Italic, Underline, Strikethrough, List, ListOrdered,
   AlignLeft, AlignCenter, AlignRight, AlignJustify,
@@ -83,6 +84,7 @@ const DropdownMenu = ({ show, onClose, children, width = "w-48" }: {
 };
 
 export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToolbarProps) {
+  const { addToast } = useToast();
   const [showFontMenu, setShowFontMenu] = useState(false);
   const [showSizeMenu, setShowSizeMenu] = useState(false);
   const [showColorMenu, setShowColorMenu] = useState(false);
@@ -155,11 +157,12 @@ export default function EditorToolbar({ editor, onInsertPlaceholder }: EditorToo
     }
   };
 
-  const handleImageUpload = (event: ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     event.target.value = "";
     if (!file || !editor) return;
-    handleToolbarImageUpload(file, editor);
+    const err = await handleToolbarImageUpload(file, editor);
+    if (err) addToast(err, "error");
   };
 
   const addLink = () => {

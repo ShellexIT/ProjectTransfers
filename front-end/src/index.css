@@ -1,42 +1,32 @@
 @import url('https://fonts.googleapis.com/css2?family=Montserrat:wght@300;400;500;600;700&family=Fira+Code:wght@300;400;500;600;700&display=swap');
 @import "tailwindcss";
-/* @import "tw-animate-css"; */
 
 /* Button Hover Effects */
-.btn-hover-base {
-  transition: all 0.2s ease-in-out;
-  cursor: pointer;
-}
-
-.btn-hover-base:hover {
-  transform: scale(1.05);
-}
-
-.btn-hover-base:active {
-  transform: scale(0.95);
-}
-
+.btn-hover-base { transition: all 0.2s ease-in-out; cursor: pointer; }
+.btn-hover-base:hover  { transform: scale(1.05); }
+.btn-hover-base:active { transform: scale(0.95); }
 .btn-hover-gray:hover {
   background-color: var(--hovering) !important;
-  /* gray-100 */
   border-color: var(--hovering-border) !important;
-  /* gray-300 */
 }
-
 .btn-hover-primary:hover {
   filter: brightness(1.1);
-  box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+  box-shadow: 0 10px 15px -3px rgba(0,0,0,0.1), 0 4px 6px -2px rgba(0,0,0,0.05);
 }
 
 @custom-variant dark (&:is(.dark *));
 
+/* ============================================================
+   :root — light mode tokens
+   ============================================================ */
 :root {
-  --background: oklch(0.9797 0.0026 286.3509);
-  --background: #F6F6F6;
   --background: #ffffff;
   --foreground: oklch(0.2785 0.0396 220.0656);
   --table-header: rgba(0, 0, 0, 0.19);
   --tab-highlight: #1B5AE3;
+  --tab-inactive: oklch(0.55 0.008 220);
+  --action-primary: #9B9A30;
+  --action-primary-foreground: #ffffff;
   --card: oklch(1.0000 0 0);
   --card-foreground: oklch(0.2785 0.0396 220.0656);
   --popover: oklch(0.9697 0.0017 247.8393);
@@ -59,8 +49,7 @@
   --chart-3: oklch(0.6494 0.1600 150.0012);
   --chart-4: oklch(0.7040 0.1468 77.9512);
   --chart-5: oklch(0.7500 0.1405 49.7076);
-
-  --sidebar:oklch(0.9731 0 0);
+  --sidebar: oklch(0.9731 0 0);
   --sidebar-foreground: oklch(0.1822 0 0);
   --sidebar-primary: oklch(0.6198 0.1098 99.6696);
   --sidebar-primary-foreground: oklch(0.1518 0.0281 222.1681);
@@ -73,36 +62,35 @@
   --font-serif: Georgia, serif;
   --font-mono: Fira Code, monospace;
   --radius: 0.35rem;
-  --shadow-x: 0px;
-  --shadow-y: 4px;
-  --shadow-blur: 6px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 0.12;
+  --shadow-x: 0px; --shadow-y: 4px; --shadow-blur: 6px;
+  --shadow-spread: 0px; --shadow-opacity: 0.12;
   --shadow-color: #132339;
   --shadow-2xs: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.06);
-  --shadow-xs: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.06);
-  --shadow-sm: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 1px 2px -1px hsl(214.7368 50% 14.9020% / 0.12);
-  --shadow: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 1px 2px -1px hsl(214.7368 50% 14.9020% / 0.12);
-  --shadow-md: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 2px 4px -1px hsl(214.7368 50% 14.9020% / 0.12);
-  --shadow-lg: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 4px 6px -1px hsl(214.7368 50% 14.9020% / 0.12);
-  --shadow-xl: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 8px 10px -1px hsl(214.7368 50% 14.9020% / 0.12);
+  --shadow-xs:  0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.06);
+  --shadow-sm:  0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 1px 2px -1px hsl(214.7368 50% 14.9020% / 0.12);
+  --shadow:     0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 1px 2px -1px hsl(214.7368 50% 14.9020% / 0.12);
+  --shadow-md:  0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 2px 4px -1px hsl(214.7368 50% 14.9020% / 0.12);
+  --shadow-lg:  0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 4px 6px -1px hsl(214.7368 50% 14.9020% / 0.12);
+  --shadow-xl:  0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.12), 0px 8px 10px -1px hsl(214.7368 50% 14.9020% / 0.12);
   --shadow-2xl: 0px 4px 6px 0px hsl(214.7368 50% 14.9020% / 0.30);
   --tracking-normal: 0em;
   --spacing: 0.25rem;
-
-  /* --hovering: oklch(0.9697 0.0017 247.8393); */
-  --hovering: rgba(0, 0, 0, 0.05); 
+  --hovering: rgba(0, 0, 0, 0.05);
   --hovering-border: oklch(0.8717 0.0093 258.34);
+  --table-max-height: 72vh;
+
+  /* Selection highlight tokens (used by SelectionToolbar) */
+  --selection-highlight: oklch(0.6198 0.1098 99.6696 / 0.15);
+  --selection-border: oklch(0.6198 0.1098 99.6696 / 0.5);
+  --selection-glow: oklch(0.6198 0.1098 99.6696 / 0.2);
 }
 
+/* ============================================================
+   .dark — dark mode overrides
+   ============================================================ */
 .dark {
-  /* --background: oklch(0.2398 0.0426 215.9532); */
-  /* --background: #131314; */
   --background: #151b23;
   --foreground: oklch(0.9779 0 254.47);
-  /* --card: oklch(0.2699 0.0478 215.3692); */
-  /* --card: #1e252b; */
-  /* --card: #282a2c; */
   --card: #212830;
   --card-foreground: oklch(0.9911 0 0);
   --popover: oklch(0.3001 0.0496 214.1637);
@@ -111,22 +99,19 @@
   --primary-foreground: oklch(0.1518 0.0281 222.1681);
   --secondary: oklch(0.2820 0.0910 267.9350);
   --secondary-foreground: oklch(0.9911 0 0);
-  /* --muted: #1A4D55;
-   */
-   --muted: #1a2026;
+  --muted: #1a2026;
   --tab-highlight: #478be6;
   --tab-inactive: oklch(0.4522 0.0013 197.11);
-  
+  --action-primary: #b0af3a;
+  --action-primary-foreground: #ffffff;
   --hovering: oklch(1 0 0 / 8%);
   --hovering-border: oklch(1 0 0 / 15%);
-
-
   --muted-foreground: oklch(0.7498 0.0198 222.2419);
   --accent: oklch(0.6198 0.1186 102.39);
   --accent-foreground: oklch(0.1518 0.0281 222.1681);
   --destructive: oklch(0.6942 0.1958 25.0479);
   --destructive-foreground: oklch(0.1518 0.0281 222.1681);
-  --border:#ffffff1a;
+  --border: #ffffff1a;
   --input: oklch(0.3505 0.0478 214.4591);
   --ring: oklch(0.6198 0.1098 99.6696);
   --chart-1: oklch(0.6198 0.1098 99.6696);
@@ -134,39 +119,37 @@
   --chart-3: oklch(0.6995 0.1597 149.9155);
   --chart-4: oklch(0.7527 0.1556 80.5737);
   --chart-5: oklch(0.7925 0.1341 51.4364);
-  
-  /* --sidebar: oklch(0.1554 0.0343 237.7636); */
-  /* --sidebar: #1C1C1D; */
   --sidebar: #212830;
   --sidebar-foreground: oklch(0.9911 0 0);
-  /* --sidebar-foreground: oklch(0.985 0 0); */
   --sidebar-primary: oklch(0.6198 0.1098 99.6696);
   --sidebar-primary-foreground: oklch(0.1518 0.0281 222.1681);
   --sidebar-accent: oklch(0.6198 0.1098 99.6696);
   --sidebar-accent-foreground: oklch(0.1518 0.0281 222.1681);
   --sidebar-border: oklch(0.3010 0.0480 214.8711);
   --sidebar-ring: oklch(0.6198 0.1098 99.6696);
-
   --font-sans: Montserrat, sans-serif;
   --font-serif: Georgia, serif;
   --font-mono: Fira Code, monospace;
   --radius: 0.35rem;
-  --shadow-x: 0px;
-  --shadow-y: 4px;
-  --shadow-blur: 6px;
-  --shadow-spread: 0px;
-  --shadow-opacity: 0.12;
   --shadow-color: #0a131f;
   --shadow-2xs: 0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.06);
-  --shadow-xs: 0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.06);
-  --shadow-sm: 0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 1px 2px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
-  --shadow: 0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 1px 2px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
-  --shadow-md: 0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 2px 4px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
-  --shadow-lg: 0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 4px 6px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
-  --shadow-xl: 0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 8px 10px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
+  --shadow-xs:  0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.06);
+  --shadow-sm:  0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 1px 2px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
+  --shadow:     0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 1px 2px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
+  --shadow-md:  0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 2px 4px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
+  --shadow-lg:  0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 4px 6px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
+  --shadow-xl:  0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.12), 0px 8px 10px -1px hsl(214.2857 51.2195% 8.0392% / 0.12);
   --shadow-2xl: 0px 4px 6px 0px hsl(214.2857 51.2195% 8.0392% / 0.30);
+
+  /* Selection highlight tokens — dark mode */
+  --selection-highlight: oklch(0.6198 0.1186 102.39 / 0.18);
+  --selection-border: oklch(0.6198 0.1186 102.39 / 0.5);
+  --selection-glow: oklch(0.6198 0.1186 102.39 / 0.25);
 }
 
+/* ============================================================
+   @theme inline — exposes CSS vars to Tailwind utility classes
+   ============================================================ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -200,37 +183,215 @@
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
-
   --color-hovering: var(--hovering);
   --color-hovering-border: var(--hovering-border);
-
   --color-table-header: var(--table-header);
   --color-tab-highlight: var(--tab-highlight);
-   --color-tab-inactive: var(--tab-inactive);
-
+  --color-tab-inactive: var(--tab-inactive);
+  --color-action-primary: var(--action-primary);
+  --color-action-primary-foreground: var(--action-primary-foreground);
   --font-sans: var(--font-sans);
   --font-mono: var(--font-mono);
   --font-serif: var(--font-serif);
-
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-
   --shadow-2xs: var(--shadow-2xs);
-  --shadow-xs: var(--shadow-xs);
-  --shadow-sm: var(--shadow-sm);
-  --shadow: var(--shadow);
-  --shadow-md: var(--shadow-md);
-  --shadow-lg: var(--shadow-lg);
-  --shadow-xl: var(--shadow-xl);
+  --shadow-xs:  var(--shadow-xs);
+  --shadow-sm:  var(--shadow-sm);
+  --shadow:     var(--shadow);
+  --shadow-md:  var(--shadow-md);
+  --shadow-lg:  var(--shadow-lg);
+  --shadow-xl:  var(--shadow-xl);
   --shadow-2xl: var(--shadow-2xl);
 }
 
-html {
-  transition: background-color 0.3s ease, color 0.3s ease;
+html.theme-transitioning,
+html.theme-transitioning * {
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease !important;
 }
 
-html * {
-  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+/* ============================================================
+   Custom scrollbar — slim, theme-aware
+   ============================================================ */
+.custom-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--border) transparent;
+}
+.custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+.custom-scroll::-webkit-scrollbar-track { background: transparent; }
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: var(--border);
+  border-radius: 999px;
+  transition: background 0.2s ease;
+}
+.custom-scroll::-webkit-scrollbar-thumb:hover { background: var(--muted-foreground); }
+.custom-scroll::-webkit-scrollbar-corner { background: transparent; }
+
+/* ============================================================
+   Star favorite animation
+   ============================================================ */
+.star-btn {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes star-pop {
+  0%   { transform: scale(1); }
+  30%  { transform: scale(1.55) rotate(-8deg); }
+  55%  { transform: scale(0.88) rotate(4deg); }
+  75%  { transform: scale(1.15) rotate(-2deg); }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.star-btn.is-popping svg {
+  animation: star-pop 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+}
+
+@keyframes star-ring {
+  0%   { transform: scale(0.5); opacity: 0.8; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+.star-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 2px solid var(--tab-highlight);
+  opacity: 0;
+  pointer-events: none;
+}
+.star-btn.is-popping::after { animation: star-ring 0.45s ease-out forwards; }
+.star-btn svg { transition: filter 0.25s ease; will-change: transform; }
+.star-btn.is-favorited svg {
+  filter: drop-shadow(0 0 4px color-mix(in srgb, var(--tab-highlight) 60%, transparent));
+}
+
+/* ============================================================
+   Selection Toolbar — floating annotation bar
+   ============================================================ */
+@keyframes toolbar-appear {
+  0%   { opacity: 0; transform: translateX(-50%) translateY(6px) scale(0.92); }
+  100% { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+
+.selection-toolbar-animate {
+  animation: toolbar-appear 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Pulsing dot on the selection indicator */
+.selection-pulse-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--primary);
+  flex-shrink: 0;
+  animation: selection-pulse 1.5s ease-in-out infinite;
+}
+
+@keyframes selection-pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50%      { opacity: 0.4; transform: scale(0.7); }
+}
+
+/* ============================================================
+   Document preview — flat white paper look, no nested card.
+   The rendered .docx fills its scrollable container and always
+   shows content in its original document colours.
+   ============================================================ */
+.preview-docx {
+  /* Reset CSS variables so any var()-based child rules stay light */
+  --foreground: #1a1a1a;
+  --card-foreground: #1a1a1a;
+  --popover-foreground: #1a1a1a;
+  --muted-foreground: #6b7280;
+  --muted: #f3f4f6;
+  --border: #e5e7eb;
+  background: #ffffff !important;
+  color: #1a1a1a !important;
+  padding: 2rem 2.5rem;
+  min-height: 400px;
+  max-width: 860px;
+  margin: 1.5rem auto;
+  cursor: text;
+}
+
+/* In dark mode keep the sheet white and ensure default (uncoloured) text stays
+   dark — only target elements that don't carry their own inline color so the
+   document's original text colours are preserved */
+.dark .preview-docx {
+  --foreground: #1a1a1a;
+  --card-foreground: #1a1a1a;
+  --muted-foreground: #6b7280;
+  background: #ffffff !important;
+  color: #1a1a1a !important;
+}
+
+/* Force dark text on elements that have no explicit inline color.
+   Elements with style="color:…" keep their document-defined colour. */
+.preview-docx :not([style*="color"]),
+.dark .preview-docx :not([style*="color"]) {
+  color: #1a1a1a !important;
+}
+
+/* Document preview: styled selection highlight
+   Overrides the default browser selection color within .preview-docx */
+.preview-docx ::selection {
+  background: var(--selection-highlight);
+}
+.preview-docx ::-moz-selection {
+  background: var(--selection-highlight);
+}
+
+/* Placeholder token spans injected by applyVirtualTextBindings — always dark
+   text so they're visible on the white preview sheet in both light and dark mode */
+.preview-docx .hifi-ph-token {
+  color: #1a1a1a !important;
+  font-weight: 600;
+}
+
+/* Visual highlight applied to bound placeholders in preview */
+.preview-docx .hifi-placeholder-bound {
+  background: var(--selection-highlight);
+  border-bottom: 2px dashed var(--selection-border);
+  border-radius: 2px;
+  padding: 0 2px;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+.preview-docx .hifi-placeholder-bound:hover {
+  background: var(--selection-glow);
+}
+
+/* ============================================================
+   Skeleton loading animation — used for template list loading
+   ============================================================ */
+@keyframes skeleton-shimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--muted) 25%,
+    var(--hovering) 50%,
+    var(--muted) 75%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius);
+}
+
+/* ============================================================
+   Confirm dialog backdrop — matches toast system
+   ============================================================ */
+@keyframes confirm-overlay-in {
+  0%   { opacity: 0; }
+  100% { opacity: 1; }
+}
+@keyframes confirm-dialog-in {
+  0%   { opacity: 0; transform: scale(0.95) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
 }
