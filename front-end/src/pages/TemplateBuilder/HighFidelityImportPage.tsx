@@ -1375,7 +1375,7 @@ export default function HighFidelityImportPage() {
               </p>
               <button
                 onClick={openCreatePlaceholderDialog}
-                disabled={!selectedText}
+                disabled={!selectedText || dialogOpen}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border bg-card text-foreground hover:bg-muted disabled:opacity-40 transition-colors flex-shrink-0"
               >
                 <ScanSearch className="w-3.5 h-3.5" />
@@ -1403,6 +1403,7 @@ export default function HighFidelityImportPage() {
               <SelectionToolbar
                 selectedText={selectedText}
                 containerRef={previewContainerRef}
+                isBlocked={dialogOpen}
                 onCreateField={openCreatePlaceholderDialog}
                 onClearSelection={dismissSelection}
               />
