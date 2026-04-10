@@ -17,6 +17,8 @@ from xlutils.copy import copy
 
 from log.monitoring import write_log
 
+DOCX_EXT = '.docx'
+
 # In here we will populate the fields in the document
 # using the Spire.Doc library and the data dictionary,
 # then return the modified document
@@ -29,7 +31,7 @@ async def populate_fields(document_content: UploadFile, data: dict):
     write_log("INFO", f"Started to populate fields in document '{getattr(document_content, 'filename', 'unknown')}' with data '{data}'.")
 
     try:
-        ext = os.path.splitext(document_content.filename)[1].lower() if getattr(document_content, 'filename', None) else '.docx'
+        ext = os.path.splitext(document_content.filename)[1].lower() if getattr(document_content, 'filename', None) else DOCX_EXT
         async with aiofiles.tempfile.NamedTemporaryFile(mode="wb", delete=False, suffix=ext) as f:
             await f.write(contents)
             tmp_path = f.name
@@ -60,8 +62,8 @@ async def apply_replacement_rules(document_content: UploadFile, replacement_rule
     write_log("INFO", f"Started applying replacement rules for document '{getattr(document_content, 'filename', 'unknown')}'.")
 
     try:
-        ext = os.path.splitext(document_content.filename)[1].lower() if getattr(document_content, 'filename', None) else '.docx'
-        if ext != '.docx':
+        ext = os.path.splitext(document_content.filename)[1].lower() if getattr(document_content, 'filename', None) else DOCX_EXT
+        if ext != DOCX_EXT:
             raise HTTPException(status_code=415, detail="Replacement rules are only supported for .docx files")
 
         async with aiofiles.tempfile.NamedTemporaryFile(mode="wb", delete=False, suffix=ext) as f:
@@ -311,80 +313,93 @@ def _replace_keep_formatting(paragraph, placeholder_code, value):
     runs = paragraph.runs
     if not runs:
         return
-    
-    # First, try simple replacement if placeholder is entirely within one run
+
+    if _replace_placeholder_if_single_run(runs, placeholder_code, value):
+        return
+
+    char_positions = _build_char_positions(runs)
+    span = _find_placeholder_span(paragraph.text, placeholder_code, char_positions)
+    if not span:
+        return
+
+    start_run_idx, start_char_idx, end_run_idx, end_char_idx = span
+    print(f"Placeholder spans runs {start_run_idx} to {end_run_idx}")
+
+    if start_run_idx == end_run_idx:
+        _replace_placeholder_single_span_run(
+            runs,
+            start_run_idx,
+            start_char_idx,
+            end_char_idx,
+            value,
+        )
+        return
+
+    _replace_placeholder_across_runs(
+        runs,
+        start_run_idx,
+        start_char_idx,
+        end_run_idx,
+        end_char_idx,
+        value,
+    )
+
+
+def _replace_placeholder_if_single_run(runs, placeholder_code, value):
     for run in runs:
         if placeholder_code in run.text:
             print(f"Simple replacement in run: '{run.text}'")
             run.text = run.text.replace(placeholder_code, value)
-            return
-    
-    # If we get here, the placeholder is split across multiple runs
-    # We need to find and replace it carefully
-    
-    # Build the full text and track character positions to runs
-    char_positions = []  # List of (run_index, char_index_in_run)
+            return True
+    return False
+
+
+def _build_char_positions(runs):
+    char_positions = []
     for run_idx, run in enumerate(runs):
         for char_idx in range(len(run.text)):
             char_positions.append((run_idx, char_idx))
-    
-    full_text = paragraph.text
-    
-    # Find where the placeholder starts in the full text
+    return char_positions
+
+
+def _find_placeholder_span(full_text, placeholder_code, char_positions):
     placeholder_start = full_text.find(placeholder_code)
     if placeholder_start == -1:
-        return
-    
+        return None
+
     placeholder_end = placeholder_start + len(placeholder_code)
-    
-    # Safety check
     if placeholder_end > len(char_positions):
-        print(f"Warning: Placeholder extends beyond tracked positions")
-        return
-    
-    # Get the run info for start and end of placeholder
+        print("Warning: Placeholder extends beyond tracked positions")
+        return None
+
     start_run_idx, start_char_idx = char_positions[placeholder_start]
     end_run_idx, end_char_idx = char_positions[placeholder_end - 1]
-    
-    print(f"Placeholder spans runs {start_run_idx} to {end_run_idx}")
-    
-    # Now we need to:
-    # 1. In the first run: keep text before placeholder, add the value
-    # 2. In middle runs: clear them entirely
-    # 3. In the last run: keep text after placeholder
-    
-    if start_run_idx == end_run_idx:
-        # Placeholder is in a single run (but we already checked this above)
-        run = runs[start_run_idx]
-        run.text = run.text[:start_char_idx] + value + run.text[end_char_idx + 1:]
-    else:
-        # Placeholder spans multiple runs
-        
-        # Handle the first run - keep text before placeholder start, add value
-        first_run = runs[start_run_idx]
-        text_before = first_run.text[:start_char_idx]
-        first_run.text = text_before + value
-        print(f"First run ({start_run_idx}): '{text_before}' + value = '{first_run.text}'")
-        
-        # Handle middle runs - clear them completely
-        for mid_idx in range(start_run_idx + 1, end_run_idx):
-            print(f"Clearing middle run ({mid_idx}): '{runs[mid_idx].text}'")
-            runs[mid_idx].text = ""
-        
-        # Handle the last run - keep text after placeholder end
-        # Also remove leading space if the text_after starts with a space
-        # This fixes issues like "2026-01- 27" becoming "2026-01-27"
-        last_run = runs[end_run_idx]
-        text_after = last_run.text[end_char_idx + 1:]
-        
-        # Check if we should remove leading space from text_after
-        # Only do this if text_before ends with a separator (like "-") and text_after starts with space
-        if text_after.startswith(" ") and text_before and text_before[-1] in "-/.:":
-            text_after = text_after.lstrip(" ")
-            print(f"Removed leading space from text_after")
-        
-        last_run.text = text_after
-        print(f"Last run ({end_run_idx}): keeping after = '{text_after}'")
+    return start_run_idx, start_char_idx, end_run_idx, end_char_idx
+
+
+def _replace_placeholder_single_span_run(runs, run_idx, start_char_idx, end_char_idx, value):
+    run = runs[run_idx]
+    run.text = run.text[:start_char_idx] + value + run.text[end_char_idx + 1:]
+
+
+def _replace_placeholder_across_runs(runs, start_run_idx, start_char_idx, end_run_idx, end_char_idx, value):
+    first_run = runs[start_run_idx]
+    text_before = first_run.text[:start_char_idx]
+    first_run.text = text_before + value
+    print(f"First run ({start_run_idx}): '{text_before}' + value = '{first_run.text}'")
+
+    for mid_idx in range(start_run_idx + 1, end_run_idx):
+        print(f"Clearing middle run ({mid_idx}): '{runs[mid_idx].text}'")
+        runs[mid_idx].text = ""
+
+    last_run = runs[end_run_idx]
+    text_after = last_run.text[end_char_idx + 1:]
+    if text_after.startswith(" ") and text_before and text_before[-1] in "-/.:":
+        text_after = text_after.lstrip(" ")
+        print("Removed leading space from text_after")
+
+    last_run.text = text_after
+    print(f"Last run ({end_run_idx}): keeping after = '{text_after}'")
 
 
 def _scan_table(table, placeholder_code, value):

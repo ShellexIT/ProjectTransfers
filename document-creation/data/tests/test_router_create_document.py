@@ -524,7 +524,7 @@ async def test_create_document_preview_only_skips_backend_storage(mock_request):
                         file=file,
                         data=good_json,
                         userId=123,
-                        previewOnly=True  
+                        preview_only=True  
                     )
 
                     assert isinstance(response, FileResponse)
@@ -573,7 +573,7 @@ async def test_create_document_applies_replacement_rules_before_populate(mock_re
                             file=file,
                             data=good_json,
                             userId=123,
-                            replacementRules=replacement_rules,
+                            replacement_rules_raw=replacement_rules,
                         )
 
                         assert isinstance(response, FileResponse)
@@ -606,7 +606,7 @@ async def test_create_document_invalid_replacement_rules_raises_400(mock_request
             file=file,
             data=good_json,
             userId=123,
-            replacementRules="{invalid-json",
+            replacement_rules_raw="{invalid-json",
         )
 
     assert excinfo.value.status_code == 400
@@ -643,7 +643,7 @@ async def test_create_document_replacement_rules_occurrence_string_is_coerced_to
                         file=file,
                         data=good_json,
                         userId=123,
-                        replacementRules=replacement_rules,
+                        replacement_rules_raw=replacement_rules,
                     )
 
                     parsed_rules = mock_apply.call_args[0][1]
@@ -677,7 +677,7 @@ async def test_create_document_replacement_rules_empty_array_skips_apply(mock_re
                         file=file,
                         data=good_json,
                         userId=123,
-                        replacementRules="[]",
+                        replacement_rules_raw="[]",
                     )
 
                     assert isinstance(response, FileResponse)
@@ -718,7 +718,7 @@ async def test_create_document_replacement_rules_apply_returns_string_path(mock_
                         file=file,
                         data=good_json,
                         userId=123,
-                        replacementRules=replacement_rules,
+                        replacement_rules_raw=replacement_rules,
                     )
 
                     assert isinstance(response, FileResponse)
@@ -745,7 +745,7 @@ async def test_create_document_replacement_rules_invalid_occurrence_type_raises_
             file=file,
             data=good_json,
             userId=123,
-            replacementRules=replacement_rules,
+            replacement_rules_raw=replacement_rules,
         )
 
     assert excinfo.value.status_code == 400
@@ -774,7 +774,7 @@ async def test_create_document_replacement_rules_validation_errors(mock_request,
             file=file,
             data=good_json,
             userId=123,
-            replacementRules=replacement_rules,
+            replacement_rules_raw=replacement_rules,
         )
 
     assert excinfo.value.status_code == 400
@@ -798,7 +798,7 @@ async def test_create_document_replacement_rules_missing_temp_file_raises_500(mo
                     file=file,
                     data=good_json,
                     userId=123,
-                    replacementRules=replacement_rules,
+                    replacement_rules_raw=replacement_rules,
                 )
 
     assert excinfo.value.status_code == 500
@@ -821,7 +821,7 @@ async def test_create_document_replacement_rules_http_exception_reraised(mock_re
                 file=file,
                 data=good_json,
                 userId=123,
-                replacementRules=replacement_rules,
+                replacement_rules_raw=replacement_rules,
             )
 
     assert excinfo.value.status_code == 415
@@ -855,8 +855,8 @@ async def test_create_document_replacement_temp_file_cleaned_up(mock_request):
                         file=file,
                         data=good_json,
                         userId=123,
-                        previewOnly=True,
-                        replacementRules=replacement_rules,
+                        preview_only=True,
+                        replacement_rules_raw=replacement_rules,
                     )
 
                     assert isinstance(response, FileResponse)
