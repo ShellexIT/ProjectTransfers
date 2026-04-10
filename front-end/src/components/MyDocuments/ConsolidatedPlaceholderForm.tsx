@@ -249,11 +249,14 @@ const ConsolidatedPlaceholderForm: React.FC<ConsolidatedPlaceholderFormProps> = 
               {meta.options.map(o => <option key={o} value={o}>{o}</option>)}
             </select>
           ) : meta.fieldType === "checkbox" ? (
-            <label className="inline-flex items-center gap-3 h-10 px-3 py-2 rounded-md border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors select-none">
-              <button type="button" onClick={() => onChange(value === "Yes" ? "No" : "Yes")}
-                className={`relative w-10 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${value === "Yes" ? "bg-green-500" : "bg-muted"}`}>
-                <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 ${value === "Yes" ? "translate-x-[18px]" : "translate-x-0.5"}`} />
-              </button>
+            <label htmlFor={`field-${placeholder}`} className="inline-flex items-center gap-3 h-10 px-3 py-2 rounded-md border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors select-none">
+              <input
+                id={`field-${placeholder}`}
+                type="checkbox"
+                checked={value === "Yes"}
+                onChange={(e) => onChange(e.target.checked ? "Yes" : "No")}
+                className="h-4 w-4 rounded border-border text-primary focus:ring-ring"
+              />
               <span className="text-sm text-foreground font-medium min-w-[24px]">{value === "Yes" ? "Yes" : "No"}</span>
             </label>
           ) : meta.fieldType === "date" ? (

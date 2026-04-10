@@ -42,7 +42,7 @@ import logger from "../../utils/logger";
 type PlaceholderEntry = {
   key: string;
   label: string;
-  type: "text" | "number" | "date" | "dropdown";
+  type: "text" | "number" | "date" | "dropdown" | "checkbox" | "textarea";
   required: boolean;
   options: string[];
   sourceText?: string;
@@ -105,7 +105,15 @@ const tSafe = (
 };
 
 const normalizePlaceholderType = (value: string): PlaceholderEntry["type"] => {
-  if (value === "number" || value === "date" || value === "dropdown") return value;
+  if (
+    value === "number" ||
+    value === "date" ||
+    value === "dropdown" ||
+    value === "checkbox" ||
+    value === "textarea"
+  ) {
+    return value;
+  }
   return "text";
 };
 

@@ -710,6 +710,8 @@
             "default_value": "Default Value",
             "default_value_optional": "(Optional)",
             "default_value_placeholder": "Pre-fill with this value",
+            "checkbox_yes": "Checked",
+            "checkbox_no": "Unchecked",
             "help_text": "Help Text",
             "help_text_placeholder": "Helpful instructions or examples",
             "cancel": "Cancel",

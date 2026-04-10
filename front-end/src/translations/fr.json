@@ -706,6 +706,8 @@
             "default_value": "Valeur par défaut",
             "default_value_optional": "(Facultatif)",
             "default_value_placeholder": "Pré-remplir avec cette valeur",
+            "checkbox_yes": "Coché",
+            "checkbox_no": "Décoché",
             "help_text": "Texte d'aide",
             "help_text_placeholder": "Instructions utiles ou exemples",
             "cancel": "Annuler",

@@ -531,33 +531,23 @@ export default function PlaceholderDialog({
 
             {config.fieldType === "checkbox" ? (
               <div className="flex items-center gap-3 px-4 py-3 rounded-xl border-2 border-border bg-background">
-                <button
-                  type="button"
-                  onClick={() =>
+                <input
+                  id="default-value-checkbox"
+                  type="checkbox"
+                  checked={config.defaultValue === "Yes"}
+                  onChange={(e) =>
                     setConfig((prev) => ({
                       ...prev,
-                      defaultValue: prev.defaultValue === "Yes" ? "No" : "Yes",
+                      defaultValue: e.target.checked ? "Yes" : "No",
                     }))
                   }
-                  className={`relative w-12 h-7 rounded-full transition-colors duration-200 flex-shrink-0 ${
-                    config.defaultValue === "Yes"
-                      ? "bg-[var(--success)]"
-                      : "bg-muted border border-border"
-                  }`}
-                  role="switch"
-                  aria-checked={config.defaultValue === "Yes"}
-                >
-                  <span
-                    className={`absolute top-0.5 w-6 h-6 rounded-full bg-white shadow-md transition-transform duration-200 ${
-                      config.defaultValue === "Yes" ? "translate-x-5" : "translate-x-0.5"
-                    }`}
-                  />
-                </button>
-                <span className="text-sm text-foreground font-medium">
+                  className="h-4 w-4 rounded border-border text-primary focus:ring-ring"
+                />
+                <label htmlFor="default-value-checkbox" className="text-sm text-foreground font-medium cursor-pointer">
                   {config.defaultValue === "Yes"
                     ? t("TemplateBuilder.placeholder_dialog.checkbox_yes")
                     : t("TemplateBuilder.placeholder_dialog.checkbox_no")}
-                </span>
+                </label>
               </div>
             ) : config.fieldType === "dropdown" && currentOptions.length > 0 ? (
               <select
