@@ -727,6 +727,7 @@
             "remove_confirm": "Supprimer le champ \"{{label}}\" ?",
             "default": "Par défaut :",
             "options": "Options :",
+            "source": "Texte d'aide :",
             "help": "Aide :",
             "more_options": "+{{count}} de plus"
         },

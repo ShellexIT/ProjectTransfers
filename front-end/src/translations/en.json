@@ -731,6 +731,7 @@
             "remove_confirm": "Remove field \"{{label}}\"?",
             "default": "Default:",
             "options": "Options:",
+            "source": "Help text:",
             "help": "Help:",
             "more_options": "+{{count}} more"
         },

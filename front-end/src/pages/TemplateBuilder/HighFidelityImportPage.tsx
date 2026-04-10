@@ -44,6 +44,8 @@ type PlaceholderEntry = {
   label: string;
   type: "text" | "number" | "date" | "dropdown" | "checkbox" | "textarea";
   required: boolean;
+  defaultValue: string;
+  helpText: string;
   options: string[];
   sourceText?: string;
   sourceOccurrence?: number;
@@ -122,26 +124,26 @@ const toTemplatePlaceholder = (entry: PlaceholderEntry): PlaceholderField => ({
   label: entry.label,
   type: entry.type,
   required: entry.required,
-  defaultValue: "",
+  defaultValue: entry.defaultValue || "",
   options: entry.options || [],
-  helpText: JSON.stringify({
-    sourceText: entry.sourceText || "",
-    sourceOccurrence: entry.sourceOccurrence || 1,
-  }),
+  helpText: entry.helpText || "",
 });
 
 const fromTemplatePlaceholder = (entry: PlaceholderField): PlaceholderEntry => {
   let sourceText = "";
   let sourceOccurrence = 1;
+  let helpText = entry.helpText || "";
 
   if (entry.helpText) {
     try {
       const parsed = JSON.parse(entry.helpText) as { sourceText?: string; sourceOccurrence?: number };
-      sourceText = parsed.sourceText || "";
-      sourceOccurrence = parsed.sourceOccurrence || 1;
+      if (typeof parsed === "object" && parsed !== null && ("sourceText" in parsed || "sourceOccurrence" in parsed)) {
+        sourceText = parsed.sourceText || "";
+        sourceOccurrence = parsed.sourceOccurrence || 1;
+        helpText = "";
+      }
     } catch {
-      sourceText = entry.helpText;
-      sourceOccurrence = 1;
+      // Keep plain-text help text as-is.
     }
   }
 
@@ -150,10 +152,43 @@ const fromTemplatePlaceholder = (entry: PlaceholderField): PlaceholderEntry => {
     label: entry.label || formatLabel(entry.key),
     type: normalizePlaceholderType(entry.type),
     required: entry.required ?? false,
+    defaultValue: entry.defaultValue || "",
+    helpText,
     options: entry.options || [],
     sourceText: sourceText || undefined,
     sourceOccurrence,
   };
+};
+
+const extractSourceBindingsFromContent = (contentJson: any): Map<string, { sourceText?: string; sourceOccurrence?: number }> => {
+  const bindings = new Map<string, { sourceText?: string; sourceOccurrence?: number }>();
+
+  const walk = (node: any) => {
+    if (!node || typeof node !== "object") return;
+
+    if (node.type === "placeholder" && node.attrs?.key) {
+      const key = String(node.attrs.key);
+      const sourceText = typeof node.attrs.sourceText === "string" ? node.attrs.sourceText : undefined;
+      const sourceOccurrenceRaw = node.attrs.sourceOccurrence;
+      const sourceOccurrence =
+        typeof sourceOccurrenceRaw === "number"
+          ? sourceOccurrenceRaw
+          : typeof sourceOccurrenceRaw === "string" && Number.parseInt(sourceOccurrenceRaw, 10) > 0
+            ? Number.parseInt(sourceOccurrenceRaw, 10)
+            : undefined;
+
+      if (sourceText || sourceOccurrence) {
+        bindings.set(key, { sourceText, sourceOccurrence });
+      }
+    }
+
+    if (Array.isArray(node.content)) {
+      node.content.forEach(walk);
+    }
+  };
+
+  walk(contentJson);
+  return bindings;
 };
 
 const extractHighFidelityStorage = (contentJson: any, fallbackName: string): HighFidelityStorage | null => {
@@ -181,12 +216,11 @@ const buildHighFidelityContentJson = (storage: HighFidelityStorage, placeholders
           label: entry.label,
           fieldType: entry.type,
           required: entry.required,
-          defaultValue: "",
+          defaultValue: entry.defaultValue || "",
           options: entry.options || [],
-          helpText: JSON.stringify({
-            sourceText: entry.sourceText || "",
-            sourceOccurrence: entry.sourceOccurrence || 1,
-          }),
+          helpText: entry.helpText || "",
+          sourceText: entry.sourceText || "",
+          sourceOccurrence: entry.sourceOccurrence || 1,
         },
       },
     ],
@@ -210,11 +244,22 @@ const mapTemplateToHighFidelityTemplate = (template: TemplateData): HighFidelity
   const storage = extractHighFidelityStorage(template.contentJson, `${template.name}.docx`);
   if (!storage) return null;
 
+  const sourceBindings = extractSourceBindingsFromContent(template.contentJson);
+
   return {
     id: template.id,
     name: template.name,
     originalFilename: storage.originalFilename,
-    placeholders: (template.placeholders || []).map(fromTemplatePlaceholder),
+    placeholders: (template.placeholders || []).map((entry) => {
+      const mapped = fromTemplatePlaceholder(entry);
+      const binding = sourceBindings.get(mapped.key);
+      if (!binding) return mapped;
+      return {
+        ...mapped,
+        sourceText: binding.sourceText || mapped.sourceText,
+        sourceOccurrence: binding.sourceOccurrence || mapped.sourceOccurrence,
+      };
+    }),
     storage,
     createdAt: template.createdAt,
     updatedAt: template.updatedAt,
@@ -346,9 +391,9 @@ export default function HighFidelityImportPage() {
       label: entry.label,
       fieldType: entry.type,
       required: entry.required,
-      defaultValue: "",
+      defaultValue: entry.defaultValue || "",
       options: entry.options,
-      helpText: "",
+      helpText: entry.helpText || "",
       chipColor: "#000000",
     };
   }, [editingPlaceholderKey, placeholders]);
@@ -385,6 +430,8 @@ export default function HighFidelityImportPage() {
     label: formatLabel(key),
     type: "text",
     required: false,
+    defaultValue: "",
+    helpText: "",
     options: [],
     sourceOccurrence: 1,
   });
@@ -406,6 +453,8 @@ export default function HighFidelityImportPage() {
           label: saved.label || entry.label,
           type: saved.type || "text",
           required: saved.required ?? false,
+          defaultValue: saved.defaultValue || "",
+          helpText: saved.helpText || "",
           options: saved.options || [],
           sourceOccurrence: saved.sourceOccurrence || entry.sourceOccurrence || 1,
         };
@@ -949,18 +998,6 @@ export default function HighFidelityImportPage() {
       if (editingPlaceholderKey) {
         const next = prev.map((item) => {
           if (item.key !== editingPlaceholderKey) return item;
-          let sourceText = item.sourceText;
-          let sourceOccurrence = item.sourceOccurrence || 1;
-
-          if (config.helpText) {
-            try {
-              const parsed = JSON.parse(config.helpText) as { sourceText?: string; sourceOccurrence?: number };
-              sourceText = parsed.sourceText || sourceText;
-              sourceOccurrence = parsed.sourceOccurrence || sourceOccurrence;
-            } catch {
-              // keep existing source metadata when helpText is not JSON
-            }
-          }
 
           return {
             ...item,
@@ -968,9 +1005,11 @@ export default function HighFidelityImportPage() {
             label: config.label,
             type: normalizePlaceholderType(config.fieldType),
             required: config.required,
+            defaultValue: config.defaultValue || "",
+            helpText: config.helpText || "",
             options: config.options || [],
-            sourceText,
-            sourceOccurrence,
+            sourceText: item.sourceText,
+            sourceOccurrence: item.sourceOccurrence || 1,
           };
         });
 
@@ -987,6 +1026,8 @@ export default function HighFidelityImportPage() {
         label: config.label,
         type: normalizePlaceholderType(config.fieldType),
         required: config.required,
+        defaultValue: config.defaultValue || "",
+        helpText: config.helpText || "",
         options: config.options || [],
         sourceText: selected,
         sourceOccurrence: selectedOccurrence,
@@ -1539,18 +1580,9 @@ export default function HighFidelityImportPage() {
                     type: item.type,
                     fieldType: item.type,
                     required: item.required,
-                    defaultValue: "",
+                    defaultValue: item.defaultValue,
                     options: item.options || [],
-                    // Guard against displaying raw JSON to end users
-                    helpText: (() => {
-                      const raw = item.sourceText || "";
-                      try {
-                        JSON.parse(raw);
-                        return "";
-                      } catch {
-                        return raw;
-                      }
-                    })(),
+                    helpText: item.helpText || "",
                   }))}
                   onEdit={handleEditPlaceholder}
                   onRemove={handleRemovePlaceholder}
