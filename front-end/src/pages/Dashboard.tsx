@@ -160,12 +160,15 @@ export default function ShellexDashboard() {
                           })}
                         >
                           <div className="flex items-start justify-between mb-2">
-                            <div className="flex items-center gap-3">
+                            <div className="flex items-center gap-3 min-w-0 flex-1">
                               <div className="w-8 h-8 rounded-lg bg-amber-500/10 flex items-center justify-center group-hover:bg-amber-500/20 transition-colors">
                                 <FileText className="w-4 h-4 text-amber-500" />
                               </div>
-                              <div>
-                                <p className="font-medium text-foreground group-hover:text-primary transition-colors line-clamp-1">
+                              <div className="min-w-0 flex-1">
+                                <p
+                                  className="font-medium text-foreground group-hover:text-primary transition-colors truncate"
+                                  title={title}
+                                >
                                   {title}
                                 </p>
                                 <p className="text-xs text-muted-foreground mt-0.5">
