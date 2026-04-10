@@ -110,7 +110,7 @@ jobs:
         run: |
           pip install -r ../requirements.txt
           pip install pytest pytest-asyncio pytest-cov aiofiles
-          pytest tests/ --cov=services --cov-report=lcov --cov-report=xml || echo "Tests failed but continuing..."
+          pytest tests/ --cov=. --cov-report=lcov --cov-report=xml || echo "Tests failed but continuing..."
 
       - name: Collect coverage (document-creation)
         if: ${{ hashFiles('document-creation/requirements.txt') != '' }}
