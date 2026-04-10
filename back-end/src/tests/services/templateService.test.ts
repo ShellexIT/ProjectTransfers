@@ -30,6 +30,14 @@ vi.mock("../../config/logger.config", () => ({
   default: { info: vi.fn(), error: vi.fn(), warn: vi.fn(), debug: vi.fn() },
 }));
 
+const requestToDataFetchingMock = vi.hoisted(() =>
+  vi.fn().mockResolvedValue({ ok: true })
+);
+
+vi.mock("../../utils/dataFetchingClient", () => ({
+  requestToDataFetching: requestToDataFetchingMock,
+}));
+
 vi.mock("../../container", () => ({ container: {} }));
 
 import { TemplateService } from "../../services/templateService";
@@ -85,6 +93,7 @@ describe("TemplateService", () => {
     vi.clearAllMocks();
     fsMock.existsSync.mockReturnValue(false);
     generateDocxFromTipTapMock.mockResolvedValue(Buffer.from("fake-docx"));
+    requestToDataFetchingMock.mockResolvedValue({ ok: true });
     repo = makeRepo();
     service = new TemplateService(repo as any);
   });
@@ -154,10 +163,10 @@ describe("TemplateService", () => {
       expect(generateDocxFromTipTapMock).not.toHaveBeenCalled();
     });
 
-    it("calls generateDocxFromTipTap when isPublished is true", async () => {
+    it("does NOT call generateDocxFromTipTap during create, even when isPublished is true", async () => {
       repo.create.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
       await service.createTemplate(42, { name: "Invoice", contentJson: { type: "doc" }, placeholders: [], isPublished: true });
-      expect(generateDocxFromTipTapMock).toHaveBeenCalledOnce();
+      expect(generateDocxFromTipTapMock).not.toHaveBeenCalled();
     });
 
     it("uses 'general' as default category when not provided", async () => {
@@ -217,17 +226,16 @@ describe("TemplateService", () => {
       expect(await service.updateTemplate(999, 42, { name: "X" })).toBeNull();
     });
 
-    it("calls generateDocxFromTipTap when template is published after update", async () => {
+    it("does NOT call generateDocxFromTipTap when template is published after update", async () => {
       repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
       await service.updateTemplate(1, 42, { isPublished: true });
-      expect(generateDocxFromTipTapMock).toHaveBeenCalledOnce();
+      expect(generateDocxFromTipTapMock).not.toHaveBeenCalled();
     });
 
-    it("calls unlinkSync when template is unpublished and file exists", async () => {
-      fsMock.existsSync.mockReturnValueOnce(true);
+    it("does not attempt local file unlink when template is unpublished", async () => {
       repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: false });
       await service.updateTemplate(1, 42, { isPublished: false });
-      expect(fsMock.unlinkSync).toHaveBeenCalled();
+      expect(fsMock.unlinkSync).not.toHaveBeenCalled();
     });
 
     it("re-extracts placeholders when both contentJson and placeholders are provided", async () => {
@@ -255,10 +263,12 @@ describe("TemplateService", () => {
       expect(result).toEqual(sampleTemplate);
     });
 
-    it("calls unlinkSync when template existed before delete and file is on disk", async () => {
-      fsMock.existsSync.mockReturnValueOnce(true);
+    it("requests exported docx deletion through data-fetching client", async () => {
       await service.deleteTemplate(1, 42);
-      expect(fsMock.unlinkSync).toHaveBeenCalled();
+      expect(requestToDataFetchingMock).toHaveBeenCalledWith("/delete-doc", "DELETE", {
+        filename: "Invoice.docx",
+        relative_path: "custom",
+      });
     });
 
     it("does not crash when docx file does not exist on disk", async () => {
@@ -320,6 +330,70 @@ describe("TemplateService", () => {
     });
   });
 
+  // ── exportTemplate ────────────────────────────────────────────────────────
+  describe("exportTemplate", () => {
+    it("returns null when template is not found", async () => {
+      repo.findById.mockResolvedValueOnce(null);
+      const result = await service.exportTemplate(999, 42, "custom/path");
+      expect(result).toBeNull();
+      expect(repo.update).not.toHaveBeenCalled();
+    });
+
+    it("uses fallback folder when relativePath is invalid", async () => {
+      const fetchMock = vi.spyOn(globalThis, "fetch" as any).mockResolvedValue({
+        ok: true,
+        text: vi.fn().mockResolvedValue("ok"),
+      } as any);
+
+      await service.exportTemplate(1, 42, "../unsafe");
+
+      const fetchUrl = fetchMock.mock.calls[0]?.[0] as string;
+      const fetchBody = fetchMock.mock.calls[0]?.[1]?.body as FormData;
+      expect(fetchUrl).toContain("/upload-doc");
+      expect(fetchBody.get("relative_path")).toBe("custom");
+      fetchMock.mockRestore();
+    });
+
+    it("uses sanitized provided folder when relativePath is valid", async () => {
+      const fetchMock = vi.spyOn(globalThis, "fetch" as any).mockResolvedValue({
+        ok: true,
+        text: vi.fn().mockResolvedValue("ok"),
+      } as any);
+
+      await service.exportTemplate(1, 42, " team/docs ");
+      const fetchBody = fetchMock.mock.calls[0]?.[1]?.body as FormData;
+      expect(fetchBody.get("relative_path")).toBe("team/docs");
+      fetchMock.mockRestore();
+    });
+
+    it("returns updated template when repo.update succeeds", async () => {
+      const fetchMock = vi.spyOn(globalThis, "fetch" as any).mockResolvedValue({
+        ok: true,
+        text: vi.fn().mockResolvedValue("ok"),
+      } as any);
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+
+      const result = await service.exportTemplate(1, 42, "custom");
+
+      expect(repo.update).toHaveBeenCalledWith(1, 42, { isPublished: true });
+      expect(result).toEqual(expect.objectContaining({ isPublished: true }));
+      fetchMock.mockRestore();
+    });
+
+    it("returns original template when repo.update returns null", async () => {
+      const fetchMock = vi.spyOn(globalThis, "fetch" as any).mockResolvedValue({
+        ok: true,
+        text: vi.fn().mockResolvedValue("ok"),
+      } as any);
+      repo.update.mockResolvedValueOnce(null);
+
+      const result = await service.exportTemplate(1, 42, "custom");
+
+      expect(result).toEqual(sampleTemplate);
+      fetchMock.mockRestore();
+    });
+  });
+
   // ── unpublishTemplate ──────────────────────────────────────────────────────
   describe("unpublishTemplate", () => {
     it("calls repo.update with isPublished: false", async () => {
@@ -328,11 +402,13 @@ describe("TemplateService", () => {
       expect(repo.update).toHaveBeenCalledWith(1, 42, { isPublished: false });
     });
 
-    it("calls unlinkSync when docx file exists on disk", async () => {
-      fsMock.existsSync.mockReturnValueOnce(true);
+    it("requests exported docx deletion through data-fetching client", async () => {
       repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: false });
       await service.unpublishTemplate(1, 42);
-      expect(fsMock.unlinkSync).toHaveBeenCalled();
+      expect(requestToDataFetchingMock).toHaveBeenCalledWith("/delete-doc", "DELETE", {
+        filename: "Invoice.docx",
+        relative_path: "custom",
+      });
     });
 
     it("returns null when template not found", async () => {
@@ -347,6 +423,41 @@ describe("TemplateService", () => {
       const stats = await service.getTemplateStats(42);
       expect(repo.getStats).toHaveBeenCalledWith(42);
       expect(stats).toEqual({ total: 1, published: 0, draft: 1 });
+    });
+  });
+
+  describe("side effects robustness", () => {
+    it("publishTemplate does not throw when upload returns non-ok", async () => {
+      const fetchMock = vi.spyOn(globalThis, "fetch" as any).mockResolvedValue({
+        ok: false,
+        status: 500,
+        text: vi.fn().mockResolvedValue("boom"),
+      } as any);
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: true });
+
+      await expect(service.publishTemplate(1, 42)).resolves.toEqual(
+        expect.objectContaining({ isPublished: true })
+      );
+      fetchMock.mockRestore();
+    });
+
+    it("deleteTemplate does not throw when requestToDataFetching throws synchronously", async () => {
+      requestToDataFetchingMock.mockImplementationOnce(() => {
+        throw new Error("sync fail");
+      });
+
+      await expect(service.deleteTemplate(1, 42)).resolves.toEqual(sampleTemplate);
+    });
+
+    it("unpublishTemplate does not throw when requestToDataFetching throws synchronously", async () => {
+      requestToDataFetchingMock.mockImplementationOnce(() => {
+        throw new Error("sync fail");
+      });
+      repo.update.mockResolvedValueOnce({ ...sampleTemplate, isPublished: false });
+
+      await expect(service.unpublishTemplate(1, 42)).resolves.toEqual(
+        expect.objectContaining({ isPublished: false })
+      );
     });
   });
 

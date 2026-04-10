@@ -11,6 +11,7 @@ import {
   Plus, Search, MoreVertical, Pencil, Copy, Trash2, Upload,
   FileText, Loader2, LayoutGrid, List,
 } from "lucide-react";
+import { Button } from "../../components/ui/button";
 
 type SortKey = "updated" | "name" | "status";
 
@@ -167,10 +168,12 @@ export default function MyTemplatesPage() {
               >
                 <Upload className="w-4 h-4" /> Import
               </button>
-              <button onClick={() => navigate("/template-builder")}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors">
+              <Button
+                onClick={() => navigate("/template-builder")}
+                className="shrink-0 flex items-center gap-2"
+              >
                 <Plus className="w-4 h-4" /> {t("MyTemplates.actions.new_template")}
-              </button>
+              </Button>
             </div>
           </div>
 

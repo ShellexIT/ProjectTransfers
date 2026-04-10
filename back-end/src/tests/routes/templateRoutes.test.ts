@@ -121,6 +121,16 @@ vi.mock("../../container", () => ({
         });
       }),
 
+      export: vi.fn(async (req: any, res: any) => {
+        if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
+        if (isNaN(parseInt(req.params.id, 10)))
+          return res.status(400).json({ error: "Invalid template ID" });
+        res.status(200).json({
+          message: "Template exported successfully",
+          template: { ...sampleTemplate, isPublished: true },
+        });
+      }),
+
       getStats: vi.fn(async (req: any, res: any) => {
         if (!req.userId) return res.status(401).json({ error: "Unauthorized" });
         res.status(200).json({ total: 3, published: 1, draft: 2 });

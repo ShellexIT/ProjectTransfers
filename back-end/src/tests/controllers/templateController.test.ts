@@ -12,6 +12,7 @@ vi.mock("../../container", () => ({
       duplicateTemplate: vi.fn(),
       publishTemplate: vi.fn(),
       unpublishTemplate: vi.fn(),
+      exportTemplate: vi.fn(),
       getTemplateStats: vi.fn(),
       getPlaceholdersByDocxFilename: vi.fn(),
     },
@@ -83,6 +84,7 @@ describe("TemplateController", () => {
     svc.duplicateTemplate.mockResolvedValue({ ...sampleTemplate, name: "Invoice (copy)" });
     svc.publishTemplate.mockResolvedValue({ ...sampleTemplate, isPublished: true });
     svc.unpublishTemplate.mockResolvedValue({ ...sampleTemplate, isPublished: false });
+    svc.exportTemplate.mockResolvedValue({ ...sampleTemplate, isPublished: true });
     svc.getTemplateStats.mockResolvedValue({ total: 3, published: 1, draft: 2 });
     svc.getPlaceholdersByDocxFilename.mockResolvedValue([validPlaceholder]);
 
@@ -426,6 +428,53 @@ describe("TemplateController", () => {
       const res = makeRes();
       await controller.unpublish(makeReq({ params: { id: "1" } }), res);
       expect(res.status).toHaveBeenCalledWith(400);
+    });
+  });
+
+  // ── export ─────────────────────────────────────────────────────────────────
+  describe("export", () => {
+    it("returns 401 when userId is missing", async () => {
+      const res = makeRes();
+      await controller.export(makeReq({ userId: null, params: { id: "1" }, body: {} }), res);
+      expect(res.status).toHaveBeenCalledWith(401);
+      expect(res.json).toHaveBeenCalledWith({ error: "Unauthorized" });
+    });
+
+    it("returns 400 for non-numeric id", async () => {
+      const res = makeRes();
+      await controller.export(makeReq({ params: { id: "bad" }, body: {} }), res);
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: "Invalid template ID" });
+    });
+
+    it("returns 404 when template not found", async () => {
+      svc.exportTemplate.mockResolvedValueOnce(null);
+      const res = makeRes();
+      await controller.export(makeReq({ params: { id: "999" }, body: {} }), res);
+      expect(res.status).toHaveBeenCalledWith(404);
+      expect(res.json).toHaveBeenCalledWith({ error: "Template not found" });
+    });
+
+    it("passes relativePath to service and returns 200 on success", async () => {
+      const res = makeRes();
+      await controller.export(
+        makeReq({ params: { id: "1" }, body: { relativePath: "team/folder" } }),
+        res
+      );
+      expect(svc.exportTemplate).toHaveBeenCalledWith(1, 42, "team/folder");
+      expect(res.status).toHaveBeenCalledWith(200);
+      expect(res.json).toHaveBeenCalledWith({
+        message: "Template exported successfully",
+        template: expect.objectContaining({ isPublished: true }),
+      });
+    });
+
+    it("returns 400 on service error", async () => {
+      svc.exportTemplate.mockRejectedValueOnce(new Error("export failed"));
+      const res = makeRes();
+      await controller.export(makeReq({ params: { id: "1" }, body: {} }), res);
+      expect(res.status).toHaveBeenCalledWith(400);
+      expect(res.json).toHaveBeenCalledWith({ error: "export failed" });
     });
   });
 

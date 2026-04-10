@@ -43,6 +43,7 @@ const {
     duplicate: vi.fn((req: any, res: any) => res.status(201).json({})),
     publish: vi.fn((req: any, res: any) => res.status(200).json({})),
     unpublish: vi.fn((req: any, res: any) => res.status(200).json({})),
+    export: vi.fn((req: any, res: any) => res.status(200).json({})),
     // Extras — must match every .bind() call in templateRoutes.ts
     getStats: vi.fn((req: any, res: any) => res.status(200).json({})),
     getPlaceholdersByFilename: vi.fn((req: any, res: any) => res.status(200).json({})),

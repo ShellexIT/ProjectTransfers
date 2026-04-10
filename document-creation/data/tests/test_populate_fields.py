@@ -10,6 +10,8 @@ from services.populate_fields import (
     apply_replacement_rules,
     _replace_keep_formatting,
     _scan_table,
+    _apply_docx_replacement_rules,
+    _replace_occurrence_in_paragraph,
 )
 from fastapi import HTTPException
 from docx import Document
@@ -617,3 +619,66 @@ async def test_apply_replacement_rules_non_docx_raises_415():
     with pytest.raises(HTTPException) as excinfo:
         await apply_replacement_rules(upload, [{"from": "a", "to": "${a}", "occurrence": 1}])
     assert excinfo.value.status_code == 415
+
+
+@pytest.mark.asyncio
+async def test_apply_replacement_rules_generic_exception_cleans_tmp_file(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Client Name")
+    tmp_doc = tmp_path / "replacement_rules_error.docx"
+    doc.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "replacement_rules_error.docx")
+    rules = [{"from": "Client Name", "to": "${client_name}", "occurrence": 1}]
+
+    with patch("services.populate_fields._apply_docx_replacement_rules", side_effect=RuntimeError("boom")):
+        with pytest.raises(HTTPException) as excinfo:
+            await apply_replacement_rules(upload, rules)
+
+    assert excinfo.value.status_code == 500
+    assert "Failed to apply replacement rules" in excinfo.value.detail
+
+
+def test_apply_docx_replacement_rules_skips_invalid_rules(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Client Name")
+    tmp_doc = tmp_path / "skip_invalid.docx"
+    doc.save(tmp_doc)
+
+    _apply_docx_replacement_rules(
+        str(tmp_doc),
+        [
+            {"from": "", "to": "${client_name}", "occurrence": 1},
+            {"from": "Client Name", "to": "${client_name}", "occurrence": 0},
+        ],
+    )
+
+    doc2 = Document(tmp_doc)
+    assert doc2.paragraphs[0].text == "Client Name"
+
+
+def test_replace_occurrence_in_paragraph_returns_false_when_not_found():
+    doc = Document()
+    paragraph = doc.add_paragraph("No matching token")
+    replaced = _replace_occurrence_in_paragraph(paragraph, "Client Name", "${client_name}", 1)
+    assert replaced is False
+
+
+def test_apply_docx_replacement_rules_replaces_in_nested_tables(tmp_path):
+    doc = Document()
+    outer = doc.add_table(rows=1, cols=1)
+    nested_cell = outer.cell(0, 0)
+    nested = nested_cell.add_table(rows=1, cols=1)
+    nested.cell(0, 0).text = "Nested Client Name"
+
+    tmp_doc = tmp_path / "nested_table.docx"
+    doc.save(tmp_doc)
+
+    _apply_docx_replacement_rules(
+        str(tmp_doc),
+        [{"from": "Nested Client Name", "to": "Nested ${client_name}", "occurrence": 1}],
+    )
+
+    doc2 = Document(tmp_doc)
+    result = doc2.tables[0].cell(0, 0).tables[0].cell(0, 0).text
+    assert result == "Nested ${client_name}"
