@@ -230,7 +230,7 @@
             "archive": "Archive",
             "delete": "Delete",
             "share": "Share",
-            "actions": "More options",
+            "actions": "Options",
             "badge_archived": "Archived",
             "badge_shared": "Shared with Me",
             "empty_shared": {
@@ -633,6 +633,8 @@
         },
         "actions": {
             "save": "Save",
+            "export": "Export",
+            "update_export": "Update & Export",
             "publish": "Publish",
             "update_publish": "Update & Publish",
             "back": "Back to Templates",
@@ -640,7 +642,9 @@
         },
         "messages": {
             "template_saved": "Template saved!",
+            "template_exported": "Template exported!",
             "template_published": "Template published!",
+            "export_failed": "Export failed",
             "save_failed": "Save failed",
             "loading_template": "Failed to load template",
             "enter_name": "Please enter a template name"
@@ -650,7 +654,9 @@
             "template_name_placeholder": "e.g. Invoice Template",
             "category": "Category",
             "description": "Description",
-            "description_placeholder": "Brief description of this template"
+            "description_placeholder": "Brief description of this template",
+            "target_folder": "Target Folder",
+            "target_folder_placeholder": "custom"
         },
         "categories": {
             "general": "General",
@@ -704,6 +710,8 @@
             "default_value": "Default Value",
             "default_value_optional": "(Optional)",
             "default_value_placeholder": "Pre-fill with this value",
+            "checkbox_yes": "Checked",
+            "checkbox_no": "Unchecked",
             "help_text": "Help Text",
             "help_text_placeholder": "Helpful instructions or examples",
             "cancel": "Cancel",
@@ -723,6 +731,7 @@
             "remove_confirm": "Remove field \"{{label}}\"?",
             "default": "Default:",
             "options": "Options:",
+            "source": "Help text:",
             "help": "Help:",
             "more_options": "+{{count}} more"
         },
@@ -769,6 +778,7 @@
         "stats": {
             "count": "{{count}} template",
             "count_plural": "{{count}} templates",
+            "exported": "{{count}} exported",
             "published": "{{count}} published"
         },
         "actions": {
@@ -779,6 +789,7 @@
             "create_template": "Create Template",
             "edit": "Edit",
             "duplicate": "Duplicate",
+            "export": "Export",
             "publish": "Publish",
             "unpublish": "Unpublish",
             "delete": "Delete"
@@ -786,6 +797,7 @@
         "search_placeholder": "Search templates...",
         "filters": {
             "all": "All",
+            "exported": "Exported",
             "published": "Published",
             "draft": "Draft"
         },
@@ -795,6 +807,7 @@
             "status": "Status"
         },
         "status": {
+            "exported": "Exported",
             "published": "Published",
             "draft": "Draft"
         },
@@ -824,6 +837,7 @@
         },
         "errors": {
             "only_docx": "Only .docx files are supported",
+            "export_failed": "Failed to export template",
             "import_failed": "Failed to import template"
         }
     },
@@ -848,6 +862,7 @@
             "dropdown": "Dropdown"
         },
         "sections": {
+            "saved_templates": "High Fidelity Saved Templates",
             "saved_locked_templates": "Saved Locked Templates",
             "placeholders": "Placeholders"
         },

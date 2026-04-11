@@ -256,7 +256,7 @@
             "share": "Partager",
             "archive": "Archiver",
             "delete": "Supprimer",
-            "actions": "More options",
+            "actions": "Options",
             "badge_archived": "Archivé",
             "badge_shared": "Partagé avec Moi",
             "empty_shared": {
@@ -629,6 +629,8 @@
         },
         "actions": {
             "save": "Enregistrer",
+            "export": "Exporter",
+            "update_export": "Mettre à jour et exporter",
             "publish": "Publier",
             "update_publish": "Mettre à jour et publier",
             "back": "Retour aux modèles",
@@ -636,7 +638,9 @@
         },
         "messages": {
             "template_saved": "Modèle enregistré !",
+            "template_exported": "Modèle exporté !",
             "template_published": "Modèle publié !",
+            "export_failed": "Échec de l'exportation",
             "save_failed": "Échec de l'enregistrement",
             "loading_template": "Échec du chargement du modèle",
             "enter_name": "Veuillez saisir un nom de modèle"
@@ -646,7 +650,9 @@
             "template_name_placeholder": "par ex., Modèle de facture",
             "category": "Catégorie",
             "description": "Description",
-            "description_placeholder": "Brève description de ce modèle"
+            "description_placeholder": "Brève description de ce modèle",
+            "target_folder": "Dossier cible",
+            "target_folder_placeholder": "custom"
         },
         "categories": {
             "general": "Général",
@@ -700,6 +706,8 @@
             "default_value": "Valeur par défaut",
             "default_value_optional": "(Facultatif)",
             "default_value_placeholder": "Pré-remplir avec cette valeur",
+            "checkbox_yes": "Coché",
+            "checkbox_no": "Décoché",
             "help_text": "Texte d'aide",
             "help_text_placeholder": "Instructions utiles ou exemples",
             "cancel": "Annuler",
@@ -719,6 +727,7 @@
             "remove_confirm": "Supprimer le champ \"{{label}}\" ?",
             "default": "Par défaut :",
             "options": "Options :",
+            "source": "Texte d'aide :",
             "help": "Aide :",
             "more_options": "+{{count}} de plus"
         },
@@ -765,6 +774,7 @@
         "stats": {
             "count": "{{count}} modèle",
             "count_plural": "{{count}} modèles",
+            "exported": "{{count}} exporté(s)",
             "published": "{{count}} publié(s)"
         },
         "actions": {
@@ -775,6 +785,7 @@
             "create_template": "Créer un modèle",
             "edit": "Modifier",
             "duplicate": "Dupliquer",
+            "export": "Exporter",
             "publish": "Publier",
             "unpublish": "Dépublier",
             "delete": "Supprimer"
@@ -782,6 +793,7 @@
         "search_placeholder": "Rechercher des modèles...",
         "filters": {
             "all": "Tous",
+            "exported": "Exporté",
             "published": "Publié",
             "draft": "Brouillon"
         },
@@ -791,6 +803,7 @@
             "status": "Statut"
         },
         "status": {
+            "exported": "Exporté",
             "published": "Publié",
             "draft": "Brouillon"
         },
@@ -820,6 +833,7 @@
         },
         "errors": {
             "only_docx": "Seuls les fichiers .docx sont pris en charge",
+            "export_failed": "Échec de l'exportation du modèle",
             "import_failed": "Échec de l'importation du modèle"
         }
     },
@@ -844,6 +858,7 @@
             "dropdown": "Liste"
         },
         "sections": {
+            "saved_templates": "High Fidelity Saved Templates",
             "saved_locked_templates": "Modèles verrouillés enregistrés",
             "placeholders": "Champs"
         },

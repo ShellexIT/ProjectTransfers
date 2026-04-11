@@ -4,13 +4,14 @@ import { useNavigate } from "react-router-dom";
 import { useLanguageContext } from "../../context/LanguageContext";
 import { useToast } from "../../components/ui/Toaster";
 import {
-  getTemplates, deleteTemplate, duplicateTemplate, publishTemplate, unpublishTemplate,
+  getTemplates, deleteTemplate, duplicateTemplate, exportTemplate,
 } from "../../api/templateBuilderApi";
 import type { TemplateData } from "../../api/templateBuilderApi";
 import {
-  Plus, Search, MoreVertical, Pencil, Copy, Trash2, Upload, FileX,
+  Plus, Search, MoreVertical, Pencil, Copy, Trash2, Upload,
   FileText, Loader2, LayoutGrid, List,
 } from "lucide-react";
+import { Button } from "../../components/ui/button";
 
 type SortKey = "updated" | "name" | "status";
 
@@ -52,13 +53,21 @@ export default function MyTemplatesPage() {
   const [templates, setTemplates] = useState<TemplateData[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [filterStatus, setFilterStatus] = useState<"all" | "published" | "draft">("all");
+  const [filterStatus, setFilterStatus] = useState<"all" | "exported" | "draft">("all");
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid");
   const [sortBy, setSortBy] = useState<SortKey>("updated");
   const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [deleting, setDeleting] = useState<number | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { addToast } = useToast();
+
+  const handleEditTemplate = (tpl: TemplateData) => {
+    if (tpl.category === "high_fidelity") {
+      navigate("/template-import-hifi", { state: { templateId: tpl.id } });
+      return;
+    }
+    navigate(`/template-builder?id=${tpl.id}`);
+  };
 
   const handleFileImport = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -86,7 +95,7 @@ export default function MyTemplatesPage() {
       const matchesSearch = tpl.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         (tpl.description || "").toLowerCase().includes(searchQuery.toLowerCase());
       const matchesStatus = filterStatus === "all" ||
-        (filterStatus === "published" && tpl.isPublished) ||
+        (filterStatus === "exported" && tpl.isPublished) ||
         (filterStatus === "draft" && !tpl.isPublished);
       return matchesSearch && matchesStatus;
     });
@@ -124,14 +133,14 @@ export default function MyTemplatesPage() {
     }
   };
 
-  const handleTogglePublish = async (tpl: TemplateData) => {
+  const handleExport = async (tpl: TemplateData) => {
     try {
-      const updated = tpl.isPublished ? await unpublishTemplate(tpl.id) : await publishTemplate(tpl.id);
+      const updated = await exportTemplate(tpl.id, "custom");
       setTemplates((prev) => prev.map((x) => (x.id === tpl.id ? updated : x)));
       setOpenMenuId(null);
     } catch (err) {
-      console.error("Publish/unpublish template failed:", err);
-      addToast(t("MyTemplates.errors.publish_failed") || "Failed to update template status", "error");
+      console.error("Export template failed:", err);
+      addToast(t("MyTemplates.errors.export_failed") || "Failed to export template", "error");
     }
   };
 
@@ -146,11 +155,11 @@ export default function MyTemplatesPage() {
         <div className="px-6 py-5 border-b border-border bg-card">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h1 className="text-xl font-bold text-foreground">{t("MyTemplates.title")}</h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                {templates.length !== 1 ? t("MyTemplates.stats.count_plural", { count: String(templates.length) }) : t("MyTemplates.stats.count", { count: String(templates.length) })} · {t("MyTemplates.stats.published", { count: String(templates.filter((tpl) => tpl.isPublished).length) })}
-              </p>
-            </div>
+                <h1 className="text-xl font-bold text-foreground">{t("MyTemplates.title")}</h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  {templates.length !== 1 ? t("MyTemplates.stats.count_plural", { count: String(templates.length) }) : t("MyTemplates.stats.count", { count: String(templates.length) })} · {t("MyTemplates.stats.exported", { count: String(templates.filter((tpl) => tpl.isPublished).length) })}
+                </p>
+              </div>
             <div className="flex gap-3">
               <input type="file" ref={fileInputRef} className="hidden" accept=".docx" onChange={handleFileImport} />
               <button
@@ -159,10 +168,12 @@ export default function MyTemplatesPage() {
               >
                 <Upload className="w-4 h-4" /> Import
               </button>
-              <button onClick={() => navigate("/template-builder")}
-                className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors">
+              <Button
+                onClick={() => navigate("/template-builder")}
+                className="shrink-0 flex items-center gap-2"
+              >
                 <Plus className="w-4 h-4" /> {t("MyTemplates.actions.new_template")}
-              </button>
+              </Button>
             </div>
           </div>
 
@@ -174,7 +185,7 @@ export default function MyTemplatesPage() {
                 className="w-full pl-9 pr-3 py-2 text-sm rounded-md border border-input bg-background text-foreground focus:outline-none focus:ring-2 focus:ring-ring" />
             </div>
             <div className="flex items-center gap-1 bg-muted rounded-md p-0.5">
-              {(["all", "published", "draft"] as const).map((s) => (
+              {(["all", "exported", "draft"] as const).map((s) => (
                 <button key={s} onClick={() => setFilterStatus(s)}
                   className={`px-3 py-1.5 text-xs font-medium rounded transition-colors capitalize ${
                     filterStatus === s ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"
@@ -269,13 +280,13 @@ export default function MyTemplatesPage() {
                           <>
                             <div className="fixed inset-0 z-10" onClick={() => setOpenMenuId(null)} />
                             <div className="absolute right-0 top-full mt-1 w-44 bg-card rounded-lg shadow-xl border border-border z-20 py-1">
-                              <button onClick={() => { navigate(`/template-builder?id=${tpl.id}`); setOpenMenuId(null); }}
+                              <button onClick={() => { handleEditTemplate(tpl); setOpenMenuId(null); }}
                                 className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"><Pencil className="w-4 h-4" /> {t("MyTemplates.actions.edit")}</button>
                               <button onClick={() => handleDuplicate(tpl.id, tpl.name)}
                                 className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors"><Copy className="w-4 h-4" /> {t("MyTemplates.actions.duplicate")}</button>
-                              <button onClick={() => handleTogglePublish(tpl)}
+                              <button onClick={() => handleExport(tpl)}
                                 className="flex items-center gap-2 w-full px-3 py-2 text-sm text-foreground hover:bg-muted transition-colors">
-                                {tpl.isPublished ? <><FileX className="w-4 h-4" /> {t("MyTemplates.actions.unpublish")}</> : <><Upload className="w-4 h-4" /> {t("MyTemplates.actions.publish")}</>}
+                                <><Upload className="w-4 h-4" /> {t("MyTemplates.actions.export")}</>
                               </button>
                               <div className="h-px bg-border my-1" />
                               <button onClick={() => handleDelete(tpl.id)} disabled={deleting === tpl.id}
@@ -291,7 +302,7 @@ export default function MyTemplatesPage() {
                       <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
                         tpl.isPublished ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                       }`}>
-                        {tpl.isPublished ? t("MyTemplates.status.published") : t("MyTemplates.status.draft")}
+                        {tpl.isPublished ? t("MyTemplates.status.exported") : t("MyTemplates.status.draft")}
                       </span>
                       <span className="px-2 py-0.5 text-[10px] font-medium rounded-full bg-muted text-muted-foreground capitalize">{tpl.category}</span>
                       <span className="text-[10px] text-muted-foreground ml-auto">{formatDate(tpl.updatedAt)}</span>
@@ -331,14 +342,14 @@ export default function MyTemplatesPage() {
                         <span className={`px-2 py-0.5 text-[10px] font-semibold rounded-full ${
                           tpl.isPublished ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground"
                         }`}>
-                          {tpl.isPublished ? t("MyTemplates.status.published") : t("MyTemplates.status.draft")}
+                          {tpl.isPublished ? t("MyTemplates.status.exported") : t("MyTemplates.status.draft")}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-sm text-muted-foreground capitalize">{tpl.category}</td>
                       <td className="px-4 py-3 text-sm text-muted-foreground">{formatDate(tpl.updatedAt)}</td>
                       <td className="px-4 py-3 text-right">
                         <div className="flex items-center justify-end gap-1">
-                          <button onClick={() => navigate(`/template-builder?id=${tpl.id}`)} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title={t("MyTemplates.tooltips.edit")}>
+                          <button onClick={() => handleEditTemplate(tpl)} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title={t("MyTemplates.tooltips.edit")}>
                             <Pencil className="w-3.5 h-3.5" />
                           </button>
                           <button onClick={() => handleDuplicate(tpl.id, tpl.name)} className="p-1.5 rounded hover:bg-muted text-muted-foreground hover:text-foreground transition-colors" title={t("MyTemplates.tooltips.duplicate")}>

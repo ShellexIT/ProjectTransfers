@@ -42,8 +42,10 @@ import logger from "../../utils/logger";
 type PlaceholderEntry = {
   key: string;
   label: string;
-  type: "text" | "number" | "date" | "dropdown";
+  type: "text" | "number" | "date" | "dropdown" | "checkbox" | "textarea";
   required: boolean;
+  defaultValue: string;
+  helpText: string;
   options: string[];
   sourceText?: string;
   sourceOccurrence?: number;
@@ -105,7 +107,15 @@ const tSafe = (
 };
 
 const normalizePlaceholderType = (value: string): PlaceholderEntry["type"] => {
-  if (value === "number" || value === "date" || value === "dropdown") return value;
+  if (
+    value === "number" ||
+    value === "date" ||
+    value === "dropdown" ||
+    value === "checkbox" ||
+    value === "textarea"
+  ) {
+    return value;
+  }
   return "text";
 };
 
@@ -114,26 +124,26 @@ const toTemplatePlaceholder = (entry: PlaceholderEntry): PlaceholderField => ({
   label: entry.label,
   type: entry.type,
   required: entry.required,
-  defaultValue: "",
+  defaultValue: entry.defaultValue || "",
   options: entry.options || [],
-  helpText: JSON.stringify({
-    sourceText: entry.sourceText || "",
-    sourceOccurrence: entry.sourceOccurrence || 1,
-  }),
+  helpText: entry.helpText || "",
 });
 
 const fromTemplatePlaceholder = (entry: PlaceholderField): PlaceholderEntry => {
   let sourceText = "";
   let sourceOccurrence = 1;
+  let helpText = entry.helpText || "";
 
   if (entry.helpText) {
     try {
       const parsed = JSON.parse(entry.helpText) as { sourceText?: string; sourceOccurrence?: number };
-      sourceText = parsed.sourceText || "";
-      sourceOccurrence = parsed.sourceOccurrence || 1;
+      if (typeof parsed === "object" && parsed !== null && ("sourceText" in parsed || "sourceOccurrence" in parsed)) {
+        sourceText = parsed.sourceText || "";
+        sourceOccurrence = parsed.sourceOccurrence || 1;
+        helpText = "";
+      }
     } catch {
-      sourceText = entry.helpText;
-      sourceOccurrence = 1;
+      // Keep plain-text help text as-is.
     }
   }
 
@@ -142,10 +152,43 @@ const fromTemplatePlaceholder = (entry: PlaceholderField): PlaceholderEntry => {
     label: entry.label || formatLabel(entry.key),
     type: normalizePlaceholderType(entry.type),
     required: entry.required ?? false,
+    defaultValue: entry.defaultValue || "",
+    helpText,
     options: entry.options || [],
     sourceText: sourceText || undefined,
     sourceOccurrence,
   };
+};
+
+const extractSourceBindingsFromContent = (contentJson: any): Map<string, { sourceText?: string; sourceOccurrence?: number }> => {
+  const bindings = new Map<string, { sourceText?: string; sourceOccurrence?: number }>();
+
+  const walk = (node: any) => {
+    if (!node || typeof node !== "object") return;
+
+    if (node.type === "placeholder" && node.attrs?.key) {
+      const key = String(node.attrs.key);
+      const sourceText = typeof node.attrs.sourceText === "string" ? node.attrs.sourceText : undefined;
+      const sourceOccurrenceRaw = node.attrs.sourceOccurrence;
+      const sourceOccurrence =
+        typeof sourceOccurrenceRaw === "number"
+          ? sourceOccurrenceRaw
+          : typeof sourceOccurrenceRaw === "string" && Number.parseInt(sourceOccurrenceRaw, 10) > 0
+            ? Number.parseInt(sourceOccurrenceRaw, 10)
+            : undefined;
+
+      if (sourceText || sourceOccurrence) {
+        bindings.set(key, { sourceText, sourceOccurrence });
+      }
+    }
+
+    if (Array.isArray(node.content)) {
+      node.content.forEach(walk);
+    }
+  };
+
+  walk(contentJson);
+  return bindings;
 };
 
 const extractHighFidelityStorage = (contentJson: any, fallbackName: string): HighFidelityStorage | null => {
@@ -173,12 +216,11 @@ const buildHighFidelityContentJson = (storage: HighFidelityStorage, placeholders
           label: entry.label,
           fieldType: entry.type,
           required: entry.required,
-          defaultValue: "",
+          defaultValue: entry.defaultValue || "",
           options: entry.options || [],
-          helpText: JSON.stringify({
-            sourceText: entry.sourceText || "",
-            sourceOccurrence: entry.sourceOccurrence || 1,
-          }),
+          helpText: entry.helpText || "",
+          sourceText: entry.sourceText || "",
+          sourceOccurrence: entry.sourceOccurrence || 1,
         },
       },
     ],
@@ -202,11 +244,22 @@ const mapTemplateToHighFidelityTemplate = (template: TemplateData): HighFidelity
   const storage = extractHighFidelityStorage(template.contentJson, `${template.name}.docx`);
   if (!storage) return null;
 
+  const sourceBindings = extractSourceBindingsFromContent(template.contentJson);
+
   return {
     id: template.id,
     name: template.name,
     originalFilename: storage.originalFilename,
-    placeholders: (template.placeholders || []).map(fromTemplatePlaceholder),
+    placeholders: (template.placeholders || []).map((entry) => {
+      const mapped = fromTemplatePlaceholder(entry);
+      const binding = sourceBindings.get(mapped.key);
+      if (!binding) return mapped;
+      return {
+        ...mapped,
+        sourceText: binding.sourceText || mapped.sourceText,
+        sourceOccurrence: binding.sourceOccurrence || mapped.sourceOccurrence,
+      };
+    }),
     storage,
     createdAt: template.createdAt,
     updatedAt: template.updatedAt,
@@ -294,6 +347,7 @@ export default function HighFidelityImportPage() {
   const { addToast } = useToast();
   const confirm = useConfirm();
   const initialFile = (location.state as { importFile?: File } | null)?.importFile ?? null;
+  const initialTemplateId = (location.state as { templateId?: number } | null)?.templateId ?? null;
 
   /* ---- State ---- */
   const [sourceFile, setSourceFile] = useState<File | null>(initialFile);
@@ -323,6 +377,7 @@ export default function HighFidelityImportPage() {
   const previewContainerRef = useRef<HTMLDivElement>(null);
   const skipExtractRef = useRef(false);
   const renderPlaceholdersOverrideRef = useRef<PlaceholderEntry[] | null>(null);
+  const autoRefreshTimeoutRef = useRef<ReturnType<typeof globalThis.setTimeout> | null>(null);
 
   /* ---- Derived ---- */
 
@@ -336,14 +391,9 @@ export default function HighFidelityImportPage() {
       label: entry.label,
       fieldType: entry.type,
       required: entry.required,
-      defaultValue: "",
+      defaultValue: entry.defaultValue || "",
       options: entry.options,
-      helpText: entry.sourceText
-        ? JSON.stringify({
-            sourceText: entry.sourceText,
-            sourceOccurrence: entry.sourceOccurrence || 1,
-          })
-        : "",
+      helpText: entry.helpText || "",
       chipColor: "#000000",
     };
   }, [editingPlaceholderKey, placeholders]);
@@ -358,12 +408,7 @@ export default function HighFidelityImportPage() {
       required: false,
       defaultValue: "",
       options: [],
-      helpText: selected
-        ? JSON.stringify({
-            sourceText: selected,
-            sourceOccurrence: selectedOccurrence,
-          })
-        : "",
+      helpText: "",
       chipColor: "#000000",
     };
   }, [selectedText, selectedOccurrence]);
@@ -385,6 +430,8 @@ export default function HighFidelityImportPage() {
     label: formatLabel(key),
     type: "text",
     required: false,
+    defaultValue: "",
+    helpText: "",
     options: [],
     sourceOccurrence: 1,
   });
@@ -406,6 +453,8 @@ export default function HighFidelityImportPage() {
           label: saved.label || entry.label,
           type: saved.type || "text",
           required: saved.required ?? false,
+          defaultValue: saved.defaultValue || "",
+          helpText: saved.helpText || "",
           options: saved.options || [],
           sourceOccurrence: saved.sourceOccurrence || entry.sourceOccurrence || 1,
         };
@@ -437,9 +486,23 @@ export default function HighFidelityImportPage() {
       let count = 0;
       let searchStart = 0;
       let matchStart = -1;
+
+      const isAlreadyWrappedPlaceholder = (index: number): boolean => {
+        if (index < 2) return false;
+        const hasPrefix = fullText.slice(index - 2, index) === "${";
+        const hasSuffix = fullText[index + target.length] === "}";
+        return hasPrefix && hasSuffix;
+      };
+
       while (count < nth) {
         const idx = fullText.indexOf(target, searchStart);
         if (idx === -1) return false;
+
+        if (isAlreadyWrappedPlaceholder(idx)) {
+          searchStart = idx + target.length;
+          continue;
+        }
+
         count += 1;
         if (count === nth) {
           matchStart = idx;
@@ -525,7 +588,11 @@ export default function HighFidelityImportPage() {
 
   /* ---- Render ---- */
 
-  const renderBlob = async (blob: Blob, placeholderOverrides?: PlaceholderEntry[]) => {
+  const renderBlob = async (
+    blob: Blob,
+    placeholderOverrides?: PlaceholderEntry[],
+    options?: { applyBindings?: boolean },
+  ) => {
     if (!previewContainerRef.current) return;
 
     setRendering(true);
@@ -535,7 +602,10 @@ export default function HighFidelityImportPage() {
         className: "preview-docx",
         inWrapper: false,
       });
-      applyVirtualTextBindings(previewContainerRef.current, placeholderOverrides || placeholders);
+      const shouldApplyBindings = options?.applyBindings ?? true;
+      if (shouldApplyBindings) {
+        applyVirtualTextBindings(previewContainerRef.current, placeholderOverrides || placeholders);
+      }
     } finally {
       setRendering(false);
     }
@@ -657,6 +727,12 @@ export default function HighFidelityImportPage() {
   useEffect(() => {
     void loadSavedTemplates();
   }, []);
+
+  useEffect(() => {
+    if (!initialTemplateId) return;
+    void loadSavedTemplate(initialTemplateId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialTemplateId]);
 
   useEffect(() => {
     if (!sourceFile) return;
@@ -922,18 +998,6 @@ export default function HighFidelityImportPage() {
       if (editingPlaceholderKey) {
         const next = prev.map((item) => {
           if (item.key !== editingPlaceholderKey) return item;
-          let sourceText = item.sourceText;
-          let sourceOccurrence = item.sourceOccurrence || 1;
-
-          if (config.helpText) {
-            try {
-              const parsed = JSON.parse(config.helpText) as { sourceText?: string; sourceOccurrence?: number };
-              sourceText = parsed.sourceText || sourceText;
-              sourceOccurrence = parsed.sourceOccurrence || sourceOccurrence;
-            } catch {
-              // keep existing source metadata when helpText is not JSON
-            }
-          }
 
           return {
             ...item,
@@ -941,9 +1005,11 @@ export default function HighFidelityImportPage() {
             label: config.label,
             type: normalizePlaceholderType(config.fieldType),
             required: config.required,
+            defaultValue: config.defaultValue || "",
+            helpText: config.helpText || "",
             options: config.options || [],
-            sourceText,
-            sourceOccurrence,
+            sourceText: item.sourceText,
+            sourceOccurrence: item.sourceOccurrence || 1,
           };
         });
 
@@ -960,6 +1026,8 @@ export default function HighFidelityImportPage() {
         label: config.label,
         type: normalizePlaceholderType(config.fieldType),
         required: config.required,
+        defaultValue: config.defaultValue || "",
+        helpText: config.helpText || "",
         options: config.options || [],
         sourceText: selected,
         sourceOccurrence: selectedOccurrence,
@@ -996,19 +1064,37 @@ export default function HighFidelityImportPage() {
         occurrence: p.sourceOccurrence || 1,
       }));
 
-  const refreshPreviewWithValues = async () => {
+  const refreshPreviewWithValues = useCallback(async (opts?: {
+    showSuccessToast?: boolean;
+    showAuthToast?: boolean;
+    showValidationToast?: boolean;
+    setPreviewError?: boolean;
+  }) => {
+    const {
+      showSuccessToast = true,
+      showAuthToast = true,
+      showValidationToast = true,
+      setPreviewError = true,
+    } = opts || {};
+
     if (!sourceFile || !user?.id) {
-      addToast(tSafe(t, "HighFidelityImport.errors.sign_in_preview", "Sign in to preview"), "warning");
-      return;
+      if (showAuthToast) {
+        addToast(tSafe(t, "HighFidelityImport.errors.sign_in_preview", "Sign in to preview"), "warning");
+      }
+      return false;
     }
 
     const validationError = validatePlaceholders();
     if (validationError) {
-      addToast(validationError, "warning");
-      return;
+      if (showValidationToast) {
+        addToast(validationError, "warning");
+      }
+      return false;
     }
 
-    setError(null);
+    if (setPreviewError) {
+      setError(null);
+    }
 
     try {
       const replacementRules = buildReplacementRules();
@@ -1022,12 +1108,54 @@ export default function HighFidelityImportPage() {
         previewOnly: true,
       });
 
-      await renderBlob(blob);
-      addToast(tSafe(t, "HighFidelityImport.toast.preview_refreshed", "Preview refreshed"), "success");
+      await renderBlob(blob, undefined, { applyBindings: false });
+      if (showSuccessToast) {
+        addToast(tSafe(t, "HighFidelityImport.toast.preview_refreshed", "Preview refreshed"), "success");
+      }
+      return true;
     } catch (err) {
       logger.error("Failed to generate high-fidelity preview", err instanceof Error ? err : new Error(String(err)));
-      addToast(tSafe(t, "HighFidelityImport.toast.preview_failed", "Preview generation failed"), "error");
+      if (setPreviewError) {
+        setError(tSafe(t, "HighFidelityImport.errors.preview_failed", "Could not generate preview with placeholder values."));
+      }
+      if (showValidationToast) {
+        addToast(tSafe(t, "HighFidelityImport.toast.preview_failed", "Preview generation failed"), "error");
+      }
+      return false;
     }
+  }, [addToast, sourceFile, t, user?.id, placeholders]);
+
+  useEffect(() => {
+    if (!sourceFile || extracting || rendering) return;
+
+    if (autoRefreshTimeoutRef.current) {
+      globalThis.clearTimeout(autoRefreshTimeoutRef.current);
+    }
+
+    autoRefreshTimeoutRef.current = globalThis.setTimeout(() => {
+      autoRefreshTimeoutRef.current = null;
+      void refreshPreviewWithValues({
+        showSuccessToast: false,
+        showAuthToast: false,
+        showValidationToast: false,
+        setPreviewError: false,
+      });
+    }, 700);
+
+    return () => {
+      if (autoRefreshTimeoutRef.current) {
+        globalThis.clearTimeout(autoRefreshTimeoutRef.current);
+        autoRefreshTimeoutRef.current = null;
+      }
+    };
+  }, [sourceFile, placeholders, extracting, refreshPreviewWithValues]);
+
+  const handleManualRefreshPreview = () => {
+    if (autoRefreshTimeoutRef.current) {
+      globalThis.clearTimeout(autoRefreshTimeoutRef.current);
+      autoRefreshTimeoutRef.current = null;
+    }
+    void refreshPreviewWithValues();
   };
 
   const generateUpdatedBlob = async (): Promise<Blob | null> => {
@@ -1198,17 +1326,7 @@ export default function HighFidelityImportPage() {
                 className="inline-flex items-center gap-2 px-2.5 lg:px-3 py-2 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               >
                 {savingTemplate ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-                <span className="hidden lg:inline">{activeTemplateId ? tSafe(t, "HighFidelityImport.actions.update_locked", "Save") : tSafe(t, "HighFidelityImport.actions.save_locked", "Save")}</span>
-              </button>
-
-              <button
-                onClick={refreshPreviewWithValues}
-                disabled={!sourceFile || rendering || extracting}
-                title={tSafe(t, "HighFidelityImport.actions.refresh_preview", "Refresh preview")}
-                className="inline-flex items-center gap-2 px-2.5 lg:px-3 py-2 text-sm font-medium rounded-md bg-secondary text-secondary-foreground hover:bg-secondary/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              >
-                {rendering ? <Loader2 className="w-4 h-4 animate-spin" /> : <FileText className="w-4 h-4" />}
-                <span className="hidden lg:inline">{tSafe(t, "HighFidelityImport.actions.refresh_preview", "Refresh preview")}</span>
+                <span className="hidden lg:inline">{tSafe(t, "HighFidelityImport.actions.save_template", "Save template")}</span>
               </button>
 
               {/* Actions dropdown */}
@@ -1229,6 +1347,17 @@ export default function HighFidelityImportPage() {
                       aria-hidden="true"
                     />
                     <div className="absolute right-0 top-full mt-2 z-20 w-[320px] rounded-xl border border-border bg-card shadow-xl p-3 space-y-1 animate-in fade-in zoom-in-95 duration-150">
+                      <button
+                        onClick={() => { handleManualRefreshPreview(); setShowActionsMenu(false); }}
+                        disabled={!sourceFile || rendering || extracting}
+                        className="flex items-center gap-3 w-full px-3 py-2.5 text-sm font-medium rounded-lg hover:bg-muted transition-colors disabled:opacity-50 text-left"
+                      >
+                        {rendering ? <Loader2 className="w-4 h-4 animate-spin flex-shrink-0" /> : <FileText className="w-4 h-4 flex-shrink-0" />}
+                        <div className="min-w-0">
+                          <div className="truncate">{tSafe(t, "HighFidelityImport.actions.refresh_preview", "Refresh preview")}</div>
+                          <div className="text-xs text-muted-foreground truncate">{tSafe(t, "HighFidelityImport.actions.refresh_preview_desc", "Regenerate the preview with current placeholders")}</div>
+                        </div>
+                      </button>
                       <button
                         onClick={() => { downloadUpdatedTemplate(); setShowActionsMenu(false); }}
                         disabled={!sourceFile || downloadingUpdated}
@@ -1375,7 +1504,7 @@ export default function HighFidelityImportPage() {
               </p>
               <button
                 onClick={openCreatePlaceholderDialog}
-                disabled={!selectedText}
+                disabled={!selectedText || dialogOpen}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md border border-border bg-card text-foreground hover:bg-muted disabled:opacity-40 transition-colors flex-shrink-0"
               >
                 <ScanSearch className="w-3.5 h-3.5" />
@@ -1403,6 +1532,7 @@ export default function HighFidelityImportPage() {
               <SelectionToolbar
                 selectedText={selectedText}
                 containerRef={previewContainerRef}
+                isBlocked={dialogOpen}
                 onCreateField={openCreatePlaceholderDialog}
                 onClearSelection={dismissSelection}
               />
@@ -1450,18 +1580,9 @@ export default function HighFidelityImportPage() {
                     type: item.type,
                     fieldType: item.type,
                     required: item.required,
-                    defaultValue: "",
+                    defaultValue: item.defaultValue,
                     options: item.options || [],
-                    // Guard against displaying raw JSON to end users
-                    helpText: (() => {
-                      const raw = item.sourceText || "";
-                      try {
-                        JSON.parse(raw);
-                        return "";
-                      } catch {
-                        return raw;
-                      }
-                    })(),
+                    helpText: item.helpText || "",
                   }))}
                   onEdit={handleEditPlaceholder}
                   onRemove={handleRemovePlaceholder}

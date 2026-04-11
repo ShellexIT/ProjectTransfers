@@ -5,7 +5,14 @@ from unittest.mock import patch
 # # Ensure the 'data' directory is on the import path so imports in the service/router work
 # sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "data")))
 
-from services.populate_fields import populate_fields, _replace_keep_formatting, _scan_table
+from services.populate_fields import (
+    populate_fields,
+    apply_replacement_rules,
+    _replace_keep_formatting,
+    _scan_table,
+    _apply_docx_replacement_rules,
+    _replace_occurrence_in_paragraph,
+)
 from fastapi import HTTPException
 from docx import Document
 import csv
@@ -554,3 +561,124 @@ async def test_populate_fields_replaces_in_header_and_footer(tmp_path):
 
     # Cleanup
     os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_apply_replacement_rules_replaces_nth_occurrence(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Client Name appears once")
+    doc.add_paragraph("Client Name appears twice")
+    tmp_doc = tmp_path / "replacement_rules_nth.docx"
+    doc.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "replacement_rules_nth.docx")
+    replacement_rules = [
+        {"from": "Client Name", "to": "${client_name}", "occurrence": 2}
+    ]
+
+    result = await apply_replacement_rules(upload, replacement_rules)
+    tmp_file = next(iter(result))
+
+    doc2 = Document(tmp_file)
+    texts = [p.text for p in doc2.paragraphs]
+    assert texts[0] == "Client Name appears once"
+    assert texts[1] == "${client_name} appears twice"
+
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_apply_replacement_rules_replaces_in_header_and_footer(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Body untouched")
+    section = doc.sections[0]
+    section.header.paragraphs[0].text = "Header Client Name"
+    section.footer.paragraphs[0].text = "Footer Client Name"
+    tmp_doc = tmp_path / "replacement_rules_header_footer.docx"
+    doc.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "replacement_rules_header_footer.docx")
+    replacement_rules = [
+        {"from": "Header Client Name", "to": "Header ${client_name}", "occurrence": 1},
+        {"from": "Footer Client Name", "to": "Footer ${client_name}", "occurrence": 1},
+    ]
+
+    result = await apply_replacement_rules(upload, replacement_rules)
+    tmp_file = next(iter(result))
+
+    doc2 = Document(tmp_file)
+    assert "${client_name}" in doc2.sections[0].header.paragraphs[0].text
+    assert "${client_name}" in doc2.sections[0].footer.paragraphs[0].text
+
+    os.remove(tmp_file)
+
+
+@pytest.mark.asyncio
+async def test_apply_replacement_rules_non_docx_raises_415():
+    upload = DummyUploadFile(b"a,b\n1,2", "table.csv")
+    with pytest.raises(HTTPException) as excinfo:
+        await apply_replacement_rules(upload, [{"from": "a", "to": "${a}", "occurrence": 1}])
+    assert excinfo.value.status_code == 415
+
+
+@pytest.mark.asyncio
+async def test_apply_replacement_rules_generic_exception_cleans_tmp_file(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Client Name")
+    tmp_doc = tmp_path / "replacement_rules_error.docx"
+    doc.save(tmp_doc)
+
+    upload = DummyUploadFile(tmp_doc.read_bytes(), "replacement_rules_error.docx")
+    rules = [{"from": "Client Name", "to": "${client_name}", "occurrence": 1}]
+
+    with patch("services.populate_fields._apply_docx_replacement_rules", side_effect=RuntimeError("boom")):
+        with pytest.raises(HTTPException) as excinfo:
+            await apply_replacement_rules(upload, rules)
+
+    assert excinfo.value.status_code == 500
+    assert "Failed to apply replacement rules" in excinfo.value.detail
+
+
+def test_apply_docx_replacement_rules_skips_invalid_rules(tmp_path):
+    doc = Document()
+    doc.add_paragraph("Client Name")
+    tmp_doc = tmp_path / "skip_invalid.docx"
+    doc.save(tmp_doc)
+
+    _apply_docx_replacement_rules(
+        str(tmp_doc),
+        [
+            {"from": "", "to": "${client_name}", "occurrence": 1},
+            {"from": "Client Name", "to": "${client_name}", "occurrence": 0},
+        ],
+    )
+
+    doc2 = Document(tmp_doc)
+    assert doc2.paragraphs[0].text == "Client Name"
+
+
+def test_replace_occurrence_in_paragraph_returns_false_when_not_found():
+    doc = Document()
+    paragraph = doc.add_paragraph("No matching token")
+    replaced = _replace_occurrence_in_paragraph(paragraph, "Client Name", "${client_name}", 1)
+    assert replaced is False
+
+
+def test_apply_docx_replacement_rules_replaces_in_nested_tables(tmp_path):
+    doc = Document()
+    outer = doc.add_table(rows=1, cols=1)
+    nested_cell = outer.cell(0, 0)
+    nested = nested_cell.add_table(rows=1, cols=1)
+    nested.cell(0, 0).text = "Nested Client Name"
+
+    tmp_doc = tmp_path / "nested_table.docx"
+    doc.save(tmp_doc)
+
+    _apply_docx_replacement_rules(
+        str(tmp_doc),
+        [{"from": "Nested Client Name", "to": "Nested ${client_name}", "occurrence": 1}],
+    )
+
+    doc2 = Document(tmp_doc)
+    result = doc2.tables[0].cell(0, 0).tables[0].cell(0, 0).text
+    assert result == "Nested ${client_name}"

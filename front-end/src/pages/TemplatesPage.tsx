@@ -208,7 +208,7 @@ function BreadcrumbRow({
           />
         )}
       </TableCell>
-      <TableCell colSpan={7} className="font-medium text-sm">
+      <TableCell colSpan={6} className="font-medium text-sm">
         {currentPath.length > 0 && (
           <button
             onClick={onNavigateUp}
@@ -252,7 +252,7 @@ function FolderRow({
       onKeyDown={handleKeyDown}
     >
       <TableCell />
-      <TableCell colSpan={7}>
+      <TableCell colSpan={6}>
         <div className="flex items-center gap-2 pl-2">
           <FolderOpen
             size={15}
@@ -325,7 +325,6 @@ function FileRow({
   onDownload,
   onDelete,
   onSelect,
-  t,
 }: {
   row: SourceDocument;
   isFav: boolean;
@@ -337,7 +336,6 @@ function FileRow({
   onDownload: (_template: SourceDocument, _e: React.MouseEvent) => void;
   onDelete: (_template: SourceDocument) => void;
   onSelect: (_id: string) => void;
-  t: (_key: string) => string;
 }) {
   const isThisDownloading = isDownloading.has(row.id);
   const isThisDeleting = isDeleting === row.id;
@@ -380,14 +378,6 @@ function FileRow({
       <TableCell className="text-sm text-muted-foreground">
         {formatLastOpenedDate(row.lastModified)}
       </TableCell>
-      <TableCell className="text-sm text-muted-foreground">
-        {row.language === "english"
-          ? t("TemplatesPage.table.language_english")
-          : row.language === "french"
-          ? t("TemplatesPage.table.language_french")
-          : row.language}
-      </TableCell>
-
       <TableCell>
         <div className="flex gap-1 justify-center items-center">
           <button
@@ -449,7 +439,7 @@ function EmptyState({
 }) {
   return (
     <TableRow className="pointer-events-none hover:bg-transparent border-none">
-      <TableCell colSpan={8}>
+      <TableCell colSpan={7}>
         <div className="flex flex-col items-center justify-center py-20 gap-3">
           <div className="text-muted-foreground/30">{icon}</div>
           <p className="font-semibold text-foreground text-sm">{title}</p>
@@ -831,7 +821,7 @@ export default function TemplatePage() {
           key="loading"
           className="pointer-events-none hover:bg-transparent border-none"
         >
-          <TableCell colSpan={8} className="py-16">
+          <TableCell colSpan={7} className="py-16">
             <div className="flex flex-col items-center gap-3 text-muted-foreground">
               <Loader2 className="w-7 h-7 animate-spin text-[color:var(--tab-highlight)]" />
               <span className="text-sm">Loading templates…</span>
@@ -927,7 +917,6 @@ export default function TemplatePage() {
           onDownload={handleDownloadTemplate}
           onDelete={handleDeleteTemplate}
           onSelect={handleTemplateSelect}
-          t={t}
         />
       )
     );
@@ -1104,9 +1093,6 @@ export default function TemplatePage() {
                   </TableHead>
                   <TableHead className="bg-muted/40 text-muted-foreground text-xs font-semibold uppercase tracking-wide w-[150px]">
                     {t("TemplatesPage.table.last_modified") || "Last Modified"}
-                  </TableHead>
-                  <TableHead className="bg-muted/40 text-muted-foreground text-xs font-semibold uppercase tracking-wide w-[110px]">
-                    {t("TemplatesPage.table.language") || "Language"}
                   </TableHead>
                   <TableHead className="bg-muted/40 text-muted-foreground text-xs font-semibold uppercase tracking-wide w-[100px] text-center">
                     {t("TemplatesPage.table.actions") || "Actions"}

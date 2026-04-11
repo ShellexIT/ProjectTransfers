@@ -17,6 +17,8 @@ from xlutils.copy import copy
 
 from log.monitoring import write_log
 
+DOCX_EXT = '.docx'
+
 # In here we will populate the fields in the document
 # using the Spire.Doc library and the data dictionary,
 # then return the modified document
@@ -29,7 +31,7 @@ async def populate_fields(document_content: UploadFile, data: dict):
     write_log("INFO", f"Started to populate fields in document '{getattr(document_content, 'filename', 'unknown')}' with data '{data}'.")
 
     try:
-        ext = os.path.splitext(document_content.filename)[1].lower() if getattr(document_content, 'filename', None) else '.docx'
+        ext = os.path.splitext(document_content.filename)[1].lower() if getattr(document_content, 'filename', None) else DOCX_EXT
         async with aiofiles.tempfile.NamedTemporaryFile(mode="wb", delete=False, suffix=ext) as f:
             await f.write(contents)
             tmp_path = f.name
@@ -53,6 +55,156 @@ async def populate_fields(document_content: UploadFile, data: dict):
             os.remove(tmp_path)
         write_log("ERROR", f"Failed to load/process document: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Failed to load document: {str(e)}")
+
+
+async def apply_replacement_rules(document_content: UploadFile, replacement_rules: list[dict]):
+    contents = await document_content.read()
+    write_log("INFO", f"Started applying replacement rules for document '{getattr(document_content, 'filename', 'unknown')}'.")
+
+    try:
+        ext = os.path.splitext(document_content.filename)[1].lower() if getattr(document_content, 'filename', None) else DOCX_EXT
+        if ext != DOCX_EXT:
+            raise HTTPException(status_code=415, detail="Replacement rules are only supported for .docx files")
+
+        async with aiofiles.tempfile.NamedTemporaryFile(mode="wb", delete=False, suffix=ext) as f:
+            await f.write(contents)
+            tmp_path = f.name
+
+        _apply_docx_replacement_rules(tmp_path, replacement_rules)
+        write_log("INFO", "Replacement rules applied successfully.")
+        return {tmp_path}
+    except HTTPException:
+        if 'tmp_path' in locals() and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        raise
+    except Exception as e:
+        if 'tmp_path' in locals() and os.path.exists(tmp_path):
+            os.remove(tmp_path)
+        write_log("ERROR", f"Failed to apply replacement rules: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Failed to apply replacement rules: {str(e)}")
+
+
+def _replace_occurrence_in_paragraph(paragraph, target_text, replacement_text, occurrence):
+    if not target_text or occurrence < 1:
+        return False
+
+    full_text = paragraph.text
+    if not full_text or target_text not in full_text:
+        return False
+
+    count = 0
+    search_start = 0
+    match_start = -1
+    while count < occurrence:
+        idx = full_text.find(target_text, search_start)
+        if idx == -1:
+            return False
+        count += 1
+        if count == occurrence:
+            match_start = idx
+            break
+        search_start = idx + len(target_text)
+
+    if match_start == -1:
+        return False
+
+    runs = paragraph.runs
+    if not runs:
+        return False
+
+    char_positions = []
+    for run_idx, run in enumerate(runs):
+        for char_idx in range(len(run.text)):
+            char_positions.append((run_idx, char_idx))
+
+    match_end = match_start + len(target_text)
+    if match_end > len(char_positions):
+        return False
+
+    start_run_idx, start_char_idx = char_positions[match_start]
+    end_run_idx, end_char_idx = char_positions[match_end - 1]
+
+    if start_run_idx == end_run_idx:
+        run = runs[start_run_idx]
+        run.text = run.text[:start_char_idx] + replacement_text + run.text[end_char_idx + 1:]
+        return True
+
+    first_run = runs[start_run_idx]
+    text_before = first_run.text[:start_char_idx]
+    first_run.text = text_before + replacement_text
+
+    for mid_idx in range(start_run_idx + 1, end_run_idx):
+        runs[mid_idx].text = ""
+
+    last_run = runs[end_run_idx]
+    text_after = last_run.text[end_char_idx + 1:]
+    last_run.text = text_after
+    return True
+
+
+def _iter_table_paragraphs(table):
+    for row in table.rows:
+        for cell in row.cells:
+            for paragraph in cell.paragraphs:
+                yield paragraph
+            for nested in cell.tables:
+                yield from _iter_table_paragraphs(nested)
+
+
+def _iter_container_paragraphs(container):
+    for paragraph in getattr(container, 'paragraphs', []):
+        yield paragraph
+    for table in getattr(container, 'tables', []):
+        yield from _iter_table_paragraphs(table)
+
+
+def _iter_document_paragraphs(doc):
+    yield from _iter_container_paragraphs(doc)
+    for section in doc.sections:
+        yield from _iter_container_paragraphs(section.header)
+        yield from _iter_container_paragraphs(section.footer)
+
+
+def _replace_nth_in_paragraphs(paragraphs, target_text, replacement_text, occurrence):
+    remaining = occurrence
+    for paragraph in paragraphs:
+        paragraph_text = paragraph.text or ""
+        occurrences_in_paragraph = paragraph_text.count(target_text)
+        if occurrences_in_paragraph == 0:
+            continue
+
+        if remaining > occurrences_in_paragraph:
+            remaining -= occurrences_in_paragraph
+            continue
+
+        return _replace_occurrence_in_paragraph(paragraph, target_text, replacement_text, remaining)
+
+    return False
+
+
+def _apply_docx_replacement_rules(tmp_path, replacement_rules):
+    doc = Document(tmp_path)
+
+    for rule in replacement_rules:
+        target_text = str(rule.get("from", ""))
+        replacement_text = str(rule.get("to", ""))
+        occurrence = int(rule.get("occurrence", 1))
+        if not target_text or occurrence < 1:
+            continue
+
+        replaced = _replace_nth_in_paragraphs(
+            _iter_document_paragraphs(doc),
+            target_text,
+            replacement_text,
+            occurrence,
+        )
+
+        write_log(
+            "INFO",
+            f"Replacement rule {'applied' if replaced else 'not applied'}: from='{target_text}', to='{replacement_text}', occurrence={occurrence}"
+        )
+
+    doc.save(tmp_path)
 
 def _populate_csv(tmp_path, data):
     write_log("INFO", "Processing as CSV.")
@@ -161,80 +313,93 @@ def _replace_keep_formatting(paragraph, placeholder_code, value):
     runs = paragraph.runs
     if not runs:
         return
-    
-    # First, try simple replacement if placeholder is entirely within one run
+
+    if _replace_placeholder_if_single_run(runs, placeholder_code, value):
+        return
+
+    char_positions = _build_char_positions(runs)
+    span = _find_placeholder_span(paragraph.text, placeholder_code, char_positions)
+    if not span:
+        return
+
+    start_run_idx, start_char_idx, end_run_idx, end_char_idx = span
+    print(f"Placeholder spans runs {start_run_idx} to {end_run_idx}")
+
+    if start_run_idx == end_run_idx:
+        _replace_placeholder_single_span_run(
+            runs,
+            start_run_idx,
+            start_char_idx,
+            end_char_idx,
+            value,
+        )
+        return
+
+    _replace_placeholder_across_runs(
+        runs,
+        start_run_idx,
+        start_char_idx,
+        end_run_idx,
+        end_char_idx,
+        value,
+    )
+
+
+def _replace_placeholder_if_single_run(runs, placeholder_code, value):
     for run in runs:
         if placeholder_code in run.text:
             print(f"Simple replacement in run: '{run.text}'")
             run.text = run.text.replace(placeholder_code, value)
-            return
-    
-    # If we get here, the placeholder is split across multiple runs
-    # We need to find and replace it carefully
-    
-    # Build the full text and track character positions to runs
-    char_positions = []  # List of (run_index, char_index_in_run)
+            return True
+    return False
+
+
+def _build_char_positions(runs):
+    char_positions = []
     for run_idx, run in enumerate(runs):
         for char_idx in range(len(run.text)):
             char_positions.append((run_idx, char_idx))
-    
-    full_text = paragraph.text
-    
-    # Find where the placeholder starts in the full text
+    return char_positions
+
+
+def _find_placeholder_span(full_text, placeholder_code, char_positions):
     placeholder_start = full_text.find(placeholder_code)
     if placeholder_start == -1:
-        return
-    
+        return None
+
     placeholder_end = placeholder_start + len(placeholder_code)
-    
-    # Safety check
     if placeholder_end > len(char_positions):
-        print(f"Warning: Placeholder extends beyond tracked positions")
-        return
-    
-    # Get the run info for start and end of placeholder
+        print("Warning: Placeholder extends beyond tracked positions")
+        return None
+
     start_run_idx, start_char_idx = char_positions[placeholder_start]
     end_run_idx, end_char_idx = char_positions[placeholder_end - 1]
-    
-    print(f"Placeholder spans runs {start_run_idx} to {end_run_idx}")
-    
-    # Now we need to:
-    # 1. In the first run: keep text before placeholder, add the value
-    # 2. In middle runs: clear them entirely
-    # 3. In the last run: keep text after placeholder
-    
-    if start_run_idx == end_run_idx:
-        # Placeholder is in a single run (but we already checked this above)
-        run = runs[start_run_idx]
-        run.text = run.text[:start_char_idx] + value + run.text[end_char_idx + 1:]
-    else:
-        # Placeholder spans multiple runs
-        
-        # Handle the first run - keep text before placeholder start, add value
-        first_run = runs[start_run_idx]
-        text_before = first_run.text[:start_char_idx]
-        first_run.text = text_before + value
-        print(f"First run ({start_run_idx}): '{text_before}' + value = '{first_run.text}'")
-        
-        # Handle middle runs - clear them completely
-        for mid_idx in range(start_run_idx + 1, end_run_idx):
-            print(f"Clearing middle run ({mid_idx}): '{runs[mid_idx].text}'")
-            runs[mid_idx].text = ""
-        
-        # Handle the last run - keep text after placeholder end
-        # Also remove leading space if the text_after starts with a space
-        # This fixes issues like "2026-01- 27" becoming "2026-01-27"
-        last_run = runs[end_run_idx]
-        text_after = last_run.text[end_char_idx + 1:]
-        
-        # Check if we should remove leading space from text_after
-        # Only do this if text_before ends with a separator (like "-") and text_after starts with space
-        if text_after.startswith(" ") and text_before and text_before[-1] in "-/.:":
-            text_after = text_after.lstrip(" ")
-            print(f"Removed leading space from text_after")
-        
-        last_run.text = text_after
-        print(f"Last run ({end_run_idx}): keeping after = '{text_after}'")
+    return start_run_idx, start_char_idx, end_run_idx, end_char_idx
+
+
+def _replace_placeholder_single_span_run(runs, run_idx, start_char_idx, end_char_idx, value):
+    run = runs[run_idx]
+    run.text = run.text[:start_char_idx] + value + run.text[end_char_idx + 1:]
+
+
+def _replace_placeholder_across_runs(runs, start_run_idx, start_char_idx, end_run_idx, end_char_idx, value):
+    first_run = runs[start_run_idx]
+    text_before = first_run.text[:start_char_idx]
+    first_run.text = text_before + value
+    print(f"First run ({start_run_idx}): '{text_before}' + value = '{first_run.text}'")
+
+    for mid_idx in range(start_run_idx + 1, end_run_idx):
+        print(f"Clearing middle run ({mid_idx}): '{runs[mid_idx].text}'")
+        runs[mid_idx].text = ""
+
+    last_run = runs[end_run_idx]
+    text_after = last_run.text[end_char_idx + 1:]
+    if text_after.startswith(" ") and text_before and text_before[-1] in "-/.:":
+        text_after = text_after.lstrip(" ")
+        print("Removed leading space from text_after")
+
+    last_run.text = text_after
+    print(f"Last run ({end_run_idx}): keeping after = '{text_after}'")
 
 
 def _scan_table(table, placeholder_code, value):

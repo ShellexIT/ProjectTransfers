@@ -48,14 +48,14 @@ export class TemplateController {
   public async getById(req: Request, res: Response): Promise<void> {
     try {
       const userId = (req as any).userId;
-      const templateId = parseInt(req.params.id, 10);
+      const templateId = Number.parseInt(req.params.id, 10);
 
       if (!userId) {
         res.status(401).json({ error: "Unauthorized" });
         return;
       }
 
-      if (isNaN(templateId)) {
+      if (Number.isNaN(templateId)) {
         res.status(400).json({ error: "Invalid template ID" });
         return;
       }
@@ -76,14 +76,14 @@ export class TemplateController {
   public async update(req: Request, res: Response): Promise<void> {
     try {
       const userId = (req as any).userId;
-      const templateId = parseInt(req.params.id, 10);
+      const templateId = Number.parseInt(req.params.id, 10);
 
       if (!userId) {
         res.status(401).json({ error: "Unauthorized" });
         return;
       }
 
-      if (isNaN(templateId)) {
+      if (Number.isNaN(templateId)) {
         res.status(400).json({ error: "Invalid template ID" });
         return;
       }
@@ -114,14 +114,14 @@ export class TemplateController {
   public async delete(req: Request, res: Response): Promise<void> {
     try {
       const userId = (req as any).userId;
-      const templateId = parseInt(req.params.id, 10);
+      const templateId = Number.parseInt(req.params.id, 10);
 
       if (!userId) {
         res.status(401).json({ error: "Unauthorized" });
         return;
       }
 
-      if (isNaN(templateId)) {
+      if (Number.isNaN(templateId)) {
         res.status(400).json({ error: "Invalid template ID" });
         return;
       }
@@ -142,14 +142,14 @@ export class TemplateController {
   public async duplicate(req: Request, res: Response): Promise<void> {
     try {
       const userId = (req as any).userId;
-      const templateId = parseInt(req.params.id, 10);
+      const templateId = Number.parseInt(req.params.id, 10);
 
       if (!userId) {
         res.status(401).json({ error: "Unauthorized" });
         return;
       }
 
-      if (isNaN(templateId)) {
+      if (Number.isNaN(templateId)) {
         res.status(400).json({ error: "Invalid template ID" });
         return;
       }
@@ -167,14 +167,14 @@ export class TemplateController {
   public async publish(req: Request, res: Response): Promise<void> {
     try {
       const userId = (req as any).userId;
-      const templateId = parseInt(req.params.id, 10);
+      const templateId = Number.parseInt(req.params.id, 10);
 
       if (!userId) {
         res.status(401).json({ error: "Unauthorized" });
         return;
       }
 
-      if (isNaN(templateId)) {
+      if (Number.isNaN(templateId)) {
         res.status(400).json({ error: "Invalid template ID" });
         return;
       }
@@ -195,14 +195,14 @@ export class TemplateController {
   public async unpublish(req: Request, res: Response): Promise<void> {
     try {
       const userId = (req as any).userId;
-      const templateId = parseInt(req.params.id, 10);
+      const templateId = Number.parseInt(req.params.id, 10);
 
       if (!userId) {
         res.status(401).json({ error: "Unauthorized" });
         return;
       }
 
-      if (isNaN(templateId)) {
+      if (Number.isNaN(templateId)) {
         res.status(400).json({ error: "Invalid template ID" });
         return;
       }
@@ -214,6 +214,36 @@ export class TemplateController {
       }
 
       res.status(200).json({ message: "Template unpublished successfully", template });
+    } catch (error: unknown) {
+      const message = error instanceof Error ? error.message : "Unknown error";
+      res.status(400).json({ error: message });
+    }
+  }
+
+  public async export(req: Request, res: Response): Promise<void> {
+    try {
+      const userId = (req as any).userId;
+      const templateId = Number.parseInt(req.params.id, 10);
+
+      if (!userId) {
+        res.status(401).json({ error: "Unauthorized" });
+        return;
+      }
+
+      if (Number.isNaN(templateId)) {
+        res.status(400).json({ error: "Invalid template ID" });
+        return;
+      }
+
+      const { relativePath } = req.body;
+      const template = await container.templateService.exportTemplate(templateId, userId, relativePath);
+
+      if (!template) {
+        res.status(404).json({ error: "Template not found" });
+        return;
+      }
+
+      res.status(200).json({ message: "Template exported successfully", template });
     } catch (error: unknown) {
       const message = error instanceof Error ? error.message : "Unknown error";
       res.status(400).json({ error: message });

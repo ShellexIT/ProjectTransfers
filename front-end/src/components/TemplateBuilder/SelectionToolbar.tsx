@@ -19,6 +19,7 @@ import { useLanguageContext } from "../../context/LanguageContext";
 interface SelectionToolbarProps {
   containerRef: React.RefObject<HTMLDivElement | null>;
   selectedText: string;
+  isBlocked?: boolean;
   onCreateField: () => void;
   onClearSelection: () => void;
 }
@@ -26,6 +27,7 @@ interface SelectionToolbarProps {
 export default function SelectionToolbar({
   containerRef,
   selectedText,
+  isBlocked = false,
   onCreateField,
   onClearSelection,
 }: SelectionToolbarProps) {
@@ -105,7 +107,7 @@ export default function SelectionToolbar({
     }
   }, [position]);
 
-  if (!selectedText || !position) return null;
+  if (isBlocked || !selectedText || !position) return null;
 
   const displayText =
     selectedText.length > 30

@@ -59,5 +59,6 @@ router.delete("/:id", asyncHandler(templateController.delete.bind(templateContro
 router.post("/:id/duplicate", asyncHandler(templateController.duplicate.bind(templateController)));
 router.post("/:id/publish", asyncHandler(templateController.publish.bind(templateController)));
 router.post("/:id/unpublish", asyncHandler(templateController.unpublish.bind(templateController)));
+router.post("/:id/export", asyncHandler(templateController.export.bind(templateController)));
 
 export default router;

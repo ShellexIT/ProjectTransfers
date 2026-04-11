@@ -261,15 +261,13 @@ const DynamicPlaceholderForm: React.FC<DynamicPlaceholderFormProps> = ({
         fieldType === "checkbox" ? (
           <label htmlFor={`field-${placeholder}`}
             className="inline-flex items-center gap-3 h-10 px-3 py-2 rounded-md border border-border bg-card cursor-pointer hover:bg-muted/50 transition-colors select-none">
-            <button id={`field-${placeholder}`} type="button"
-              onClick={() => handleChange(placeholder, formData[placeholder] === "Yes" ? "No" : "Yes")}
-              className={`relative w-10 h-6 rounded-full transition-colors duration-200 flex-shrink-0 ${
-                formData[placeholder] === "Yes" ? "bg-green-500" : "bg-muted"
-              }`}>
-              <span className={`absolute top-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform duration-200 ${
-                formData[placeholder] === "Yes" ? "translate-x-[18px]" : "translate-x-0.5"
-              }`} />
-            </button>
+            <input
+              id={`field-${placeholder}`}
+              type="checkbox"
+              checked={formData[placeholder] === "Yes"}
+              onChange={(e) => handleChange(placeholder, e.target.checked ? "Yes" : "No")}
+              className="h-4 w-4 rounded border-border text-primary focus:ring-ring"
+            />
             <span className="text-sm text-foreground font-medium min-w-[24px]">
               {formData[placeholder] === "Yes" ? "Yes" : "No"}
             </span>
