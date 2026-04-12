@@ -1,0 +1,11 @@
+apiVersion: 1
+
+contactPoints:
+  - orgId: 1
+    name: shellex-security-alerts
+    receivers:
+      - uid: shellex-security-email
+        type: email
+        disableResolveMessage: true
+        settings:
+          addresses: ${GRAFANA_ALERT_TO_EMAIL}

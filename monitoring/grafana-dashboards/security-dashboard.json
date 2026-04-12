@@ -100,7 +100,7 @@
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "expr": "sum(count_over_time({job=\"backend\", level=\"warn\"} |~ \"Invalid session|Session expired|User not found\" [$__range]))",
+          "expr": "sum(count_over_time({job=\"backend\", level=\"warn\"} |~ \"Invalid session|Session expired|User not found|Invalid credentials|Failed login\" [$__range]))",
           "instant": true,
           "legendFormat": "",
           "queryType": "instant",
@@ -270,7 +270,7 @@
         },
         {
           "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "expr": "sum(count_over_time({job=\"backend\", level=\"warn\"} |~ \"Invalid session|Session expired|User not found\" [$__auto]))",
+          "expr": "sum(count_over_time({job=\"backend\", level=\"warn\"} |~ \"Invalid session|Session expired|User not found|Invalid credentials|Failed login\" [$__auto]))",
           "legendFormat": "Auth failures",
           "queryType": "range",
           "refId": "D"
@@ -473,7 +473,7 @@
       "targets": [
         {
           "datasource": { "type": "loki", "uid": "P8E80F9AEF21F6940" },
-          "expr": "{job=\"backend\", level=\"warn\"} |~ \"Invalid session|Session expired|User not found|Failed login\"",
+          "expr": "{job=\"backend\", level=\"warn\"} |~ \"Invalid session|Session expired|User not found|Invalid credentials|Failed login\"",
           "legendFormat": "",
           "queryType": "range",
           "refId": "A"
