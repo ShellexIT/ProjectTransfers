@@ -8,6 +8,7 @@ import EmptyFolderState from '../ProjectCreation/EmptyFolderState';
 import DeleteDocumentModal from './DeleteDocumentModal';
 import BulkDeleteModal from './BulkDeleteModal';
 import DocumentMoveModal from './DocumentMoveModal';
+import { BatchMoveModal } from './BatchMoveModal';
 import type { DocumentListProps, GeneratedDocument } from '../../types/document';
 import { useLanguageContext } from '../../context/LanguageContext';
 import { useToast } from '../ui/Toaster';
@@ -71,18 +72,20 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
   const { t } = useLanguageContext();
   const { addToast } = useToast();
 
-  const [currentPage, setCurrentPage]               = useState(1);
-  const [showNewButtons, setShowNewButtons]         = useState(false);
-  const [viewMode, setViewMode]                     = useState<ViewMode>('list');
-  const [selectedDocIds, setSelectedDocIds]         = useState<Set<string>>(new Set());
-  const [isArchivingBatch, setIsArchivingBatch]     = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [showNewButtons, setShowNewButtons] = useState(false);
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
+  const [selectedDocIds, setSelectedDocIds] = useState<Set<string>>(new Set());
+  const [isArchivingBatch, setIsArchivingBatch] = useState(false);
   const [isUnarchivingBatch, setIsUnarchivingBatch] = useState(false);
-  const [isDeletingBatch, setIsDeletingBatch]       = useState(false);
+  const [isDeletingBatch, setIsDeletingBatch] = useState(false);
   const [showBulkDeleteModal, setShowBulkDeleteModal] = useState(false);
-  const [isDeleteModalOpen, setIsDeleteModalOpen]   = useState(false);
-  const [documentToDelete, setDocumentToDelete]     = useState<GeneratedDocument | null>(null);
-  const [showMoveModal, setShowMoveModal]           = useState(false);
-  const [documentToMove, setDocumentToMove]         = useState<GeneratedDocument | null>(null);
+  const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
+  const [documentToDelete, setDocumentToDelete] = useState<GeneratedDocument | null>(null);
+  const [showMoveModal, setShowMoveModal] = useState(false);
+  const [documentToMove, setDocumentToMove] = useState<GeneratedDocument | null>(null);
+  const [showBatchMoveModal, setShowBatchMoveModal] = useState(false);
+  const [isMovingBatch, setIsMovingBatch] = useState(false);
 
   const documentsPerPage = 10;
   const newMenuRef = useRef<HTMLDivElement>(null);
@@ -239,6 +242,7 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
     }
   };
 
+  // Batch archive (only for active documents)
   const handleBatchArchive = async () => {
     if (selectedDocIds.size === 0) return;
     const selectedDocs = itemsToDisplay.filter(doc => selectedDocIds.has(doc.id) && !isDocumentArchived(doc));
@@ -271,6 +275,7 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
     }
   };
 
+  // Batch unarchive (only for archived documents)
   const handleBatchUnarchive = async () => {
     if (selectedDocIds.size === 0) return;
     const selectedDocs = itemsToDisplay.filter(doc => selectedDocIds.has(doc.id) && isDocumentArchived(doc));
@@ -306,7 +311,7 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
 
   const handleBatchDelete = () => {
     if (selectedDocIds.size === 0) return;
-    const selectedDocs = itemsToDisplay.filter(doc => selectedDocIds.has(doc.id) && isDocumentArchived(doc));
+    const selectedDocs = itemsToDisplay.filter(doc => selectedDocIds.has(doc.id) && doc.type !== 'folder');
     const backendIds = selectedDocs.map(doc => getBackendId(doc)).filter((id): id is number => typeof id === 'number' && id > 0);
     if (backendIds.length === 0) {
       addToast(t('DocumentsPage.errors.no_valid_documents_for_delete'), 'error');
@@ -316,7 +321,7 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
   };
 
   const handleConfirmBatchDelete = async () => {
-    const selectedDocs = itemsToDisplay.filter(doc => selectedDocIds.has(doc.id) && isDocumentArchived(doc));
+    const selectedDocs = itemsToDisplay.filter(doc => selectedDocIds.has(doc.id) && doc.type !== 'folder');
     const backendIds = selectedDocs.map(doc => getBackendId(doc)).filter((id): id is number => typeof id === 'number' && id > 0);
     if (backendIds.length === 0) {
       addToast(t('DocumentsPage.errors.no_valid_documents_for_delete'), 'error');
@@ -326,7 +331,12 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
     try {
       const result = await deleteMultipleDocuments(backendIds);
       if (result.success > 0) {
-        onArchivedDocIdsChange(prev => { const s = new Set(prev); backendIds.forEach(id => s.delete(id)); return s; });
+        // Remove from archived IDs and archived list if present
+        onArchivedDocIdsChange(prev => {
+          const s = new Set(prev);
+          backendIds.forEach(id => s.delete(id));
+          return s;
+        });
         onArchivedDocumentsChange(prev => prev.filter(doc => !backendIds.includes(getBackendId(doc) as number)));
         setSelectedDocIds(new Set());
         window.dispatchEvent(new CustomEvent('documents-deleted', { detail: { count: result.success } }));
@@ -346,6 +356,24 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
       setIsDeletingBatch(false);
       setShowBulkDeleteModal(false);
     }
+  };
+
+  const handleBatchMove = () => {
+    if (selectedDocIds.size === 0) return;
+    setIsMovingBatch(true);
+    setShowBatchMoveModal(true);
+  };
+
+  const handleBatchMoveSuccess = () => {
+    setIsMovingBatch(false);
+    window.dispatchEvent(new CustomEvent('document-moved'));
+    if (onRefreshArchived) onRefreshArchived();
+    setSelectedDocIds(new Set());
+  };
+
+  const handleBatchMoveClose = () => {
+    setIsMovingBatch(false);
+    setShowBatchMoveModal(false);
   };
 
   const handleDeleteDocument = (document: GeneratedDocument) => {
@@ -485,6 +513,7 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
               {t('DocumentsPage.selection_bar.clear_selection')}
             </button>
             <div className="flex gap-1.5">
+              {/* Archive (only active docs) */}
               {hasSelectedActive && (
                 <ActionBadgeButton
                   onClick={handleBatchArchive}
@@ -493,6 +522,7 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
                   variant="primary"
                 />
               )}
+              {/* Unarchive (only archived docs) */}
               {hasSelectedArchived && (
                 <ActionBadgeButton
                   onClick={handleBatchUnarchive}
@@ -501,7 +531,17 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
                   variant="blue"
                 />
               )}
-              {activeTab === 'archived' && hasSelectedArchived && (
+              {/* Move All (any selected document) */}
+              {selectedDocIds.size > 0 && (
+                <ActionBadgeButton
+                  onClick={handleBatchMove}
+                  disabled={isMovingBatch}
+                  label={isMovingBatch ? t('DocumentsPage.selection_bar.moving') : t('DocumentsPage.selection_bar.move_selected')}
+                  variant="purple"
+                />
+              )}
+              {/* Delete All (any selected document) */}
+              {selectedDocIds.size > 0 && (
                 <ActionBadgeButton
                   onClick={handleBatchDelete}
                   disabled={isDeletingBatch}
@@ -628,7 +668,7 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
         onClose={() => setShowBulkDeleteModal(false)}
         onConfirmDelete={handleConfirmBatchDelete}
         selectedCount={selectedDocIds.size}
-        documentNames={itemsToDisplay.filter(d => selectedDocIds.has(d.id)).map(d => d.fileName)}
+        documentNames={itemsToDisplay.filter(d => selectedDocIds.has(d.id) && d.type !== 'folder').map(d => d.fileName)}
       />
       <DocumentMoveModal
         isOpen={showMoveModal}
@@ -636,6 +676,13 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
         onMove={handleConfirmMove}
         document={documentToMove}
         projects={projects}
+      />
+      <BatchMoveModal
+        isOpen={showBatchMoveModal}
+        onClose={handleBatchMoveClose}
+        documents={itemsToDisplay.filter(doc => selectedDocIds.has(doc.id))}
+        projects={projects}
+        onMoveSuccess={handleBatchMoveSuccess}
       />
     </div>
   );
@@ -645,12 +692,12 @@ const DocumentList: React.FC<DocumentListPropsExtended> = ({
 
 const ActionBadgeButton: React.FC<{
   onClick: () => void; disabled: boolean; label: string;
-  variant: 'primary' | 'blue' | 'destructive';
+  variant: 'primary' | 'blue' | 'purple' | 'destructive';
 }> = ({ onClick, disabled, label, variant }) => {
-  // FIX: 'blue' now uses --tab-highlight CSS var instead of hardcoded bg-blue-600
   const colors = {
-    primary:     'bg-[color:var(--action-primary)] text-[color:var(--action-primary-foreground)]',
-    blue:        'bg-[color:var(--tab-highlight)] text-white',
+    primary: 'bg-[color:var(--action-primary)] text-[color:var(--action-primary-foreground)]',
+    blue: 'bg-[color:var(--tab-highlight)] text-white',
+    purple: 'bg-purple-600 text-white',
     destructive: 'bg-destructive text-destructive-foreground',
   };
   return (
