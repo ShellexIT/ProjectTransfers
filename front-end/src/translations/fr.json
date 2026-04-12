@@ -144,7 +144,8 @@
             "unarchiving": "Désarchivage...",
             "delete_selected": "Supprimer la Sélection",
             "deleting": "Suppression...",
-            "move_selected": "Déplacer la sélection"
+            "move_selected": "Déplacer la sélection",
+            "moving": "Déplacement..."
         },
         "loading_archived_documents": "Chargement des documents archivés...",
         "new_project_modal": {

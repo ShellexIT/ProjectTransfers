@@ -214,7 +214,8 @@
             "unarchiving": "Unarchiving...",
             "delete_selected": "Delete Selected",
             "deleting": "Deleting...",
-            "move_selected": "Move Selected"
+            "move_selected": "Move Selected",
+            "moving": "Moving..."
         },
         "loading_archived_documents": "Loading archived documents...",
         "table": {
