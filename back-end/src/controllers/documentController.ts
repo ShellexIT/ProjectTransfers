@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { container } from '../container';
 import type { MulterFile } from '../types/express-multer';
 import type { DataFetchingErrorResponse, DataFetchingDeleteResponse } from '../types/dataFetching';
+import logger from '../config/logger.config';
 
 
 export class DocumentController {
@@ -15,7 +16,7 @@ export class DocumentController {
 
 
       if (!userId && !isInternalService) {
-        console.warn('Unauthorized document storage attempt');
+        logger.warn('Unauthorized document storage attempt');
         return res.status(401).json({
           success: false,
           message: 'Unauthorized - no session found'
@@ -58,7 +59,7 @@ export class DocumentController {
         }
       }
 
-      console.info(`Storing document for user ${userId}: ${documentName}`);
+      logger.info(`Storing document for user ${userId}: ${documentName}`);
 
       const parsedProjectId = projectId ? Number.parseInt(projectId) : null;
       const parsedParentId = parentId ? Number.parseInt(parentId) : null;
@@ -72,7 +73,7 @@ export class DocumentController {
         file.mimetype
       );
 
-      console.info(` Document stored successfully: ${document.id}`);
+      logger.info(`Document stored successfully: ${document.id}`);
 
       return res.status(201).json({
         success: true,
@@ -83,7 +84,7 @@ export class DocumentController {
         }
       });
     } catch (error: any) {
-      console.error('Document storage error:', error);
+      logger.error('Document storage error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to store document',
@@ -112,7 +113,7 @@ export class DocumentController {
         data: documents
       });
     } catch (error: any) {
-      console.error('Get documents error:', error);
+      logger.error('Get documents error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to retrieve documents',
@@ -160,7 +161,7 @@ export class DocumentController {
       res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
       res.send(document.fileContent);
     } catch (error: any) {
-      console.error('Download document error:', error);
+      logger.error('Download document error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to download document',
@@ -190,7 +191,7 @@ export class DocumentController {
       const document = await container.documentService.deleteDocument(documentId, userId);
 
       if (!document) {
-        console.warn(`Delete failed: Document ${documentId} cannot be deleted for user ${userId}`);
+        logger.warn(`Delete failed: Document ${documentId} cannot be deleted for user ${userId}`);
         return res.status(404).json({
           success: false,
           message: 'Document not found or you do not have permission'
@@ -209,7 +210,7 @@ export class DocumentController {
       });
 
     } catch (error: any) {
-      console.error('Delete document error:', error);
+      logger.error('Delete document error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to delete document',
@@ -227,12 +228,6 @@ export class DocumentController {
       const userId = (req as any).userId;
       const { documentIds } = req.body;
 
-      console.log('=== DELETE BATCH REQUEST ===');
-      console.log('Request body:', req.body);
-      console.log('documentIds:', documentIds);
-      console.log('documentIds type:', typeof documentIds);
-      console.log('documentIds is array:', Array.isArray(documentIds));
-
       if (!userId) {
         return res.status(401).json({
           success: false,
@@ -241,10 +236,6 @@ export class DocumentController {
       }
 
       if (!documentIds || !Array.isArray(documentIds) || documentIds.length === 0) {
-        console.log('Validation failed: documentIds is invalid');
-        console.log('documentIds:', documentIds);
-        console.log('Is array:', Array.isArray(documentIds));
-        console.log('Length:', documentIds?.length);
         return res.status(400).json({
           success: false,
           message: 'documentIds array is required and must not be empty'
@@ -254,15 +245,13 @@ export class DocumentController {
       // Validate all IDs are numbers
       const invalidIds = documentIds.filter(id => typeof id !== 'number' || id <= 0);
       if (invalidIds.length > 0) {
-        console.log('Validation failed: invalid IDs found');
-        console.log('Invalid IDs:', invalidIds);
         return res.status(400).json({
           success: false,
           message: 'All document IDs must be positive numbers'
         });
       }
 
-      console.info(`Deleting ${documentIds.length} documents for user ${userId}`);
+      logger.info(`Deleting ${documentIds.length} documents for user ${userId}`);
 
       const result = await container.documentService.deleteMultipleDocuments(
         documentIds,
@@ -275,7 +264,7 @@ export class DocumentController {
         data: result
       });
     } catch (error: any) {
-      console.error('Delete multiple documents error:', error);
+      logger.error('Delete multiple documents error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to delete documents',
@@ -302,7 +291,7 @@ export class DocumentController {
         data: stats
       });
     } catch (error: any) {
-      console.error('Get dashboard stats error:', error);
+      logger.error('Get dashboard stats error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to retrieve dashboard stats',
@@ -342,7 +331,7 @@ export class DocumentController {
         message: `Document shared with ${userIds.length} user(s)`
       });
     } catch (error: any) {
-      console.error('Share document error:', error);
+      logger.error('Share document error:', error);
       return res.status(500).json({
         success: false,
         message: error.message || 'Failed to share document',
@@ -371,7 +360,7 @@ export class DocumentController {
         data: documents
       });
     } catch (error: any) {
-      console.error('Get shared documents error:', error);
+      logger.error('Get shared documents error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to retrieve shared documents',
@@ -399,7 +388,7 @@ export class DocumentController {
         data: shares
       });
     } catch (error: any) {
-      console.error('Get unseen shares error:', error);
+      logger.error('Get unseen shares error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to retrieve unseen shares',
@@ -427,7 +416,7 @@ export class DocumentController {
         message: 'Shares marked as seen'
       });
     } catch (error: any) {
-      console.error('Mark shares as seen error:', error);
+      logger.error('Mark shares as seen error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to mark shares as seen',
@@ -457,7 +446,7 @@ export class DocumentController {
         });
       }
 
-      console.info(`[Download Template] User ${userId} downloading: ${filename}`);
+      logger.info(`[Download Template] User ${userId} downloading: ${filename}`);
 
       // Make request to data-fetching service using shared utility
       const { requestToDataFetching } = await import('../utils/dataFetchingClient');
@@ -473,7 +462,7 @@ export class DocumentController {
       if (!response.ok) {
         // Handle error from data-fetching service
         const errorData = await response.json() as DataFetchingErrorResponse;
-        console.warn(`[Download Template] Failed: ${errorData.error}`);
+        logger.warn(`[Download Template] Failed: ${errorData.error}`);
         return res.status(response.status).json({
           success: false,
           message: errorData.error || 'Failed to download template'
@@ -490,7 +479,7 @@ export class DocumentController {
 
       return res.send(buffer);
     } catch (error: any) {
-      console.error('[Download Template] Error:', error);
+      logger.error('[Download Template] Error:', error);
 
       // Handle network errors (service unreachable)
       if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
@@ -529,7 +518,7 @@ export class DocumentController {
         });
       }
 
-      console.info(`[Delete Template] User ${userId} deleting: ${filename}`);
+      logger.info(`[Delete Template] User ${userId} deleting: ${filename}`);
 
       // Make DELETE request to data-fetching service using shared utility
       const { requestToDataFetching } = await import('../utils/dataFetchingClient');
@@ -545,7 +534,7 @@ export class DocumentController {
       if (!response.ok) {
         // Handle error from data-fetching service
         const errorData = await response.json() as DataFetchingErrorResponse;
-        console.warn(`[Delete Template] Failed: ${errorData.error}`);
+        logger.warn(`[Delete Template] Failed: ${errorData.error}`);
         return res.status(response.status).json({
           success: false,
           message: errorData.error || 'Failed to delete template'
@@ -554,7 +543,7 @@ export class DocumentController {
 
       // Return success response
       const deleteData = await response.json() as DataFetchingDeleteResponse;
-      console.info(`[Delete Template] Success: ${deleteData.filename}`);
+      logger.info(`[Delete Template] Success: ${deleteData.filename}`);
 
       return res.status(200).json({
         success: true,
@@ -565,7 +554,7 @@ export class DocumentController {
         }
       });
     } catch (error: any) {
-      console.error('[Delete Template] Error:', error);
+      logger.error('[Delete Template] Error:', error);
 
       // Handle network errors (service unreachable)
       if (error.code === 'ECONNREFUSED' || error.message?.includes('fetch failed')) {
@@ -634,7 +623,7 @@ export class DocumentController {
         }
       });
     } catch (error: any) {
-      console.error('Move document error:', error); // ← this was the missing line
+      logger.error('Move document error:', error);
       return res.status(500).json({
         success: false,
         message: 'Failed to move document',
