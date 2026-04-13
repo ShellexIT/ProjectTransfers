@@ -101,8 +101,9 @@ export class AuthService {
   }
   public async requestPasswordReset(email: string): Promise<void> {
     const user = await this.userRepo.findByEmail(email);
+    // Silently succeed when the email is not registered to prevent user enumeration
     if (!user) {
-      throw new Error("User not found");
+      return;
     }
 
 

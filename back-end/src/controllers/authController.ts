@@ -87,10 +87,11 @@ export class AuthController {
         return;
       }
       await container.authService.requestPasswordReset(email);
-      res.status(200).json({ message: "Reset requested. Check logs/email for code." });
+      // Always return the same response regardless of whether the email exists
+      // to prevent user enumeration (OWASP A07)
+      res.status(200).json({ message: "If this email is registered, a reset code has been sent." });
     } catch (error) {
-      const message = error instanceof Error ? error.message : "Unknown error";
-      res.status(400).json({ error: message });
+      res.status(500).json({ error: "An unexpected error occurred." });
     }
   }
 

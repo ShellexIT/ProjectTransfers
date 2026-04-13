@@ -275,11 +275,12 @@ describe("AuthService.requestPasswordReset", () => {
     expect(sendPasswordResetEmail).toHaveBeenCalledWith(email, expect.any(String), user.username);
   });
 
-  it("should throw an error if user is not found", async () => {
+  it("should resolve silently when email is not registered to prevent user enumeration", async () => {
     const email = "nonexistent@example.com";
     mockUserRepo.findByEmail.mockResolvedValue(null);
 
-    await expect(authService.requestPasswordReset(email)).rejects.toThrow("User not found");
+    await expect(authService.requestPasswordReset(email)).resolves.toBeUndefined();
+    expect(sendPasswordResetEmail).not.toHaveBeenCalled();
   });
 });
 
