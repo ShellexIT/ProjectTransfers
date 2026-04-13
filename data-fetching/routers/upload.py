@@ -28,7 +28,6 @@ async def upload_doc(file: UploadFile = File(...), relative_path: Optional[str] 
 
     # Determine network drive path; allow tests to override via env var
     NETWORK_DRIVE = Path(os.getenv('NETWORK_DRIVE_PATH', "/sharedFiles"))
-    write_log("test", f"{relative_path}")
 
     # Build the file path using pathlib
     if relative_path:
