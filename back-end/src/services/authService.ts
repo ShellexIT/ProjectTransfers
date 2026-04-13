@@ -10,6 +10,10 @@ import { PasswordResetRepository } from "../repositories/passwordResetRepository
 import { sendPasswordResetEmail, sendVerificationEmail } from "./emailService";
 
 
+const VERIFICATION_CODE_TTL_SECONDS = 10 * 60;
+const PASSWORD_RESET_TTL_SECONDS = 15 * 60;
+const SESSION_TTL_SECONDS = 7 * 24 * 60 * 60;
+
 export interface UserResponse {
   id: number;
   email: string;
@@ -45,7 +49,7 @@ export class AuthService {
     const user = await this.userRepo.createUser(dto, passwordHash);
 
     const verificationCode = this.generateVerificationCode();
-    const expiresAt = Math.floor((Date.now() + 1000 * 60 * 10) / 1000);
+    const expiresAt = Math.floor(Date.now() / 1000) + VERIFICATION_CODE_TTL_SECONDS;
     await this.verificationRepo.createRequest({
       userId: user.id,
       email: user.email,
@@ -105,7 +109,7 @@ export class AuthService {
     const code = randomInt(100000, 999999).toString();
     await this.passwordResetRepo.deleteByUserId(user.id);
 
-    const expiresAt = Math.floor(Date.now() / 1000) + 15 * 60;
+    const expiresAt = Math.floor(Date.now() / 1000) + PASSWORD_RESET_TTL_SECONDS;
     await this.passwordResetRepo.createRequest({
       userId: user.id,
       email: user.email,
@@ -144,7 +148,7 @@ export class AuthService {
 
   private async createSessionForUser(userId: number): Promise<string> {
     const token = randomBytes(32).toString("hex");
-    const expiresAt = Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7;
+    const expiresAt = Math.floor(Date.now() / 1000) + SESSION_TTL_SECONDS;
 
     await this.sessionRepo.createSession({
       id: token,
@@ -181,7 +185,7 @@ export class AuthService {
     }
 
     const code = this.generateVerificationCode();
-    const expiresAt = Math.floor((Date.now() + 1000 * 60 * 10) / 1000);
+    const expiresAt = Math.floor(Date.now() / 1000) + VERIFICATION_CODE_TTL_SECONDS;
 
     await this.verificationRepo.deleteRequestsByUserId(userId);
     await this.verificationRepo.createRequest({
