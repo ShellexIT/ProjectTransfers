@@ -1,4 +1,3 @@
-from pydoc import doc
 from fastapi import UploadFile
 from fastapi import HTTPException
 import re
@@ -45,7 +44,6 @@ async def populate_fields(document_content: UploadFile, data: dict):
         else:
             _populate_docx(tmp_path, data)
 
-        print("Document fields populated and saved successfully.")
         write_log("INFO", "Document fields populated and saved successfully.")
 
         return {tmp_path}
@@ -277,13 +275,11 @@ def _populate_docx(tmp_path, data):
             _scan_table(table, placeholder_code, value)
 
     doc = Document(tmp_path)
-    print("Document loaded successfully.")
     write_log("INFO", "Document loaded successfully.")
 
     for placeholder, value in data.items():
         placeholder_code = f"${{{placeholder}}}"
         value = str(value)
-        print(f"Searching to replace placeholder '{placeholder_code}' with value '{value}'")
         write_log("INFO", f"Searching to replace placeholder '{placeholder_code}' with value '{value}'")
 
         # Body
@@ -307,9 +303,7 @@ def _replace_keep_formatting(paragraph, placeholder_code, value):
     # Check if this placeholder exists in the paragraph
     if placeholder_code not in paragraph.text:
         return
-    
-    print(f"Found placeholder '{placeholder_code}' in paragraph text: '{paragraph.text}'")
-    
+
     runs = paragraph.runs
     if not runs:
         return
@@ -323,7 +317,6 @@ def _replace_keep_formatting(paragraph, placeholder_code, value):
         return
 
     start_run_idx, start_char_idx, end_run_idx, end_char_idx = span
-    print(f"Placeholder spans runs {start_run_idx} to {end_run_idx}")
 
     if start_run_idx == end_run_idx:
         _replace_placeholder_single_span_run(
@@ -348,7 +341,6 @@ def _replace_keep_formatting(paragraph, placeholder_code, value):
 def _replace_placeholder_if_single_run(runs, placeholder_code, value):
     for run in runs:
         if placeholder_code in run.text:
-            print(f"Simple replacement in run: '{run.text}'")
             run.text = run.text.replace(placeholder_code, value)
             return True
     return False
@@ -369,7 +361,6 @@ def _find_placeholder_span(full_text, placeholder_code, char_positions):
 
     placeholder_end = placeholder_start + len(placeholder_code)
     if placeholder_end > len(char_positions):
-        print("Warning: Placeholder extends beyond tracked positions")
         return None
 
     start_run_idx, start_char_idx = char_positions[placeholder_start]
@@ -386,20 +377,16 @@ def _replace_placeholder_across_runs(runs, start_run_idx, start_char_idx, end_ru
     first_run = runs[start_run_idx]
     text_before = first_run.text[:start_char_idx]
     first_run.text = text_before + value
-    print(f"First run ({start_run_idx}): '{text_before}' + value = '{first_run.text}'")
 
     for mid_idx in range(start_run_idx + 1, end_run_idx):
-        print(f"Clearing middle run ({mid_idx}): '{runs[mid_idx].text}'")
         runs[mid_idx].text = ""
 
     last_run = runs[end_run_idx]
     text_after = last_run.text[end_char_idx + 1:]
     if text_after.startswith(" ") and text_before and text_before[-1] in "-/.:":
         text_after = text_after.lstrip(" ")
-        print("Removed leading space from text_after")
 
     last_run.text = text_after
-    print(f"Last run ({end_run_idx}): keeping after = '{text_after}'")
 
 
 def _scan_table(table, placeholder_code, value):
@@ -409,4 +396,3 @@ def _scan_table(table, placeholder_code, value):
             for paragraph in cell.paragraphs:
                 if placeholder_code in paragraph.text:
                     _replace_keep_formatting(paragraph, placeholder_code, value)
-                    print(f"Table Cell: Replacing placeholder '{placeholder_code}' with value '{value}'")
