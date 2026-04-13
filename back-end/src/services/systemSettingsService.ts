@@ -1,9 +1,12 @@
 // services/systemSettingsService.ts
 import { Pool } from "pg";
+import logger from "../config/logger.config";
+
+export type SettingValue = boolean | number | string;
 
 export interface SystemSetting {
     setting_key: string;
-    setting_value: any;
+    setting_value: SettingValue;
     description: string;
     updated_at: Date;
     updated_by: number | null;
@@ -12,15 +15,15 @@ export interface SystemSetting {
 export interface AuditLogEntry {
     id: number;
     setting_key: string;
-    old_value: any;
-    new_value: any;
+    old_value: SettingValue | null;
+    new_value: SettingValue;
     changed_by: number | null;
     changed_at: Date;
 }
 
 export class SystemSettingsService {
     private readonly db: Pool;
-    private cache: Map<string, any> = new Map();
+    private cache: Map<string, SettingValue> = new Map();
     private lastCacheUpdate: number = 0;
     private readonly CACHE_TTL_MS = 60000; // Cache for 1 minute
 
@@ -28,7 +31,7 @@ export class SystemSettingsService {
         this.db = db;
         // Initialize defaults async (don't block construction)
         this.initializeDefaults().catch(err => {
-            console.error("[SystemSettingsService] Initialization failed", err);
+            logger.error("[SystemSettingsService] Initialization failed", err);
         });
     }
 
@@ -91,12 +94,12 @@ export class SystemSettingsService {
                         [def.key, JSON.stringify(def.value), def.desc]
                     );
                 }
-                console.log("[SystemSettingsService] Default settings initialized successfully on attempt " + attempt);
+                logger.info(`[SystemSettingsService] Default settings initialized successfully on attempt ${attempt}`);
                 // Warm the cache
                 await this.refreshCache();
                 return; // Success, exit the retry loop
             } catch (error) {
-                console.error(`[SystemSettingsService] Error initializing default settings (Attempt ${attempt}/${retries}):`, error);
+                logger.error(`[SystemSettingsService] Error initializing default settings (Attempt ${attempt}/${retries}):`, error);
                 if (attempt < retries) {
                     // Wait before retrying
                     await new Promise(resolve => setTimeout(resolve, 5000));
@@ -110,7 +113,7 @@ export class SystemSettingsService {
      */
     private async refreshCache(): Promise<void> {
         const result = await this.db.query('SELECT setting_key, setting_value FROM "system_settings"');
-        const newCache = new Map<string, any>();
+        const newCache = new Map<string, SettingValue>();
 
         for (const row of result.rows) {
             newCache.set(row.setting_key, row.setting_value);
