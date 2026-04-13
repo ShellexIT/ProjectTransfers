@@ -28,13 +28,15 @@ export interface UpdateTemplateDTO {
   isPublished?: boolean;
 }
 
+const MAX_TEMPLATE_NAME_LENGTH = 255;
+
 export function validateCreateTemplateDTO(dto: any): { valid: boolean; error?: string } {
   if (!dto.name || typeof dto.name !== "string" || dto.name.trim().length === 0) {
     return { valid: false, error: "Template name is required" };
   }
 
-  if (dto.name.trim().length > 255) {
-    return { valid: false, error: "Template name must be less than 255 characters" };
+  if (dto.name.trim().length > MAX_TEMPLATE_NAME_LENGTH) {
+    return { valid: false, error: `Template name must be less than ${MAX_TEMPLATE_NAME_LENGTH} characters` };
   }
 
   if (!dto.contentJson || typeof dto.contentJson !== "object") {

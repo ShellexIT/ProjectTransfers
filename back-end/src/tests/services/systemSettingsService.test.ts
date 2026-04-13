@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { Pool } from "pg";
 import { SystemSettingsService } from "../../services/systemSettingsService";
+import logger from "../../config/logger.config";
 
 describe("SystemSettingsService", () => {
   let mockPool: any;
@@ -54,9 +55,9 @@ describe("SystemSettingsService", () => {
     });
 
     it("should handle initialization errors without throwing", () => {
-      const consoleErrorSpy = vi
-        .spyOn(console, "error")
-        .mockImplementation(() => { });
+      const loggerErrorSpy = vi
+        .spyOn(logger, "error")
+        .mockImplementation(() => logger);
       const poolMock = {
         query: vi.fn().mockRejectedValue(new Error("DB error")),
         connect: vi.fn(),
@@ -67,11 +68,11 @@ describe("SystemSettingsService", () => {
       expect(service).toBeDefined();
 
       // Cleanup
-      consoleErrorSpy.mockRestore();
+      loggerErrorSpy.mockRestore();
     });
 
     it("should create tables and insert default settings", async () => {
-      const logSpy = vi.spyOn(console, "log").mockImplementation(() => { });
+      const logSpy = vi.spyOn(logger, "info").mockImplementation(() => logger);
       const queryMock = vi.fn().mockResolvedValue({ rows: [] });
       const poolMock = { query: queryMock, connect: vi.fn() };
 
@@ -94,8 +95,8 @@ describe("SystemSettingsService", () => {
     });
 
     it("should retry on failure", async () => {
-      const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
-      const consoleLogSpy = vi.spyOn(console, "log").mockImplementation(() => { });
+      const consoleErrorSpy = vi.spyOn(logger, "error").mockImplementation(() => logger);
+      const consoleLogSpy = vi.spyOn(logger, "info").mockImplementation(() => logger);
       const queryMock = vi.fn()
         .mockRejectedValueOnce(new Error("DB error 1")) // first attempt fails
         .mockResolvedValue({ rows: [] }); // succeeding attempts

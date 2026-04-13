@@ -180,7 +180,21 @@ describe("AuthController", () => {
     await authController.requestPasswordReset(req, res);
     expect(res.statusCode).toBe(200);
     const data = res._getJSONData();
-    expect(data).toHaveProperty("message", "Reset requested. Check logs/email for code.");
+    expect(data).toHaveProperty("message", "If this email is registered, a reset code has been sent.");
+  });
+
+  test("requestPasswordReset should respond with 200 even when email is not registered", async () => {
+    const req = createRequest({
+      body: { email: "unknown@example.com" },
+    });
+    const res = createResponse();
+
+    // Service resolves silently for unknown emails (no throw)
+    (<any>container.authService).requestPasswordReset.mockResolvedValue(undefined);
+    await authController.requestPasswordReset(req, res);
+    expect(res.statusCode).toBe(200);
+    const data = res._getJSONData();
+    expect(data).toHaveProperty("message", "If this email is registered, a reset code has been sent.");
   });
 
   test("requestPasswordReset should respond with 400 if email missing", async () => {

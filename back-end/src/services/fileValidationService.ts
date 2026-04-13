@@ -25,7 +25,6 @@ function normalizeError(err: unknown): string {
 
 export class FileValidationService {
   private allowedExtensions = ['.doc', '.docx', '.csv', '.xls', '.xlsx'];
-  //private sharedPath = process.env.SHARED_DOCUMENTS_PATH || '/app/shared/documents';
 
   private getSharedPath(): string {
     const p = process.env.SHARED_DOCUMENTS_PATH;

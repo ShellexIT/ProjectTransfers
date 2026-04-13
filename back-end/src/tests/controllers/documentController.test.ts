@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { Request, Response } from "express";
 import { DocumentController } from "../../controllers/documentController";
+import logger from "../../config/logger.config";
 
 // Mock the container
 vi.mock("../../container", () => ({
@@ -56,10 +57,10 @@ describe("DocumentController", () => {
       setHeader: vi.fn().mockReturnThis(),
     };
 
-    // Spy on console methods
-    consoleInfoSpy = vi.spyOn(console, "info").mockImplementation(() => { });
-    consoleWarnSpy = vi.spyOn(console, "warn").mockImplementation(() => { });
-    consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => { });
+    // Spy on logger methods
+    consoleInfoSpy = vi.spyOn(logger, "info").mockImplementation(() => logger);
+    consoleWarnSpy = vi.spyOn(logger, "warn").mockImplementation(() => logger);
+    consoleErrorSpy = vi.spyOn(logger, "error").mockImplementation(() => logger);
 
     vi.clearAllMocks();
   });

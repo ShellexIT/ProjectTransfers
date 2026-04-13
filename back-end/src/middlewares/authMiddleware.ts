@@ -20,7 +20,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
         const session = await container.sessionRepository.findById(token);
 
         if (!session) {
-            logger.warn('[Azure AD Auth] Invalid session - clearing cookie');
+            logger.warn('[Auth Middleware] Invalid session - clearing cookie');
             res.status(401).json({ error: "Invalid session" });
             return;
 
@@ -29,7 +29,7 @@ export async function authMiddleware(req: Request, res: Response, next: NextFunc
 
         const now = Math.floor(Date.now() / 1000);
         if (session.expiresAt < now) {
-            logger.warn('[Azure AD Auth] Session expired - clearing cookie');
+            logger.warn('[Auth Middleware] Session expired - clearing cookie');
             res.status(401).json({ error: "Session expired" });
 
             clearSessionCookie(res);

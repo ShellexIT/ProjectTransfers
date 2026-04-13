@@ -1,8 +1,17 @@
 import { Request, Response, NextFunction } from 'express';
 import logger from '../config/logger.config';
 
+interface AppErrorLike {
+  message?: string;
+  name?: string;
+  statusCode?: number;
+  status?: number;
+  stack?: string;
+  details?: unknown;
+}
+
 export const errorMiddleware = (
-  err: any,
+  err: AppErrorLike,
   req: Request,
   res: Response,
   next: NextFunction

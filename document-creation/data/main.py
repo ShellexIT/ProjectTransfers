@@ -30,11 +30,6 @@ async def global_exception_handler(request: Request, exc: Exception):
     )
 
 
-@app.get("/hello")
-def read_hello():
-    return {"Hello": "World"}
-
-
 @app.get("/health", response_model=dict)
 def health_check():
     return {
