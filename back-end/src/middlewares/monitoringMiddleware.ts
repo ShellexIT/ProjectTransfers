@@ -2,6 +2,8 @@ import { Request, Response, NextFunction } from 'express';
 import logger from '../config/logger.config';
 import { randomBytes } from 'node:crypto';
 
+const SLOW_REQUEST_THRESHOLD_MS = 1000;
+
 declare module 'express' {
   interface Request {
     startTime?: number;
@@ -63,7 +65,7 @@ export const requestMonitoringMiddleware = (
       contentLength: res.get('content-length'),
     });
 
-    if (duration > 1000) {
+    if (duration > SLOW_REQUEST_THRESHOLD_MS) {
       logger.warn('Slow request detected', {
         requestId: req.requestId,
         userId,
@@ -109,7 +111,7 @@ export const logDatabaseQuery = (
   if (duration) {
     logData.duration = `${duration}ms`;
 
-    if (duration > 1000) {
+    if (duration > SLOW_REQUEST_THRESHOLD_MS) {
       logger.warn('Slow database query', logData);
       return;
     }
