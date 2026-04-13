@@ -150,13 +150,13 @@ services:
       target: dev
     container_name: sda-front-end
     ports:
-      - "7001:7001"
+      - "7000:7000"
     volumes:
       - ./front-end:/app
       - /app/node_modules
       - ./sharedFiles:/app/public/sharedFiles
     healthcheck:
-      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:7001/healthz',res=>{process.exit(res.statusCode===200?0:1)}).on('error',()=>process.exit(1))\""]
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:7000/healthz',res=>{process.exit(res.statusCode===200?0:1)}).on('error',()=>process.exit(1))\""]
       interval: 30s
       timeout: 5s
       retries: 3
