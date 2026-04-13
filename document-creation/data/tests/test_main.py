@@ -13,14 +13,6 @@ def client():
     return TestClient(app, raise_server_exceptions=False)
 
 
-def test_hello_endpoint(client):
-    """Test the /hello endpoint returns expected response"""
-    response = client.get("/hello")
-    assert response.status_code == 200
-    data = response.json()
-    assert data["Hello"] == "World"
-
-
 def test_options_handler_root(client):
     """Test OPTIONS handler for CORS preflight on root path"""
     response = client.options("/")
@@ -29,16 +21,6 @@ def test_options_handler_root(client):
     assert response.headers["Access-Control-Allow-Methods"] == "*"
     assert response.headers["Access-Control-Allow-Headers"] == "*"
     # Response body should be empty JSON
-    assert response.json() == {}
-
-
-def test_options_handler_hello_path(client):
-    """Test OPTIONS handler for CORS preflight on /hello path"""
-    response = client.options("/hello")
-    assert response.status_code == 200
-    assert response.headers["Access-Control-Allow-Origin"] == "*"
-    assert response.headers["Access-Control-Allow-Methods"] == "*"
-    assert response.headers["Access-Control-Allow-Headers"] == "*"
     assert response.json() == {}
 
 
@@ -169,13 +151,9 @@ def test_global_exception_handler_on_create_document_route(client):
 
 def test_cors_middleware_configuration():
     """Test that CORS middleware is properly configured in the app"""
-    # This test verifies that CORS middleware exists and is configured
-    # We can't easily test actual CORS headers with TestClient since it doesn't
-    # simulate browser behavior, but we can verify the endpoint works
-    response = TestClient(app).get("/hello")
+    # Verify the health endpoint is reachable (CORS middleware is present)
+    response = TestClient(app).get("/health")
     assert response.status_code == 200
-    data = response.json()
-    assert data["Hello"] == "World"
 
 
 def test_router_included():
