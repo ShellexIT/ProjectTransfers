@@ -3,6 +3,8 @@
 
 **Release 2 can be found <u>[here](https://drive.google.com/file/d/1M3qOGxfnvMIMEfUy72Sa34A_kwSQuMlk/view?usp=sharing)</u>**
 
+**Release 3 can be found <u>[here](https://drive.google.com/file/d/1DxgdXnLcP7ISNihnIjWCOS3AMOTKd2-H/view?usp=drive_link\ )</u>**
+
 **The deployment is available at**  https://shellex.sda-cloud.tech
 * Note 1: For security purposes, all files containing information from our stakeholder have been removed from the deployment in order for us to make this link publicly available. The only template presesent is `Test.docx` that will allow you to test all the necessary functions of the website.
 * Note 2: A test account can be used. **Email:** `test.user@shellex-test.ca`, **pwd:** `Tester@12345!R`  
