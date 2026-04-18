@@ -8,7 +8,6 @@ import { hashPassword, verifyPassword, verifyPasswordNotPwned } from "./password
 import { verifyEmailInput } from "../utils/emailValidation";
 import { PasswordResetRepository } from "../repositories/passwordResetRepository";
 import { sendPasswordResetEmail, sendVerificationEmail } from "./emailService";
-import logger from "../config/logger.config";
 
 
 const VERIFICATION_CODE_TTL_SECONDS = 10 * 60;
@@ -70,7 +69,6 @@ export class AuthService {
   public async login(dto: LoginDTO): Promise<{ user: UserResponse; sessionToken: string }> {
     const user = await this.userRepo.findByEmail(dto.email);
     if (!user) {
-      logger.warn("Failed login attempt - User not found", { email: dto.email });
       throw new Error("User not found");
     }
 
@@ -78,7 +76,6 @@ export class AuthService {
 
     const match = await verifyPassword(passwordHash, dto.password);
     if (!match) {
-      logger.warn("Failed login attempt - Invalid credentials", { email: dto.email });
       throw new Error("Invalid credentials");
     }
 

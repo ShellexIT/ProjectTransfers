@@ -218,13 +218,6 @@ services:
       - GF_FEATURE_TOGGLES_ENABLE=alertingSimplifiedRouting,alertingQueryAndExpressionsStepMode
       - GF_SERVER_ROOT_URL=https://monitoring.sda-cloud.tech # Change this to your server's actual IP or domain
       - GF_SERVER_SERVE_FROM_SUB_PATH=false
-      - GF_SMTP_ENABLED=true
-      - GF_SMTP_HOST=smtp.gmail.com:587
-      - GF_SMTP_USER=${GRAFANA_ALERT_FROM_EMAIL}
-      - GF_SMTP_PASSWORD=${GMAIL_APP_PASSWORD}
-      - GF_SMTP_FROM_ADDRESS=${GRAFANA_ALERT_FROM_EMAIL}
-      - GF_SMTP_FROM_NAME=Shellex Security Alerts
-      - GRAFANA_ALERT_TO_EMAIL=${GRAFANA_ALERT_TO_EMAIL}
     # Use standard grafana image entrypoint. Provisioning files are mounted from
     # the repo (monitoring/grafana-datasources and monitoring/grafana-dashboards).
     image: grafana/grafana@sha256:74144189b38447facf737dfd0f3906e42e0776212bf575dc3334c3609183adf7
@@ -234,7 +227,6 @@ services:
       - grafana-data:/var/lib/grafana  # Persist Grafana data
       - ./monitoring/grafana-dashboards:/etc/grafana/provisioning/dashboards:ro  # Dashboard provisioning
       - ./monitoring/grafana-datasources:/etc/grafana/provisioning/datasources:ro # Datasource provisioning
-      - ./monitoring/grafana-alerting:/etc/grafana/provisioning/alerting:ro # Alerting rules provisioning
     networks:
       - loki
     profiles:
