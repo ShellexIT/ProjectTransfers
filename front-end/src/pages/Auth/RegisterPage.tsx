@@ -27,23 +27,6 @@ const inputStyle = {
   transition: 'border-color 0.2s'
 };
 
-const microsoftButtonStyle = {
-  width: '100%',
-  padding: 'clamp(0.5rem, 1.5vw, 0.625rem) 1rem',
-  fontSize: 'clamp(0.813rem, 2vw, 0.875rem)',
-  fontWeight: '500',
-  color: '#FFFFFF',
-  backgroundColor: '#2F2F2F',
-  border: 'none',
-  borderRadius: 'var(--radius-md)',
-  cursor: 'pointer',
-  transition: 'background-color 0.2s',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  gap: '0.75rem'
-};
-
 export function RegisterPage() {
   const { handleRegister } = useAuthService();
   const navigate = useNavigate();
@@ -85,8 +68,12 @@ export function RegisterPage() {
     setLoading(true);
     
     try {
-      await handleRegister(username, email, password);
-      navigate('/verify-email');
+      const data = await handleRegister(username, email, password);
+      if (data?.user?.emailVerified) {
+        navigate('/dashboard');
+      } else {
+        navigate('/verify-email');
+      }
     } catch (err: unknown) {
       if (isAxiosError<ErrorResponse>(err)) {
         setError(err.response?.data?.error || 'Registration failed');
@@ -98,12 +85,6 @@ export function RegisterPage() {
     } finally {
       setLoading(false);
     }
-  }
-
-  function handleMicrosoftSignUp() {
-    // Redirect to backend Azure AD OAuth endpoint
-    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-    window.location.href = `${backendUrl}/api/auth/azure/login`;
   }
 
   return (
@@ -132,49 +113,6 @@ export function RegisterPage() {
           }}>
             Sign up to get started
           </p>
-        </div>
-
-        {/* Microsoft Sign-Up Button */}
-        <button
-          type="button"
-          onClick={handleMicrosoftSignUp}
-          style={microsoftButtonStyle}
-          onMouseEnter={(e) => e.currentTarget.style.backgroundColor = '#1F1F1F'}
-          onMouseLeave={(e) => e.currentTarget.style.backgroundColor = '#2F2F2F'}
-        >
-          <svg width="21" height="21" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg">
-            <rect width="10" height="10" fill="#F25022"/>
-            <rect x="11" width="10" height="10" fill="#7FBA00"/>
-            <rect y="11" width="10" height="10" fill="#00A4EF"/>
-            <rect x="11" y="11" width="10" height="10" fill="#FFB900"/>
-          </svg>
-          Sign up with Microsoft
-        </button>
-
-        {/* Divider */}
-        <div style={{
-          display: 'flex',
-          alignItems: 'center',
-          margin: 'clamp(1.25rem, 2.5vw, 1.5rem) 0',
-          gap: '1rem'
-        }}>
-          <div style={{
-            flex: 1,
-            height: '1px',
-            backgroundColor: 'var(--color-border)'
-          }} />
-          <span style={{
-            color: 'var(--color-muted-foreground)',
-            fontSize: 'clamp(0.75rem, 1.8vw, 0.813rem)',
-            fontWeight: '500'
-          }}>
-            OR
-          </span>
-          <div style={{
-            flex: 1,
-            height: '1px',
-            backgroundColor: 'var(--color-border)'
-          }} />
         </div>
 
         {/* Local Registration Form */}

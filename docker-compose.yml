@@ -239,7 +239,7 @@ services:
       - loki
     profiles:
       - monitoring
-      # - prod  # Disable Grafana in production for now
+      - prod  # Disable Grafana in production for now
       - staging
     restart: unless-stopped
     depends_on:

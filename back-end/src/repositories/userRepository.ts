@@ -29,7 +29,11 @@ export class UserRepository {
 
   // LOCAL AUTHENTICATION METHODS 
   
-  public async createUser(dto: RegisterDTO, passwordHash: string): Promise<User> {
+  public async createUser(
+    dto: RegisterDTO,
+    passwordHash: string,
+    emailVerified: boolean = false
+  ): Promise<User> {
     const query = `
       INSERT INTO "user" (
         email, 
@@ -48,7 +52,7 @@ export class UserRepository {
       dto.email, 
       dto.username, 
       passwordHash, 
-      false, 
+      emailVerified,
       'local',
       dto.username, // Use username as display name for local users
       'user' // Default role for local users

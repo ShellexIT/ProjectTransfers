@@ -78,6 +78,27 @@ describe("AuthController", () => {
     expect(data).toHaveProperty("user", dummyUser);
   });
 
+  test("register should return verified message when user is already verified", async () => {
+    const req = createRequest({
+      body: { email: "verified@example.com", username: "verifieduser", password: "secret" },
+    });
+    const res = createResponse();
+
+    const verifiedUser = {
+      id: "2",
+      email: "verified@example.com",
+      username: "verifieduser",
+      emailVerified: true,
+    };
+    (<any>container.authService).register.mockResolvedValue(verifiedUser);
+
+    await authController.register(req, res);
+    expect(res.statusCode).toBe(201);
+    const data = res._getJSONData();
+    expect(data).toHaveProperty("message", "Registration successful. Your email is already verified.");
+    expect(data).toHaveProperty("user", verifiedUser);
+  });
+
   test("login should respond with 200 and user on success", async () => {
     const req = createRequest({
       body: { email: "test@example.com", password: "secret" },

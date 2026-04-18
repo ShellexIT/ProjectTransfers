@@ -2,8 +2,10 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import App from './App';
 import { LoginPage } from './pages/Auth/LoginPage';
+import { RegisterPage } from './pages/Auth/RegisterPage';
 import { RequestPasswordResetPage } from './pages/Auth/RequestPasswordResetPage';
 import { ResetPasswordPage } from './pages/Auth/ResetPasswordPage';
+import { VerifyEmailPage } from './pages/Auth/VerifyEmailPage';
 import ShellexDashboard from './pages/Dashboard';
 import TemplatePage from './pages/TemplatesPage';
 import MyDocumentsPage from './pages/MyDocumentsPage';
@@ -37,6 +39,16 @@ export const router = createBrowserRouter([
         path: "/login",
         loader: requireNotAuthLoader,
         element: <LoginPage />,
+      },
+      {
+        path: "/register",
+        loader: requireNotAuthLoader,
+        element: <RegisterPage />,
+      },
+      {
+        path: "/verify-email",
+        loader: requireNotAuthLoader,
+        element: <VerifyEmailPage />,
       },
       {
         path: "/forgot-password",

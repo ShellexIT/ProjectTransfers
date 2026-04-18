@@ -11,9 +11,12 @@ export class AuthController {
     try {
       const dto: RegisterDTO = req.body;
       const user = await container.authService.register(dto);
+      const registrationMessage = user.emailVerified
+        ? "Registration successful. Your email is already verified."
+        : "Registration successful. Check console for verification code.";
 
       res.status(201).json({
-        message: "Registration successful. Check console for verification code.",
+        message: registrationMessage,
         user
       });
     } catch (error: unknown) {

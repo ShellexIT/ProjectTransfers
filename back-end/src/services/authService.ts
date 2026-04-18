@@ -46,18 +46,21 @@ export class AuthService {
     }
 
     const passwordHash = await hashPassword(dto.password);
+    const emailDeliveryEnabled = !!process.env.RESEND_API_KEY?.trim();
 
-    const user = await this.userRepo.createUser(dto, passwordHash);
+    const user = await this.userRepo.createUser(dto, passwordHash, !emailDeliveryEnabled);
 
-    const verificationCode = this.generateVerificationCode();
-    const expiresAt = Math.floor(Date.now() / 1000) + VERIFICATION_CODE_TTL_SECONDS;
-    await this.verificationRepo.createRequest({
-      userId: user.id,
-      email: user.email,
-      code: verificationCode,
-      expiresAt
-    });
-    await sendVerificationEmail(user.email, verificationCode, user.username);
+    if (emailDeliveryEnabled) {
+      const verificationCode = this.generateVerificationCode();
+      const expiresAt = Math.floor(Date.now() / 1000) + VERIFICATION_CODE_TTL_SECONDS;
+      await this.verificationRepo.createRequest({
+        userId: user.id,
+        email: user.email,
+        code: verificationCode,
+        expiresAt
+      });
+      await sendVerificationEmail(user.email, verificationCode, user.username);
+    }
 
 
     return this.buildUserResponse(user);

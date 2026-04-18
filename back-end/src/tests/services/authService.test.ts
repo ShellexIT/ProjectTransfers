@@ -67,6 +67,45 @@ beforeEach(() => {
 });
 
 describe("AuthService.register", () => {
+  it("should register as verified when RESEND_API_KEY is missing", async () => {
+    const originalResendApiKey = process.env.RESEND_API_KEY;
+    delete process.env.RESEND_API_KEY;
+
+    const dto = {
+      email: "verified@example.com",
+      username: "verifieduser",
+      password: "StrongPassword123!",
+    };
+
+    (verifyEmailInput as any).mockReturnValue(true);
+    (verifyPasswordNotPwned as any).mockResolvedValue(true);
+    (hashPassword as any).mockResolvedValue("hashedpassword");
+
+    const createdUser = {
+      id: 2,
+      email: dto.email,
+      username: dto.username,
+      emailVerified: true,
+    };
+
+    mockUserRepo.createUser.mockResolvedValue(createdUser);
+
+    const response = await authService.register(dto);
+
+    expect(mockUserRepo.createUser).toHaveBeenCalledWith(dto, "hashedpassword", true);
+    expect(mockVerificationRepo.createRequest).not.toHaveBeenCalled();
+    expect(sendVerificationEmail).not.toHaveBeenCalled();
+    expect(response).toEqual({
+      id: createdUser.id,
+      email: createdUser.email,
+      username: createdUser.username,
+      emailVerified: true,
+      role: 'user',
+    });
+
+    process.env.RESEND_API_KEY = originalResendApiKey;
+  });
+
   it("should register a user successfully", async () => {
     const dto = {
       email: "test@example.com",
@@ -93,7 +132,7 @@ describe("AuthService.register", () => {
     expect(verifyEmailInput).toHaveBeenCalledWith(dto.email);
     expect(verifyPasswordNotPwned).toHaveBeenCalledWith(dto.password);
     expect(hashPassword).toHaveBeenCalledWith(dto.password);
-    expect(mockUserRepo.createUser).toHaveBeenCalledWith(dto, "hashedpassword");
+    expect(mockUserRepo.createUser).toHaveBeenCalledWith(dto, "hashedpassword", false);
     expect(mockVerificationRepo.createRequest).toHaveBeenCalled();
     expect(sendVerificationEmail).toHaveBeenCalledWith(
       dto.email,

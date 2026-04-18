@@ -71,11 +71,6 @@ export function LoginPage() {
     }
   }
 
-  function handleMicrosoftLogin() {
-    const backendUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-    window.location.href = `${backendUrl}/api/auth/azure/login`;
-  }
-
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
       <div
@@ -94,42 +89,6 @@ export function LoginPage() {
           <p className="text-muted-foreground text-[clamp(0.813rem,2vw,0.875rem)]">
             Sign in to your account
           </p>
-        </div>
-
-        {/* Microsoft Sign-In Button — Issue #5: uses foreground token instead of hardcoded gray */}
-        <button
-          type="button"
-          onClick={handleMicrosoftLogin}
-          className={[
-            'w-full py-[clamp(0.625rem,1.5vw,0.75rem)] px-4',
-            'text-[clamp(0.813rem,2vw,0.875rem)] font-semibold',
-            'text-foreground bg-card',
-            'border border-border rounded-md',
-            'cursor-pointer',
-            'flex items-center justify-center gap-3',
-            'shadow-sm',
-            'transition-all duration-200',
-            'hover:bg-hovering hover:border-hovering-border hover:shadow-md',
-            'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring',
-            'active:scale-[0.98]',
-          ].join(' ')}
-        >
-          <svg width="21" height="21" viewBox="0 0 21 21" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-            <rect width="10" height="10" fill="#F25022" />
-            <rect x="11" width="10" height="10" fill="#7FBA00" />
-            <rect y="11" width="10" height="10" fill="#00A4EF" />
-            <rect x="11" y="11" width="10" height="10" fill="#FFB900" />
-          </svg>
-          Sign in with Microsoft
-        </button>
-
-        {/* Divider */}
-        <div className="flex items-center my-[clamp(1.25rem,2.5vw,1.5rem)] gap-4">
-          <div className="flex-1 h-px bg-border" />
-          <span className="text-muted-foreground text-[clamp(0.75rem,1.8vw,0.813rem)] font-medium select-none">
-            OR
-          </span>
-          <div className="flex-1 h-px bg-border" />
         </div>
 
         {/* Local Login Form */}
@@ -272,6 +231,20 @@ export function LoginPage() {
           >
             {loading ? 'Signing in...' : 'Sign in'}
           </button>
+
+          <div className="mt-4 text-center text-sm text-muted-foreground">
+            Don&apos;t have an account?{' '}
+            <a
+              href="/register"
+              onClick={(e) => {
+                e.preventDefault();
+                navigate('/register');
+              }}
+              className="text-primary font-medium no-underline hover:underline"
+            >
+              Create account
+            </a>
+          </div>
         </form>
       </div>
     </div>

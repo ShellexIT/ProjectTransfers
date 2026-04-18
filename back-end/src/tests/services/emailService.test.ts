@@ -8,6 +8,7 @@ describe("Email Service", () => {
   beforeEach(async () => {
 
     vi.resetModules();
+    process.env.RESEND_API_KEY = "re_test_api_key";
 
 
     mockSend = vi.fn();

@@ -2,9 +2,19 @@ import { Resend } from "resend";
 import { getVerificationEmailHtml, getPasswordResetEmailHtml } from "./emailTemplate";
 import logger from "../config/logger.config";
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resendApiKey = process.env.RESEND_API_KEY?.trim();
+const resend = resendApiKey ? new Resend(resendApiKey) : null;
+
+if (!resend) {
+  logger.warn("RESEND_API_KEY is not set; email delivery is disabled");
+}
 
 export async function sendVerificationEmail(email: string, code: string, username: string) {
+  if (!resend) {
+    logger.warn(`Skipping verification email to ${email} because RESEND_API_KEY is missing`);
+    return;
+  }
+
   const htmlContent = getVerificationEmailHtml(code, username);
   try {
     await resend.emails.send({
@@ -21,6 +31,11 @@ export async function sendVerificationEmail(email: string, code: string, usernam
 }
 
 export async function sendPasswordResetEmail(email: string, code: string, username: string) {
+  if (!resend) {
+    logger.warn(`Skipping password reset email to ${email} because RESEND_API_KEY is missing`);
+    return;
+  }
+
   const htmlContent = getPasswordResetEmailHtml(code, username);
   try {
     await resend.emails.send({
